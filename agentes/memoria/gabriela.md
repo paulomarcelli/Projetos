@@ -136,6 +136,24 @@ Leia no começo de cada tarefa. No fim, acrescente o que aprendeu e uma linha no
   e o Paulo decidiu manter para 19/11, apostando na Paulista real e no contador como diferencial. A regra "ninguém
   postou ainda" serve para escolher; quando um tema já pronto não passa nela, mostre os números e o Paulo decide.
 
+- **29/11/2026 · Semana de 30/11 a 06/12 (7 vídeos v2).**
+  - Já feitos ou na fila, não repetir: Lua, Sol, Última pessoa (publicados ou prontos); Terra para, Todo mundo pula,
+    Buraco na Terra (roteiros aprovados em 17/11, as páginas sumiram do Notion); e agora Raio no Cristo, Furacão em
+    Florianópolis, Geleira em São Paulo, Rio Negro, Vulcão em Poços de Caldas, Ozônio e Lençóis Maranhenses.
+  - Já têm vídeo grande (não usar sem o Paulo pedir): buraco negro (6,3 mi PT), gelo derretendo (1,1 mi PT),
+    tempestade solar (Kurzgesagt 15 mi), Amazônia sumindo (What If 1,4 mi), anéis na Terra (990 mil), raio em você
+    (3,7 mi), asteroide (1,3 mi), terremoto no Brasil (reportagem de 1,7 mi).
+  - Busca do YouTube: um script que lê o `ytInitialData` da página de resultados e ordena por visualizações resolve
+    em segundos (o "mil"/"mi" vem em texto; os Shorts vêm no `accessibilityText`). Busque também em inglês: os canais
+    grandes põem título em português.
+  - Contagem: o tamanho que eu "sinto" fica uns 20% abaixo do real. Escreva, rode o script e corte depois. Faixa de
+    45 a 70 s: médio de 130 a 145 palavras; longo de 160 a 170 (180 já passa de 70 s com o fechamento).
+  - Evite a mesma abertura em vídeos seguidos ("Parece X. Mas…" apareceu em 4 de 7 no rascunho).
+  - Fonte sobre outro lugar não vai com o lugar no canto: o UV 30 da NASA é de latitude média, então não entra com
+    Copacabana.
+  - Notion: o conteúdo com linhas quebradas no meio do parágrafo vira quebra de linha; junte os parágrafos antes.
+  - O calendário não tinha nenhum número de 48 h em 29/11. Pedir os prints antes de planejar a próxima semana.
+
 ## Registro de tarefas
 
 Uma linha por tarefa. Resultado: **perfeito** (sem retrabalho), **com ajustes** (o Paulo pediu mudança) ou **falhou**.
@@ -150,3 +168,4 @@ Uma linha por tarefa. Resultado: **perfeito** (sem retrabalho), **com ajustes** 
 | 18/11/2026 | Quinta 19/11 sem post (Aurora guardada): 2 páginas em Ideia sem data com aviso, plano sem a arte e as afirmações da Aurora, notas de quarta e do Substack de segunda ajustadas, seção 12 no relatório | aguardando o Paulo | ~20 min | não medido | A reserva do KFKA continua valendo para a próxima troca. Antes de pôr um tema na semana, perguntar ao Paulo se ele quer falar do projeto agora. |
 | 18/11/2026 | "Última pessoa" (qui 19/11) no estilo realista: busca de tema já postado (YouTube; TikTok sem leitura), lugar real, 9 dados do canto para a Sabrina, lista de cena para a Karol, Notion e relatório | aguardando o Paulo | ~1 sessão | não medido | O tema não passou na regra "ninguém postou": a busca tem de vir antes da escolha. Checar também Terra para, Pulo e Buraco. |
 | 18/11/2026 | Aplicar a conferência da Sabrina no "Última pessoa": 4 trocas de dado, cenas 3 a 8, gancho sem 8,2, aviso de espera retirado, seção "Depois da conferência" no relatório | aguardando o Paulo | ~20 min (com pausa por limite de uso) | não medido | Conferir o ano de todo número de população e a diferença entre moradores e retirados antes de mandar à Sabrina. |
+| 29/11/2026 | TikTok de 30/11 a 06/12: 7 roteiros "E se" no estilo realista v2 (4 médios, 3 longos), busca de tema já postado (15 temas testados, 8 descartados), dados do canto e afirmações com fonte para a Sabrina, listas de cena, 7 páginas no Notion (Não aprovado · Rascunho), plano para Sabrina e Sofia, relatório | aguardando o Paulo | ~1 sessão | não medido | Primeiro rascunho passou do tempo em 5 de 7: contar antes de mostrar. Várias afirmações ficaram "sem fonte lida"; ler a fonte primária (ELAT, SGB, ICMBio) antes de mandar à Sabrina. A segunda é amanhã: sem a conferência hoje, ela não sai. |

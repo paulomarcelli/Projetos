@@ -1,0 +1,131 @@
+{
+  "projeto": "E Se, Hein? · TikTok de 30/11 a 06/12/2026 (7 vídeos, estilo realista v2)",
+  "tarefas": [
+    {
+      "chave": "fatos-raio",
+      "agente": "sabrina",
+      "titulo": "Conferir fatos e dados do canto: \"E se um raio caísse no Cristo Redentor?\" (30/11)",
+      "descricao": "Roteiro em Projetos/E-Se-Hein/videos/raio-cristo.roteiro.txt. Afirmações, fontes usadas, perguntas e dados do canto na seção 6 de agentes/relatorios/gabriela/2026-11-29-tiktok-30-nov-a-6-dez.md e na página do vídeo no Calendário de conteúdo. Conferir também se cada afirmação vale para o lugar real da cena. Pronto quando cada afirmação e cada dado estiver confirmado, ajustado (com o texto novo) ou retirado. Prioridade 1.",
+      "dependeDe": [],
+      "tipo": "revisao"
+    },
+    {
+      "chave": "arte-raio",
+      "agente": "sofia",
+      "titulo": "Capa 1080 × 1920 e quadros-chave: \"E se um raio caísse no Cristo Redentor?\" (30/11)",
+      "descricao": "Depois do ok da Sabrina. Design System do E Se, Hein? (realismo documental v2, Figma okTGRiK8lTEXSoP9QDm0du). Briefing da capa, dados do canto e lista de cena na seção 6 de agentes/relatorios/gabriela/2026-11-29-tiktok-30-nov-a-6-dez.md e na página do vídeo. Só os dados que a Sabrina confirmar.",
+      "dependeDe": [
+        "fatos-raio"
+      ],
+      "tipo": "entrega"
+    },
+    {
+      "chave": "fatos-furacao",
+      "agente": "sabrina",
+      "titulo": "Conferir fatos e dados do canto: \"E se um furacão atingisse Florianópolis?\" (01/12)",
+      "descricao": "Roteiro em Projetos/E-Se-Hein/videos/furacao-florianopolis.roteiro.txt. Afirmações, fontes usadas, perguntas e dados do canto na seção 6 de agentes/relatorios/gabriela/2026-11-29-tiktok-30-nov-a-6-dez.md e na página do vídeo no Calendário de conteúdo. Conferir também se cada afirmação vale para o lugar real da cena. Pronto quando cada afirmação e cada dado estiver confirmado, ajustado (com o texto novo) ou retirado. Prioridade 2.",
+      "dependeDe": [],
+      "tipo": "revisao"
+    },
+    {
+      "chave": "arte-furacao",
+      "agente": "sofia",
+      "titulo": "Capa 1080 × 1920 e quadros-chave: \"E se um furacão atingisse Florianópolis?\" (01/12)",
+      "descricao": "Depois do ok da Sabrina. Design System do E Se, Hein? (realismo documental v2, Figma okTGRiK8lTEXSoP9QDm0du). Briefing da capa, dados do canto e lista de cena na seção 6 de agentes/relatorios/gabriela/2026-11-29-tiktok-30-nov-a-6-dez.md e na página do vídeo. Só os dados que a Sabrina confirmar.",
+      "dependeDe": [
+        "fatos-furacao"
+      ],
+      "tipo": "entrega"
+    },
+    {
+      "chave": "fatos-geleira",
+      "agente": "sabrina",
+      "titulo": "Conferir fatos e dados do canto: \"E se uma geleira cobrisse São Paulo?\" (02/12)",
+      "descricao": "Roteiro em Projetos/E-Se-Hein/videos/geleira-sao-paulo.roteiro.txt. Afirmações, fontes usadas, perguntas e dados do canto na seção 6 de agentes/relatorios/gabriela/2026-11-29-tiktok-30-nov-a-6-dez.md e na página do vídeo no Calendário de conteúdo. Conferir também se cada afirmação vale para o lugar real da cena. Pronto quando cada afirmação e cada dado estiver confirmado, ajustado (com o texto novo) ou retirado. Prioridade 3.",
+      "dependeDe": [],
+      "tipo": "revisao"
+    },
+    {
+      "chave": "arte-geleira",
+      "agente": "sofia",
+      "titulo": "Capa 1080 × 1920 e quadros-chave: \"E se uma geleira cobrisse São Paulo?\" (02/12)",
+      "descricao": "Depois do ok da Sabrina. Design System do E Se, Hein? (realismo documental v2, Figma okTGRiK8lTEXSoP9QDm0du). Briefing da capa, dados do canto e lista de cena na seção 6 de agentes/relatorios/gabriela/2026-11-29-tiktok-30-nov-a-6-dez.md e na página do vídeo. Só os dados que a Sabrina confirmar.",
+      "dependeDe": [
+        "fatos-geleira"
+      ],
+      "tipo": "entrega"
+    },
+    {
+      "chave": "fatos-rio-negro",
+      "agente": "sabrina",
+      "titulo": "Conferir fatos e dados do canto: \"E se o Rio Negro secasse?\" (03/12)",
+      "descricao": "Roteiro em Projetos/E-Se-Hein/videos/rio-negro.roteiro.txt. Afirmações, fontes usadas, perguntas e dados do canto na seção 6 de agentes/relatorios/gabriela/2026-11-29-tiktok-30-nov-a-6-dez.md e na página do vídeo no Calendário de conteúdo. Conferir também se cada afirmação vale para o lugar real da cena. Pronto quando cada afirmação e cada dado estiver confirmado, ajustado (com o texto novo) ou retirado. Prioridade 4.",
+      "dependeDe": [],
+      "tipo": "revisao"
+    },
+    {
+      "chave": "arte-rio-negro",
+      "agente": "sofia",
+      "titulo": "Capa 1080 × 1920 e quadros-chave: \"E se o Rio Negro secasse?\" (03/12)",
+      "descricao": "Depois do ok da Sabrina. Design System do E Se, Hein? (realismo documental v2, Figma okTGRiK8lTEXSoP9QDm0du). Briefing da capa, dados do canto e lista de cena na seção 6 de agentes/relatorios/gabriela/2026-11-29-tiktok-30-nov-a-6-dez.md e na página do vídeo. Só os dados que a Sabrina confirmar.",
+      "dependeDe": [
+        "fatos-rio-negro"
+      ],
+      "tipo": "entrega"
+    },
+    {
+      "chave": "fatos-vulcao",
+      "agente": "sabrina",
+      "titulo": "Conferir fatos e dados do canto: \"E se um vulcão acordasse em Minas Gerais?\" (04/12)",
+      "descricao": "Roteiro em Projetos/E-Se-Hein/videos/vulcao-pocos-de-caldas.roteiro.txt. Afirmações, fontes usadas, perguntas e dados do canto na seção 6 de agentes/relatorios/gabriela/2026-11-29-tiktok-30-nov-a-6-dez.md e na página do vídeo no Calendário de conteúdo. Conferir também se cada afirmação vale para o lugar real da cena. Pronto quando cada afirmação e cada dado estiver confirmado, ajustado (com o texto novo) ou retirado. Prioridade 5.",
+      "dependeDe": [],
+      "tipo": "revisao"
+    },
+    {
+      "chave": "arte-vulcao",
+      "agente": "sofia",
+      "titulo": "Capa 1080 × 1920 e quadros-chave: \"E se um vulcão acordasse em Minas Gerais?\" (04/12)",
+      "descricao": "Depois do ok da Sabrina. Design System do E Se, Hein? (realismo documental v2, Figma okTGRiK8lTEXSoP9QDm0du). Briefing da capa, dados do canto e lista de cena na seção 6 de agentes/relatorios/gabriela/2026-11-29-tiktok-30-nov-a-6-dez.md e na página do vídeo. Só os dados que a Sabrina confirmar.",
+      "dependeDe": [
+        "fatos-vulcao"
+      ],
+      "tipo": "entrega"
+    },
+    {
+      "chave": "fatos-ozonio",
+      "agente": "sabrina",
+      "titulo": "Conferir fatos e dados do canto: \"E se a camada de ozônio sumisse?\" (05/12)",
+      "descricao": "Roteiro em Projetos/E-Se-Hein/videos/ozonio.roteiro.txt. Afirmações, fontes usadas, perguntas e dados do canto na seção 6 de agentes/relatorios/gabriela/2026-11-29-tiktok-30-nov-a-6-dez.md e na página do vídeo no Calendário de conteúdo. Conferir também se cada afirmação vale para o lugar real da cena. Pronto quando cada afirmação e cada dado estiver confirmado, ajustado (com o texto novo) ou retirado. Prioridade 6.",
+      "dependeDe": [],
+      "tipo": "revisao"
+    },
+    {
+      "chave": "arte-ozonio",
+      "agente": "sofia",
+      "titulo": "Capa 1080 × 1920 e quadros-chave: \"E se a camada de ozônio sumisse?\" (05/12)",
+      "descricao": "Depois do ok da Sabrina. Design System do E Se, Hein? (realismo documental v2, Figma okTGRiK8lTEXSoP9QDm0du). Briefing da capa, dados do canto e lista de cena na seção 6 de agentes/relatorios/gabriela/2026-11-29-tiktok-30-nov-a-6-dez.md e na página do vídeo. Só os dados que a Sabrina confirmar.",
+      "dependeDe": [
+        "fatos-ozonio"
+      ],
+      "tipo": "entrega"
+    },
+    {
+      "chave": "fatos-lencois",
+      "agente": "sabrina",
+      "titulo": "Conferir fatos e dados do canto: \"E se parasse de chover nos Lençóis Maranhenses?\" (06/12)",
+      "descricao": "Roteiro em Projetos/E-Se-Hein/videos/lencois-maranhenses.roteiro.txt. Afirmações, fontes usadas, perguntas e dados do canto na seção 6 de agentes/relatorios/gabriela/2026-11-29-tiktok-30-nov-a-6-dez.md e na página do vídeo no Calendário de conteúdo. Conferir também se cada afirmação vale para o lugar real da cena. Pronto quando cada afirmação e cada dado estiver confirmado, ajustado (com o texto novo) ou retirado. Prioridade 7.",
+      "dependeDe": [],
+      "tipo": "revisao"
+    },
+    {
+      "chave": "arte-lencois",
+      "agente": "sofia",
+      "titulo": "Capa 1080 × 1920 e quadros-chave: \"E se parasse de chover nos Lençóis Maranhenses?\" (06/12)",
+      "descricao": "Depois do ok da Sabrina. Design System do E Se, Hein? (realismo documental v2, Figma okTGRiK8lTEXSoP9QDm0du). Briefing da capa, dados do canto e lista de cena na seção 6 de agentes/relatorios/gabriela/2026-11-29-tiktok-30-nov-a-6-dez.md e na página do vídeo. Só os dados que a Sabrina confirmar.",
+      "dependeDe": [
+        "fatos-lencois"
+      ],
+      "tipo": "entrega"
+    }
+  ]
+}

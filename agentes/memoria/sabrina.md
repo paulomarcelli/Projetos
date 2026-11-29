@@ -61,6 +61,22 @@ aqui.
   Agência Brasil, Diário do Transporte, Gazeta SP e Band pelo `curl`. O Wayback Machine derruba a conexão. A ferramenta
   WebFetch abre Agência Brasil, Agência Gov e Diário do Transporte, mas devolve trechos, não a página: diga isso.
 
+- **29/11/2026 · 7 roteiros "E se…?" em lugares do Brasil.** Os erros desta vez:
+  - **número que varia entre fontes virou número único** ("umas seis vezes por ano" no Cristo, quando o INPE aparece com
+    3 a 5 e com 6). Use a faixa ou "até";
+  - **verbo mais forte que a fonte**: "passaram de 150 km/h" (fonte para em 150), "parou há 80 milhões" (80 é tempo
+    ativo; o fim é ~64), "cada par é um ano" (o artigo diz que é ritmito, "provavelmente" lago);
+  - **detalhe de turismo como fato** ("13 crateras" em Poços só em imprensa): corte e troque por um fato do artigo;
+  - **mês copiado da imprensa** quando a NASA diz outro ("a partir de outubro" × "até dezembro a maioria seca").
+- **Medição oficial divergente (Rio Negro 2024: porto 12,11 × SGB 12,26 × 12,13):** a fala usa a forma que vale para
+  todos ("pouco mais de doze metros") e o canto mostra um número com o nome da régua.
+- **Debate científico na fala:** em vez de esconder (Catarina, furacão ou ciclone), conte a dúvida da época numa frase.
+- **Fontes que abrem bem:** PDF da Embrapa (Infoteca), Terræ Didatica, Geologia USP e páginas da NASA Earth Observatory
+  com `curl`; o PDF do SGBeduca só pela ferramenta de leitura (ela salva o binário; depois `pdftotext`). Não abrem:
+  ELAT/INPE, PDFs do SACE/SGB (404), rigeo (página em JavaScript), AccuWeather, NSC Total, Gazeta SP.
+- **Notion com pedido explícito:** ao marcar Aprovado, troque também o aviso "aguardando a Sabrina" e as frases
+  corrigidas no bloco do roteiro, para ninguém gravar a versão antiga. Tabelas de canto e legenda ficam com a Gabriela.
+
 ### Do que era QA e segurança
 - **14/11/2026 · Texto invisível.** No fã-site da Sofia Carson, dois textos estavam no código e não apareciam na tela;
   só a captura mostrou. Sempre confira com captura depois de rolar devagar, não só pelo DOM.
@@ -77,3 +93,4 @@ Uma linha por tarefa. Resultado: **perfeito** (sem retrabalho), **com ajustes** 
 | 15/11/2026 | (criação da agente; nenhuma tarefa ainda) | — | — | — | — |
 | 17-18/11/2026 | Conferência de fatos dos 5 roteiros do TikTok de 18 a 22/11 (Sol, Última pessoa, Terra para, Pulo, Buraco) | aguardando retorno do Paulo | cerca de 2 sessões (o limite de uso interrompeu antes de gravar) | não medido | Gravar o relatório mais cedo (por roteiro, começando pelo que vai ao ar primeiro), para não perder trabalho se a sessão parar. |
 | 18/11/2026 | Dados do canto e 5 perguntas do vídeo "Última pessoa" no estilo realista (qui 19/11) | aguardando retorno do Paulo | 1 sessão | não medido | Gravei o relatório uma vez só, no fim; deu certo, mas num pedido maior vale gravar a tabela de vereditos primeiro. Conferir a ordem das colunas de gráfico em PDF antes de citar (quase troquei o gás pela solar no BEN). |
+| 29/11/2026 | Fatos e dados do canto dos 7 roteiros do TikTok de 30/11 a 06/12 (Raio no Cristo primeiro); correções nos .roteiro.txt e Aprovado nas 7 páginas do Notion | aguardando retorno do Paulo | 1 sessão | não medido | Gravei o veredito do Raio cedo, mas o relatório inteiro só no fim; num lote de 7, gravar a tabela de vereditos a cada 2 vídeos. |

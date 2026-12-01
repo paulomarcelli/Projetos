@@ -1,15 +1,14 @@
-import { Compass } from "lucide-react";
 import { lazy, Suspense } from "react";
 import { Link, Navigate, Route, Routes, useParams } from "react-router";
-import { EstadoVazio } from "../components/common/EstadoVazio";
-import { LinhasEsqueleto } from "../components/common/Carregando";
 import { LayoutDoApp } from "../components/layout/LayoutDoApp";
 import { ROTAS } from "../config/rotas";
 import { PaginaAcervo } from "../pages/Configuracoes/PaginaAcervo";
 import { PaginaConfiguracoes } from "../pages/Configuracoes/PaginaConfiguracoes";
 import { PaginaSistemaDeDesign } from "../pages/SistemaDeDesign/PaginaSistemaDeDesign";
 import { PaginaDocumento } from "../pages/Research/PaginaDocumento";
-import { PaginaInicio } from "../pages/Research/PaginaInicio";
+import { PaginaVisaoGeral } from "../pages/Research/PaginaVisaoGeral";
+import { PaginaLinhaDoTempo } from "../pages/LinhaDoTempo/PaginaLinhaDoTempo";
+import { EstadoV3 } from "../components/v3/primitivos";
 import { PaginaNovaComParametros } from "../pages/Research/PaginaNovaComParametros";
 import { PaginaConversa } from "../pages/Research/PaginaConversa";
 import { PaginaExplorar } from "../pages/Research/PaginaExplorar";
@@ -35,19 +34,21 @@ const Fundo = () => <div className="min-h-dvh bg-abismo" />;
 
 function NaoEncontrado() {
   return (
-    <EstadoVazio
-      icone={<Compass size={22} strokeWidth={1.5} aria-hidden="true" />}
+    <EstadoV3
       titulo="Esta página não existe"
       acao={
-        <Link to={ROTAS.inicio} className="botao botao-secundario botao-pequeno">
-          Voltar ao início
+        <Link to={ROTAS.inicio} className="v3-botao v3-botao-secundario v3-botao-pequeno">
+          Voltar à visão geral
         </Link>
       }
     >
       O endereço pode estar errado ou o conteúdo foi movido.
-    </EstadoVazio>
+    </EstadoV3>
   );
 }
+
+/** Enquanto um pedaço da plataforma carrega: estado de carregamento v3 (role="status"). */
+const Carregando = () => <EstadoV3 tipo="carregando" titulo="Abrindo" moldura={false} />;
 
 /** Endereços antigos de documentos levam ao leitor de fontes. */
 function RedirecionarDocumento() {
@@ -59,14 +60,14 @@ function Plataforma() {
   return (
     <LayoutDoApp>
       <Routes>
-        <Route index element={<PaginaInicio />} />
+        <Route index element={<PaginaVisaoGeral />} />
         <Route path="conversas/:id" element={<PaginaConversa />} />
         <Route path="nova" element={<PaginaNovaComParametros />} />
         <Route path="investigacoes" element={<PaginaHistorico />} />
         <Route
           path="investigacoes/:id"
           element={
-            <Suspense fallback={<LinhasEsqueleto linhas={6} />}>
+            <Suspense fallback={<Carregando />}>
               <PaginaAnalise />
             </Suspense>
           }
@@ -74,7 +75,7 @@ function Plataforma() {
         <Route
           path="investigacoes/:id/cenarios/:cenario"
           element={
-            <Suspense fallback={<LinhasEsqueleto linhas={6} />}>
+            <Suspense fallback={<Carregando />}>
               <PaginaCenario />
             </Suspense>
           }
@@ -82,7 +83,7 @@ function Plataforma() {
         <Route
           path="relacoes/:id?"
           element={
-            <Suspense fallback={<LinhasEsqueleto linhas={6} />}>
+            <Suspense fallback={<Carregando />}>
               <PaginaRelacoes />
             </Suspense>
           }
@@ -94,6 +95,7 @@ function Plataforma() {
         <Route path="cenarios" element={<Navigate to={ROTAS.investigacoes} replace />} />
         <Route path="sinais" element={<Navigate to={ROTAS.investigacoes} replace />} />
         <Route path="monitoramento" element={<PaginaMonitoramento />} />
+        <Route path="linha-do-tempo" element={<PaginaLinhaDoTempo />} />
         <Route path="noticias" element={<PaginaNoticias />} />
         <Route path="ajuda" element={<PaginaAjuda />} />
         <Route path="favoritos" element={<PaginaFavoritos />} />

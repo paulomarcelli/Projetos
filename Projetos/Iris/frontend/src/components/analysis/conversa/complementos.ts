@@ -22,7 +22,7 @@ export const SUGESTOES: { intencao: Exclude<Intencao, "livre">; texto: string }[
 const PADROES: [Exclude<Intencao, "livre">, RegExp][] = [
   ["indicadores", /indicador|sinal|sinais|acompanhar|monitor/i],
   ["historia", /hist[óo]ri|evolu|antecedente|origem|linha do tempo|como chegamos/i],
-  ["alteracoes", /alterar|mudar|virar|reverter|ruptura|gatilho|disrupt|o que poderia/i],
+  ["alteracoes", /alterar|mudar|virar|reverter|ruptura|gatilho|disrupt|o que poderia|plaus[ií]vel|ganh(a|ar) for[cç]a|impedir/i],
   ["interesses", /interess|objetivo|quer(em)?\b|estrat[ée]gi|motiva/i],
   ["brasil", /brasil|brasileir/i],
 ];

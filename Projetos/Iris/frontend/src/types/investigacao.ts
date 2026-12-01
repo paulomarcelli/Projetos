@@ -8,8 +8,9 @@
  * cenários e eventos da linha do tempo usam as mesmas evidências.
  */
 
+import type { TipoEpistemico } from "../components/common/Epistemico";
 import type { Ator } from "./ator";
-import type { Cenario, IncertezaCritica, Variavel, Vista } from "./cenario";
+import type { Cenario, CenarioId, IncertezaCritica, Variavel, Vista } from "./cenario";
 import type { EventoTempo, Horizonte, Sinal } from "./evento";
 import type { Afirmacao, Evidencia, Fonte } from "./fonte";
 import type { Monitoramento } from "./monitoramento";
@@ -43,6 +44,38 @@ export interface Diagnostico {
   implicacoes: Afirmacao[];
 }
 
+/**
+ * Grau de confiança NA ANÁLISE (qualidade das fontes, cobertura, coerência), que não é a probabilidade de um cenário.
+ * Opcional: o motor ainda não o fornece. Sem ele, a interface diz que o campo não veio e não estima nada.
+ */
+export interface ConfiancaDaAnalise {
+  nivel: "baixa" | "moderada" | "alta";
+  /** Por que esse nível: o que sustenta e o que limita a análise. Obrigatório quando há nível. */
+  justificativa: string;
+  /** Como o nível foi atribuído (critério ou escala usada). */
+  criterio?: string;
+}
+
+/** Um risco ou uma oportunidade geopolítica, com quem ganha e quem perde (ids de atores). */
+export interface RiscoOuOportunidade {
+  texto: string;
+  tipo: TipoEpistemico;
+  /** Em que cenários vale; ausente = em todos. */
+  cenarios?: CenarioId[];
+  beneficiados?: string[];
+  prejudicados?: string[];
+  evidencias?: string[];
+}
+
+/** Como um fator determinante (variável) influencia outro. */
+export interface RelacaoEntreFatores {
+  de: string; // id de Variavel
+  para: string; // id de Variavel
+  texto: string;
+  tipo: TipoEpistemico;
+  evidencias?: string[];
+}
+
 /** Um parágrafo das dinâmicas geopolíticas: afirmações rastreáveis, na ordem da narrativa. */
 export interface ParagrafoDeDinamica {
   afirmacoes: Afirmacao[];
@@ -66,6 +99,19 @@ export interface ResultadoDeInvestigacao {
    *  abre direto na síntese. */
   manchete?: string;
   sintese: string;
+  /** Opcional (ainda não fornecido pelo motor): a principal conclusão estratégica, com o seu tipo epistêmico. */
+  conclusaoPrincipal?: Afirmacao;
+  /** Opcional (ainda não fornecido): o impacto geopolítico potencial, com o seu tipo epistêmico. */
+  impactoGeopolitico?: Afirmacao;
+  /** Opcional (ainda não fornecido): confiança na análise. Nunca confundir com probabilidade de cenário. */
+  confianca?: ConfiancaDaAnalise;
+  /** Opcionais (ainda não fornecidos): riscos e oportunidades, com atores beneficiados e prejudicados. */
+  riscos?: RiscoOuOportunidade[];
+  oportunidades?: RiscoOuOportunidade[];
+  /** Opcional (ainda não fornecido): como os fatores determinantes se influenciam. */
+  relacoesEntreFatores?: RelacaoEntreFatores[];
+  /** Opcional (ainda não fornecido): contexto histórico em afirmações rastreáveis. */
+  contextoHistorico?: Afirmacao[];
   /** Opcional: escrito pelo motor. Sem ele, montado dos campos abaixo. */
   diagnostico?: Diagnostico;
   /** Opcional: a análise das dinâmicas como narrativa. Sem ela, montada de atores, relações e fatores. */

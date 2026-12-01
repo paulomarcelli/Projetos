@@ -32,9 +32,17 @@ export type Resposta =
   | { tipo: "indisponivel" }
   | { tipo: "erro"; mensagem: string };
 
+/** Em que parte da análise a pergunta foi feita (chat contextual, camada 3): parada, cenário ou elemento. */
+export interface ContextoDoTurno {
+  tipo: "parada" | "cenario" | "ator" | "sinal" | "fator" | "evidencia" | "trecho";
+  rotulo: string;
+  cenario?: "A" | "B" | "C";
+}
+
 export interface Turno {
   id: string;
   pergunta: string;
+  contexto?: ContextoDoTurno;
   criadoEm: string;
   resposta: Resposta;
 }
@@ -49,7 +57,17 @@ export interface Conversa {
   investigacaoId?: string;
   /** Até onde olhar, em anos a partir de hoje: escolhido junto com a primeira pergunta. */
   horizonte?: Horizonte;
+  /** "analise": o chat lateral de uma investigação (não aparece como investigação própria em Minhas investigações). */
+  canal?: "analise";
+  /** O que a pessoa delimitou na Nova investigação (recorte, atores, objetivo), quando houve. */
+  delimitacao?: Delimitacao;
   turnos: Turno[];
+}
+
+export interface Delimitacao {
+  recorte?: string;
+  atores?: string[];
+  objetivo?: string;
 }
 
 /** O que acontece enquanto uma pergunta é processada (contrato entre o serviço e o motor). */
@@ -61,4 +79,8 @@ export interface ContextoDaPergunta {
   anteriores: string[];
   /** Horizonte da investigação, em anos (vale para a conversa inteira). */
   horizonte?: Horizonte;
+  /** Recorte, atores e objetivo definidos na Nova investigação. */
+  delimitacao?: Delimitacao;
+  /** Onde a pergunta foi feita, no chat da análise (parada, cenário ou elemento selecionado). */
+  foco?: ContextoDoTurno;
 }

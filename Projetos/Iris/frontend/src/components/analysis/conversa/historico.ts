@@ -5,7 +5,7 @@
  */
 import { useSyncExternalStore } from "react";
 import { armazenamentoLocal, type Horizonte } from "../../../hooks/useArmazenamentoLocal";
-import type { Conversa, Resposta, Turno } from "../../../types/conversa";
+import type { ContextoDoTurno, Conversa, Delimitacao, Resposta, Turno } from "../../../types/conversa";
 
 const CHAVE = armazenamentoLocal.chaves.conversas;
 const LIMITE = 40;
@@ -20,15 +20,29 @@ export function lerConversa(id: string) {
 }
 
 /** Cria a conversa com a primeira pergunta e devolve os ids da conversa e do turno. */
-export function criarConversa(pergunta: string, horizonte?: Horizonte) {
-  const turno = novoTurno(pergunta);
-  const conversa: Conversa = { id: crypto.randomUUID(), titulo: pergunta, criadaEm: turno.criadoEm, atualizadaEm: turno.criadoEm, horizonte, turnos: [turno] };
+export function criarConversa(
+  pergunta: string,
+  horizonte?: Horizonte,
+  extra: { investigacaoId?: string; canal?: "analise"; delimitacao?: Delimitacao; contexto?: ContextoDoTurno } = {},
+) {
+  const turno = novoTurno(pergunta, extra.contexto);
+  const conversa: Conversa = {
+    id: crypto.randomUUID(),
+    titulo: pergunta,
+    criadaEm: turno.criadoEm,
+    atualizadaEm: turno.criadoEm,
+    horizonte,
+    investigacaoId: extra.investigacaoId,
+    canal: extra.canal,
+    delimitacao: extra.delimitacao,
+    turnos: [turno],
+  };
   salvar([conversa, ...todas()]);
   return { conversaId: conversa.id, turnoId: turno.id };
 }
 
-export function adicionarPergunta(conversaId: string, pergunta: string) {
-  const turno = novoTurno(pergunta);
+export function adicionarPergunta(conversaId: string, pergunta: string, contexto?: ContextoDoTurno) {
+  const turno = novoTurno(pergunta, contexto);
   alterar(conversaId, (c) => ({ ...c, turnos: [...c.turnos, turno] }));
   return turno.id;
 }
@@ -54,8 +68,8 @@ function alterar(id: string, f: (c: Conversa) => Conversa) {
   salvar([{ ...f(atual), atualizadaEm: agora() }, ...lista.filter((c) => c.id !== id)]);
 }
 
-function novoTurno(pergunta: string): Turno {
-  return { id: crypto.randomUUID(), pergunta, criadoEm: agora(), resposta: { tipo: "processando" } };
+function novoTurno(pergunta: string, contexto?: ContextoDoTurno): Turno {
+  return { id: crypto.randomUUID(), pergunta, criadoEm: agora(), resposta: { tipo: "processando" }, ...(contexto ? { contexto } : {}) };
 }
 
 export function useConversas() {

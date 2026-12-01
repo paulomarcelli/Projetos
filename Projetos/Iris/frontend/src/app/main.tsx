@@ -1,5 +1,7 @@
 // Inter (variável, eixo de peso 100–900): interface e texto corrido.
 import "@fontsource-variable/inter";
+// Source Serif 4 (variável): títulos e síntese de 21 px para cima nas telas analíticas (token --font-serifa).
+import "@fontsource-variable/source-serif-4";
 import "@fontsource/ibm-plex-mono/400.css";
 import "@fontsource/ibm-plex-mono/500.css";
 import "../styles/globais.css";

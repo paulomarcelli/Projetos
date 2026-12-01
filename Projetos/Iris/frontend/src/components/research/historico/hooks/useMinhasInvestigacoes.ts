@@ -21,7 +21,16 @@ export interface ItemInvestigacao {
   data: string;
   tipo: "resultado" | "conversa" | "rascunho";
   para: string;
+  /** Eixo prospectivo (v3): ano-limite do horizonte, quando a investigação tem. */
+  horizonte?: number;
+  /** Os futuros da análise (o de referência primeiro), quando ela já tem cenários. */
+  futuros?: { id: "A" | "B" | "C"; nome: string; referencia: boolean }[];
+  fontes?: number;
+  /** Conversa com pergunta ainda em processamento. */
+  emAndamento?: boolean;
 }
+
+const anoDoHorizonte = (anos?: number) => (anos ? new Date().getFullYear() + anos : undefined);
 
 // Condição escrita aqui (e não via PREVIA) para o build normal descartar o exemplo.
 const carregarExemplo = import.meta.env.MODE === "previa" ? () => import("../../../../previa/investigacao-exemplo") : null;
@@ -35,7 +44,12 @@ export function useMinhasInvestigacoes(): ItemInvestigacao[] {
     if (!carregarExemplo) return;
     let vivo = true;
     carregarExemplo().then(({ INVESTIGACAO_EXEMPLO: r }) => {
-      if (vivo) setProcessadas([{ id: r.id, titulo: r.pergunta, data: r.atualizadoEm, tipo: "resultado", para: ROTAS.investigacao(r.id) }]);
+      const ref = r.cenarios.find((c) => c.arquetipo === "Continuidade") ?? r.cenarios.find((c) => c.id === "B") ?? r.cenarios[0];
+      const futuros = [ref, ...r.cenarios.filter((c) => c !== ref)].filter(Boolean).map((c) => ({ id: c.id, nome: c.nome, referencia: c === ref }));
+      if (vivo)
+        setProcessadas([
+          { id: r.id, titulo: r.pergunta, data: r.atualizadoEm, tipo: "resultado", para: ROTAS.investigacao(r.id), horizonte: r.horizonte.fim, futuros, fontes: r.fontes.length },
+        ]);
     });
     return () => {
       vivo = false;
@@ -46,8 +60,21 @@ export function useMinhasInvestigacoes(): ItemInvestigacao[] {
     () =>
       [
         ...processadas,
-        ...conversas.map((c): ItemInvestigacao => ({ id: c.id, titulo: c.titulo, data: c.atualizadaEm, tipo: "conversa", para: ROTAS.conversa(c.id) })),
-        ...rascunhos.map((x): ItemInvestigacao => ({ id: x.id, titulo: x.pergunta, data: x.atualizadoEm, tipo: "rascunho", para: ROTAS.rascunho(x.id) })),
+        // o chat lateral de uma análise pertence a ela: não vira uma investigação própria
+        ...conversas
+          .filter((c) => c.canal !== "analise")
+          .map(
+            (c): ItemInvestigacao => ({
+              id: c.id,
+              titulo: c.titulo,
+              data: c.atualizadaEm,
+              tipo: "conversa",
+              para: ROTAS.conversa(c.id),
+              horizonte: anoDoHorizonte(c.horizonte),
+              emAndamento: c.turnos.at(-1)?.resposta.tipo === "processando",
+            }),
+          ),
+        ...rascunhos.map((x): ItemInvestigacao => ({ id: x.id, titulo: x.pergunta, data: x.atualizadoEm, tipo: "rascunho", para: ROTAS.rascunho(x.id), horizonte: anoDoHorizonte(x.horizonte) })),
       ].sort((a, b) => b.data.localeCompare(a.data)),
     [processadas, conversas, rascunhos],
   );

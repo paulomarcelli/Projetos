@@ -19,6 +19,8 @@ import { useSyncExternalStore } from "react";
 
 export type PreferenciaTema = "sistema" | "claro" | "escuro";
 export type TamanhoTexto = "padrao" | "confortavel" | "ampliada";
+/** "sistema" segue o prefers-reduced-motion; "reduzido" desliga transições na plataforma (data-movimento no <html>). */
+export type PreferenciaMovimento = "sistema" | "reduzido";
 export interface EstadoMenu {
   /** Largura do menu expandido, em px (limitada por MENU.min/max). */
   largura: number;
@@ -38,7 +40,7 @@ export const TAMANHOS: { id: TamanhoTexto; rotulo: string; px: number }[] = [
  */
 export const MENU = { min: 224, max: 360, padrao: 272, recolhido: 68 } as const;
 
-const CHAVES = { tema: "iris:tema", texto: "iris:texto", menu: "iris:menu" } as const;
+const CHAVES = { tema: "iris:tema", texto: "iris:texto", menu: "iris:menu", movimento: "iris:movimento", chat: "iris:chat-padrao" } as const;
 
 interface Estado {
   tema: PreferenciaTema;
@@ -46,6 +48,9 @@ interface Estado {
   temaEfetivo: "claro" | "escuro";
   texto: TamanhoTexto;
   menu: EstadoMenu;
+  movimento: PreferenciaMovimento;
+  /** Abrir o chat da investigação junto com a análise (telas largas). */
+  chatPadrao: boolean;
 }
 
 // ------------------------------------------------------------------ leitura segura
@@ -85,9 +90,18 @@ function lerMenu(): EstadoMenu {
     return { largura: MENU.padrao, recolhido: false };
   }
 }
+function lerMovimento(): PreferenciaMovimento {
+  return ler(CHAVES.movimento) === "reduzido" ? "reduzido" : "sistema";
+}
+const lerChat = () => ler(CHAVES.chat) === "sim";
 const resolver = (t: PreferenciaTema) => (t === "claro" || (t === "sistema" && sistemaPedeClaro()) ? "claro" : "escuro");
 
 // ------------------------------------------------------------------ aplicação no documento
+
+function aplicarMovimento(m: PreferenciaMovimento) {
+  if (m === "reduzido") document.documentElement.dataset.movimento = "reduzido";
+  else delete document.documentElement.dataset.movimento;
+}
 
 function aplicarNoDocumento(e: Pick<Estado, "temaEfetivo" | "texto">) {
   const html = document.documentElement;
@@ -101,7 +115,7 @@ function aplicarNoDocumento(e: Pick<Estado, "temaEfetivo" | "texto">) {
 
 let estado: Estado = (() => {
   const tema = lerTema();
-  return { tema, temaEfetivo: resolver(tema), texto: lerTexto(), menu: lerMenu() };
+  return { tema, temaEfetivo: resolver(tema), texto: lerTexto(), menu: lerMenu(), movimento: lerMovimento(), chatPadrao: lerChat() };
 })();
 const ouvintes = new Set<() => void>();
 
@@ -131,7 +145,7 @@ export interface OrigemDaTroca {
 function trocarComTransicao(aplicar: () => void, origem?: OrigemDaTroca) {
   type Transicao = { ready: Promise<void>; finished: Promise<void> };
   const doc = document as Document & { startViewTransition?: (f: () => void) => Transicao };
-  const reduzir = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  const reduzir = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches || estado.movimento === "reduzido";
   if (!doc.startViewTransition || reduzir) return aplicar();
   const raiz = document.documentElement;
   raiz.dataset.trocaTema = origem ? "circulo" : "suave";
@@ -163,6 +177,17 @@ export function escolherTexto(texto: TamanhoTexto) {
   atualizar({ texto });
 }
 
+export function escolherMovimento(movimento: PreferenciaMovimento) {
+  gravar(CHAVES.movimento, movimento);
+  aplicarMovimento(movimento);
+  atualizar({ movimento });
+}
+
+export function escolherChatPadrao(chatPadrao: boolean) {
+  gravar(CHAVES.chat, chatPadrao ? "sim" : "nao");
+  atualizar({ chatPadrao });
+}
+
 /** `persistir: false` durante o arraste (atualiza a tela a cada quadro, grava só ao soltar). */
 export function ajustarMenu(m: Partial<EstadoMenu>, persistir = true) {
   const menu = { largura: limitar(m.largura ?? estado.menu.largura), recolhido: m.recolhido ?? estado.menu.recolhido };
@@ -180,6 +205,7 @@ export function ajustarMenu(m: Partial<EstadoMenu>, persistir = true) {
  */
 export function iniciarPreferencias() {
   aplicarNoDocumento(estado);
+  aplicarMovimento(estado.movimento);
   const mq = window.matchMedia?.("(prefers-color-scheme: light)");
   mq?.addEventListener?.("change", () => {
     if (estado.tema !== "sistema") return;

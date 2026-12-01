@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg width="100%" height="100%" viewBox="0 0 1200 160" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" xml:space="preserve" xmlns:affinity="https://www.affinity.studio/" style="fill-rule:evenodd;clip-rule:evenodd;stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:2;">
+    <path d="M60,0C18,50 18,110 60,160" style="fill:none;stroke:rgb(222,218,209);stroke-width:1px;"/>
+    <path d="M150,0C115,50 115,110 150,160" style="fill:none;stroke:rgb(222,218,209);stroke-width:1px;"/>
+    <path d="M240,0C212,50 212,110 240,160" style="fill:none;stroke:rgb(222,218,209);stroke-width:1px;"/>
+    <path d="M330,0C309,50 309,110 330,160" style="fill:none;stroke:rgb(222,218,209);stroke-width:1px;"/>
+    <path d="M420,0C406,50 406,110 420,160" style="fill:none;stroke:rgb(222,218,209);stroke-width:1px;"/>
+    <path d="M510,0C503,50 503,110 510,160" style="fill:none;stroke:rgb(222,218,209);stroke-width:1px;"/>
+    <path d="M600,0L600,160" style="fill:none;stroke:rgb(222,218,209);stroke-width:1px;"/>
+    <path d="M690,0C697,50 697,110 690,160" style="fill:none;stroke:rgb(222,218,209);stroke-width:1px;"/>
+    <path d="M780,0C794,50 794,110 780,160" style="fill:none;stroke:rgb(222,218,209);stroke-width:1px;"/>
+    <path d="M870,0C891,50 891,110 870,160" style="fill:none;stroke:rgb(222,218,209);stroke-width:1px;"/>
+    <path d="M960,0C988,50 988,110 960,160" style="fill:none;stroke:rgb(222,218,209);stroke-width:1px;"/>
+    <path d="M1050,0C1085,50 1085,110 1050,160" style="fill:none;stroke:rgb(222,218,209);stroke-width:1px;"/>
+    <path d="M1140,0C1182,50 1182,110 1140,160" style="fill:none;stroke:rgb(222,218,209);stroke-width:1px;"/>
+    <path d="M0,40C400,30 800,30 1200,40" style="fill:none;stroke:rgb(196,189,176);stroke-width:1px;"/>
+    <path d="M0,80C400,70 800,70 1200,80" style="fill:none;stroke:rgb(196,189,176);stroke-width:1px;"/>
+    <path d="M0,120C400,110 800,110 1200,120" style="fill:none;stroke:rgb(196,189,176);stroke-width:1px;"/>
+    <path d="M336,70C336,72.209 334.209,74 332,74C329.791,74 328,72.209 328,70C328,67.791 329.791,66 332,66C334.209,66 336,67.791 336,70Z" style="fill:rgb(23,43,58);"/>
+    <path d="M603,110C603,111.657 601.657,113 600,113C598.343,113 597,111.657 597,110C597,108.343 598.343,107 600,107C601.657,107 603,108.343 603,110Z" style="fill:none;stroke:rgb(196,189,176);stroke-width:1.25px;"/>
+    <path d="M875,70C875,71.657 873.657,73 872,73C870.343,73 869,71.657 869,70C869,68.343 870.343,67 872,67C873.657,67 875,68.343 875,70Z" style="fill:none;stroke:rgb(196,189,176);stroke-width:1.25px;"/>
+</svg>

@@ -1,54 +1,37 @@
 /**
- * Página da Análise do Cenário (`/app/investigacoes/:id/cenarios/:cenario`): o segundo nível da investigação. Carrega
- * a mesma investigação da análise principal e entrega um cenário dela ao componente da feature; o painel contextual
- * (atores, evidências, método) continua disponível, como na análise principal.
+ * Exploração de um cenário (`/app/investigacoes/:id/cenarios/:cenario`): camadas 2 e 3, ligada à investigação de
+ * origem. Carrega a mesma investigação da análise e entrega um cenário dela à exploração v3.
  */
-import { ScanSearch } from "lucide-react";
 import { Link, useParams } from "react-router";
-import { AnaliseDoCenario } from "../../components/analysis/cenario/AnaliseDoCenario";
-import { EstadoVazio } from "../../components/common/EstadoVazio";
-import { LinhasEsqueleto } from "../../components/common/Carregando";
-import { ProvedorDoResultado, useResultado } from "../../components/analysis/investigacao/contexto";
+import { ExploracaoDoCenario } from "../../components/analysis/v3/ExploracaoDoCenario";
 import { useInvestigacao } from "../../components/analysis/investigacao/hooks/useInvestigacao";
-import { PainelContextual } from "../../components/analysis/investigacao/PainelContextual";
+import { EstadoV3 } from "../../components/v3/primitivos";
 import { ROTAS } from "../../config/rotas";
-import type { CenarioId } from "../../types/cenario";
+import { useTrilha } from "../../store/interface";
 
-/** Abre espaço à direita quando o painel lateral está aberto, como na análise principal. */
-function Moldura({ id }: { id: CenarioId }) {
-  const { selecao } = useResultado();
+function CenarioAusente({ id, pronta }: { id: string; pronta: boolean }) {
+  useTrilha([{ rotulo: "Minhas investigações", para: ROTAS.investigacoes }, { rotulo: "Cenário não encontrado" }]);
   return (
-    <div className={`transition-[margin] duration-300 ${selecao ? "lg:mr-[400px] print:mr-0" : ""}`}>
-      <AnaliseDoCenario id={id} />
-      <PainelContextual />
-    </div>
+    <EstadoV3
+      titulo="Cenário não encontrado"
+      acao={
+        <Link to={pronta ? ROTAS.parada(id, "futuros") : ROTAS.investigacoes} className="v3-botao v3-botao-secundario v3-botao-pequeno">
+          {pronta ? "Voltar à investigação" : "Voltar às investigações"}
+        </Link>
+      }
+    >
+      {pronta ? "Este endereço não corresponde a um cenário desta investigação." : "Ainda não há investigações processadas: o motor de investigação não está ligado no servidor."}
+    </EstadoV3>
   );
 }
 
 export function PaginaCenario() {
   const { id = "", cenario = "" } = useParams();
   const estado = useInvestigacao(id);
-  if (estado.tipo === "carregando") return <LinhasEsqueleto linhas={6} />;
+  if (estado.tipo === "carregando") return <EstadoV3 tipo="carregando" titulo="Abrindo o cenário" moldura={false} />;
   const c = estado.tipo === "pronto" ? estado.r.cenarios.find((x) => x.id === cenario.toUpperCase()) : undefined;
-  if (estado.tipo === "pronto" && c)
-    return (
-      <ProvedorDoResultado r={estado.r}>
-        <Moldura id={c.id} />
-      </ProvedorDoResultado>
-    );
-  return (
-    <EstadoVazio
-      icone={<ScanSearch size={22} strokeWidth={1.5} aria-hidden="true" />}
-      titulo="Cenário não encontrado"
-      acao={
-        <Link to={estado.tipo === "pronto" ? ROTAS.investigacao(id) : ROTAS.investigacoes} className="botao botao-secundario botao-pequeno">
-          {estado.tipo === "pronto" ? "Voltar à investigação" : "Voltar às investigações"}
-        </Link>
-      }
-    >
-      Este endereço não corresponde a um cenário desta investigação.
-    </EstadoVazio>
-  );
+  if (estado.tipo === "pronto" && c) return <ExploracaoDoCenario key={`${estado.r.id}-${c.id}`} r={estado.r} id={c.id} />;
+  return <CenarioAusente id={id} pronta={estado.tipo === "pronto"} />;
 }
 
 export default PaginaCenario;

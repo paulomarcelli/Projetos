@@ -1,20 +1,13 @@
-import { NovaInvestigacao } from "../../components/research/consulta/NovaInvestigacao";
+import { useSearchParams } from "react-router";
+import { NovaInvestigacaoConversacional } from "../../components/research/consulta/NovaInvestigacaoConversacional";
 
 /**
- * A pergunta com os seus parâmetros (horizonte, regiões, dimensões, profundidade): o ponto de entrada anterior à
- * conversa, mantido para quem quer delimitar a investigação antes de perguntar. Sem motor, vira rascunho.
+ * Nova investigação (/app/nova): conversa progressiva com a Iris (v3). `?pergunta=` (da landing ou da Visão geral)
+ * entra no campo sem ser enviada; `?rascunho=` retoma um rascunho de onde parou.
  */
 export function PaginaNovaComParametros() {
-  return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-10 lg:pt-6">
-      <header className="surgir flex flex-col gap-3">
-        <p className="rotulo">Investigação com parâmetros</p>
-        <h1 className="font-editorial text-[2rem] leading-[2.375rem] font-medium tracking-[-0.015em] text-texto sm:text-manchete">
-          <span className="block">Delimite a pergunta.</span>
-          <span className="block text-texto-2">Horizonte, regiões e dimensões.</span>
-        </h1>
-      </header>
-      <NovaInvestigacao />
-    </div>
-  );
+  const [params] = useSearchParams();
+  const rascunho = params.get("rascunho");
+  const pergunta = params.get("pergunta")?.slice(0, 600) ?? "";
+  return <NovaInvestigacaoConversacional key={rascunho ?? pergunta} rascunhoId={rascunho} perguntaInicial={pergunta} />;
 }

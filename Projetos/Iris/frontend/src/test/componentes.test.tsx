@@ -4,9 +4,7 @@ import type { ReactNode } from "react";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Epistemico } from "../components/common/Epistemico";
-import { InvestigacoesRecentes } from "../components/research/historico/ListaDeInvestigacoes";
 import { ProvedorDeNotificacoes } from "../app/provedores/ProvedorDeNotificacoes";
-import { NovaInvestigacao } from "../components/research/consulta/NovaInvestigacao";
 import { AlternarTema, SeletorTamanhoTexto, SeletorTema, SeletorTemaSegmentado } from "../components/common/SeletorTema";
 import { PainelBase } from "../components/research/base-cientifica/PainelBase";
 import { SeloStatus } from "../components/research/base-cientifica/StatusDocumento";
@@ -35,49 +33,8 @@ describe("linguagem epistêmica", () => {
   });
 });
 
-describe("nova investigação", () => {
-  it("recusa pergunta curta, com erro junto do formulário", async () => {
-    const u = userEvent.setup();
-    comApp(<NovaInvestigacao />);
-    await u.type(screen.getByLabelText(/Qual questão internacional/), "Brasil?");
-    await u.click(screen.getByRole("button", { name: /Salvar rascunho/ }));
-    expect(screen.getByRole("alert")).toHaveTextContent(/pelo menos 15 caracteres/);
-    expect(window.localStorage.getItem("iris:rascunhos:v1")).toBeNull();
-  });
-
-  it("salva a pergunta e a configuração como rascunho local e lista o rascunho", async () => {
-    const u = userEvent.setup();
-    comApp(
-      <>
-        <NovaInvestigacao />
-        <InvestigacoesRecentes />
-      </>,
-    );
-    // Perguntas de partida: um clique preenche o campo (e então aparece a checagem da pergunta).
-    await u.click(screen.getByRole("button", { name: /política externa brasileira/ }));
-    expect(screen.getByText(/checagem simples por palavras/)).toBeInTheDocument();
-    await u.click(screen.getByRole("radio", { name: "10 anos" }));
-    // Escopo, dimensões e profundidade ficam recolhidos até o usuário pedir.
-    expect(screen.queryByRole("button", { name: "Segurança" })).not.toBeInTheDocument();
-    await u.click(screen.getByRole("button", { name: /Escopo e dimensões/ }));
-    await u.click(screen.getByRole("button", { name: "Segurança" }));
-    await u.click(await screen.findByRole("button", { name: "América do Sul" }));
-    await u.click(screen.getByRole("button", { name: /Salvar rascunho/ }));
-
-    const salvos = JSON.parse(window.localStorage.getItem("iris:rascunhos:v1") ?? "[]");
-    expect(salvos).toHaveLength(1);
-    expect(salvos[0]).toMatchObject({ horizonte: 10, regioes: ["america-sul"], dimensoes: ["diplomacia", "economia", "seguranca"], profundidade: "padrao" });
-    expect(await screen.findByText("Rascunho · não processado")).toBeInTheDocument();
-    expect(screen.getByText("Nenhuma investigação processada")).toBeInTheDocument();
-    expect(await screen.findByText(/Rascunho de investigação salvo/)).toBeInTheDocument();
-  });
-
-  it("deixa claro que o motor de investigação ainda não existe", () => {
-    comApp(<NovaInvestigacao />);
-    expect(screen.getAllByText(/motor de investigação ainda não existe/).length).toBeGreaterThan(0);
-    expect(screen.queryByRole("button", { name: /Iniciar investigação/ })).toBeNull();
-  });
-});
+// "nova investigação": a Nova investigação conversacional (v3) está em conversa.test.tsx (pergunta curta recusada,
+// rascunho a cada resposta, listado em Minhas investigações, e o aviso de que o motor não processa a pergunta).
 
 describe("base científica", () => {
   it("mostra só números reais da API, com a origem de cada um", async () => {

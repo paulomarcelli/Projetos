@@ -36,6 +36,8 @@ export interface Sinal {
   favorece: CenarioId[];
   enfraquece: CenarioId[];
   leitura: string;
+  /** Opcional (ainda não fornecido pelo motor): por que este indicador importa para a investigação. */
+  relevancia?: string;
   ondeAcompanhar: string;
   quando: string;
 }

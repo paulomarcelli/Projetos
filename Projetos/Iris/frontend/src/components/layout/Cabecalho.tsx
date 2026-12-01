@@ -1,60 +1,141 @@
 /**
- * Barra do topo da plataforma: recolher/abrir o menu no desktop; botão da gaveta e marca no celular. À direita, o tema
- * (só o ícone de sol/lua): fica à vista em toda página, com o menu aberto, recolhido ou na gaveta.
+ * Barra superior v3 (Figma, todas as telas): trilha (onde a pessoa está), busca na base de conhecimento (a API real:
+ * leva à lista da base filtrada; "/" foca o campo), tema e, quando a página tem chat (análise e cenário), o botão que
+ * abre e fecha o painel. Abaixo de 1024 px, o botão de menu abre a gaveta.
  */
-import { Menu, PanelLeftClose, PanelLeftOpen } from "lucide-react";
-import type { Ref } from "react";
-import { ajustarMenu } from "../../store/preferencias";
-import { Marca } from "../common/Marca";
+import { Menu, MessageSquare, Search } from "lucide-react";
+import { useEffect, useRef, useState, type FormEvent, type Ref } from "react";
+import { Link, useLocation, useNavigate } from "react-router";
+import { ROTAS } from "../../config/rotas";
+import { useInterface, chat, type ItemDaTrilha } from "../../store/interface";
 import { BotaoTema } from "../common/SeletorTema";
+import { DESTINOS, destinoAtivo } from "./MenuLateral";
 
 type Props = {
   ref?: Ref<HTMLElement>;
   desktop: boolean;
-  menuAberto: boolean;
   gavetaAberta: boolean;
   aoAbrirGaveta: () => void;
 };
 
-export function Cabecalho({ ref, desktop, menuAberto, gavetaAberta, aoAbrirGaveta }: Props) {
+const ROTULOS_EXTRAS: Record<string, string> = { configuracoes: "Configurações" };
+
+function trilhaPadrao(caminho: string): ItemDaTrilha[] {
+  const id = destinoAtivo(caminho);
+  const d = DESTINOS.find((x) => x.id === id);
+  const rotulo = d?.rotulo ?? (id ? ROTULOS_EXTRAS[id] : undefined);
+  return rotulo ? [{ rotulo: "Iris", para: ROTAS.inicio }, { rotulo }] : [{ rotulo: "Iris" }];
+}
+
+function Busca() {
+  const navegar = useNavigate();
+  const [q, setQ] = useState("");
+  const campo = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    const aoTeclar = (e: KeyboardEvent) => {
+      if (e.key !== "/" || e.metaKey || e.ctrlKey || e.altKey) return;
+      const alvo = e.target as HTMLElement | null;
+      if (alvo && (alvo.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(alvo.tagName))) return;
+      e.preventDefault();
+      campo.current?.focus();
+    };
+    window.addEventListener("keydown", aoTeclar);
+    return () => window.removeEventListener("keydown", aoTeclar);
+  }, []);
+  const enviar = (e: FormEvent) => {
+    e.preventDefault();
+    const termo = q.trim();
+    navegar(termo ? `${ROTAS.base}?q=${encodeURIComponent(termo)}` : ROTAS.base);
+  };
+  return (
+    <form role="search" onSubmit={enviar} className="relative hidden w-[min(280px,30vw)] md:block">
+      <label htmlFor="busca-base" className="sr-only">
+        Buscar na base de conhecimento
+      </label>
+      <Search size={16} aria-hidden="true" className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-v3-texto-3" />
+      <input
+        ref={campo}
+        id="busca-base"
+        type="search"
+        value={q}
+        onChange={(e) => setQ(e.target.value)}
+        placeholder="Buscar na base…"
+        className="h-9 w-full rounded-[4px] border border-v3-linha-forte bg-v3-elevada pr-7 pl-8 v3-legenda text-v3-texto placeholder:text-v3-texto-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-v3-foco"
+      />
+      <kbd aria-hidden="true" className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 v3-dados text-v3-texto-3">
+        /
+      </kbd>
+    </form>
+  );
+}
+
+export function Cabecalho({ ref, desktop, gavetaAberta, aoAbrirGaveta }: Props) {
+  const { pathname } = useLocation();
+  const { trilha, chatDisponivel, chatAberto } = useInterface();
+  const itens = trilha ?? trilhaPadrao(pathname);
   return (
     <header
       ref={ref}
-      className="sticky top-0 z-30 flex items-center gap-3 border-b border-linha bg-abismo py-2.5 print:hidden"
-      style={{
-        paddingLeft: "max(1rem, env(safe-area-inset-left))",
-        paddingRight: "max(1rem, env(safe-area-inset-right))",
-      }}
+      className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-v3-linha bg-v3-fundo print:hidden max-md:h-14"
+      style={{ paddingLeft: "max(1rem, env(safe-area-inset-left))", paddingRight: "max(1rem, env(safe-area-inset-right))" }}
     >
-      {desktop ? (
-        <>
-          <button
-            type="button"
-            className="botao botao-fantasma botao-pequeno -ml-1 px-2"
-            aria-label={menuAberto ? "Recolher o menu lateral" : "Abrir o menu lateral"}
-            aria-expanded={menuAberto}
-            onClick={() => ajustarMenu({ recolhido: menuAberto })}
-          >
-            {menuAberto ? <PanelLeftClose size={18} aria-hidden="true" /> : <PanelLeftOpen size={18} aria-hidden="true" />}
-          </button>
-        </>
-      ) : (
-        <>
-          <button
-            type="button"
-            className="botao botao-fantasma botao-pequeno -ml-1 min-h-11 px-2.5"
-            aria-label="Abrir navegação"
-            aria-expanded={gavetaAberta}
-            onClick={aoAbrirGaveta}
-          >
-            <Menu size={20} aria-hidden="true" />
-          </button>
-          <Marca altura={22} />
-        </>
+      {!desktop && (
+        <button
+          type="button"
+          className="-ml-1 grid size-11 shrink-0 place-items-center rounded-[4px] text-v3-texto hover:bg-v3-recuo"
+          aria-label="Abrir navegação"
+          aria-expanded={gavetaAberta}
+          onClick={aoAbrirGaveta}
+        >
+          <Menu size={20} strokeWidth={1.75} aria-hidden="true" />
+        </button>
       )}
-      <div className="ml-auto flex items-center">
+      <nav aria-label="Trilha" className="min-w-0 flex-1 lg:pl-4">
+        <ol className="m-0 flex min-w-0 list-none items-center gap-2 p-0 v3-legenda">
+          {itens.map((it, i) => {
+            const fim = i === itens.length - 1;
+            return (
+              <li key={`${it.rotulo}-${i}`} className={`flex min-w-0 items-center gap-2 ${fim ? "" : "max-md:hidden"}`}>
+                {it.para && !fim ? (
+                  <Link to={it.para} className="truncate text-v3-texto-3 hover:text-v3-texto hover:underline">
+                    {it.rotulo}
+                  </Link>
+                ) : (
+                  <span aria-current={fim ? "page" : undefined} className={`truncate ${fim ? "font-medium text-v3-texto" : "text-v3-texto-3"}`}>
+                    {it.rotulo}
+                  </span>
+                )}
+                {!fim && (
+                  <span aria-hidden="true" className="text-v3-texto-3">
+                    /
+                  </span>
+                )}
+              </li>
+            );
+          })}
+        </ol>
+      </nav>
+      <Busca />
+      <Link to={ROTAS.base} aria-label="Buscar na base de conhecimento" className="grid size-11 place-items-center rounded-[4px] text-v3-texto-2 hover:bg-v3-recuo md:hidden">
+        <Search size={18} aria-hidden="true" />
+      </Link>
+      <div className="flex shrink-0 items-center">
         <BotaoTema />
       </div>
+      {chatDisponivel && (
+        <button
+          type="button"
+          onClick={chat.alternar}
+          aria-expanded={chatAberto}
+          aria-controls="chat-contextual"
+          className={`inline-flex h-9 shrink-0 items-center gap-2 rounded-[4px] border px-3 v3-legenda font-medium text-v3-texto max-md:size-11 max-md:justify-center max-md:px-0 ${
+            chatAberto ? "border-transparent bg-v3-recuo" : "border-v3-linha-campo hover:bg-v3-recuo"
+          }`}
+        >
+          <MessageSquare size={18} strokeWidth={1.75} aria-hidden="true" />
+          <span className="max-md:sr-only">Chat</span>
+        </button>
+      )}
     </header>
   );
 }

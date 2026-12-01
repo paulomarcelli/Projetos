@@ -215,60 +215,53 @@ describe("landing", () => {
   });
 });
 
+function em(caminho: string) {
+  return render(
+    <MemoryRouter initialEntries={[caminho]}>
+      <ProvedorDeNotificacoes>
+        <App />
+        <Local />
+      </ProvedorDeNotificacoes>
+    </MemoryRouter>,
+  );
+}
+
 describe("rotas", () => {
-  function em(caminho: string) {
-    return render(
-      <MemoryRouter initialEntries={[caminho]}>
-        <ProvedorDeNotificacoes>
-          <App />
-          <Local />
-        </ProvedorDeNotificacoes>
-      </MemoryRouter>,
-    );
-  }
-
-  it("Documentos saiu do menu; gestão do acervo fica em Configurações", async () => {
-    em("/app/configuracoes");
-    const menu = screen.getAllByRole("complementary", { name: "Menu lateral" })[0];
-    expect(menu).not.toHaveTextContent("Documentos");
-    expect(await screen.findByRole("link", { name: /Abrir a gestão do acervo/ })).toHaveAttribute("href", "/app/configuracoes/acervo");
-  });
-
-  it("não há busca: nem no topo, nem no menu, nem pelo ⌘K", async () => {
+  it("/app é a Visão geral: boas-vindas, a pergunta inicial leva à Nova investigação, vazios honestos", async () => {
     const u = userEvent.setup();
-    em("/app/configuracoes");
-    const menu = (await screen.findAllByRole("complementary", { name: "Menu lateral" }))[0];
-    expect(within(screen.getByRole("banner")).queryByRole("button", { name: /Buscar/ })).not.toBeInTheDocument();
-    expect(within(menu).queryByRole("button", { name: /Buscar/ })).not.toBeInTheDocument();
-    await u.keyboard("{Control>}k{/Control}");
-    expect(screen.queryByRole("dialog", { name: "Busca" })).not.toBeInTheDocument();
+    em("/app");
+    expect(screen.getByRole("heading", { level: 1, name: "O que você quer investigar hoje?" })).toBeInTheDocument();
+    expect(screen.getByText("Nada em processamento agora")).toBeInTheDocument();
+    expect(screen.getByText("Nenhuma investigação ainda")).toBeInTheDocument();
+    // monitoramento sem fonte de dados: diz isso, sem números
+    expect(screen.getByText(/Ainda não há acompanhamento ligado/)).toBeInTheDocument();
+    await u.type(screen.getByRole("textbox", { name: "Sua pergunta" }), "Como a OTAN pode afetar a ordem regional?{Enter}");
+    expect(screen.getByTestId("local")).toHaveTextContent(/^\/app\/nova$/);
+    expect(screen.getByRole("textbox", { name: "Questão central" })).toHaveValue("Como a OTAN pode afetar a ordem regional?");
   });
 
-  it("o menu tem os grupos Inteligência, Conhecimento e Sistema, e o usuário no pé", () => {
+  it("gestão do acervo fica em Configurações; a conta diz que ainda não há serviço", async () => {
     em("/app/configuracoes");
-    const menu = screen.getAllByRole("complementary", { name: "Menu lateral" })[0];
-    for (const g of ["Inteligência", "Conhecimento", "Sistema"]) expect(within(menu).getByText(g)).toBeInTheDocument();
-    const nomes = [
-      "Nova investigação",
-      "Investigações",
-      "Monitoramento",
-      "Exploração geopolítica",
-      "Central de notícias",
-      "Base de conhecimento",
-      /Configurações/,
-      "Ajuda e metodologia",
-    ];
-    for (const n of nomes) expect(within(menu).getByRole("button", { name: n })).toBeInTheDocument();
-    expect(within(menu).queryByText("Recentes")).not.toBeInTheDocument();
-    expect(within(menu).getByRole("link", { name: /Usuário, Analista/ })).toHaveAttribute("href", "/app/configuracoes");
-    // o tema é só o ícone de sol/lua, na barra do topo
-    expect(within(menu).queryByRole("radiogroup")).not.toBeInTheDocument();
-    expect(within(screen.getByRole("banner")).getByRole("button", { name: /^Usar tema (claro|escuro)$/ })).toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: /Gerenciar acervo/ })).toHaveAttribute("href", "/app/configuracoes/acervo");
+    expect(screen.getByText(/a autenticação não tem serviço ligado/)).toBeInTheDocument();
   });
 
-  it("monitoramento, notícias e ajuda: páginas próprias, sem dados simulados", () => {
+  it("a busca da barra superior leva à base de conhecimento, com o termo", async () => {
+    const u = userEvent.setup();
     em("/app/monitoramento");
-    expect(screen.getByText("Nada sendo monitorado ainda")).toBeInTheDocument();
+    const busca = within(screen.getByRole("banner")).getByRole("searchbox", { name: "Buscar na base de conhecimento" });
+    await u.type(busca, "Mercosul{Enter}");
+    expect(screen.getByTestId("local")).toHaveTextContent("/app/base-cientifica");
+    expect(screen.getByRole("searchbox", { name: "Buscar por título, autor ou ano" })).toHaveValue("Mercosul");
+  });
+
+  it("monitoramento, linha do tempo, notícias e ajuda: páginas próprias, sem dados simulados", () => {
+    const { unmount } = em("/app/monitoramento");
+    expect(screen.getByText("O monitoramento ainda não está ligado")).toBeInTheDocument();
+    expect(screen.getByText(/Nenhuma investigação com sinais ainda/)).toBeInTheDocument();
+    unmount();
+    em("/app/linha-do-tempo");
+    expect(screen.getByText("A linha do tempo se monta a partir das suas investigações")).toBeInTheDocument();
   });
 
   it("endereços antigos de documentos são redirecionados", () => {
@@ -282,41 +275,57 @@ describe("rotas", () => {
   });
 });
 
-describe("menu lateral", () => {
-  function app(caminho: string) {
-    return render(
-      <MemoryRouter initialEntries={[caminho]}>
-        <ProvedorDeNotificacoes>
-          <App />
-          <Local />
-        </ProvedorDeNotificacoes>
-      </MemoryRouter>,
-    );
-  }
-
-  it("navega pelos itens, marca a página atual e tem os atalhos ⌘K e ⌘,", async () => {
+describe("sidebar v3", () => {
+  it("sete destinos + Configurações, a página atual marcada, e o Mapa de relações apontando para a rota de sempre", async () => {
     const u = userEvent.setup();
-    app("/app/relacoes");
-    const menu = (await screen.findAllByRole("complementary", { name: "Menu lateral" }))[0];
-    expect(within(menu).getByRole("button", { name: "Exploração geopolítica" })).toHaveAttribute("aria-current", "page");
-    await u.click(within(menu).getByRole("button", { name: "Base de conhecimento" }));
-    expect(screen.getByTestId("local")).toHaveTextContent("/app/base-cientifica");
-    await u.click(within(menu).getByRole("button", { name: "Ajuda e metodologia" }));
-    expect(screen.getByRole("heading", { level: 1, name: "Ajuda e metodologia" })).toBeInTheDocument();
-    expect(within(menu).getByRole("button", { name: /Configurações/ })).toHaveAttribute("aria-keyshortcuts", "Meta+, Control+,");
-    await u.keyboard("{Control>},{/Control}");
-    expect(screen.getByTestId("local")).toHaveTextContent("/app/configuracoes");
+    em("/app/relacoes");
+    const menu = screen.getByRole("navigation", { name: "Menu lateral" });
+    const nomes = ["Visão geral", "Nova investigação", "Minhas investigações", "Mapa de relações", "Monitoramento", "Linha do tempo", "Base de conhecimento", "Configurações"];
+    for (const n of nomes) expect(within(menu).getByRole("link", { name: n })).toBeInTheDocument();
+    expect(within(menu).getByRole("link", { name: "Mapa de relações" })).toHaveAttribute("href", "/app/relacoes");
+    expect(within(menu).getByRole("link", { name: "Mapa de relações" })).toHaveAttribute("aria-current", "page");
+    await u.click(within(menu).getByRole("link", { name: "Linha do tempo" }));
+    expect(screen.getByTestId("local")).toHaveTextContent("/app/linha-do-tempo");
+    expect(within(menu).getByRole("link", { name: "Linha do tempo" })).toHaveAttribute("aria-current", "page");
+    // a prontidão real da API, em texto (aqui a API não responde)
+    expect(await within(menu).findByText(/Serviço fora do ar|Serviço disponível|Serviço parcial/)).toBeInTheDocument();
   });
 
-  it("recolhe e abre de novo, e guarda a escolha", async () => {
+  it("a análise de uma investigação fica sob Minhas investigações", async () => {
+    em("/app/investigacoes/qualquer");
+    expect(await screen.findByText("Investigação não encontrada")).toBeInTheDocument();
+    const menu = screen.getByRole("navigation", { name: "Menu lateral" });
+    expect(within(menu).getByRole("link", { name: "Minhas investigações" })).toHaveAttribute("aria-current", "page");
+  });
+
+  it("recolhe (só ícones, com nome acessível) e abre de novo, e guarda a escolha", async () => {
     const u = userEvent.setup();
-    app("/app/favoritos");
-    const menu = (await screen.findAllByRole("complementary", { name: "Menu lateral" }))[0];
+    em("/app/favoritos");
     await u.click(screen.getByRole("button", { name: "Recolher o menu lateral" }));
-    expect(menu).not.toHaveAttribute("data-open");
     expect(JSON.parse(window.localStorage.getItem("iris:menu")!)).toMatchObject({ recolhido: true });
-    await u.click(screen.getByRole("button", { name: "Abrir o menu lateral" }));
-    expect(menu).toHaveAttribute("data-open");
+    const menu = screen.getByRole("navigation", { name: "Menu lateral" });
+    expect(within(menu).getByRole("link", { name: "Base de conhecimento" })).not.toHaveTextContent("Base de conhecimento");
+    await u.click(screen.getByRole("button", { name: "Expandir o menu lateral" }));
+    expect(within(menu).getByRole("link", { name: "Base de conhecimento" })).toHaveTextContent("Base de conhecimento");
     window.localStorage.clear();
+  });
+
+  it("a plataforma recebe a classe .iris-v3; a landing não", () => {
+    const { container, unmount } = em("/app/ajuda");
+    expect(container.querySelector(".iris-v3")).not.toBeNull();
+    unmount();
+    const landing = em("/");
+    expect(landing.container.querySelector(".iris-v3")).toBeNull();
+  });
+
+  it("a marca da plataforma é a logo nova (petróleo no claro); a landing continua com a marca anterior", () => {
+    const { unmount } = em("/app/ajuda");
+    const menu = screen.getByRole("navigation", { name: "Menu lateral" });
+    const img = within(menu).getByRole("img", { name: "Iris" });
+    expect(img.tagName).toBe("IMG");
+    expect(img.getAttribute("src")).toMatch(/lockup-(papel|petroleo)/);
+    unmount();
+    em("/");
+    for (const marca of screen.getAllByRole("img", { name: "Iris" })) expect(marca.tagName.toLowerCase()).toBe("svg");
   });
 });

@@ -1,55 +1,53 @@
 /**
- * Página de uma investigação (`/app/investigacoes/:id?area=`). Carrega a investigação (features/investigacao/hooks/useInvestigacao) e entrega
- * o resultado ao componente da feature, que compõe cabeçalho, abas e áreas.
+ * Página de uma investigação (`/app/investigacoes/:id?parada=`): carrega a investigação (useInvestigacao) e entrega o
+ * resultado à análise v3, em 3 paradas. `?area=` (endereços antigos) continua valendo: abre Fundamentos no bloco certo.
  */
-import { ScanSearch } from "lucide-react";
 import { useCallback } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
-import { EstadoVazio } from "../../components/common/EstadoVazio";
-import { LinhasEsqueleto } from "../../components/common/Carregando";
 import { ROTAS } from "../../config/rotas";
-import { ResultadoDaInvestigacao } from "../../components/analysis/investigacao/ResultadoDaInvestigacao";
-import { type Aba, abaDoEndereco } from "../../components/analysis/investigacao/contexto";
 import { useInvestigacao } from "../../components/analysis/investigacao/hooks/useInvestigacao";
+import { AnaliseDaInvestigacao } from "../../components/analysis/v3/AnaliseDaInvestigacao";
+import { paradaDoEndereco, type Parada } from "../../components/analysis/v3/prospectiva";
+import { EstadoV3 } from "../../components/v3/primitivos";
+import { useTrilha } from "../../store/interface";
 
-/**
- * A vista aberta na seção 05 fica no endereço (`?area=relacoes`), para que links e o botão "voltar" do navegador
- * levem a ela. `replace` evita encher o histórico a cada troca.
- */
+function NaoEncontrada() {
+  useTrilha([{ rotulo: "Minhas investigações", para: ROTAS.investigacoes }, { rotulo: "Investigação não encontrada" }]);
+  return (
+    <EstadoV3
+      titulo="Investigação não encontrada"
+      acao={
+        <Link to={ROTAS.investigacoes} className="v3-botao v3-botao-secundario v3-botao-pequeno">
+          Voltar às investigações
+        </Link>
+      }
+    >
+      Ainda não há investigações processadas: o motor de investigação não está ligado no servidor. Quando estiver, cada resultado terá um endereço próprio como este.
+    </EstadoV3>
+  );
+}
+
 export function PaginaAnalise() {
   const { id = "" } = useParams();
   const [params, setParams] = useSearchParams();
   const estado = useInvestigacao(id);
-  const area = params.get("area");
-  const aoTrocarAba = useCallback(
-    (a: Aba) =>
+  const aoTrocar = useCallback(
+    (p: Parada) =>
       setParams(
-        (p) => {
-          const novo = new URLSearchParams(p);
-          novo.set("area", a);
+        (atual) => {
+          const novo = new URLSearchParams(atual);
+          novo.set("parada", p);
+          novo.delete("area");
           return novo;
         },
         { replace: true },
       ),
     [setParams],
   );
-  if (estado.tipo === "carregando") return <LinhasEsqueleto linhas={6} />;
-  // `?area=relacoes|timeline|evidencias` abre a página já na seção 05, na vista pedida.
-  if (estado.tipo === "pronto") return <ResultadoDaInvestigacao r={estado.r} abaInicial={abaDoEndereco(area)} aoTrocarAba={aoTrocarAba} />;
-  return (
-    <EstadoVazio
-      icone={<ScanSearch size={22} strokeWidth={1.5} aria-hidden="true" />}
-      titulo="Investigação não encontrada"
-      marcador={{ tipo: "limitacao", rotulo: "Motor de investigação ainda não implementado" }}
-      acao={
-        <Link to={ROTAS.investigacoes} className="botao botao-secundario botao-pequeno">
-          Voltar às investigações
-        </Link>
-      }
-    >
-      Ainda não há investigações processadas. Quando o motor existir, cada resultado terá um endereço próprio como este.
-    </EstadoVazio>
-  );
+  if (estado.tipo === "carregando") return <EstadoV3 tipo="carregando" titulo="Abrindo a investigação" moldura={false} />;
+  if (estado.tipo === "pronto")
+    return <AnaliseDaInvestigacao key={estado.r.id} r={estado.r} paradaPedida={paradaDoEndereco(params.get("parada"))} area={params.get("area")} aoTrocar={aoTrocar} />;
+  return <NaoEncontrada />;
 }
 
 export default PaginaAnalise;

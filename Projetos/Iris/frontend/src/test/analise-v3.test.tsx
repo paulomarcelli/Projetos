@@ -538,3 +538,42 @@ describe("análise no painel (spec §14)", () => {
     expect(screen.getByRole("textbox", { name: "Pergunta para a Iris" })).toHaveAttribute("placeholder", "Pergunte sobre o cenário B…");
   });
 });
+
+describe("celular (C1–C3)", () => {
+  /** Simula uma tela de 390 px: as media queries de largura mínima acima disso falham. */
+  function emCelular() {
+    const original = window.matchMedia;
+    window.matchMedia = ((q: string) => {
+      const min = /min-width:\s*(\d+)px/.exec(q);
+      const matches = min ? 390 >= Number(min[1]) : false;
+      return { matches, media: q, onchange: null, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, dispatchEvent: () => false } as unknown as MediaQueryList;
+    }) as typeof window.matchMedia;
+    return () => {
+      window.matchMedia = original;
+    };
+  }
+
+  it("a análise ocupa a tela, sem divisor nem barra fixa das paradas; a conversa é uma folha que sobe e recolhe com Esc", async () => {
+    const restaurar = emCelular();
+    try {
+      const u = userEvent.setup();
+      analise({ parada: "futuros" });
+      expect(screen.queryByRole("separator")).not.toBeInTheDocument();
+      expect(screen.getAllByRole("tablist", { name: "Paradas da análise" })).toHaveLength(1);
+      // recolhida: a última linha e o campo, para perguntar sem abrir
+      expect(screen.getByText("Conversa")).toBeInTheDocument();
+      expect(screen.getByRole("textbox", { name: "Pergunta para a Iris" })).toBeInTheDocument();
+      await u.click(screen.getAllByRole("button", { name: "Abrir a conversa" })[0]);
+      const folha = screen.getByRole("dialog", { name: "Conversa" });
+      expect(within(folha).getByRole("button", { name: "Recolher" })).toBeInTheDocument();
+      expect(within(folha).getByRole("log", { name: "Conversa com a Iris" })).toBeInTheDocument();
+      await u.keyboard("{Escape}");
+      expect(screen.queryByRole("dialog", { name: "Conversa" })).not.toBeInTheDocument();
+      // X volta à conversa em tela cheia (C1), com "Abrir análise" na largura toda
+      await u.click(screen.getByRole("button", { name: "Voltar à conversa" }));
+      expect(screen.getByRole("button", { name: /Abrir análise/ })).toHaveClass("max-md:w-full");
+    } finally {
+      restaurar();
+    }
+  });
+});

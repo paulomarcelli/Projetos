@@ -146,7 +146,7 @@ export function PainelDaAnalise({
             </p>
           </div>
           {aoAbrirConversa && (
-            <button type="button" onClick={aoAbrirConversa} aria-label="Abrir a conversa" className="grid size-11 shrink-0 place-items-center rounded-[4px] text-v3-texto-2 hover:bg-v3-recuo md:hidden lg:hidden">
+            <button type="button" onClick={aoAbrirConversa} aria-label="Abrir a conversa" className="hidden size-11 shrink-0 place-items-center rounded-[4px] text-v3-texto-2 hover:bg-v3-recuo md:grid lg:hidden">
               <MessageSquare size={18} aria-hidden="true" />
             </button>
           )}

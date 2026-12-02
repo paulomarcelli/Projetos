@@ -583,7 +583,7 @@ export function ConversaDaInvestigacao({
   const rodape = (
     <div className="flex flex-col gap-3">
       {sugestoes.length > 0 && (
-        <div className="flex flex-col gap-2">
+        <div className={`flex flex-col gap-2 ${modo === "pagina" ? "max-md:hidden" : ""}`}>
           <p className="m-0 v3-rotulo text-v3-texto-3">
             Sugestões para {visao?.cenario ? `o cenário ${visao.cenario}` : (PARADAS.find((p) => p.id === visao?.parada)?.nome ?? "Entender").toLowerCase()}
           </p>

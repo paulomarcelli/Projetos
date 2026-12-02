@@ -97,7 +97,7 @@ export function Cabecalho({ ref, desktop, gavetaAberta, aoAbrirGaveta }: Props) 
           <MarcaDaPlataforma altura={24} />
         </Link>
       )}
-      <nav aria-label="Trilha" className="min-w-0 flex-1 lg:pl-4">
+      <nav aria-label="Trilha" className={`min-w-0 flex-1 lg:pl-4 ${painel && !painel.aberto ? "max-md:invisible" : ""}`}>
         <ol className="m-0 flex min-w-0 list-none items-center gap-2 p-0 v3-legenda">
           {itens.map((it, i) => {
             const fim = i === itens.length - 1;

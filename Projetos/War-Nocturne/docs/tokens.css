@@ -1,0 +1,43 @@
+/* WAR: Nocturne · tokens do Design System
+   Mesmos nomes da coleção "Nocturne" no Figma (arquivo MjjiOsIVB2TCfczG7aSNmc).
+   regiao/pyre-desert/base no Figma = --regiao-pyre-desert-base aqui. */
+:root {
+  /* regiões: base = território, claro = nome e contorno, escuro = massa de terra e relevo */
+  --regiao-pyre-desert-base: #D9A62A;     --regiao-pyre-desert-claro: #F2CD6B;     --regiao-pyre-desert-escuro: #7A5A12;
+  --regiao-arridian-plain-base: #3566B8;  --regiao-arridian-plain-claro: #8DB0EC;  --regiao-arridian-plain-escuro: #1C3666;
+  --regiao-mount-deathfire-base: #C4372A; --regiao-mount-deathfire-claro: #F0897C; --regiao-mount-deathfire-escuro: #6B1A13;
+  --regiao-tharken-delta-base: #DD7420;   --regiao-tharken-delta-claro: #F5AE6E;   --regiao-tharken-delta-escuro: #7A3B0B;
+  --regiao-serpents-fang-base: #2F8A45;   --regiao-serpents-fang-claro: #7FCB8E;   --regiao-serpents-fang-escuro: #164A24;
+  --regiao-prometheus-base: #8C939B;      --regiao-prometheus-claro: #C9CED4;      --regiao-prometheus-escuro: #454A50;
+
+  --superficie-abismo: #0E0A08;
+  --superficie-pergaminho: #231A14;
+  --superficie-placa: #15100C;
+  --moldura-bronze: #A67C3D;
+  --moldura-bronze-claro: #E0BD76;
+  --texto-claro: #F3E7CF;
+  --texto-suave: #BFAE90;
+  --texto-escuro: #120D0A;
+  --fronteira-linha: #120D0A;
+  --rota-terra: #FF8A2A;
+  --rota-vazio: #F1E4C8;
+  --lava-brilho: #FF5A1F;
+
+  --jogador-1-carmesim: #B3262B;
+  --jogador-2-cobalto: #2D5FB8;
+  --jogador-3-jade: #2E8B57;
+  --jogador-4-ouro: #E0B23A;
+  --jogador-5-onix: #1E1E1E;
+  --jogador-6-osso: #E9E1CF;
+
+  --espaco-1: 4px; --espaco-2: 8px; --espaco-3: 12px; --espaco-4: 16px; --espaco-6: 24px; --espaco-8: 32px;
+  --raio-placa: 4px;
+  --raio-pilula: 999px;
+  --traco-fronteira: 2.5px;
+  --traco-regiao: 3px;
+
+  /* tipografia (estilos de texto do Figma) */
+  --fonte-gotica: "Grenze Gotisch", serif;
+  --fonte-condensada: "Barlow Condensed", sans-serif;
+  --fonte-corpo: "Barlow", sans-serif;
+}

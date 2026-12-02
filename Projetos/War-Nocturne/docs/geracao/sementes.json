@@ -1,0 +1,228 @@
+{
+ "pyre-desert": {
+  "seeds": {
+   "pyre-dunas-noroeste": [
+    1244.5417653962804,
+    319.10192889483284
+   ],
+   "acerbian-costa-oeste": [
+    1464.4909973428214,
+    233.94847246166734
+   ],
+   "acerbian-costa-leste": [
+    1594.8429461166743,
+    200.7286714093113
+   ],
+   "pyre-escarpa-leste": [
+    1801.9873763896271,
+    369.3400000231275
+   ],
+   "scorian-plane": [
+    1213.5537633015308,
+    453.7291967659615
+   ],
+   "cindara-plateau": [
+    1427.130996913991,
+    295.95433981534336
+   ],
+   "pyre-planalto-norte": [
+    1555.0776615906552,
+    344.9094193490842
+   ],
+   "pyre-trilha-burning-walk": [
+    1499.651021987931,
+    473.9859732645104
+   ],
+   "pyre-fronteira-oeste": [
+    1149.9308770135349,
+    546.3186858364453
+   ],
+   "pyre-ermo-do-sul": [
+    1373.02525951165,
+    611.283839887764
+   ],
+   "pyre-dunas-sudeste": [
+    1557.945663285764,
+    699.235269357834
+   ]
+  },
+  "weights": {
+   "pyre-dunas-noroeste": 920.2932847558784,
+   "acerbian-costa-oeste": 37.6202700017127,
+   "acerbian-costa-leste": -1370.8984410042583,
+   "pyre-escarpa-leste": 2115.9238498614673,
+   "scorian-plane": -2611.3969956397445,
+   "cindara-plateau": -5972.562218764349,
+   "pyre-planalto-norte": -2500.095686378103,
+   "pyre-trilha-burning-walk": 1212.5751214568663,
+   "pyre-fronteira-oeste": 1216.9771275490466,
+   "pyre-ermo-do-sul": -1219.834407931958,
+   "pyre-dunas-sudeste": -3007.5070514085246
+  }
+ },
+ "arridian-plain": {
+  "seeds": {
+   "arridian-extremo-oeste": [
+    132.3996174962462,
+    250.02920692925977
+   ],
+   "themian-ash-ridges": [
+    232.5992010205773,
+    231.8943222814217
+   ],
+   "arridian-campos-de-caca": [
+    196.2960053761505,
+    380.8622584763771
+   ],
+   "themis": [
+    338.7289346060952,
+    335.1905391548146
+   ],
+   "arridian-margem-leste": [
+    498.88292979667,
+    332.3013400344646
+   ],
+   "arridian-vale-sudoeste": [
+    259.70952023754523,
+    463.43333660950816
+   ],
+   "epimethus": [
+    392.09191999327106,
+    467.2638248922677
+   ],
+   "arridian-passagem-sul": [
+    370.15900627653144,
+    552.3990457548501
+   ]
+  },
+  "weights": {
+   "arridian-extremo-oeste": -3644.739537540505,
+   "themian-ash-ridges": 0.0,
+   "arridian-campos-de-caca": -161.34908242529445,
+   "themis": 943.3303514633246,
+   "arridian-margem-leste": 0.0,
+   "arridian-vale-sudoeste": 0.0,
+   "epimethus": 3311.3688642536395,
+   "arridian-passagem-sul": 179.05763876409648
+  }
+ },
+ "mount-deathfire": {
+  "seeds": {
+   "deathfire-encosta-oeste": [
+    800,
+    300
+   ],
+   "dragonspire-ridge": [
+    944.5252115822901,
+    260.37802565531535
+   ],
+   "deathfire-encosta-leste": [
+    1030,
+    330
+   ],
+   "ignea": [
+    873.0692779395632,
+    398.37332714309184
+   ],
+   "deathfire-encosta-sul": [
+    975,
+    430
+   ],
+   "deathfire-sope-sudoeste": [
+    807.8933619088248,
+    447.74461606612516
+   ]
+  },
+  "weights": {
+   "deathfire-encosta-oeste": -1028.514478963033,
+   "dragonspire-ridge": 0.0,
+   "deathfire-encosta-leste": 0.0,
+   "ignea": 0.0,
+   "deathfire-encosta-sul": 1237.1081602110805,
+   "deathfire-sope-sudoeste": 1625.5813796543157
+  }
+ },
+ "tharken-delta": {
+  "seeds": {
+   "tharken-margem-oeste": [
+    813.7395860661425,
+    657.3412394331056
+   ],
+   "clymene": [
+    983.8513003233827,
+    618.6165238809144
+   ],
+   "tharken-foz": [
+    985,
+    750
+   ],
+   "skarokk": [
+    850,
+    790
+   ],
+   "tharken-margem-sul": [
+    859.0565200049895,
+    957.101922501587
+   ]
+  },
+  "weights": {
+   "tharken-margem-oeste": 1022.9000411432967,
+   "clymene": 0.0,
+   "tharken-foz": 0.0,
+   "skarokk": 0.0,
+   "tharken-margem-sul": 0.0
+  }
+ },
+ "serpents-fang": {
+  "seeds": {
+   "fang-picos-do-norte": [
+    480,
+    705
+   ],
+   "fang-vertente-leste": [
+    575,
+    805
+   ],
+   "fang-vertente-oeste": [
+    430,
+    825
+   ],
+   "fang-picos-do-sul": [
+    500,
+    940
+   ]
+  },
+  "weights": {
+   "fang-picos-do-norte": 0.0,
+   "fang-vertente-leste": 0.0,
+   "fang-vertente-oeste": 0.0,
+   "fang-picos-do-sul": 0.0
+  }
+ },
+ "prometheus": {
+  "seeds": {
+   "teleportarium": [
+    1661.7149193452778,
+    958.2778864821166
+   ],
+   "hall-of-relics": [
+    1783.0501440959085,
+    818.5674341311435
+   ],
+   "chalice-of-fire": [
+    1825.6736940080948,
+    896.4949806273218
+   ],
+   "eye-of-vulkan": [
+    1747.0492529603785,
+    914.288073401495
+   ]
+  },
+  "weights": {
+   "teleportarium": 2530.26418782373,
+   "hall-of-relics": 548.6693490173168,
+   "chalice-of-fire": 2955.700186852916,
+   "eye-of-vulkan": 3522.509369128458
+  }
+ }
+}

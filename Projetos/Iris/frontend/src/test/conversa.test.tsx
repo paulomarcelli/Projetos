@@ -242,7 +242,8 @@ describe("conversa de delimitação (D2–D4)", () => {
     expect(within(resumo).getAllByRole("button", { name: /^Editar/ })).toHaveLength(4);
     await u.click(within(resumo).getByRole("button", { name: /Gerar análise prospectiva/ }));
     expect(screen.getByTestId("local")).toHaveTextContent(/^\/app\/conversas\//);
-    expect(await screen.findByText(/motor de investigação não está disponível/)).toBeInTheDocument();
+    // P2: fora da prévia não há motor, e a Iris não inventa resultado
+    expect(await screen.findByText(/não vou inventar um resultado/)).toBeInTheDocument();
     const salvas = JSON.parse(window.localStorage.getItem("iris:conversas:v1") ?? "[]");
     expect(salvas[0]).toMatchObject({ horizonte: prazoDoAno(ANO), delimitacao: { recorte: "América do Sul", atores: ["China", "Estados Unidos", "Brasil"], ano: ANO } });
   });

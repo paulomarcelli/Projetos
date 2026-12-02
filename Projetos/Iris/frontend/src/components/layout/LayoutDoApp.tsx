@@ -15,6 +15,7 @@ import { useMidia } from "../../hooks/useMidia";
 import { usePrenderFoco } from "../../hooks/usePrenderFoco";
 import { ajustarMenu, usePreferencias } from "../../store/preferencias";
 import { useInterface } from "../../store/interface";
+import { useNotificar } from "../../app/provedores/ProvedorDeNotificacoes";
 import { FAVICON_DA_PLATAFORMA } from "../common/Marca";
 import { Cabecalho } from "./Cabecalho";
 import { ConteudoPrincipal } from "./ConteudoPrincipal";
@@ -62,13 +63,33 @@ export function LayoutDoApp({ children }: { children: ReactNode }) {
   const principal = useRef<HTMLElement>(null);
   const topo = useRef<HTMLElement>(null);
   const { menu } = usePreferencias();
-  const { chatAberto, chatDisponivel } = useInterface();
+  const { chatAberto, chatDisponivel, painel } = useInterface();
+  const notificar = useNotificar();
+  const painelAberto = !!painel?.aberto;
+  // Com o painel da análise aberto (spec §14.3), o menu recolhe para 72 px; se a pessoa o expandir, vale a escolha dela
+  // até o painel fechar, e então volta ao estado anterior.
+  const [menuComPainel, setMenuComPainel] = useState(false);
+  const avisou = useRef(false);
+  useEffect(() => {
+    if (!painelAberto) {
+      setMenuComPainel(false);
+      avisou.current = false;
+      return;
+    }
+    if (desktopRef.current && !avisou.current && !menuRecolhidoRef.current) notificar("info", "Menu recolhido para caber a análise");
+    avisou.current = true;
+  }, [painelAberto, notificar]);
   const desktop = useMidia("(min-width: 1024px)");
   const largo = useMidia("(min-width: 1280px)");
   // No notebook (1024–1279) a sidebar começa recolhida; o botão abre só nesta visita.
   const [abertaNoNotebook, setAbertaNoNotebook] = useState(false);
-  const recolhido = largo ? menu.recolhido : !abertaNoNotebook;
-  const alternar = () => (largo ? ajustarMenu({ recolhido: !menu.recolhido }) : setAbertaNoNotebook((v) => !v));
+  const recolhidoSemPainel = largo ? menu.recolhido : !abertaNoNotebook;
+  const recolhido = painelAberto ? !menuComPainel : recolhidoSemPainel;
+  const alternar = () => (painelAberto ? setMenuComPainel((v) => !v) : largo ? ajustarMenu({ recolhido: !menu.recolhido }) : setAbertaNoNotebook((v) => !v));
+  const desktopRef = useRef(desktop);
+  desktopRef.current = desktop;
+  const menuRecolhidoRef = useRef(recolhidoSemPainel);
+  menuRecolhidoRef.current = recolhidoSemPainel;
   useFaviconDaPlataforma();
 
   // Altura da barra do topo: as partes presas (paradas, barra de módulos, chat) encaixam abaixo dela.
@@ -111,8 +132,9 @@ export function LayoutDoApp({ children }: { children: ReactNode }) {
       {gaveta && !desktop && <Gaveta aoFechar={fecharGaveta} />}
 
       <div className={`v3-transicao-largura flex min-w-0 flex-1 flex-col ${empurraChat ? "pr-[360px] print:pr-0" : ""}`}>
-        <Cabecalho ref={topo} desktop={desktop} gavetaAberta={gaveta} aoAbrirGaveta={() => setGaveta(true)} />
-        <ConteudoPrincipal ref={principal}>{mapaProtegido ? <div className="escopo-mapa fundo-cartografico -mx-4 min-h-[60vh] px-4 py-6 sm:-mx-8 sm:px-8">{children}</div> : children}</ConteudoPrincipal>
+        {/* Com o painel da análise aberto, a barra superior sai: a conversa e o painel têm os seus cabeçalhos. */}
+        {!painelAberto && <Cabecalho ref={topo} desktop={desktop} gavetaAberta={gaveta} aoAbrirGaveta={() => setGaveta(true)} />}
+        <ConteudoPrincipal ref={principal} cheio={painelAberto}>{mapaProtegido ? <div className="escopo-mapa fundo-cartografico -mx-4 min-h-[60vh] px-4 py-6 sm:-mx-8 sm:px-8">{children}</div> : children}</ConteudoPrincipal>
       </div>
     </div>
   );

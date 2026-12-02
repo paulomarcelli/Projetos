@@ -3,7 +3,7 @@
  * leva à lista da base filtrada; "/" foca o campo), tema e, quando a página tem chat (análise e cenário), o botão que
  * abre e fecha o painel. Abaixo de 1024 px, o botão de menu abre a gaveta.
  */
-import { Menu, MessageSquare, Plus, Search } from "lucide-react";
+import { Menu, MessageSquare, PanelRight, Plus, Search } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent, type Ref } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import { ROTAS } from "../../config/rotas";
@@ -72,7 +72,7 @@ function Busca() {
 
 export function Cabecalho({ ref, desktop, gavetaAberta, aoAbrirGaveta }: Props) {
   const { pathname } = useLocation();
-  const { trilha, chatDisponivel, chatAberto, barraLimpa } = useInterface();
+  const { trilha, chatDisponivel, chatAberto, barraLimpa, painel } = useInterface();
   const itens = trilha ?? trilhaPadrao(pathname);
   return (
     <header
@@ -127,6 +127,18 @@ export function Cabecalho({ ref, desktop, gavetaAberta, aoAbrirGaveta }: Props) 
         <Link to={ROTAS.base} aria-label="Buscar na base de conhecimento" className="grid size-11 place-items-center rounded-[4px] text-v3-texto-2 hover:bg-v3-recuo md:hidden">
           <Search size={18} aria-hidden="true" />
         </Link>
+      )}
+      {/* Painel da análise fechado: o chip reabre onde estava (spec §14.3, P6). */}
+      {painel && !painel.aberto && (
+        <button
+          type="button"
+          onClick={painel.reabrir}
+          className="inline-flex h-10 shrink-0 items-center gap-2 rounded-full border border-v3-linha-forte px-3.5 v3-legenda font-medium text-v3-texto hover:bg-v3-recuo max-md:h-11"
+          aria-label={`Abrir a análise em ${painel.rotulo}`}
+        >
+          <PanelRight size={16} aria-hidden="true" />
+          Análise <span className="font-normal v3-dados text-v3-texto-3">{painel.rotulo}</span>
+        </button>
       )}
       {barraLimpa && itens.length > 0 && !desktop ? (
         <Link to={ROTAS.inicio} aria-label="Nova investigação" className="grid size-11 shrink-0 place-items-center rounded-[4px] text-v3-texto hover:bg-v3-recuo">

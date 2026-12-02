@@ -6,20 +6,19 @@
  */
 import { ArrowRight, ChevronDown, ChevronLeft } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { Link, useNavigate } from "react-router";
+import { Link } from "react-router";
 import { ROTAS } from "../../../config/rotas";
 import type { Cenario, CenarioId } from "../../../types/cenario";
 import type { ResultadoDeInvestigacao } from "../../../types/investigacao";
-import { useTrilha } from "../../../store/interface";
 import { reduzirMovimento } from "../../../utils/movimento";
-import { ProvedorDoResultado, useResultado } from "../investigacao/contexto";
-import { PainelContextual } from "../investigacao/PainelContextual";
+import { useResultado } from "../investigacao/contexto";
 import { ChipEpistemico, COR_CENARIO, LetraCenario, TituloDeBloco } from "../../v3/primitivos";
-import { BarraDoTrecho, useChatNaPagina } from "./AnaliseDaInvestigacao";
+import { AnaliseDaInvestigacao } from "./AnaliseDaInvestigacao";
+import { CLASSE_CITADO, SeloCitado, useVisao } from "./visao";
+import type { Afirmacao } from "../../../types/fonte";
 import { IndicadorDeAlerta, LinhaDeMarcos } from "./blocos";
-import { ProvedorDoChat, useChatDaAnalise } from "./chatContexto";
-import { ChatContextual } from "./ChatContextual";
-import { AfirmacaoComEvidencia, EtapasDoMetodo, NavegacaoParadas, Plausibilidade, VerEvidencia } from "./pecas";
+import { useChatDaAnalise } from "./chatContexto";
+import { AfirmacaoComEvidencia, EtapasDoMetodo, Plausibilidade, VerEvidencia } from "./pecas";
 import {
   cenarioDeReferencia,
   DIMENSOES,
@@ -30,7 +29,6 @@ import {
   papelDoCenario,
   rompeComReferencia,
   sinaisDoCenario,
-  type Parada,
 } from "./prospectiva";
 
 const MODULOS = [
@@ -45,14 +43,14 @@ const MODULOS = [
   { id: "evidencias", nome: "Evidências" },
 ] as const;
 
-function BarraDeModulos({ ativo }: { ativo: string }) {
+function BarraDeModulos({ ativo, noPainel }: { ativo: string; noPainel: boolean }) {
   const ir = (id: string) => {
     const el = document.getElementById(`mod-${id}`);
     el?.scrollIntoView?.({ behavior: reduzirMovimento() ? "auto" : "smooth", block: "start" });
     el?.querySelector<HTMLElement>("h2")?.focus({ preventScroll: true });
   };
   return (
-    <nav aria-label="Módulos do cenário" className="sticky z-10 -mx-1 bg-v3-fundo px-1 py-2 print:hidden" style={{ top: "var(--altura-topo, 64px)" }}>
+    <nav aria-label="Módulos do cenário" className="sticky z-10 -mx-1 bg-v3-fundo px-1 py-2 print:hidden" style={{ top: noPainel ? 0 : "var(--altura-topo, 64px)" }}>
       <ul className="m-0 flex list-none gap-2 overflow-x-auto p-0 pb-1 [scrollbar-width:thin]">
         {MODULOS.map((m) => (
           <li key={m.id} className="shrink-0">
@@ -200,9 +198,13 @@ function Atores({ r, c }: { r: ResultadoDeInvestigacao; c: Cenario }) {
   );
 }
 
-function Corpo({ id, irParaParada }: { id: CenarioId; irParaParada: (p: Parada) => void }) {
+/**
+ * Os módulos da exploração de um cenário, sem moldura: a visão conversa + painel (§14) os mostra dentro do painel, com a
+ * trilha "← Futuros". O contexto do chat (o cenário aberto) é dado pela visão.
+ */
+export function ModulosDoCenario({ id }: { id: CenarioId }) {
   const { r } = useResultado();
-  const { definirBase } = useChatDaAnalise();
+  const visao = useVisao();
   const c = r.cenarios.find((x) => x.id === id)!;
   const ref = cenarioDeReferencia(r);
   const referencia = ehReferencia(r, c);
@@ -211,15 +213,6 @@ function Corpo({ id, irParaParada }: { id: CenarioId; irParaParada: (p: Parada) 
   const sinais = sinaisDoCenario(r, c.id);
   const corpo = useRef<HTMLDivElement>(null);
   const [ativo, setAtivo] = useState("origem");
-  useTrilha([
-    { rotulo: "Minhas investigações", para: ROTAS.investigacoes },
-    { rotulo: r.pergunta, para: ROTAS.parada(r.id, "futuros") },
-    { rotulo: `Cenário ${c.id}` },
-  ]);
-  useChatNaPagina();
-  useEffect(() => {
-    definirBase({ tipo: "cenario", rotulo: `Cenário ${c.id} · ${c.nome}`, cenario: c.id });
-  }, [c.id, c.nome, definirBase]);
   // módulo em leitura acende na barra
   useEffect(() => {
     if (typeof IntersectionObserver === "undefined") return;
@@ -240,12 +233,26 @@ function Corpo({ id, irParaParada }: { id: CenarioId; irParaParada: (p: Parada) 
   const fav = c.favoraveis;
   const contra = c.contrarias;
   return (
-    <article className="flex flex-col gap-8 pb-24 md:pb-0" data-cenario={c.id}>
-      <NavegacaoParadas ativa="futuros" aoEscolher={irParaParada} />
-      <Link to={ROTAS.parada(r.id, "futuros")} className="inline-flex w-fit items-center gap-1 v3-link v3-legenda">
-        <ChevronLeft size={16} aria-hidden="true" />
-        Todos os cenários
-      </Link>
+    <article className="flex flex-col gap-8" data-cenario={c.id}>
+      <nav aria-label="Trilha do cenário" className="flex flex-wrap items-center gap-2 v3-legenda">
+        {visao ? (
+          <button type="button" onClick={visao.voltarFuturos} className="inline-flex min-h-11 items-center gap-1 v3-link md:min-h-0">
+            <ChevronLeft size={16} aria-hidden="true" />
+            Futuros
+          </button>
+        ) : (
+          <Link to={ROTAS.parada(r.id, "futuros")} className="inline-flex items-center gap-1 v3-link">
+            <ChevronLeft size={16} aria-hidden="true" />
+            Futuros
+          </Link>
+        )}
+        <span aria-hidden="true" className="text-v3-texto-3">
+          /
+        </span>
+        <span aria-current="page" className="text-v3-texto-2">
+          {c.id} · {c.nome}
+        </span>
+      </nav>
       <EtapasDoMetodo atual={5} />
 
       <header className="flex max-w-[48rem] flex-col gap-3">
@@ -257,9 +264,9 @@ function Corpo({ id, irParaParada }: { id: CenarioId; irParaParada: (p: Parada) 
           </span>
           <ChipEpistemico tipo="hipotese" />
         </p>
-        <h1 tabIndex={-1} className="m-0 v3-titulo text-v3-texto outline-none">
+        <h2 tabIndex={-1} data-titulo-cenario className="m-0 v3-titulo text-v3-texto outline-none">
           {c.nome}
-        </h1>
+        </h2>
         <p className="m-0 v3-leitura text-v3-texto-2">{c.sintese}</p>
         <p className="m-0 flex flex-wrap gap-x-4 gap-y-1">
           <Plausibilidade c={c} />
@@ -269,10 +276,17 @@ function Corpo({ id, irParaParada }: { id: CenarioId; irParaParada: (p: Parada) 
           {r.cenarios
             .filter((x) => x.id !== c.id)
             .map((x) => (
-              <Link key={x.id} to={ROTAS.cenarioDaInvestigacao(r.id, x.id)} className="v3-pilula">
-                <span className={`v3-numeral ${COR_CENARIO[x.id].texto}`}>{x.id}</span>
-                {x.nome}
-              </Link>
+              visao ? (
+                <button key={x.id} type="button" onClick={() => visao.abrirCenario(x.id)} className="v3-pilula">
+                  <span className={`v3-numeral ${COR_CENARIO[x.id].texto}`}>{x.id}</span>
+                  {x.nome}
+                </button>
+              ) : (
+                <Link key={x.id} to={ROTAS.cenarioDaInvestigacao(r.id, x.id)} className="v3-pilula">
+                  <span className={`v3-numeral ${COR_CENARIO[x.id].texto}`}>{x.id}</span>
+                  {x.nome}
+                </Link>
+              )
             ))}
         </nav>
       </header>
@@ -291,7 +305,7 @@ function Corpo({ id, irParaParada }: { id: CenarioId; irParaParada: (p: Parada) 
         )
       )}
 
-      <BarraDeModulos ativo={ativo} />
+      <BarraDeModulos ativo={ativo} noPainel={!!visao} />
 
       <div ref={corpo} className="flex flex-col gap-12">
         <Modulo id="origem" numero="1" titulo="De onde vem este cenário" apoio="Combinação de hipóteses sobre as incertezas críticas.">
@@ -431,9 +445,7 @@ function Corpo({ id, irParaParada }: { id: CenarioId; irParaParada: (p: Parada) 
               <p className="m-0 v3-rotulo text-v3-texto-3">Sustentam</p>
               <ul className="m-0 flex list-none flex-col gap-3 p-0">
                 {fav.map((a) => (
-                  <li key={a.texto} className="rounded-[4px] border border-v3-linha bg-v3-superficie p-3">
-                    <AfirmacaoComEvidencia a={a} />
-                  </li>
+                  <ItemDeEvidencia key={a.texto} a={a} classe="border-v3-linha" />
                 ))}
               </ul>
             </div>
@@ -441,9 +453,7 @@ function Corpo({ id, irParaParada }: { id: CenarioId; irParaParada: (p: Parada) 
               <p className="m-0 v3-rotulo text-v3-texto-3">Contrariam</p>
               <ul className="m-0 flex list-none flex-col gap-3 p-0">
                 {contra.map((a) => (
-                  <li key={a.texto} className="rounded-[4px] border border-dashed border-v3-atencao bg-v3-superficie p-3">
-                    <AfirmacaoComEvidencia a={a} />
-                  </li>
+                  <ItemDeEvidencia key={a.texto} a={a} classe="border-dashed border-v3-atencao" />
                 ))}
               </ul>
             </div>
@@ -462,20 +472,24 @@ function Corpo({ id, irParaParada }: { id: CenarioId; irParaParada: (p: Parada) 
         </Modulo>
       </div>
 
-      <BarraDoTrecho alvo={corpo} />
-      <ChatContextual />
-      <PainelContextual />
     </article>
   );
 }
 
-export function ExploracaoDoCenario({ r, id }: { r: ResultadoDeInvestigacao; id: CenarioId }) {
-  const navegar = useNavigate();
+/** Evidência a favor ou contrária; destacada quando a conversa a cita. */
+function ItemDeEvidencia({ a, classe }: { a: Afirmacao; classe: string }) {
+  const visao = useVisao();
+  const d = visao?.destaque;
+  const n = d?.tipo === "evidencia" && a.evidencias?.includes(d.id) ? d.n : null;
   return (
-    <ProvedorDoResultado r={r}>
-      <ProvedorDoChat>
-        <Corpo id={id} irParaParada={(p) => navegar(ROTAS.parada(r.id, p))} />
-      </ProvedorDoChat>
-    </ProvedorDoResultado>
+    <li data-citado={n ?? undefined} className={`flex flex-col gap-1 rounded-[4px] border bg-v3-superficie p-3 ${classe} ${n ? CLASSE_CITADO : ""}`}>
+      {n && <SeloCitado n={n} />}
+      <AfirmacaoComEvidencia a={a} />
+    </li>
   );
+}
+
+/** A exploração de um cenário: a visão conversa + painel com o painel já no cenário (rota /cenarios/:cenario). */
+export function ExploracaoDoCenario({ r, id }: { r: ResultadoDeInvestigacao; id: CenarioId }) {
+  return <AnaliseDaInvestigacao r={r} paradaPedida="futuros" cenarioInicial={id} />;
 }

@@ -7,6 +7,8 @@ import type { ContextoDoTurno, Intencao } from "../../../types/conversa";
 import type { ResultadoDeInvestigacao } from "../../../types/investigacao";
 import { montarComplemento } from "../conversa/complementos";
 import type { FocoDoChat } from "./chatContexto";
+import type { Alvo } from "./visao";
+import type { Parada } from "./prospectiva";
 
 export interface RespostaCompacta {
   abertura: string;
@@ -124,4 +126,53 @@ export function sugestoesDoContexto(contexto: FocoDoChat | null): string[] {
       "Como este cenário afeta o Brasil?",
     ];
   return ["Que sinal antecipa a ruptura?", "O que faria um cenário alternativo ficar mais plausível?", "Quais atores têm interesse em cada futuro?", "Como os futuros afetam o Brasil?"];
+}
+
+// ------------------------------------------------------------------ referências [n] (spec v3 §14.4)
+
+/**
+ * O alvo de cada linha da resposta curta, na mesma ordem de `respostaCompacta(...).linhas`: o cenário, o sinal ou a
+ * evidência que o painel destaca quando a pessoa clica em [n]. Linha sem alvo no painel fica sem referência.
+ */
+export function alvosDaResposta(r: ResultadoDeInvestigacao, intencao: Intencao, { cenario }: { cenario?: CenarioId; foco?: ContextoDoTurno }): (Alvo | null)[] {
+  const c = cenario ? r.cenarios.find((x) => x.id === cenario) : undefined;
+  const comp = montarComplemento(r, intencao);
+  const aCenario = (id: CenarioId): Alvo => {
+    const k = r.cenarios.find((x) => x.id === id);
+    return { tipo: "cenario", id, rotulo: `Cenário ${id}${k ? ` · ${k.nome}` : ""}` };
+  };
+  switch (comp.intencao) {
+    case "brasil": {
+      const lista = comp.consequencias.filter((q) => !c || q.cenario.id === c.id);
+      const implic = comp.ator ? (c ? [c.id] : (Object.keys(comp.ator.implicacoes) as CenarioId[])) : [];
+      return [...implic.map((id) => aCenario(id)), ...lista.map((q) => aCenario(q.cenario.id))];
+    }
+    case "interesses":
+      return c ? c.atoresDecisivos.filter((id) => r.atores.some((a) => a.id === id)).map(() => aCenario(c.id)) : comp.atores.map(() => null);
+    case "alteracoes":
+      return c ? [...c.gatilhos, ...c.revisao].map(() => aCenario(c.id)) : comp.incertezas.map(() => null);
+    case "historia":
+      return comp.eventos.slice(-6).map((e) => {
+        const ev = e.evidencias?.[0];
+        return ev ? { tipo: "evidencia" as const, id: ev, rotulo: `Evidência · ${e.data}` } : null;
+      });
+    case "indicadores":
+      return comp.sinais.filter((s) => !c || s.favorece.includes(c.id) || s.enfraquece.includes(c.id)).map((s) => ({ tipo: "sinal" as const, id: s.id, rotulo: `Sinal · ${s.sinal}` }));
+    default:
+      return [];
+  }
+}
+
+/** Sugestões prospectivas que mudam com a parada aberta no painel (spec v3 §14.4, item 5). Todas são reconhecidas pela
+ *  demonstração (conversa/complementos.ts). */
+export function sugestoesDaParada(r: ResultadoDeInvestigacao | null, parada: Parada, cenario: CenarioId | null): string[] {
+  const c = cenario && r ? r.cenarios.find((x) => x.id === cenario) : undefined;
+  if (c) return [`O que impediria ${c.nome.charAt(0).toLowerCase()}${c.nome.slice(1)}?`, `Que sinal antecipa ${c.id}?`];
+  if (parada === "futuros") {
+    const ref = r ? (r.cenarios.find((x) => x.arquetipo === "Continuidade") ?? r.cenarios[0]) : undefined;
+    const outros = r ? r.cenarios.filter((x) => x.id !== ref?.id).map((x) => x.id) : ["B", "C"];
+    return [`O que separa ${ref?.id ?? "A"} de ${outros[0] ?? "B"}?`, "Que sinal aparece primeiro?", `O que tornaria ${outros.at(-1) ?? "C"} menos plausível?`];
+  }
+  if (parada === "fundamentos") return ["Que evidência contraria a referência?", "Quais interesses movem os atores?"];
+  return [`O que mais pode mudar o rumo até ${r?.horizonte.fim ?? "o horizonte"}?`, "Que sinal de hoje favorece cada futuro?"];
 }

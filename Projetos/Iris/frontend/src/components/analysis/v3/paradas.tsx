@@ -12,6 +12,8 @@ import { montarDiagnostico } from "../investigacao/estrutura";
 import { AvisoV3, ChipEpistemico, COR_CENARIO, EstadoV3, Grafismo, LetraCenario, MarcaCenario, TituloDeBloco } from "../../v3/primitivos";
 import { CartaoIncerteza, CartaoVariavel, IndicadorDeAlerta, LinhaDeMarcos } from "./blocos";
 import { useChatDaAnalise } from "./chatContexto";
+import { CLASSE_CITADO, SeloCitado, useCitado, useVisao } from "./visao";
+import { ArrowUp } from "lucide-react";
 import { AfirmacaoComEvidencia, ConfiancaEHorizonte, EtapasDoMetodo, Expansivel, Plausibilidade, VerEvidencia } from "./pecas";
 import {
   cenarioDeReferencia,
@@ -77,11 +79,11 @@ export function ParadaEntender({ irPara }: { irPara: (p: Parada) => void }) {
           <ul className="m-0 grid list-none overflow-hidden rounded-[8px] border border-v3-linha bg-v3-superficie p-0 sm:grid-cols-3">
             {ordem.map((c, i) => (
               <li key={c.id} className={`${i > 0 ? "border-t border-v3-linha sm:border-t-0 sm:border-l" : ""}`}>
-                <Link to={ROTAS.cenarioDaInvestigacao(r.id, c.id)} className="flex h-full flex-col gap-1 p-4 hover:bg-v3-recuo">
+                <LinkCenario c={c} className="flex h-full w-full flex-col gap-1 p-4 text-left hover:bg-v3-recuo">
                   <MarcaCenario id={c.id} />
                   <span className="v3-corpo font-semibold text-v3-texto">{c.nome}</span>
                   <span className="v3-legenda text-v3-texto-3">{c.id === ref?.id ? "referência" : `alternativo · ${c.arquetipo.toLowerCase()}`}</span>
-                </Link>
+                </LinkCenario>
               </li>
             ))}
           </ul>
@@ -124,27 +126,79 @@ export function ParadaEntender({ irPara }: { irPara: (p: Parada) => void }) {
 
 // ================================================================== 2 · Futuros (principal)
 
-function LinkExplorar({ c, texto = "Explorar" }: { c: Cenario; texto?: string }) {
+/** Dentro da visão conversa + painel, abre o cenário no próprio painel; fora dela, vai à página do cenário. */
+function LinkCenario({ c, className, children, rotulo }: { c: Cenario; className: string; children: React.ReactNode; rotulo?: string }) {
   const { r } = useResultado();
+  const visao = useVisao();
+  if (visao)
+    return (
+      <button type="button" className={className} aria-label={rotulo} onClick={() => visao.abrirCenario(c.id)}>
+        {children}
+      </button>
+    );
   return (
-    <Link to={ROTAS.cenarioDaInvestigacao(r.id, c.id)} className="inline-flex items-center gap-1 v3-link v3-legenda" aria-label={`${texto}: cenário ${c.id}, ${c.nome}`}>
+    <Link to={ROTAS.cenarioDaInvestigacao(r.id, c.id)} className={className} aria-label={rotulo}>
+      {children}
+    </Link>
+  );
+}
+
+function LinkExplorar({ c, texto = "Explorar" }: { c: Cenario; texto?: string }) {
+  return (
+    <LinkCenario c={c} className="inline-flex items-center gap-1 v3-link v3-legenda" rotulo={`${texto}: cenário ${c.id}, ${c.nome}`}>
       {texto}
       <ChevronRight size={16} aria-hidden="true" />
-    </Link>
+    </LinkCenario>
+  );
+}
+
+/** Os sinais que reforçam o cenário, uma linha cada (até 2, mais o citado). Um sinal citado pela conversa fica destacado. */
+function SinaisDoCartao({ c }: { c: Cenario }) {
+  const { r } = useResultado();
+  const visao = useVisao();
+  const citado = visao?.destaque?.tipo === "sinal" ? visao.destaque : null;
+  const lista = r.sinais.filter((s) => s.favorece.includes(c.id));
+  const mostrar = lista.filter((s, i) => i < 2 || s.id === citado?.id);
+  if (!mostrar.length) return null;
+  return (
+    <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
+      {mostrar.map((s) => {
+        const n = citado?.id === s.id ? citado.n : null;
+        return (
+          <li
+            key={s.id}
+            data-sinal={s.id}
+            data-citado={n ?? undefined}
+            className={`flex items-start gap-2 rounded-[4px] border border-transparent px-2 py-1.5 v3-legenda text-v3-texto-2 ${n ? CLASSE_CITADO : ""}`}
+          >
+            <ArrowUp size={14} aria-hidden="true" className="mt-1 shrink-0" />
+            <span className="flex-1">Sinal: {s.sinal} reforça</span>
+            {n && <SeloCitado n={n} />}
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 
 function CartaoReferencia({ c }: { c: Cenario }) {
   const { r } = useResultado();
+  const n = useCitado("cenario", c.id);
   return (
-    <article aria-labelledby={`cen-${c.id}`} className={`flex flex-col gap-5 rounded-[8px] border-[1.5px] bg-v3-superficie p-5 sm:p-6 ${COR_CENARIO[c.id].borda}`} data-cenario={c.id} data-referencia>
+    <article
+      aria-labelledby={`cen-${c.id}`}
+      className={`flex flex-col gap-5 rounded-[8px] border-[1.5px] bg-v3-superficie p-5 sm:p-6 ${COR_CENARIO[c.id].borda} ${n ? CLASSE_CITADO : ""}`}
+      data-cenario={c.id}
+      data-referencia
+      data-citado={n ?? undefined}
+    >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="m-0 flex flex-wrap items-center gap-2.5">
           <LetraCenario id={c.id} />
           <span className={`v3-rotulo ${COR_CENARIO[c.id].texto}`}>{papelDoCenario(r, c)}</span>
           <ChipEpistemico tipo="hipotese" />
         </p>
-        <Plausibilidade c={c} />
+        {n ? <SeloCitado n={n} /> : <Plausibilidade c={c} />}
       </div>
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
         <div className="flex flex-col gap-2">
@@ -168,6 +222,7 @@ function CartaoReferencia({ c }: { c: Cenario }) {
         )}
       </div>
       <LinhaDeMarcos marcos={marcosResumidos(r, c)} cenario={c.id} compacta />
+      <SinaisDoCartao c={c} />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <span className="v3-legenda text-v3-texto-2">Sinais de alerta: {contarSinais(r, c.id)}</span>
         <LinkExplorar c={c} texto="Explorar o cenário de referência" />
@@ -181,15 +236,21 @@ function CartaoAlternativo({ c }: { c: Cenario }) {
   const origem = geradoPor(r, c).filter((g) => g.polo);
   const rompe = rompeComReferencia(r, c);
   const principal = rompe.find((x) => x.tipo === "incerteza") ?? rompe[0];
+  const n = useCitado("cenario", c.id);
   return (
-    <article aria-labelledby={`cen-${c.id}`} className="flex flex-col gap-4 rounded-[8px] border border-v3-linha bg-v3-superficie p-5 sm:p-6" data-cenario={c.id}>
+    <article
+      aria-labelledby={`cen-${c.id}`}
+      className={`flex flex-col gap-4 rounded-[8px] border border-v3-linha bg-v3-superficie p-5 sm:p-6 ${n ? CLASSE_CITADO : ""}`}
+      data-cenario={c.id}
+      data-citado={n ?? undefined}
+    >
       <span aria-hidden="true" className={`h-[2px] w-full ${COR_CENARIO[c.id].fundo}`} />
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="m-0 flex items-center gap-2.5">
           <LetraCenario id={c.id} tamanho={26} />
           <span className={`v3-rotulo ${COR_CENARIO[c.id].texto}`}>{papelDoCenario(r, c)}</span>
         </p>
-        <Plausibilidade c={c} curta />
+        {n ? <SeloCitado n={n} /> : <Plausibilidade c={c} curta />}
       </div>
       <h3 id={`cen-${c.id}`} className="m-0 v3-secao text-v3-texto">
         {c.nome}
@@ -209,6 +270,7 @@ function CartaoAlternativo({ c }: { c: Cenario }) {
         </div>
       )}
       <LinhaDeMarcos marcos={marcosResumidos(r, c)} cenario={c.id} compacta />
+      <SinaisDoCartao c={c} />
       <div className="mt-auto flex flex-wrap items-center justify-between gap-3">
         <span className="v3-legenda text-v3-texto-2">Sinais de alerta: {contarSinais(r, c.id)}</span>
         <LinkExplorar c={c} />

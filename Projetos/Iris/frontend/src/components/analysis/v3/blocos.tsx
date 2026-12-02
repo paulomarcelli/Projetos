@@ -8,6 +8,7 @@ import type { Sinal } from "../../../types/evento";
 import { ChipEpistemico, COR_CENARIO, MarcaCenario } from "../../v3/primitivos";
 import { useChatDaAnalise } from "./chatContexto";
 import { VerEvidencia } from "./pecas";
+import { CLASSE_CITADO, SeloCitado, useCitado } from "./visao";
 import type { Marco } from "./prospectiva";
 
 // ------------------------------------------------------------------ indicador de alerta antecipado
@@ -19,14 +20,19 @@ export function IndicadorDeAlerta({ s, cenario }: { s: Sinal; cenario?: CenarioI
   const reforca = cenario ? (s.favorece.includes(cenario) ? [cenario] : []) : s.favorece;
   const enfraquece = cenario ? (s.enfraquece.includes(cenario) ? [cenario] : []) : s.enfraquece;
   const ativo = foco?.tipo === "sinal" && foco.rotulo === s.sinal;
+  const n = useCitado("sinal", s.id);
   return (
     <li
-      className={`flex gap-3.5 rounded-[4px] border px-4 py-3 ${ativo ? "border-v3-acao bg-v3-acao-suave" : "border-v3-linha bg-v3-superficie"}`}
+      className={`flex gap-3.5 rounded-[4px] border px-4 py-3 ${ativo ? "border-v3-acao bg-v3-acao-suave" : "border-v3-linha bg-v3-superficie"} ${n ? CLASSE_CITADO : ""}`}
       data-sinal={s.id}
+      data-citado={n ?? undefined}
     >
       <AlertTriangle size={18} className="mt-0.5 shrink-0 text-v3-atencao" aria-hidden="true" />
       <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <p className="m-0 v3-legenda font-medium text-v3-texto">{s.sinal}</p>
+        <p className="m-0 flex items-start justify-between gap-2 v3-legenda font-medium text-v3-texto">
+          <span>{s.sinal}</span>
+          {n && <SeloCitado n={n} />}
+        </p>
         <p className="m-0 v3-legenda text-v3-texto-3">Onde verificar: {s.ondeAcompanhar}</p>
         <p className="m-0 v3-legenda text-v3-texto-2">{s.leitura}</p>
         <div className="mt-1 flex flex-wrap items-center gap-2">

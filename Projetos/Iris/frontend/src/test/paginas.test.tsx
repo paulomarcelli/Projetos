@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "../app/App";
+import { armazenamentoLocal } from "../hooks/useArmazenamentoLocal";
 import { ProvedorDeNotificacoes } from "../app/provedores/ProvedorDeNotificacoes";
 import { PaginaCriarConta } from "../pages/Autenticacao/PaginaCriarConta";
 import { PaginaEntrar } from "../pages/Autenticacao/PaginaEntrar";
@@ -227,17 +228,22 @@ function em(caminho: string) {
 }
 
 describe("rotas", () => {
-  it("/app é a Visão geral: boas-vindas, a pergunta inicial leva à Nova investigação, vazios honestos", async () => {
-    const u = userEvent.setup();
-    em("/app");
-    expect(screen.getByRole("heading", { level: 1, name: "O que você quer investigar hoje?" })).toBeInTheDocument();
-    expect(screen.getByText("Nada em processamento agora")).toBeInTheDocument();
-    expect(screen.getByText("Nenhuma investigação ainda")).toBeInTheDocument();
-    // monitoramento sem fonte de dados: diz isso, sem números
-    expect(screen.getByText(/Ainda não há acompanhamento ligado/)).toBeInTheDocument();
-    await u.type(screen.getByRole("textbox", { name: "Sua pergunta" }), "Como a OTAN pode afetar a ordem regional?{Enter}");
-    expect(screen.getByTestId("local")).toHaveTextContent(/^\/app\/nova$/);
-    expect(screen.getByRole("textbox", { name: "Questão central" })).toHaveValue("Como a OTAN pode afetar a ordem regional?");
+  it("opção B: /app é só a entrada (a mesma tela de /app/nova), sem os blocos da Visão geral antiga", () => {
+    const { unmount } = em("/app");
+    expect(screen.getByRole("heading", { level: 1, name: "Que futuro vamos investigar?" })).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "Sua pergunta sobre o futuro" })).toBeInTheDocument();
+    for (const bloco of ["Em andamento", "Atividade recente", "Ainda não há acompanhamento ligado"]) expect(screen.queryByText(new RegExp(bloco))).not.toBeInTheDocument();
+    // sem API de monitoramento, nenhuma linha de "sinal novo" acima da saudação
+    expect(screen.queryByText(/sinal novo/i)).not.toBeInTheDocument();
+    unmount();
+    em("/app/nova");
+    expect(screen.getByRole("heading", { level: 1, name: "Que futuro vamos investigar?" })).toBeInTheDocument();
+  });
+
+  it("opção B: Em andamento virou um filtro de Minhas investigações, aberto por ?filtro=andamento", () => {
+    em("/app/investigacoes?filtro=andamento");
+    expect(screen.getByRole("button", { name: "Em andamento" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByText("Nada em andamento")).toBeInTheDocument();
   });
 
   it("gestão do acervo fica em Configurações; a conta diz que ainda não há serviço", async () => {
@@ -276,12 +282,14 @@ describe("rotas", () => {
 });
 
 describe("sidebar v3", () => {
-  it("sete destinos + Configurações, a página atual marcada, e o Mapa de relações apontando para a rota de sempre", async () => {
+  it("Nova investigação em pílula, 5 destinos + Configurações (sem Visão geral), a página atual marcada, e o Mapa de relações na rota de sempre", async () => {
     const u = userEvent.setup();
     em("/app/relacoes");
     const menu = screen.getByRole("navigation", { name: "Menu lateral" });
-    const nomes = ["Visão geral", "Nova investigação", "Minhas investigações", "Mapa de relações", "Monitoramento", "Linha do tempo", "Base de conhecimento", "Configurações"];
+    const nomes = ["Nova investigação", "Minhas investigações", "Mapa de relações", "Monitoramento", "Linha do tempo", "Base de conhecimento", "Configurações"];
     for (const n of nomes) expect(within(menu).getByRole("link", { name: n })).toBeInTheDocument();
+    expect(within(menu).queryByRole("link", { name: "Visão geral" })).not.toBeInTheDocument();
+    expect(within(menu).getByRole("link", { name: "Nova investigação" })).toHaveAttribute("href", "/app");
     expect(within(menu).getByRole("link", { name: "Mapa de relações" })).toHaveAttribute("href", "/app/relacoes");
     expect(within(menu).getByRole("link", { name: "Mapa de relações" })).toHaveAttribute("aria-current", "page");
     await u.click(within(menu).getByRole("link", { name: "Linha do tempo" }));
@@ -298,16 +306,37 @@ describe("sidebar v3", () => {
     expect(within(menu).getByRole("link", { name: "Minhas investigações" })).toHaveAttribute("aria-current", "page");
   });
 
-  it("recolhe (só ícones, com nome acessível) e abre de novo, e guarda a escolha", async () => {
+  it("Recentes: até 8 itens das investigações deste navegador, com o tipo em palavra e Ver todas", () => {
+    armazenamentoLocal.gravar(
+      armazenamentoLocal.chaves.rascunhos,
+      Array.from({ length: 10 }, (_, i) => ({ id: `r${i}`, pergunta: `Pergunta prospectiva número ${i}`, horizonte: 5, regioes: [], dimensoes: [], profundidade: "padrao", criadoEm: `2026-11-${10 + i}T10:00:00Z`, atualizadoEm: `2026-11-${10 + i}T10:00:00Z` })),
+    );
+    em("/app/monitoramento");
+    const recentes = screen.getByRole("region", { name: "Recentes" });
+    const itens = within(recentes).getAllByRole("link").filter((a) => a.textContent !== "Ver todas");
+    expect(itens).toHaveLength(8);
+    expect(itens[0]).toHaveTextContent("Pergunta prospectiva número 9");
+    expect(itens[0]).toHaveTextContent("rascunho");
+    expect(itens[0]).toHaveAttribute("title", "Pergunta prospectiva número 9");
+    expect(itens[0]).toHaveAttribute("href", "/app/nova?rascunho=r9");
+    expect(within(recentes).getByRole("link", { name: "Ver todas" })).toHaveAttribute("href", "/app/investigacoes");
+    armazenamentoLocal.gravar(armazenamentoLocal.chaves.rascunhos, []);
+  });
+
+  it("recolhe (só ícones, com nome acessível, e a lista de Recentes some) e abre de novo, e guarda a escolha", async () => {
     const u = userEvent.setup();
+    armazenamentoLocal.gravar(armazenamentoLocal.chaves.rascunhos, [{ id: "r1", pergunta: "Uma pergunta sobre o futuro", horizonte: 5, regioes: [], dimensoes: [], profundidade: "padrao", criadoEm: "2026-11-10T10:00:00Z", atualizadoEm: "2026-11-10T10:00:00Z" }]);
     em("/app/favoritos");
+    expect(screen.getByRole("region", { name: "Recentes" })).toBeInTheDocument();
     await u.click(screen.getByRole("button", { name: "Recolher o menu lateral" }));
     expect(JSON.parse(window.localStorage.getItem("iris:menu")!)).toMatchObject({ recolhido: true });
     const menu = screen.getByRole("navigation", { name: "Menu lateral" });
     expect(within(menu).getByRole("link", { name: "Base de conhecimento" })).not.toHaveTextContent("Base de conhecimento");
+    expect(screen.queryByRole("region", { name: "Recentes" })).not.toBeInTheDocument();
     await u.click(screen.getByRole("button", { name: "Expandir o menu lateral" }));
     expect(within(menu).getByRole("link", { name: "Base de conhecimento" })).toHaveTextContent("Base de conhecimento");
     window.localStorage.clear();
+    armazenamentoLocal.gravar(armazenamentoLocal.chaves.rascunhos, []);
   });
 
   it("a plataforma recebe a classe .iris-v3; a landing não", () => {

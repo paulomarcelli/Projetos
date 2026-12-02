@@ -3,12 +3,13 @@
  * leva à lista da base filtrada; "/" foca o campo), tema e, quando a página tem chat (análise e cenário), o botão que
  * abre e fecha o painel. Abaixo de 1024 px, o botão de menu abre a gaveta.
  */
-import { Menu, MessageSquare, Search } from "lucide-react";
+import { Menu, MessageSquare, Plus, Search } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent, type Ref } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import { ROTAS } from "../../config/rotas";
 import { useInterface, chat, type ItemDaTrilha } from "../../store/interface";
 import { BotaoTema } from "../common/SeletorTema";
+import { MarcaDaPlataforma } from "../common/Marca";
 import { DESTINOS, destinoAtivo } from "./MenuLateral";
 
 type Props = {
@@ -71,12 +72,12 @@ function Busca() {
 
 export function Cabecalho({ ref, desktop, gavetaAberta, aoAbrirGaveta }: Props) {
   const { pathname } = useLocation();
-  const { trilha, chatDisponivel, chatAberto } = useInterface();
+  const { trilha, chatDisponivel, chatAberto, barraLimpa } = useInterface();
   const itens = trilha ?? trilhaPadrao(pathname);
   return (
     <header
       ref={ref}
-      className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-v3-linha bg-v3-fundo print:hidden max-md:h-14"
+      className={`sticky top-0 z-30 flex h-16 items-center gap-3 border-b bg-v3-fundo print:hidden max-md:h-14 ${barraLimpa ? "border-transparent" : "border-v3-linha"}`}
       style={{ paddingLeft: "max(1rem, env(safe-area-inset-left))", paddingRight: "max(1rem, env(safe-area-inset-right))" }}
     >
       {!desktop && (
@@ -89,6 +90,12 @@ export function Cabecalho({ ref, desktop, gavetaAberta, aoAbrirGaveta }: Props) 
         >
           <Menu size={20} strokeWidth={1.75} aria-hidden="true" />
         </button>
+      )}
+      {/* Entrada estilo chat, no celular: a marca no lugar da trilha (M1). */}
+      {!desktop && barraLimpa && itens.length === 0 && (
+        <Link to={ROTAS.inicio} aria-label="Iris, nova investigação" className="rounded-[2px]">
+          <MarcaDaPlataforma altura={24} />
+        </Link>
       )}
       <nav aria-label="Trilha" className="min-w-0 flex-1 lg:pl-4">
         <ol className="m-0 flex min-w-0 list-none items-center gap-2 p-0 v3-legenda">
@@ -115,13 +122,21 @@ export function Cabecalho({ ref, desktop, gavetaAberta, aoAbrirGaveta }: Props) 
           })}
         </ol>
       </nav>
-      <Busca />
-      <Link to={ROTAS.base} aria-label="Buscar na base de conhecimento" className="grid size-11 place-items-center rounded-[4px] text-v3-texto-2 hover:bg-v3-recuo md:hidden">
-        <Search size={18} aria-hidden="true" />
-      </Link>
-      <div className="flex shrink-0 items-center">
-        <BotaoTema />
-      </div>
+      {!barraLimpa && <Busca />}
+      {!barraLimpa && (
+        <Link to={ROTAS.base} aria-label="Buscar na base de conhecimento" className="grid size-11 place-items-center rounded-[4px] text-v3-texto-2 hover:bg-v3-recuo md:hidden">
+          <Search size={18} aria-hidden="true" />
+        </Link>
+      )}
+      {barraLimpa && itens.length > 0 && !desktop ? (
+        <Link to={ROTAS.inicio} aria-label="Nova investigação" className="grid size-11 shrink-0 place-items-center rounded-[4px] text-v3-texto hover:bg-v3-recuo">
+          <Plus size={22} aria-hidden="true" />
+        </Link>
+      ) : (
+        <div className="flex shrink-0 items-center">
+          <BotaoTema />
+        </div>
+      )}
       {chatDisponivel && (
         <button
           type="button"

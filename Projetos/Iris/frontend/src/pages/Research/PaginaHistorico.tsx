@@ -15,6 +15,7 @@ import { useRascunhos } from "../../hooks/useArmazenamentoLocal";
 
 const FILTROS = [
   { id: "todas", rotulo: "Todas" },
+  { id: "andamento", rotulo: "Em andamento" },
   { id: "cenarios", rotulo: "Com cenários" },
   { id: "conversas", rotulo: "Conversas" },
   { id: "rascunhos", rotulo: "Rascunhos" },
@@ -25,11 +26,12 @@ export function PaginaHistorico() {
   const [params] = useSearchParams();
   const itens = useMinhasInvestigacoes();
   const { remover } = useRascunhos();
-  const [filtro, setFiltro] = useState<Filtro>("todas");
+  // ?filtro=andamento chega dos links que antes iam para o bloco "Em andamento" da Visão geral (opção B)
+  const [filtro, setFiltro] = useState<Filtro>(() => (FILTROS.some((f) => f.id === params.get("filtro")) ? (params.get("filtro") as Filtro) : "todas"));
   const rascunho = params.get("rascunho");
   if (rascunho) return <Navigate to={ROTAS.rascunho(rascunho)} replace />;
   const lista = itens.filter((i) =>
-    filtro === "todas" ? true : filtro === "cenarios" ? !!i.futuros?.length : filtro === "conversas" ? i.tipo === "conversa" : i.tipo === "rascunho",
+    filtro === "todas" ? true : filtro === "andamento" ? !!i.emAndamento : filtro === "cenarios" ? !!i.futuros?.length : filtro === "conversas" ? i.tipo === "conversa" : i.tipo === "rascunho",
   );
   return (
     <div className="flex flex-col gap-8">
@@ -63,7 +65,7 @@ export function PaginaHistorico() {
         </ul>
       ) : (
         <EstadoV3
-          titulo={itens.length ? "Nada neste filtro" : "Nenhuma investigação ainda"}
+          titulo={filtro === "andamento" ? "Nada em andamento" : itens.length ? "Nada neste filtro" : "Nenhuma investigação ainda"}
           acao={
             !itens.length && (
               <Link to={ROTAS.novaComParametros} className="v3-botao v3-botao-secundario v3-botao-pequeno">
@@ -72,8 +74,10 @@ export function PaginaHistorico() {
             )
           }
         >
-          {itens.length
-            ? "Troque o filtro para ver as outras investigações."
+          {filtro === "andamento"
+            ? "Nada em processamento agora. Quando você gerar uma análise, o andamento dela aparece aqui."
+            : itens.length
+              ? "Troque o filtro para ver as outras investigações."
             : "Quando você fizer uma pergunta ou salvar um rascunho, ele aparece aqui. As análises processadas pelo motor entram aqui quando ele estiver ligado."}
         </EstadoV3>
       )}

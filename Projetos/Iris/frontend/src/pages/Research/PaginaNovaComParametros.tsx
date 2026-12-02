@@ -1,13 +1,15 @@
-import { useSearchParams } from "react-router";
+import { useLocation, useSearchParams } from "react-router";
 import { NovaInvestigacaoConversacional } from "../../components/research/consulta/NovaInvestigacaoConversacional";
 
 /**
- * Nova investigação (/app/nova): conversa progressiva com a Iris (v3). `?pergunta=` (da landing ou da Visão geral)
- * entra no campo sem ser enviada; `?rascunho=` retoma um rascunho de onde parou.
+ * Entrada estilo chat (spec v3 §13). Serve a /app (Visão geral, opção B) e a /app/nova (Nova investigação).
+ * `?pergunta=` (da landing) entra na caixa sem ser enviada; `?rascunho=` retoma a conversa de onde parou.
+ * A chave é a da navegação: "Nova investigação" no menu sempre abre a entrada vazia, mesmo vindo de uma conversa.
  */
 export function PaginaNovaComParametros() {
   const [params] = useSearchParams();
+  const local = useLocation();
   const rascunho = params.get("rascunho");
   const pergunta = params.get("pergunta")?.slice(0, 600) ?? "";
-  return <NovaInvestigacaoConversacional key={rascunho ?? pergunta} rascunhoId={rascunho} perguntaInicial={pergunta} />;
+  return <NovaInvestigacaoConversacional key={local.key} rascunhoId={rascunho} perguntaInicial={pergunta} />;
 }

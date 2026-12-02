@@ -11,6 +11,7 @@ import { usePrenderFoco } from "../../../hooks/usePrenderFoco";
 import { useResultado } from "../investigacao/contexto";
 import { ChipEpistemico } from "../../v3/primitivos";
 import { etapasDaInvestigacao, GLOSSARIO, numerosDasFontes, PARADAS, type Parada } from "./prospectiva";
+import { ESTADO_ETAPA, METODO } from "../../../config/metodo";
 import { useChatDaAnalise } from "./chatContexto";
 
 // ------------------------------------------------------------------ paradas (21:176)
@@ -122,7 +123,11 @@ export function EtapasDoMetodo({ atual }: { atual: number }) {
 }
 
 /** "Como esta análise foi feita" (20:2348): 6 etapas, o que foi feito em cada uma, estado real e glossário. */
-export function PainelMetodo({ r, aoFechar }: { r: ResultadoDeInvestigacao; aoFechar: () => void }) {
+/** Sem `r` (entrada da pergunta): as 6 etapas com o estado real do motor (config/metodo.ts), sem investigação. */
+export function PainelMetodo({ r, aoFechar }: { r?: ResultadoDeInvestigacao; aoFechar: () => void }) {
+  const etapas = r
+    ? etapasDaInvestigacao(r).map((e) => ({ titulo: e.titulo, texto: e.oQue, cheio: e.feito === "feito", estado: e.feito === "feito" ? "Feito" : "Planejado" }))
+    : METODO.map((m) => ({ titulo: m.titulo, texto: m.texto, cheio: m.estado === "disponivel", estado: ESTADO_ETAPA[m.estado] }));
   const ref = usePrenderFoco<HTMLDivElement>(true, aoFechar);
   const titulo = useId();
   return (
@@ -142,20 +147,20 @@ export function PainelMetodo({ r, aoFechar }: { r: ResultadoDeInvestigacao; aoFe
         </div>
         <p className="m-0 v3-corpo text-v3-texto-2">A Iris não adivinha o futuro. Ela segue seis etapas e mostra o caminho. Os cenários são plausíveis, não previstos.</p>
         <ol className="m-0 flex list-none flex-col p-0">
-          {etapasDaInvestigacao(r).map((e, i) => (
+          {etapas.map((e, i) => (
             <li key={e.titulo} className="flex gap-3 border-t border-v3-linha py-3.5">
               <span
                 aria-hidden="true"
-                className={`grid size-6 shrink-0 place-items-center rounded-full border v3-numeral ${e.feito === "feito" ? "border-v3-texto text-v3-texto" : "border-dashed border-v3-texto-3 text-v3-texto-3"}`}
+                className={`grid size-6 shrink-0 place-items-center rounded-full border v3-numeral ${e.cheio ? "border-v3-texto text-v3-texto" : "border-dashed border-v3-texto-3 text-v3-texto-3"}`}
               >
                 {i + 1}
               </span>
               <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <p className="m-0 flex items-baseline justify-between gap-3">
                   <span className="v3-corpo font-semibold text-v3-texto">{e.titulo}</span>
-                  <span className="v3-legenda text-v3-texto-3">{e.feito === "feito" ? "Feito" : "Planejado"}</span>
+                  <span className="v3-legenda text-v3-texto-3">{e.estado}</span>
                 </p>
-                <p className="m-0 v3-legenda text-v3-texto-2">{e.oQue}</p>
+                <p className="m-0 v3-legenda text-v3-texto-2">{e.texto}</p>
               </div>
             </li>
           ))}
@@ -170,9 +175,9 @@ export function PainelMetodo({ r, aoFechar }: { r: ResultadoDeInvestigacao; aoFe
             ))}
           </dl>
         </div>
-        <p className="m-0 v3-legenda text-v3-texto-3">
+        {r && <p className="m-0 v3-legenda text-v3-texto-3">
           Versão {r.versao} · {r.metodos.filter((m) => m.aplicacao !== "nao-aplicado").length} métodos aplicados. Detalhes em Fundamentos → Referências e método.
-        </p>
+        </p>}
       </div>
     </div>
   );

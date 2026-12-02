@@ -39,7 +39,7 @@ function Gaveta({ aoFechar }: { aoFechar: () => void }) {
       <button type="button" tabIndex={-1} aria-label="Fechar navegação" className="v3-veu absolute inset-0 cursor-default" onClick={aoFechar} />
       <div
         ref={ref}
-        className="v3-entra-esquerda absolute inset-y-0 left-0 flex w-[min(300px,86vw)] flex-col border-r border-v3-linha bg-v3-superficie shadow-v3-elevada"
+        className="v3-entra-esquerda absolute inset-y-0 left-0 flex w-[min(304px,86vw)] flex-col border-r border-v3-linha bg-v3-superficie shadow-v3-elevada"
         style={{ paddingTop: "env(safe-area-inset-top)" }}
       >
         <MenuLateral aoNavegar={aoFechar} />

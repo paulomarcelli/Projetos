@@ -395,3 +395,200 @@ O cenário de referência é o **tendencial** (continuidade), qualquer que seja 
 - A interface marca a referência pelo dado (o arquétipo continuidade), e não pela letra.
 - A cor continua presa à letra: A musgo, B índigo, C óxido.
 - Onde esta spec diz "B · Tendencial", leia "o tendencial, seja qual for a letra".
+
+## 13. Entrada estilo chat (Paulo, 01–02/12/2026 · proposta, só design)
+
+Pedido do Paulo: "talvez a pergunta deva ser assim, como uma IA normal". Referência: a tela inicial de um assistente de IA
+(saudação centralizada, uma caixa de pergunta em pílula, nada competindo; no menu, ações e conversas recentes). Usamos o
+**padrão**, não a marca: nenhum brilho, logo, texto ou cor de terceiros. A identidade continua a da Iris v3 (papel/petróleo,
+Source Serif na saudação, logo nova aprovada em petróleo, papel no escuro).
+
+**A ideia em uma frase:** a investigação começa como uma conversa: uma pergunta sobre o futuro, e a Iris delimita o resto
+dentro da conversa, uma coisa por vez, até um cartão-resumo com "Gerar análise prospectiva".
+
+Substitui, **se aprovado**, a tela Nova investigação de §8 (`8:233`: stepper "Etapa 1 de 5", campo grande e painel lateral
+fixo) e o topo da Visão geral. Os parâmetros continuam os mesmos (questão, recorte, atores, horizonte, objetivo), assim como
+o rascunho a cada resposta (`useRascunhos`). Nada foi implementado; `src/` não foi tocado.
+
+- **Figma:** página **06 · Entrada estilo chat** (`28:2`):
+  https://www.figma.com/design/SpinB5vppHHxBXrsev3b2N/?node-id=28-2
+- **Capturas:** `docs/redesign-v3/capturas/chat-*.png` (24 arquivos, 1×).
+
+### 13.1 Componentes novos (página 06)
+
+| Componente | Nó | Variantes / propriedades | Regras |
+|---|---|---|---|
+| **Marca nova · lockup** | `28:11` | — | Logo nova aprovada (vetor do Affinity), cor ligada a `color/v3/texto`: petróleo no claro, papel no escuro. 30 px de altura no menu. |
+| **Marca nova · símbolo** | `28:16` | — | Símbolo só, mesma cor por variável. 24 px no menu recolhido; 20 px no autor "Iris". |
+| **Chat · Caixa de pergunta** | `28:71` | Tamanho = Desktop (720), Celular (358) × Estado = Vazio, Preenchido, Foco | Pílula de 64 px, fundo `elevada`, borda `linha-campo` 1 px. Dentro: **Anexar da base** (44×44, ícone documento, `aria-label="Usar documento da base"`; só aparece se a base tiver documentos) e **Enviar** (44×44, `primario`, ícone `sobre-primario`; vazio = 45% + `aria-disabled`). Foco = borda 2 px `foco` (`:focus-within`). Enter envia, Shift+Enter quebra linha; cresce até 6 linhas e o raio vira 24. Placeholder: "Pergunte sobre um futuro: o que pode mudar, para quem e até quando?" (celular: "Pergunte sobre um futuro…"). |
+| **Chat · Sugestão (chip)** | `28:78` | Estado = Padrão, Selecionado, Foco; texto `Rótulo` | 44 px de altura, pílula, borda `linha-forte`, texto `legenda-forte texto-2`. Selecionado = `acao-suave` + borda `acao`. Toque envia o texto como mensagem da pessoa. Grupo com `role="group"` e `aria-label`. |
+| **Chat · Autor Iris** | `29:20` | — | Símbolo 20 px + "Iris". A Iris não tem balão: o texto vai direto na página. |
+| **Chat · Mensagem da pessoa** | `29:33` | Tamanho = Desktop, Celular; texto `Texto` | Balão à direita, `elevada` + fio `linha-forte`, raio 20 (canto de cima à direita 6). Largura máx. 480 / 260; texto curto encolhe o balão. |
+| **Chat · Item deduzido** | `29:50` | Tamanho = Desktop (560), Celular; textos `Rótulo`, `Valor`, `Nota` | O que a Iris tirou da pergunta e só confirma ("HORIZONTE 2030 · estava na pergunta · Corrigir"). Traço de "certo" em `texto-2`, nunca verde (não é estado do sistema). "Corrigir" (44 px) reabre aquele item na conversa. No celular a nota some. |
+| **Chat · Resumo da delimitação** | `29:137` | Tamanho = Desktop (720), Celular (358) | Cartão `superficie`, borda `linha-forte`, raio 8. Fio vinho 24×3 + "DELIMITAÇÃO PRONTA"; pergunta em `v3/secao`; linhas Recorte, Atores, Horizonte ("deduzido da pergunta"), Objetivo ("opcional"), cada uma com **Editar** (em linha; Enter salva, Esc cancela); faixa `recuo` com o próximo passo do método; **Gerar análise prospectiva** (Botão Primário, a única ação primária da tela) + "Continuar ajustando" (Fantasma). `role="region" aria-label="Resumo da delimitação"`. |
+| **Chat · Item recente** | `28:111` | Densidade = Desktop (36 px), Celular (44 px) × Tipo = Investigação, Conversa, Rascunho × Estado = Padrão, Ativo; texto `Título` | Título em 1 linha com reticências (nome inteiro no `title`/`aria-label`). Investigação sem marca; conversa e rascunho com a palavra em mono `texto-3` (forma + palavra). Ativo = `recuo` + semibold + `aria-current="page"`. |
+| **Chat · Menu lateral com Recentes** | `30:322` | Estado = Expandida (264), Recolhida (72), Gaveta celular (304) | Lockup novo + recolher · **Nova investigação** em pílula (leva à entrada vazia) · 5 destinos (Minhas investigações, Mapa de relações, Monitoramento, Linha do tempo, Base de conhecimento) · **RECENTES** (até 8, mais recentes primeiro, investigações, conversas e rascunhos misturados) · "Ver todas" → Minhas investigações · Configurações · prontidão `/health`. Recolhido: só ícones com tooltip; **a lista some**. Gaveta: alvos de 44, véu atrás, Esc ou toque no véu fecha, foco preso e devolvido ao botão. |
+
+Os componentes de §5 continuam valendo (Botão, Item de menu, Ícones). A "Mensagem do chat" de §5 (`3:239`) continua no
+painel de chat da análise; as de cima são as da entrada, na coluna de 720.
+
+### 13.2 Telas (página 06)
+
+| Quadro | Claro | Escuro | O que mostra |
+|---|---|---|---|
+| D1 · Entrada | `31:167` | `31:851` | Fio vinho, saudação "Que futuro vamos investigar?" (Source Serif 40, `h1`), caixa de 720, 3 exemplos ("E se Kasten fechar o porto de Merea?", "Valdora depois das eleições de 2027", "A aliança regional até 2035") e uma linha: "Método prospectivo: da sua pergunta a 3 futuros possíveis e aos sinais que os antecipam. **Como funciona?**" (abre o painel do método `20:2348`). Sem stepper, sem painel lateral. |
+| D2 · Delimitação em andamento | `31:288` | `31:876` | A pergunta vira balão; a Iris confirma o que deduziu (horizonte 2030, atores) e pergunta **uma coisa**: o recorte, com chips. Depois, o objetivo (opcional, chip "Pular"). Campo fixo embaixo + "Rascunho salvo neste navegador a cada resposta." Recentes marcam o rascunho atual como ativo. |
+| D3 · Delimitação pronta | `31:455` | `31:907` | Cartão-resumo dentro da conversa com "Gerar análise prospectiva". |
+| D4 · Validação | `31:638` | `31:930` | "Como está a eleição em Valdora?" → a Iris diz, como mensagem (não erro), que a pergunta é sobre o presente e oferece 2 reformulações em chips; "Para saber o que já aconteceu, a Base de conhecimento responde melhor." |
+| D5 · Menu recolhido | `31:764` | `31:953` | Entrada com menu de 72 px: sem Recentes. |
+| M1 · Entrada (390) | `32:1241` | `33:1451` | Saudação em 30 px, exemplos empilhados, **caixa fixa embaixo** (alcance do polegar). |
+| M2 · Horizonte em chips | `32:1286` | `33:1475` | Pergunta sem prazo → "Até quando você quer olhar?" com **2027 · 2030 · 2035 · Outro ano**. |
+| M3 · Cartão pronto | `32:1338` | `33:1498` | O cartão ocupa a tela; enquanto o botão do cartão está fora da vista, "Gerar análise prospectiva" fica **preso acima do campo** (mesma ação, não um segundo primário). |
+| M4 · Menu com Recentes | `32:1414` | `33:1514` | Gaveta de 304 px sobre véu. |
+
+### 13.3 Comportamento da delimitação
+
+1. **Primeiro envio:** a pergunta vira mensagem, a tela passa a ser a conversa (`/app/nova` com o rascunho) e o rascunho
+   entra nos Recentes.
+2. **Validação:** se a pergunta não fala do futuro (sem possibilidade, sem horizonte, sem "e se"), a Iris responde com
+   reformulações em chips. Nunca bloqueia nem pinta de vermelho: é conversa.
+3. **Deduz e só confirma:** horizonte ("até 2030"), atores e recorte que já estão na pergunta aparecem como *Item
+   deduzido* com "Corrigir". A Iris não pergunta o que já sabe.
+4. **Uma coisa por vez**, na ordem recorte → atores → horizonte → objetivo (pulando o que foi deduzido). Até 4 respostas
+   rápidas em chips; a pessoa também pode escrever. Opcionais têm "Pular".
+5. **Chips só na última mensagem:** respondida a pergunta, ela perde os chips; fica a resposta no balão.
+6. **Cartão-resumo** quando questão, recorte e horizonte estão definidos. "Editar" em linha; "Continuar ajustando" põe o
+   foco no campo; "Gerar análise prospectiva" leva à análise (Entender, §7).
+7. **Campo fixo embaixo** durante a conversa, com placeholder conforme a etapa.
+8. **Acessibilidade:** coluna com `role="log"`, mensagens da Iris `aria-live="polite"`; ao chegar pergunta nova o foco fica
+   no campo; chips navegáveis por Tab; saudação é o `h1`.
+9. **Movimento:** mensagem nova entra com esmaecimento + 8 px (180 ms); com "reduzir movimento", troca direta.
+
+### 13.4 Visão geral: duas opções (decisão do Paulo)
+
+Nas duas, **Nova investigação e Visão geral viram a mesma tela de entrada** (o logo e "Nova investigação" levam até ela) e
+o item "Visão geral" sai do menu.
+
+| Opção | Quadros (claro / escuro) | Como fica |
+|---|---|---|
+| **A** · entrada + painel abaixo da dobra | desktop `33:1541` / `34:1853`; celular `34:1944` / `34:2016` | A primeira tela é só a entrada. Rolando, em linhas de texto e sem cartões: Em andamento, Monitoramento (vazio honesto), Base (contagem real) e Atividade. |
+| **B** · só a entrada (**recomendada**) | desktop `33:1693` / `34:1919`; celular `34:2075` / `34:2099`; notas `33:1718` | A Visão geral é a entrada e nada mais. Em andamento → Minhas investigações (filtro "Em andamento" aberto); Monitoramento → a página dele, e **uma linha** acima da saudação só quando houver sinal novo de verdade; Base → a página dela e a lista do "Anexar da base"; Atividade → os **Recentes** do menu. |
+
+**Recomendação: B.** É o padrão que o Paulo pediu (uma pergunta, nada competindo), cada bloco já tem casa própria e a
+Atividade repete os Recentes. A opção A só vale se ele quiser ver o estado do trabalho ao abrir o app, sem clicar.
+
+### 13.5 Contraste medido (Node, WCAG 2.x; claro / escuro)
+
+Placeholder `texto-3`/`elevada` 5,59 / 5,48 · balão `texto`/`elevada` 14,55 / 11,68 · chip `texto-2`/`fundo` 8,09 / 9,74 ·
+Recentes `texto-2`/`superficie` 8,53 / 8,84 · item ativo `texto`/`recuo` 12,00 / 15,22 · marca mono `texto-3`/`superficie`
+5,36 / 6,13 · links `acao`/`superficie` 6,81 / 8,48 · borda da caixa `linha-campo`/`fundo` 3,22 / 4,18 · foco/`fundo`
+6,46 / 9,34 · ícone de enviar 13,22 / 9,48 · faixa do método `texto-2`/`recuo` 7,34 / 10,30. Alvos do celular ≥ 44 px.
+
+### 13.6 O que falta (entrada estilo chat)
+
+1. Decisão do Paulo: aprovar a entrada estilo chat e escolher A ou B.
+2. Desenhar a linha de "sinal novo" da opção B e a caixa com documento anexado da base.
+3. Estados de carregando e erro da conversa (Iris pensando; falha ao salvar rascunho) e a caixa com várias linhas.
+4. Protótipo clicável D1 → D2 → D3; teste com leitor de tela e com alunos.
+5. Implementação (Karol), depois da decisão. A sidebar antiga (`6:340`) e a tela `8:233` ficam até lá.
+
+> Atualização 02/12: o Paulo aprovou a entrada estilo chat e a **opção B**; a Karol já implementou.
+
+## 14. Análise no painel (Paulo, 02/12/2026 · proposta, só design)
+
+Decisão do Paulo: depois de "Gerar análise prospectiva", a análise abre num **painel à direita**, ao lado da conversa, e é
+**um chat só**: o chat contextual da análise (§5 "Mensagem do chat", §7.1 camada 3, telas `11:991` e `15:454`) deixa de ser
+uma peça separada. Usamos o padrão de layout "conversa à esquerda + área de trabalho à direita", sem marca ou visual de
+terceiros. A ideia em uma frase: **a conversa conduz e o painel mostra; os dois apontam um para o outro.**
+
+- **Figma:** página **07 · Análise no painel** (`35:2`): https://www.figma.com/design/SpinB5vppHHxBXrsev3b2N/?node-id=35-2
+- **Capturas:** `docs/redesign-v3/capturas/painel-*.png` (22 arquivos, 1×).
+- Exemplo usado: a investigação da prévia (Flávio 2026), com A = continuidade = **referência**, B e C alternativos.
+
+### 14.1 Componentes novos (página 07)
+
+| Componente | Nó | Variantes | Regras |
+|---|---|---|---|
+| **Análise · Etapa de progresso** | `35:45` | Estado = Feita, Em andamento, Aguardando, Próxima fase, Planejada; textos `Etapa`, `Achado` | Uma linha por etapa do método, com estado em forma + palavra: feita = círculo cheio; em andamento = ícone girando em `acao` (parado com "reduzir movimento"); aguardando = círculo vazio; próxima fase / planejada = tracejado (os estados de `src/config/metodo.ts`). Uma linha do que foi encontrado. **Nunca porcentagem nem barra de progresso inventada.** `role="list"`, etapa atual com `aria-current="step"`, mudanças por `aria-live="polite"`. |
+| **Análise · Cartão de futuro (pequeno)** | `35:130` | Cenário = A, B, C × Estado = Padrão, Destacado, Foco | Fio, letra e rótulo na cor do cenário; nome; uma linha. Referência = **tendencial pelo dado** ("CONTINUIDADE · REFERÊNCIA"); alternativos dizem "Rompe: …". Clicável (`role="link"`): abre o painel no cenário. Destacado = citado pela conversa (`acao-suave` + borda `acao` 2 px + "citado [n]"). Plausibilidade só em palavras e só se a análise trouxer (o exemplo não traz, então não aparece). |
+| **Painel · Paradas (compacto)** | `35:161` | Parada = Entender, Futuros, Fundamentos | As 3 paradas de §7 na largura do painel: 44 px, sem a descrição (vai no `title`). `role="tablist"`. |
+| **Painel · Barra da seleção** | `35:162` | — | Aparece sobre um trecho selecionado no painel: "Perguntar à Iris" e "Copiar com fonte" (44 px). Teclado: Shift+F10 abre; Esc fecha. |
+| **Chat · Citação do painel** | `35:172` | textos `Origem`, `Trecho` | O trecho vai para cima do campo como citação (origem + trecho em 2 linhas + X de 44 px). Enviado, vira citação dentro do balão da pessoa. |
+
+Reaproveitados: Caixa de pergunta, Chip, Mensagem da pessoa, Autor Iris, Menu com Recentes (§13), Botão (§5).
+
+### 14.2 Telas (claro / escuro)
+
+| Quadro | Claro | Escuro | O que mostra |
+|---|---|---|---|
+| P1 · Gerar: trabalho visível | `36:7` | `40:1209` | Na conversa (centrada), a delimitação recolhe numa linha e a Iris mostra o **progresso pelo método**: evidências (feita, "38 trechos de 14 documentos…"), sistema e atores (feita), fatores de mudança (em andamento), cenários e indicadores (aguardando). "Parar análise". Dá para continuar conversando. Os números do exemplo são ilustrativos: na tela vêm do motor. |
+| P2 · Motor ainda não existe | `36:237` | `40:1239` | O caso real de hoje fora da prévia: "O motor que faz a análise ainda não está ligado nesta versão, e eu não vou inventar um resultado." As etapas aparecem com o estado de `metodo.ts` (Pergunta feita; Evidências próxima fase; o resto planejado). **Salvar como rascunho** (primário) e "Ver a análise de exemplo". |
+| P3 · Resultado + painel em Entender | `37:347` | `40:1271` | Mensagem de resultado compacta (o que está em jogo, as 2 incertezas críticas, os 3 futuros em cartões, referência marcada). O painel abre sozinho em Entender, deslizando da direita; o menu recolhe. Com o painel aberto, o botão do resultado vira "Aberta ao lado". |
+| P4 · Pergunta destaca no painel | `37:618` | `40:1379` | "E se o STF ceder?" → resposta com [1] [2] [3] e lista de referências; o painel (Futuros) rola até o cenário C e o sinal citados e os destaca. Sugestões de Futuros. |
+| P5 · Cenário no painel + seleção | `39:619` | `40:1518` | Cenário C aberto no painel (trilha "← Futuros", barra de módulos, premissas, evidências a favor e contrárias). Trecho selecionado → barra "Perguntar à Iris" → citação acima do campo. Sugestões do cenário C. |
+| P6 · Painel fechado | `39:956` | `40:1646` | A conversa volta ao centro (720) com o menu expandido; os cartões ficam lado a lado; chip **"Análise · Futuros"** na barra reabre o painel onde estava; clicar numa referência [n] reabre o painel já no item. |
+| P7 · Painel em tela cheia | `39:1126` | `40:1678` | "Expandir" esconde a conversa; conteúdo em coluna de 1000; "Mostrar conversa" desfaz. |
+| C1 · Resultado (390) | `40:941` | `40:1771` | Resultado na conversa, cartões empilhados, "Abrir análise" na largura toda. |
+| C2 · Análise + folha recolhida | `40:1017` | `40:1800` | A análise ocupa a tela (X volta à conversa, Imprimir/PDF, paradas). Embaixo, a **folha da conversa recolhida**: puxador, última linha e o campo. |
+| C3 · Folha aberta | `40:1100` | `40:1847` | A folha sobe (≈ 2/3, arrastável até 90%) com a pergunta e a resposta; acima dela a análise já rolada até o cartão C destacado. "Recolher", toque no véu ou Esc recolhem. |
+| Notas | `40:1884` | — | Proporções, menu e rota antiga (abaixo). |
+
+### 14.3 Proporções e comportamento do painel
+
+- **≥ 1280:** conversa **40%** (mín. **380 px**) · divisor de 9 px · painel **60%** (mín. **560 px**). Em 1440 com o menu
+  recolhido: 540 + 9 + 819. O divisor arrasta entre 30% e 55% da conversa (`role="separator"`, `aria-valuenow`; setas ← →
+  mudam 5%; duplo clique volta a 40%). A largura escolhida fica salva por pessoa.
+- **1024–1279:** conversa fixa em 380, painel no resto, menu sempre recolhido.
+- **768–1023:** o painel cobre a tela e a conversa vira folha lateral sobreposta (mesma lógica do celular).
+- **Abrir:** desliza da direita (240 ms, `--ease-gaveta`); sem movimento com "reduzir movimento". Abre sozinho quando a
+  análise termina; depois, por "Abrir análise", por um cartão de futuro, por uma referência [n] ou pelo chip "Análise".
+- **Cabeçalho do painel:** "ANÁLISE" + título da investigação; Imprimir/PDF (imprime só o painel); Expandir (tela cheia,
+  `aria-pressed`); Fechar (Esc). Segunda linha: paradas + "Como foi feita?". Faixa do método no topo de Futuros; a
+  exploração do cenário (§7.1) em módulos, com a barra de módulos fixa ao rolar.
+- **Fechar:** a conversa volta ao centro, e o chip "Análise · <parada>" na barra superior reabre onde estava.
+- **Menu lateral:** ao abrir o painel, recolhe sozinho para 72 px, com aviso curto ("Menu recolhido para caber a
+  análise"). Ao fechar o painel, volta ao estado anterior. Se a pessoa expandir o menu com o painel aberto, o painel
+  encolhe até 560 e depois passa a cobrir a conversa.
+
+### 14.4 Conversa ↔ painel
+
+1. **Uma pergunta só.** A conversa da investigação é o único chat; o painel lateral de chat antigo sai.
+2. **Contexto automático.** A Iris recebe a parada e o item abertos no painel (chip "Contexto: Futuros").
+3. **Referências [n] destacam.** Cada [n] da resposta e a lista "Referências" são links: o painel rola até o cenário,
+   sinal ou evidência e o destaca (`acao-suave` + borda `acao` + "citado [n]") até a próxima pergunta. Com o painel fechado,
+   o link o abre já no item.
+4. **Seleção vira citação.** Selecionar um trecho no painel mostra "Perguntar à Iris · Copiar com fonte"; perguntar põe a
+   citação acima do campo (com origem) e o foco no campo.
+5. **Sugestões prospectivas mudam com a parada:** Entender ("O que mais pode mudar o rumo até 2030?"); Futuros ("O que
+   separa A de B?", "Que sinal aparece primeiro?", "O que tornaria C menos plausível?"); cenário aberto ("O que impediria a
+   crise institucional?", "Que sinal antecipa C?"); Fundamentos ("Que evidência contraria a referência?").
+6. **Cartões de futuro** na conversa levam o painel até o cenário (Futuros → exploração).
+
+### 14.5 Celular
+
+A análise ocupa a tela, e a conversa é uma **folha que sobe de baixo**. Recolhida: puxador (alvo de 44), "CONVERSA" + a
+última linha e o campo, para perguntar sem abrir. Aberta: cerca de 2/3 (arrastável até 90%), com véu sobre a análise,
+foco preso, Esc ou "Recolher". Quando a resposta cita algo, a análise rola até o item antes de a folha subir, para que o
+destaque fique visível acima dela. As paradas ficam no topo da análise, e a barra fixa embaixo das 3 paradas (M11/M12) sai,
+porque o lugar é da folha. X volta à conversa em tela cheia (C1).
+
+### 14.6 A página antiga `/app/investigacoes/:id`
+
+**Recomendação:** deixa de ser uma página separada. A rota abre a **mesma visão conversa + painel**, com a conversa daquela
+investigação à esquerda e o painel na parada pedida (`?parada=`; Entender na 1ª visita, Futuros depois).
+`/cenarios/:cenario` abre o painel no cenário. Investigação antiga sem conversa salva abre com uma mensagem da Iris que
+resume a análise (o mesmo bloco de resultado). Minhas investigações e os Recentes levam para essa rota.
+
+### 14.7 Contraste medido (Node, WCAG 2.x; claro / escuro)
+
+Destaque: `texto-3` sobre `acao-suave` 4,61 / 4,52 · `texto-2` sobre `acao-suave` 7,33 / 6,52 · rótulo C sobre `acao-suave`
+5,52 / 5,41 · borda de destaque `acao` sobre `superficie` 6,81 / 8,48. Rótulos A e B sobre `superficie` 5,76 / 9,06 e 6,93 / 8,53.
+Puxador `linha-campo` 3,39 / 3,79 (forma ≥ 3:1). Os demais pares estão em §1.1 e §13.5. Alvos do celular ≥ 44 px.
+
+### 14.8 O que falta (análise no painel)
+
+1. Decisão do Paulo sobre as proporções e o recolhimento automático do menu.
+2. Parada Fundamentos dentro do painel (os blocos de §7 cabem a 820, mas não foram redesenhados).
+3. Estado de erro no meio do progresso (uma etapa falha) e "análise desatualizada" quando a delimitação muda.
+4. Folha lateral do tablet (768–1023) desenhada; protótipo clicável P1 → P3 → P4; teste com leitor de tela.
+5. Implementação (Karol), depois da decisão.

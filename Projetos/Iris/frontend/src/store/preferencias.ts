@@ -40,7 +40,11 @@ export const TAMANHOS: { id: TamanhoTexto; rotulo: string; px: number }[] = [
  */
 export const MENU = { min: 224, max: 360, padrao: 272, recolhido: 68 } as const;
 
-const CHAVES = { tema: "iris:tema", texto: "iris:texto", menu: "iris:menu", movimento: "iris:movimento", chat: "iris:chat-padrao" } as const;
+const CHAVES = { tema: "iris:tema", texto: "iris:texto", menu: "iris:menu", movimento: "iris:movimento", chat: "iris:chat-padrao", conversa: "iris:conversa-pct" } as const;
+
+/** Largura da conversa ao lado do painel da análise, em % (spec v3 §14.3): 30 a 55, padrão 40. */
+export const CONVERSA = { min: 30, max: 55, padrao: 40 } as const;
+const limitarConversa = (n: number) => Math.round(Math.min(CONVERSA.max, Math.max(CONVERSA.min, n)));
 
 interface Estado {
   tema: PreferenciaTema;
@@ -51,6 +55,8 @@ interface Estado {
   movimento: PreferenciaMovimento;
   /** Abrir o chat da investigação junto com a análise (telas largas). */
   chatPadrao: boolean;
+  /** Largura da conversa com o painel da análise aberto, em %. */
+  conversaPct: number;
 }
 
 // ------------------------------------------------------------------ leitura segura
@@ -115,7 +121,7 @@ function aplicarNoDocumento(e: Pick<Estado, "temaEfetivo" | "texto">) {
 
 let estado: Estado = (() => {
   const tema = lerTema();
-  return { tema, temaEfetivo: resolver(tema), texto: lerTexto(), menu: lerMenu(), movimento: lerMovimento(), chatPadrao: lerChat() };
+  return { tema, temaEfetivo: resolver(tema), texto: lerTexto(), menu: lerMenu(), movimento: lerMovimento(), chatPadrao: lerChat(), conversaPct: limitarConversa(Number(ler(CHAVES.conversa)) || CONVERSA.padrao) };
 })();
 const ouvintes = new Set<() => void>();
 
@@ -181,6 +187,12 @@ export function escolherMovimento(movimento: PreferenciaMovimento) {
   gravar(CHAVES.movimento, movimento);
   aplicarMovimento(movimento);
   atualizar({ movimento });
+}
+
+export function ajustarConversa(pct: number, persistir = true) {
+  const conversaPct = limitarConversa(pct);
+  if (persistir) gravar(CHAVES.conversa, String(conversaPct));
+  if (conversaPct !== estado.conversaPct) atualizar({ conversaPct });
 }
 
 export function escolherChatPadrao(chatPadrao: boolean) {

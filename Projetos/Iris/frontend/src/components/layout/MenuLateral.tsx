@@ -4,13 +4,15 @@
  * aria-current="page". Recolhida: só ícones, com tooltip (title) e aria-label; a marca vira o símbolo simplificado.
  * Abaixo de 1024 px o mesmo menu vai numa gaveta (LayoutDoApp).
  */
-import { Activity, BookText, CirclePlus, Folder, LayoutGrid, ListTree, PanelLeftClose, PanelLeftOpen, SlidersHorizontal, Waypoints, type LucideIcon } from "lucide-react";
+import { Activity, BookText, Folder, ListTree, PanelLeftClose, PanelLeftOpen, Plus, SlidersHorizontal, Waypoints, type LucideIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router";
 import { ROTAS } from "../../config/rotas";
 import { PREVIA } from "../../config/env";
 import { prontidao } from "../../services/api";
 import { MarcaDaPlataforma } from "../common/Marca";
+import { useMinhasInvestigacoes } from "../research/historico/hooks/useMinhasInvestigacoes";
+import { useInterface } from "../../store/interface";
 
 export interface DestinoDoMenu {
   id: string;
@@ -22,9 +24,9 @@ export interface DestinoDoMenu {
   exato?: boolean;
 }
 
+/** Os 5 destinos do menu (spec v3 §13.1, 30:322). "Visão geral" saiu: ela é a entrada, aberta pela marca e por
+ *  "Nova investigação". */
 export const DESTINOS: DestinoDoMenu[] = [
-  { id: "visao", rotulo: "Visão geral", para: ROTAS.inicio, icone: LayoutGrid, exato: true },
-  { id: "nova", rotulo: "Nova investigação", para: ROTAS.novaComParametros, icone: CirclePlus },
   { id: "investigacoes", rotulo: "Minhas investigações", para: ROTAS.investigacoes, icone: Folder, tambem: ["/app/conversas", ROTAS.favoritos] },
   { id: "mapa", rotulo: "Mapa de relações", para: ROTAS.relacoes, icone: Waypoints },
   { id: "monitoramento", rotulo: "Monitoramento", para: ROTAS.monitoramento, icone: Activity, tambem: [ROTAS.noticias] },
@@ -41,6 +43,7 @@ const CONFIGURACOES: DestinoDoMenu = {
 
 export function destinoAtivo(caminho: string): string | undefined {
   // A análise de uma investigação fica sob "Minhas investigações", mesmo quando abre o mapa embutido.
+  if (caminho === ROTAS.inicio || caminho === `${ROTAS.inicio}/` || caminho.startsWith(ROTAS.novaComParametros)) return "nova";
   for (const d of [...DESTINOS, CONFIGURACOES]) {
     const alvos = [d.para, ...(d.tambem ?? [])];
     if (alvos.some((a) => (d.exato ? caminho === a || caminho === `${a}/` : caminho === a || caminho.startsWith(`${a}/`)))) return d.id;
@@ -85,6 +88,48 @@ function Prontidao({ recolhido }: { recolhido: boolean }) {
   );
 }
 
+// ------------------------------------------------------------------ recentes (28:111)
+
+const TIPO_RECENTE = { resultado: "", conversa: "conversa", rascunho: "rascunho" } as const;
+
+function Recentes({ aoNavegar }: { aoNavegar?: () => void }) {
+  const itens = useMinhasInvestigacoes().slice(0, 8);
+  const { pathname, search } = useLocation();
+  const { rascunhoAtivo } = useInterface();
+  if (!itens.length) return null;
+  return (
+    <section aria-labelledby="titulo-recentes" className="mt-3 flex flex-col gap-0.5 border-t border-v3-linha pt-4">
+      <h2 id="titulo-recentes" className="m-0 mb-1.5 px-3 v3-rotulo text-v3-texto-3">
+        Recentes
+      </h2>
+      <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
+        {itens.map((i) => {
+          const ativo = `${pathname}${search}` === i.para || (i.tipo === "rascunho" && i.id === rascunhoAtivo) || (i.tipo !== "rascunho" && pathname === i.para);
+          const tipo = TIPO_RECENTE[i.tipo];
+          return (
+            <li key={`${i.tipo}-${i.id}`}>
+              <Link
+                to={i.para}
+                onClick={aoNavegar}
+                title={i.titulo}
+                aria-label={tipo ? `${i.titulo} (${tipo})` : i.titulo}
+                aria-current={ativo ? "page" : undefined}
+                className={`flex h-9 items-center gap-2 rounded-[4px] px-3 v3-legenda max-lg:h-11 ${ativo ? "bg-v3-recuo font-semibold text-v3-texto" : "text-v3-texto-2 hover:bg-v3-recuo hover:text-v3-texto"}`}
+              >
+                <span className="min-w-0 flex-1 truncate">{i.titulo}</span>
+                {tipo && <span className="shrink-0 font-normal v3-dados text-v3-texto-3">{tipo}</span>}
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+      <Link to={ROTAS.investigacoes} onClick={aoNavegar} className="mt-1 flex h-9 items-center px-3 v3-link v3-legenda max-lg:h-11">
+        Ver todas
+      </Link>
+    </section>
+  );
+}
+
 // ------------------------------------------------------------------ item
 
 function Item({ d, ativo, recolhido, aoNavegar }: { d: DestinoDoMenu; ativo: boolean; recolhido: boolean; aoNavegar?: () => void }) {
@@ -118,7 +163,7 @@ export function MenuLateral({ recolhido = false, aoAlternar, aoNavegar }: { reco
   return (
     <nav aria-label="Menu lateral" className={`flex h-full flex-col gap-1 overflow-x-hidden overflow-y-auto px-3 pt-5 pb-4`}>
       <div className={`flex items-center pb-5 ${recolhido ? "flex-col gap-4" : "justify-between pl-2"}`}>
-        <Link to={ROTAS.inicio} onClick={aoNavegar} className="rounded-[2px]" aria-label="Iris, visão geral">
+        <Link to={ROTAS.inicio} onClick={aoNavegar} className="rounded-[2px]" aria-label="Iris, nova investigação">
           {recolhido ? <MarcaDaPlataforma simbolo altura={24} /> : <MarcaDaPlataforma altura={32} />}
         </Link>
         {aoAlternar && (
@@ -134,11 +179,25 @@ export function MenuLateral({ recolhido = false, aoAlternar, aoNavegar }: { reco
           </button>
         )}
       </div>
+      {/* Nova investigação em pílula: leva sempre à entrada vazia (a mesma tela da Visão geral). */}
+      <Link
+        to={ROTAS.inicio}
+        onClick={aoNavegar}
+        aria-label={recolhido ? "Nova investigação" : undefined}
+        title={recolhido ? "Nova investigação" : undefined}
+        aria-current={ativo === "nova" ? "page" : undefined}
+        className={`mb-3 flex h-11 items-center gap-3 rounded-full border border-v3-linha-forte v3-legenda font-medium text-v3-texto hover:bg-v3-recuo ${recolhido ? "justify-center px-0" : "px-4"}`}
+      >
+        <Plus size={18} aria-hidden="true" className="shrink-0" />
+        {!recolhido && <span>Nova investigação</span>}
+      </Link>
       <ul className="m-0 flex list-none flex-col gap-1 p-0">
         {DESTINOS.map((d) => (
           <Item key={d.id} d={d} ativo={ativo === d.id} recolhido={recolhido} aoNavegar={aoNavegar} />
         ))}
       </ul>
+      {/* Recentes: até 8, mais recentes primeiro. Recolhido, a lista some. */}
+      {!recolhido && <Recentes aoNavegar={aoNavegar} />}
       <div className="min-h-6 flex-1" />
       <ul className="m-0 list-none p-0">
         <Item d={CONFIGURACOES} ativo={ativo === CONFIGURACOES.id} recolhido={recolhido} aoNavegar={aoNavegar} />

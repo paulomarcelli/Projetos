@@ -68,6 +68,10 @@ export interface Delimitacao {
   recorte?: string;
   atores?: string[];
   objetivo?: string;
+  /** Ano-limite que a pessoa escolheu (o `horizonte` da conversa é o prazo em anos mais próximo dele). */
+  ano?: number;
+  /** Documentos da base que a pessoa anexou à pergunta (ids de GET /documents). O servidor ainda não os usa. */
+  documentos?: string[];
 }
 
 /** O que acontece enquanto uma pergunta é processada (contrato entre o serviço e o motor). */

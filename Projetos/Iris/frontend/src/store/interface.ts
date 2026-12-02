@@ -13,9 +13,15 @@ interface EstadoInterface {
   chatDisponivel: boolean;
   chatAberto: boolean;
   trilha: ItemDaTrilha[] | null;
+  /** Entrada estilo chat: a barra superior fica limpa (sem busca), como na referência. */
+  barraLimpa: boolean;
+  /** O rascunho que a conversa de delimitação está editando agora (acende nos Recentes). */
+  rascunhoAtivo: string | null;
+  /** Análise no painel (spec v3 §14): aberto esconde a barra superior e recolhe o menu; fechado mostra o chip. */
+  painel: { aberto: boolean; rotulo: string; reabrir: () => void } | null;
 }
 
-let estado: EstadoInterface = { chatDisponivel: false, chatAberto: false, trilha: null };
+let estado: EstadoInterface = { chatDisponivel: false, chatAberto: false, trilha: null, barraLimpa: false, rascunhoAtivo: null, painel: null };
 const ouvintes = new Set<() => void>();
 function atualizar(p: Partial<EstadoInterface>) {
   estado = { ...estado, ...p };
@@ -36,6 +42,17 @@ export const chat = {
   alternar: () => atualizar({ chatAberto: !estado.chatAberto }),
   disponivel: (d: boolean, abertoInicial = false) => atualizar({ chatDisponivel: d, chatAberto: d ? abertoInicial : false }),
 };
+
+/** A página pede a barra superior limpa enquanto está montada. */
+export function useBarraLimpa() {
+  useEffect(() => {
+    atualizar({ barraLimpa: true });
+    return () => atualizar({ barraLimpa: false, rascunhoAtivo: null });
+  }, []);
+}
+
+export const definirRascunhoAtivo = (id: string | null) => atualizar({ rascunhoAtivo: id });
+export const definirPainel = (painel: EstadoInterface["painel"]) => atualizar({ painel });
 
 /** A página declara a sua trilha enquanto está montada. */
 export function useTrilha(trilha: ItemDaTrilha[] | null) {

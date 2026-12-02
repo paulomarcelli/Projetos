@@ -100,10 +100,11 @@ export function PainelDaAnalise({
     if (!visao.destaque) return;
     const id = requestAnimationFrame(() => {
       const el = conteudo.current?.querySelector<HTMLElement>("[data-citado]");
-      el?.scrollIntoView?.({ behavior: reduzirMovimento() ? "auto" : "smooth", block: "center" });
+      // no celular, o item fica no alto, para continuar visível acima da folha da conversa
+      el?.scrollIntoView?.({ behavior: reduzirMovimento() ? "auto" : "smooth", block: celular ? "start" : "center" });
     });
     return () => cancelAnimationFrame(id);
-  }, [visao.destaque, visao.parada, visao.cenario]);
+  }, [visao.destaque, visao.parada, visao.cenario, celular]);
 
   useEffect(() => {
     const antes = () => flushSync(() => setImprimindo(true));

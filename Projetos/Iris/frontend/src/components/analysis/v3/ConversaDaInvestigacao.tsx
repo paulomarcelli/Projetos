@@ -272,6 +272,7 @@ function Resultado({ r, prontos, demonstracao, lado, resumo }: { r: ResultadoDeI
 function Resposta({ turno, conversaId, r }: { turno: Turno; conversaId: string; r: ResultadoDeInvestigacao | null }) {
   const visao = useVisao();
   const { processando } = useEtapas(turno.id);
+  const [todasRefs, setTodasRefs] = useState(false);
   const res = turno.resposta;
   const contexto = turno.contexto && (turno.contexto.tipo === "parada" || turno.contexto.tipo === "cenario") ? turno.contexto : null;
   const chip = contexto && <span className="w-fit rounded-full border border-v3-linha-forte px-2.5 py-0.5 v3-legenda text-v3-texto-2">Contexto: {contexto.rotulo}</span>;
@@ -348,11 +349,16 @@ function Resposta({ turno, conversaId, r }: { turno: Turno; conversaId: string; 
       {lista.length > 0 && (
         <div className="flex flex-col gap-1">
           <p className="m-0 v3-rotulo text-v3-texto-3">Referências</p>
-          {lista.map((a) => (
+          {(todasRefs ? lista : lista.slice(0, 4)).map((a) => (
             <button key={a.n} type="button" onClick={() => visao?.destacar(a, a.n)} className="w-fit text-left v3-legenda text-v3-acao hover:underline">
               [{a.n}] {a.rotulo}
             </button>
           ))}
+          {lista.length > 4 && (
+            <button type="button" aria-expanded={todasRefs} onClick={() => setTodasRefs((v) => !v)} className="w-fit v3-legenda text-v3-texto-3 hover:underline">
+              {todasRefs ? "Menos referências" : `Mais ${lista.length - 4} referências`}
+            </button>
+          )}
           <p className="m-0 v3-legenda text-v3-texto-3">{visao?.painelAberto ? "Destacado na análise." : "Clicar numa referência abre a análise já no item citado."}</p>
         </div>
       )}

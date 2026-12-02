@@ -577,3 +577,17 @@ describe("celular (C1–C3)", () => {
     }
   });
 });
+
+describe("rota antiga e impressão", () => {
+  it("/app/investigacoes/:id abre a visão conversa + painel na parada pedida; ?area abre Fundamentos no bloco; na impressão saem as 3 paradas", async () => {
+    const { container, unmount } = analise({ area: "evidencias" });
+    expect(within(paradas()).getByRole("tab", { name: /Fundamentos/ })).toHaveAttribute("aria-selected", "true");
+    expect(container.querySelector("#fund-referencias details")).toHaveAttribute("open");
+    expect(screen.getByRole("log", { name: "Conversa com a Iris" })).toBeInTheDocument();
+    window.dispatchEvent(new Event("beforeprint"));
+    await waitFor(() => expect(container.querySelectorAll("#painel-conteudo [data-parada]")).toHaveLength(3));
+    window.dispatchEvent(new Event("afterprint"));
+    await waitFor(() => expect(container.querySelectorAll("#painel-conteudo [data-parada]")).toHaveLength(1));
+    unmount();
+  });
+});

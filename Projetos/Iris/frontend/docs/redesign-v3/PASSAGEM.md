@@ -28,49 +28,52 @@ Documento para quem pegar o trabalho daqui (pessoa ou outra IA). Leia antes de m
 4. **Repositório público:** nada de dado pessoal, chave ou `.env`. Não instalar pacote sem perguntar ao Paulo.
 
 ## Estado
-- **Publicado** (commit `743e186`, na `main`): redesign v3 completo, com a análise em 3 paradas (Entender, Futuros, Fundamentos), a exploração do cenário em módulos e o chat contextual lateral.
-- **Pronto nesta branch, ainda não publicado:** entrada estilo chat com a **opção B** da Visão geral, aprovada pelo Paulo.
-  - `/app` é só a entrada "Que futuro vamos investigar?".
-  - A delimitação acontece em conversa (`NovaInvestigacaoConversacional.tsx`, `consulta/delimitacao.ts`), deduzindo horizonte e atores.
-  - Termina num cartão-resumo.
-  - O menu tem "Nova investigação" em pílula, 5 destinos e "Recentes".
-  - "Em andamento" virou o filtro `?filtro=andamento` em Minhas investigações.
-- **Em andamento:** a **análise no painel à direita** (§14, página 07 do Figma), aprovada pelo Paulo e só começada. Por enquanto há:
-  - em `store/preferencias.ts`: `CONVERSA` (30–55%, padrão 40) e `ajustarConversa`;
-  - em `store/interface.ts`: o estado `painel` e `definirPainel`.
+- **Publicado** (commit `743e186`, na `main`): redesign v3 completo, com a análise em 3 paradas (Entender, Futuros, Fundamentos) e a exploração do cenário em módulos.
+- **Pronto nesta branch, ainda não publicado** (local, sem push):
+  - entrada estilo chat com a **opção B** da Visão geral (commit `68ae1e1`), aprovada pelo Paulo;
+  - **análise no painel à direita** (§14, página 07 do Figma), commits `ebd7b4b` a `413a34b`.
+- **Como ficou o §14:**
+  - **Depois de "Gerar":** a delimitação recolhe numa linha ("Ver" / "Ajustar e gerar de novo"). A conversa mostra o progresso pelas 5 etapas do método (feita, em andamento, aguardando, falhou), em palavras e nunca em porcentagem. Há "Parar análise".
+    - Fora da prévia, aparece o P2 ("não vou inventar um resultado"), com "Salvar como rascunho" e "Ver a análise de exemplo". O exemplo abre marcado como exemplo da prévia, que não responde à pergunta.
+    - Na prévia, o progresso é encenado com os dados do exemplo e marcado como demonstração.
+  - **Mensagem de resultado:** o que está em jogo, as 2 incertezas, os 3 cartões de futuro e "Abrir análise". Com o painel aberto, o botão vira "Aberta ao lado".
+  - **Painel** (`PainelDaAnalise.tsx`): cabeçalho com título, paradas compactas (tablist), "Como foi feita?", Imprimir/PDF, Expandir/"Mostrar conversa" e Fechar. Fechado, a barra superior mostra o chip "Análise · <parada>", que reabre onde estava.
+  - **Proporções:**
+    - A partir de 1280 px: o divisor (`separator`) arrasta entre 30% e 55%; as setas mudam 5%; Home/End vão aos limites; o duplo clique volta a 40%. A largura fica salva em `iris:conversa-pct`.
+    - De 1024 a 1279 px: conversa com 380 px.
+    - O menu recolhe sozinho com o aviso "Menu recolhido para caber a análise" e volta ao fechar.
+  - **Um chat só** (`ConversaDaInvestigacao.tsx`): o chat lateral separado saiu.
+    - A pergunta leva o contexto da parada ou do cenário aberto.
+    - A resposta traz referências [n]. Clicar leva o painel ao item, com o destaque "citado [n]" (`visao.tsx`).
+    - Selecionar um trecho no painel oferece "Perguntar à Iris" (vira citação acima do campo) e "Copiar com fonte".
+  - **Celular e tablet:**
+    - No celular, a análise ocupa a tela e a conversa é uma folha de baixo: recolhida, ~2/3 aberta, arrastável até 90%, Esc fecha. O X do painel volta à conversa em tela cheia.
+    - No tablet, a conversa abre numa folha lateral.
+  - **Rotas:**
+    - `/app/investigacoes/:id`, `/cenarios/:cenario`, `?parada=` e `?area=` abrem a mesma visão.
+    - A prévia `#investigacao` e `#cenario-*` também.
+    - A impressão sai com as 3 paradas.
+- **Validação (02/12/2026):**
+  - `npm run typecheck` sem erros, **124 testes** passando, `npm run build` e `npm run build:previa` ok.
+  - Capturas P1–P7 e C1–C3 em 1440 e 390, claro e escuro, conferidas com a página 07.
+  - Landing igual ao original: 0,000% de diferença em 1440 e 390, claro e escuro.
+  - Mapa: o código e o CSS do mapa estão iguais ao original, e o desenho também. A diferença de pixels, de 0,3% no escuro a 13% no claro, vem do enquadramento da projeção conforme o tamanho do contêiner, que agora é o painel.
 
-  Nenhuma tela usa isso ainda.
-- **Validação deste commit:** `npm run typecheck` sem erros, **113 testes** passando, `npm run build` e `npm run build:previa` ok.
+## Para a Sofia revisar (estados feitos sem desenho, de forma discreta)
+1. Fundamentos dentro do painel: usa os mesmos blocos da página antiga; o mapa fica embutido em "Sistema e atores".
+2. Etapa que falha no progresso: ícone X, a palavra "falhou" e "Parou aqui. O que já foi feito não se perdeu.", com "Tentar de novo" na conversa.
+3. Aviso "Análise desatualizada" (`role="note"`): aparece quando há um rascunho mais novo com delimitação diferente.
+4. Folha lateral do tablet (768–1023 px).
+5. "Ver a análise de exemplo" no build normal: carrega o exemplo da prévia sob demanda, marcado como exemplo.
+6. No celular, o item citado rola para o topo do painel, para ficar acima da folha. A lista de referências mostra 4 e oferece "Mais N referências".
 
-## Próximo passo: implementar a análise no painel (§14)
-1. **Depois de "Gerar":** a delimitação recolhe numa linha e a conversa mostra o progresso pelas etapas de `config/metodo.ts`, com estado honesto.
-   - Fora da prévia, aparece o P2: "o motor ainda não está ligado… não vou inventar um resultado", com "Salvar como rascunho" e "Ver a análise de exemplo".
-   - Na prévia, o progresso pode ser encenado só com dados do exemplo, marcado como demonstração.
-2. **Mensagem de resultado:** o que está em jogo, as 2 incertezas, os 3 cartões de futuro e "Abrir análise". Os cartões levam o painel ao cenário.
-3. **Painel à direita:**
-   - As 3 paradas e a exploração do cenário, que já existem em `components/analysis/v3/`.
-   - Cabeçalho com título, paradas compactas, "Como foi feita?", PDF, expandir e fechar.
-   - O chip "Análise · <parada>" reabre o painel; a tela cheia tem "Mostrar conversa".
-4. **Proporções:**
-   - A partir de 1280 px: conversa com 40% (mín. 380 px) e painel com 60% (mín. 560 px). O divisor arrasta entre 30% e 55%, as setas mudam 5% e o duplo clique volta a 40%. A largura fica salva.
-   - De 1024 a 1279 px: conversa com 380 px fixos.
-   - Abaixo de 1024 px: o painel cobre a tela.
-   - O menu recolhe sozinho para 72 px ao abrir o painel.
-5. **Um chat só:** o `ChatContextual` deixa de ser peça separada.
-   - A pergunta leva o contexto da parada aberta e a resposta traz referências [n].
-   - O painel rola até o item citado e o destaca ("citado [n]").
-   - Selecionar um trecho no painel oferece "Perguntar à Iris", e o trecho vira citação acima do campo.
-6. **Celular:** a análise ocupa a tela e a conversa vira uma folha de baixo (recolhida, ~2/3 aberta, até 90%).
-7. **Rota antiga:** `/app/investigacoes/:id` e `/cenarios/:cenario` abrem a mesma visão conversa + painel, respeitando `?parada=` e `?area=`. A prévia `#investigacao` e `#cenario-a` também passa a abrir essa visão.
-8. **Ainda não desenhado** (fazer discreto e anotar para a Sofia revisar): Fundamentos dentro do painel, etapa que falha, aviso de "análise desatualizada" e a folha do tablet.
-
-**Validar sempre:**
-- typecheck, test, build e build:previa;
-- capturas em 1440 e 390, claro e escuro;
-- landing e mapa iguais ao original.
+## Notas de engenharia
+- O commit da etapa (e) tem só testes e ajustes de rota/impressão, porque boa parte dela entrou junto com (a–c).
+- A página do mapa (`/app/relacoes`, protegida) redireciona para `?area=relacoes`. Com isso, o mapa agora aparece dentro do painel, em Fundamentos.
+- Para comparar o mapa em pixels, fixe o contêiner `[data-mapa-protegido]` no topo da tela. A captura por seletor dentro do painel rolável sai cortada.
 
 ## Pendências fora do painel
-- Revisão da Sofia dos desvios da Karol na entrada: exemplos reais no lugar dos fictícios, dedução sem recorte e "Seguir com a minha pergunta".
+- Revisão da Sofia dos estados acima e dos desvios da Karol na entrada: exemplos reais no lugar dos fictícios, dedução sem recorte e "Seguir com a minha pergunta".
 - Telas de conta (login) não redesenhadas.
 - Teste com leitor de tela e em aparelho real.
 - O backend ainda não tem API de investigações nem de monitoramento. Os pontos de entrada são `useInvestigacao` e `useResultados`.

@@ -1,0 +1,72 @@
+PO DE DESIGN · RESPOSTAS
+==========================================================================
+
+01 - Explique o conceito de Design System e diferencie-o de um Guia de Estilo tradicional. Em sua resposta, cite exemplos de elementos que podem compor um Design System e explique como ele contribui para a consistência e escalabilidade de produtos digitais.
+
+Resposta: O guia de estilo ele e um documento com a identidade visual do produto, ja o design system possui todos os componentes, tipografia, codigo
+
+__________________________________________________________________________
+
+02 - A escolha cromática em interfaces digitais envolve fatores culturais, emocionais e comunicacionais.
+
+Explique como esses fatores influenciam a escolha das cores em um projeto de interface, utilizando como exemplos o vermelho e o azul. Justifique também por que essa escolha não deve se basear apenas no gosto pessoal do designer.
+
+Resposta: Esses fatores podem influenciar no publico que queremos atingir. Nao podemos simplesmente escolher a cor que mais achamos bonita, precisamos pensar na experiencia do usuario, na proposta do projeto e etc
+
+__________________________________________________________________________
+
+03 - A escolha do sistema de cor é fundamental para o sucesso de um projeto de design. Explique a diferença entre os sistemas RGB e CMYK, considerando a natureza de cada um (aditivo ou subtrativo; baseado em luz ou em pigmento) e seus contextos de aplicação. Justifique por que o RGB é o padrão adotado em interfaces digitais.
+
+Resposta: O RGB se encaixa melhor em softwares, ao contrario do CMYK que e mais utilizado em grafica para impressao
+
+__________________________________________________________________________
+
+04 - As heurísticas de usabilidade propostas por Jakob Nielsen são princípios fundamentais para o desenvolvimento de interfaces digitais intuitivas e eficientes. Entre elas, a heurística "Visibilidade do Status do Sistema" estabelece que o usuário deve ser constantemente informado sobre o que está acontecendo durante a interação com o sistema.
+
+Com base nesse princípio, explique a importância do feedback em interfaces digitais e cite ao menos três recursos de interface que aplicam essa heurística. Descreva também uma consequência para o usuário quando o sistema não informa o seu estado.
+
+Resposta: estado dos botoes, como carregando, ativado. Mensagens de erro e badges de notificacoes
+
+__________________________________________________________________________
+
+05 - Explique as diferenças entre imagens vetoriais e raster, indicando as principais características e vantagens de cada formato. Justifique qual formato é mais adequado para o desenvolvimento de um logotipo e qual é mais indicado para fotografias digitais.
+
+Resposta: Vetor e formado por equacoes, enquanto o Raster e formado por grade de pixels. Vetores se encaixam melhor em logos, icones e etc. Ja o Raster e melhor para fotos e imagens com mais detalhes
+
+__________________________________________________________________________
+
+06 - Os princípios básicos do design organizam visualmente os elementos de uma interface digital e influenciam diretamente a experiência do usuário, facilitando a leitura, a navegação e a compreensão das informações.
+
+Explique o princípio da Hierarquia Visual e cite ao menos três recursos visuais que podem ser utilizados para estabelecê-la, exemplificando sua aplicação em uma tela de aplicativo ou site.
+
+Resposta: Ele organiza cada elemento visual na interface de acordo com o seu nivel de importancia. Tres exemplos possiveis de citar sao tamanho, cores e espacamento
+
+__________________________________________________________________________
+
+07 - A heurística de usabilidade "Compatibilidade entre o sistema e o mundo real", proposta por Jakob Nielsen, estabelece que as interfaces digitais devem aproximar a lógica do sistema da lógica do cotidiano do usuário, utilizando elementos familiares e de fácil compreensão.
+
+Explique como essa heurística pode ser aplicada no design de uma interface. Apresente um exemplo de problema causado pelo uso de termos técnicos ou códigos internos do sistema e proponha uma solução para ele.
+
+Resposta: Ela busca deixar a interface mais intuitiva. Exemplo, um aplicativo recusa o pagamento, a solucao vem em forma de mensagem sugerindo tentar com outra forma de pagamento
+
+__________________________________________________________________________
+
+08 - Em projetos de interfaces digitais, a organização visual influencia diretamente a maneira como os usuários interpretam informações, identificam padrões e realizam tarefas. Interfaces com boa estrutura perceptiva facilitam a leitura, reduzem o esforço cognitivo e tornam a navegação mais intuitiva.
+
+Escolha dois princípios da Gestalt (por exemplo: proximidade, semelhança, fechamento ou continuidade) e explique como cada um pode ser aplicado na organização dos elementos de uma interface digital para facilitar a identificação de padrões e a navegação.
+
+Resposta: semelhanca com botoes parecidos ou ate da mesma cor. E fechamento com icones minimalistas
+
+__________________________________________________________________________
+
+09 - As heurísticas de usabilidade propostas por Jakob Nielsen são amplamente utilizadas no desenvolvimento de interfaces digitais para identificar problemas que possam comprometer a experiência do usuário.
+
+Considere um aplicativo que permite excluir arquivos sem confirmação prévia e sem possibilidade de desfazer a ação. Identifique quais heurísticas de Nielsen são violadas nesse caso, explique os riscos para o usuário e proponha soluções de design que corrijam o problema.
+
+Resposta: falta de liberdade do usuario e visibilidade do status
+
+__________________________________________________________________________
+
+10 - A Gestalt influenciou profundamente o Design de Interface Digital. Explique como os princípios da percepção visual podem impactar a experiência do usuário em interfaces digitais. Relacione sua resposta ao conceito de pregnância da forma e aos efeitos de uma organização visual inadequada.
+
+Resposta: A Gestalt mostra que o cérebro percebe o todo antes das partes e organiza automaticamente o que vê em grupos e padrões, por princípios como proximidade, semelhança, fechamento e continuidade. Por isso, quando uma interface segue esses princípios, o usuário entende a tela rapidamente, reconhece padrões, sabe onde clicar e faz menos esforço para navegar. A pregnância da forma, considerada a lei principal da Gestalt, diz que tendemos a perceber as formas da maneira mais simples, regular e estável possível. Uma interface com alta pregnância, ou seja, limpa, alinhada, com grupos bem definidos e elementos consistentes, é compreendida num olhar. Já uma organização visual inadequada, com excesso de elementos, alinhamentos irregulares, agrupamentos confusos ou elementos iguais com funções diferentes, reduz a pregnância: a tela parece poluída, o usuário demora para encontrar o que procura, interpreta errado as relações entre os elementos, comete erros e pode até abandonar a tarefa.

@@ -202,3 +202,5 @@ Uma linha por tarefa. Resultado: **perfeito** (sem retrabalho), **com ajustes** 
 - 02/12/2026: o Paulo APROVOU a entrada estilo chat (pagina 06 do Figma) e a OPCAO B da Visao geral (so a entrada; blocos vao para Minhas investigacoes, Monitoramento, Base e Recentes do menu).
 
 - 02/12/2026: o Paulo APROVOU a analise no painel a direita (pagina 07 do Figma, secao 14): conversa 40% (min 380) + painel 60%, divisor 30-55%, menu recolhe sozinho; rota antiga /app/investigacoes/:id abre a mesma visao conversa+painel.
+
+- 02/12/2026 · Iris v3, análise no painel (§14): implementada em 6 commits na branch iris/v3-redesign, trabalhando num worktree próprio (C:\Users\Pichau\Projetos-iris) com node_modules por junção. Um commit por etapa, só caminhos da Iris; o push fica com a sessão principal. Ao trocar o contêiner do mapa (painel), a diferença de pixels vem do enquadramento da projeção, não do componente: comparar o código e o CSS, não só a imagem.

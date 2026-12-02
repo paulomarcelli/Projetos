@@ -384,8 +384,19 @@ export function ConversaDaInvestigacao({
   const visao = useVisao();
   const navegar = useNavigate();
   const { foco, limpar } = useChatDaAnalise();
-  const { salvar } = useRascunhos();
+  const { salvar, rascunhos } = useRascunhos();
   const [texto, setTexto] = useState("");
+  // estado não desenhado (anotar para a Sofia): a delimitação mudou num rascunho da mesma pergunta depois desta análise
+  const d0 = conversa?.delimitacao;
+  const rascunhoMaisNovo =
+    conversa && conversa.canal !== "analise"
+      ? rascunhos.find(
+          (x) =>
+            x.pergunta === conversa.titulo &&
+            x.atualizadoEm > conversa.criadaEm &&
+            ((x.recorte ?? "") !== (d0?.recorte ?? "") || (x.ano ?? null) !== (d0?.ano ?? null) || (x.atores ?? []).join("|") !== (d0?.atores ?? []).join("|") || (x.objetivo ?? "") !== (d0?.objetivo ?? "")),
+        )
+      : undefined;
   const [verDelimitacao, setVerDelimitacao] = useState(false);
   const proprio = useRef<HTMLTextAreaElement>(null);
   const campo = campoRef ?? proprio;
@@ -543,6 +554,14 @@ export function ConversaDaInvestigacao({
         </li>
       )}
 
+      {rascunhoMaisNovo && (
+        <li role="note" className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-[4px] border-l-[3px] border-v3-atencao bg-v3-atencao-suave px-3 py-2 v3-legenda text-v3-texto">
+          <span>Análise desatualizada: a delimitação desta pergunta mudou depois dela.</span>
+          <button type="button" onClick={() => navegar(ROTAS.rascunho(rascunhoMaisNovo.id))} className="v3-link">
+            Ver a delimitação nova e gerar de novo
+          </button>
+        </li>
+      )}
       {primeiro &&
         (processando || primeiro.resposta.tipo === "processando" ? (
           <Progresso turno={primeiro} r={primeiro.resposta.tipo === "analise" ? r : null} />

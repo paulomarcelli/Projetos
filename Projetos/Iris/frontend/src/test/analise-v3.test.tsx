@@ -591,3 +591,35 @@ describe("rota antiga e impressão", () => {
     unmount();
   });
 });
+
+describe("estados ainda não desenhados (para a Sofia revisar)", () => {
+  it("análise desatualizada: um rascunho da mesma pergunta com outra delimitação, salvo depois, gera o aviso", async () => {
+    const conversa = {
+      id: "c3",
+      titulo: "Como a China pode mudar a ordem regional até 2030?",
+      criadaEm: "2026-12-01T10:00:00Z",
+      atualizadaEm: "2026-12-01T10:00:00Z",
+      horizonte: 3,
+      delimitacao: { recorte: "Global", ano: 2030 },
+      turnos: [{ id: "t3", pergunta: "Como a China pode mudar a ordem regional até 2030?", criadoEm: "2026-12-01T10:00:00Z", resposta: { tipo: "indisponivel" } }],
+    };
+    armazenamentoLocal.gravar(armazenamentoLocal.chaves.conversas, [conversa]);
+    armazenamentoLocal.gravar(armazenamentoLocal.chaves.rascunhos, [
+      { id: "r9", pergunta: conversa.titulo, horizonte: 5, regioes: [], dimensoes: [], profundidade: "padrao", recorte: "Ásia", ano: 2030, criadoEm: "2026-12-02T09:00:00Z", atualizadoEm: "2026-12-02T09:00:00Z" },
+    ]);
+    const { VisaoDaInvestigacao } = await import("../components/analysis/v3/AnaliseDaInvestigacao");
+    render(
+      <MemoryRouter>
+        <VisaoDaInvestigacao conversa={conversa as never} />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole("note")).toHaveTextContent("Análise desatualizada");
+    expect(screen.getByRole("button", { name: /Ver a delimitação nova/ })).toBeInTheDocument();
+  });
+
+  it("Fundamentos dentro do painel: os 5 blocos, com o mapa protegido no Sistema", () => {
+    const { container } = analise({ area: "relacoes" });
+    expect(container.querySelectorAll("#painel-conteudo section[id^='fund-']")).toHaveLength(5);
+    expect(container.querySelector("#painel-conteudo [data-mapa-protegido].escopo-mapa")).not.toBeNull();
+  });
+});

@@ -5,7 +5,8 @@
  *
  * Sequência: herói (globo de rotas diplomáticas + campo de pergunta) → temas → a Iris investigando (encenação) →
  * recursos → método → estado do projeto → chamada final. Movimento: Motion para entradas e encenação, CSS para os
- * laços curtos, canvas para o globo; tudo para fora da tela e respeita "reduzir movimento".
+ * laços curtos, canvas para o globo e para as centelhas sob o título (v4, §18.8: padrão 21st.dev "sparkles" reescrito);
+ * tudo para fora da tela e respeita "reduzir movimento".
  */
 import { ArrowRight } from "lucide-react";
 import { m, useReducedMotion, type Variants } from "motion/react";
@@ -15,6 +16,7 @@ import { Marca } from "../../components/common/Marca";
 import { Movimento } from "../../components/common/movimento";
 import { ROTAS } from "../../config/rotas";
 import { CampoDeConvite } from "../../components/landing/CampoDeConvite";
+import { Centelhas } from "../../components/landing/Centelhas";
 import { Demonstracao } from "../../components/landing/Demonstracao";
 import { Camadas, EstadoDoProjeto } from "../../components/landing/Metodo";
 import { Navegacao } from "../../components/landing/Navegacao";
@@ -105,7 +107,11 @@ export function PaginaLanding() {
                   <span className="lp-ouro-texto">futuros.</span>
                 </span>
               </m.h1>
-              <m.p variants={ITEM} className="max-w-2xl text-[1.125rem] leading-relaxed text-[color:var(--lp-texto-2)]">
+              {/* v4 (§18.8): o horizonte com centelhas fecha o título e dá o respiro antes do texto. */}
+              <m.div variants={ITEM} className="-mt-3 -mb-14 flex w-full justify-center sm:-mb-20">
+                <Centelhas />
+              </m.div>
+              <m.p variants={ITEM} className="relative max-w-2xl text-[1.125rem] leading-relaxed text-[color:var(--lp-texto-2)]">
                 Pergunte sobre uma questão internacional. A Iris explica o que está acontecendo, quem está envolvido e quais trajetórias são possíveis, com
                 a fonte de cada afirmação.
               </m.p>

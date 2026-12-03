@@ -293,3 +293,32 @@
     stroke-dashoffset: 0;
   }
 }
+
+/* v4 · linha do horizonte com centelhas (Centelhas.tsx; 21st.dev "sparkles", reescrito em CSS + canvas). */
+.lp-centelhas {
+  width: min(100%, 44rem);
+  height: clamp(72px, 11vw, 128px);
+}
+.lp-centelhas-fio {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  translate: -50% 0;
+  height: 1px;
+  border-radius: 999px;
+}
+.lp-centelhas-fio-largo {
+  width: 78%;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--lp-azul), transparent);
+  filter: blur(2px);
+}
+.lp-centelhas-fio-fino {
+  width: 42%;
+  background: linear-gradient(90deg, transparent, var(--lp-ouro-claro), transparent);
+  box-shadow: 0 0 12px 1px rgba(245, 196, 81, 0.45);
+}
+.lp-centelhas-tela {
+  mask-image: radial-gradient(ellipse 50% 100% at 50% 0%, #000 20%, transparent 85%);
+  -webkit-mask-image: radial-gradient(ellipse 50% 100% at 50% 0%, #000 20%, transparent 85%);
+}

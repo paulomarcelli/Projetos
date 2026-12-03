@@ -61,7 +61,8 @@ function EfeitosNoMundo({ c }: { c: Cenario }) {
   return (
     <div className="grid gap-4 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:items-start">
       <figure className="m-0 flex min-w-0 flex-col gap-2">
-        <div className="rounded-padrao border border-linha p-2">
+        {/* .escopo-mapa: o mapa (área protegida) recebe de volta os tokens de antes. */}
+        <div className="escopo-mapa rounded-padrao border border-linha p-2">
           <MapaMundo
             rotulo={`Consequências do cenário ${c.id} por região: ${c.consequencias.map((e) => `${e.regiao}, ${EFEITO[e.efeito].rotulo}`).join("; ")}`}
             corDaRegiao={(g) => (g && porRegiao.has(g) ? EFEITO[porRegiao.get(g)!].cor : undefined)}

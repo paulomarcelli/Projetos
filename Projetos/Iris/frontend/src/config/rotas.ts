@@ -15,17 +15,22 @@ export const ROTAS = {
   novaComParametros: "/app/nova",
   investigacoes: "/app/investigacoes",
   investigacao: (id: string) => `/app/investigacoes/${encodeURIComponent(id)}`,
+  /** Uma parada da análise (Entender, Futuros, Fundamentos). */
+  parada: (id: string, parada: "entender" | "futuros" | "fundamentos") => `/app/investigacoes/${encodeURIComponent(id)}?parada=${parada}`,
   /** A análise aprofundada de um cenário, ligada à investigação de origem. */
   cenarioDaInvestigacao: (id: string, cenario: string) => `/app/investigacoes/${encodeURIComponent(id)}/cenarios/${encodeURIComponent(cenario)}`,
   relacoes: "/app/relacoes",
   relacoesDe: (id: string) => `/app/relacoes/${encodeURIComponent(id)}`,
-  rascunho: (id: string) => `/app/investigacoes?rascunho=${encodeURIComponent(id)}`,
+  /** Retomar um rascunho na Nova investigação (o endereço antigo, /app/investigacoes?rascunho=, redireciona). */
+  rascunho: (id: string) => `/app/nova?rascunho=${encodeURIComponent(id)}`,
   base: "/app/base-cientifica",
   fonte: (id: string) => `/app/base-cientifica/${encodeURIComponent(id)}`,
   mapas: "/app/mapas",
   cenarios: "/app/cenarios",
   sinais: "/app/sinais",
   monitoramento: "/app/monitoramento",
+  /** Linha do tempo de todas as investigações (nova no v3). */
+  linhaDoTempo: "/app/linha-do-tempo",
   noticias: "/app/noticias",
   ajuda: "/app/ajuda",
   favoritos: "/app/favoritos",

@@ -47,6 +47,10 @@
   --color-ambar-suave: rgb(233 180 91 / 0.12);
   /* Acento de detalhe (o ouro da landing): traços e marcadores, sem significado próprio. */
   --color-ouro: #f2c45a;
+  /* Assinatura institucional (vinho/ameixa, design-system.md §4.4): só detalhe editorial pequeno (fio e selo do
+     cabeçalho da investigação, numeral de seção). Nunca em seleção, foco, hipótese, incerteza, estado ou mapa. */
+  --color-vinho: #c78bb5;
+  --color-vinho-suave: rgb(199 139 181 / 0.12);
   /* Cartografia da seção Relações */
   --color-terra: #121c29;
   --color-terra-envolvida: #1e2e41;
@@ -67,6 +71,10 @@
   /* Tipografia */
   --font-editorial: "Inter Variable", "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-interface: "Inter Variable", "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  /* Serifada dos títulos e da síntese de 21 px para cima nas telas analíticas (decisão do Paulo, 24/11/2026).
+     Token separado de --font-editorial, que o mapa usa e não muda. A Source Serif 4 vem do pacote
+     @fontsource-variable/source-serif-4, importado em src/app/main.tsx. */
+  --font-serifa: "Source Serif 4 Variable", "Source Serif 4", "Source Serif Pro", Georgia, "Times New Roman", serif;
   --font-dados: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
 
   /* Escala tipográfica. Base 16 px (o padrão do navegador, que respeita quem já o aumentou).

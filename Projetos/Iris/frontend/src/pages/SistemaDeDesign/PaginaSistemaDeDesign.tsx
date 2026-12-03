@@ -10,6 +10,8 @@ import { Secao } from "../../components/common/Secao";
 import { CabecalhoDePagina } from "../../components/layout/CabecalhoDePagina";
 import { SeloStatus } from "../../components/research/base-cientifica/StatusDocumento";
 import { MARCA } from "../../config/marca";
+import { MarcaDaPlataforma } from "../../components/common/Marca";
+import { AvisoV3, ChipEpistemico, EstadoV3, LetraCenario, MarcaCenario } from "../../components/v3/primitivos";
 
 /** Valores do tema escuro / claro. Os componentes usam só o token; o tema troca o valor. */
 const CORES: { token: string; hex: string; papel: string }[] = [
@@ -37,13 +39,12 @@ const TIPOS: { classe: string; nome: string; uso: string; exemplo: string }[] = 
   { classe: "font-dados text-micro text-texto-3", nome: "Dados · 13 mono", uso: "Coordenadas, datas, origem dos dados", exemplo: "15°47′S 47°52′W · sha-256 3e8b…41cc" },
 ];
 
-export function PaginaSistemaDeDesign() {
+/** A referência anterior (v2): continua valendo para a landing e o mapa, que não mudam no v3. */
+function ReferenciaAnterior() {
   const [ficha, setFicha] = useState(true);
   return (
     <div className="flex flex-col gap-12">
-      <CabecalhoDePagina rotulo="Referência" titulo="Design system">
-        {MARCA.conceito} Cada elemento visual tem uma função; cada cor tem um significado fixo.
-      </CabecalhoDePagina>
+      <p className="text-corpo text-texto-2">{MARCA.conceito} Cada elemento visual tem uma função; cada cor tem um significado fixo.</p>
 
       <Secao id="ds-marca" titulo="Marca">
         <div className="flex flex-col gap-6">
@@ -194,6 +195,116 @@ export function PaginaSistemaDeDesign() {
           não deve ver números se mexendo). Com “reduzir movimento”, fica só a opacidade.
         </p>
       </Secao>
+    </div>
+  );
+}
+
+// ================================================================== v3 · Editorial analítico
+
+const CORES_V3 = [
+  ["fundo", "página (papel / noite petróleo)"],
+  ["superficie", "cartões, painéis, sidebar, chat"],
+  ["elevada", "campos, menus, folhas"],
+  ["recuo", "hover, item ativo, trecho citado"],
+  ["texto", "texto principal"],
+  ["texto-2", "apoio, descrições"],
+  ["texto-3", "metadados, rótulos"],
+  ["acao", "links, seleção, referências [n]"],
+  ["primario", "botão primário, parada ativa"],
+  ["atencao", "hipótese, incerteza, alerta"],
+  ["cenario-a", "cenário A (só fio, letra e rótulo)"],
+  ["cenario-b", "cenário B"],
+  ["cenario-c", "cenário C"],
+  ["sucesso", "só estado real do sistema"],
+  ["erro", "só erro real do sistema"],
+  ["vinho", "assinatura editorial pequena (um por tela)"],
+] as const;
+
+export function PaginaSistemaDeDesign() {
+  return (
+    <div className="flex flex-col gap-12">
+      <CabecalhoDePagina rotulo="Referência" titulo="Design system v3 · Editorial analítico">
+        Tokens --color-v3-* sob .iris-v3, nos dois temas. Especificação completa em docs/redesign-v3/design-system-v3.md e no Figma.
+      </CabecalhoDePagina>
+      <section aria-labelledby="ds3-marca" className="flex flex-col gap-4">
+        <h2 id="ds3-marca" className="m-0 v3-secao text-v3-texto">
+          Marca
+        </h2>
+        <div className="flex flex-wrap items-end gap-8">
+          <MarcaDaPlataforma altura={40} />
+          <MarcaDaPlataforma simbolo altura={32} />
+          <MarcaDaPlataforma simbolo altura={24} />
+        </div>
+        <p className="m-0 v3-legenda text-v3-texto-3">Petróleo no claro, papel no escuro; até 24 px, a versão simplificada. A landing continua com a marca anterior.</p>
+      </section>
+      <section aria-labelledby="ds3-cores" className="flex flex-col gap-4">
+        <h2 id="ds3-cores" className="m-0 v3-secao text-v3-texto">
+          Cores
+        </h2>
+        <ul className="m-0 grid list-none gap-3 p-0 sm:grid-cols-2 lg:grid-cols-4">
+          {CORES_V3.map(([t, papel]) => (
+            <li key={t} className="flex items-center gap-3 rounded-[4px] border border-v3-linha p-2.5">
+              <span aria-hidden="true" className="size-8 shrink-0 rounded-[4px] border border-v3-linha" style={{ background: `var(--color-v3-${t})` }} />
+              <span className="flex min-w-0 flex-col">
+                <code className="v3-dados text-v3-texto">{t}</code>
+                <span className="v3-legenda text-v3-texto-3">{papel}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
+      </section>
+      <section aria-labelledby="ds3-tipos" className="flex flex-col gap-3">
+        <h2 id="ds3-tipos" className="m-0 v3-secao text-v3-texto">
+          Tipografia
+        </h2>
+        <p className="m-0 v3-manchete">Manchete · Source Serif 4</p>
+        <p className="m-0 v3-titulo">Título · Source Serif 4</p>
+        <p className="m-0 v3-sintese">Síntese · a conclusão central em 21 px.</p>
+        <p className="m-0 v3-leitura">Leitura · Inter 17/1,65 para o texto analítico.</p>
+        <p className="m-0 v3-rotulo text-v3-texto-3">Rótulo · Inter 13 caixa alta</p>
+        <p className="m-0 v3-dados text-v3-texto-3">Dados · IBM Plex Mono 13 · 2027 – 2030</p>
+      </section>
+      <section aria-labelledby="ds3-comp" className="flex flex-col gap-4">
+        <h2 id="ds3-comp" className="m-0 v3-secao text-v3-texto">
+          Componentes
+        </h2>
+        <div className="flex flex-wrap gap-3">
+          <button type="button" className="v3-botao v3-botao-primario">
+            Primário
+          </button>
+          <button type="button" className="v3-botao v3-botao-secundario">
+            Secundário
+          </button>
+          <button type="button" className="v3-botao v3-botao-fantasma">
+            Fantasma
+          </button>
+          <button type="button" className="v3-botao v3-botao-primario" aria-disabled="true">
+            Desabilitado
+          </button>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <ChipEpistemico tipo="fato" />
+          <ChipEpistemico tipo="inferencia" />
+          <ChipEpistemico tipo="hipotese" />
+          <ChipEpistemico tipo="incerteza" />
+        </div>
+        <div className="flex flex-wrap gap-4">
+          {(["A", "B", "C"] as const).map((c) => (
+            <span key={c} className="inline-flex items-center gap-2">
+              <LetraCenario id={c} />
+              <MarcaCenario id={c} />
+            </span>
+          ))}
+        </div>
+        <AvisoV3 titulo="Alerta da análise">Âmbar e triângulo: forma e palavra, nunca só cor.</AvisoV3>
+        <EstadoV3 titulo="Estado vazio honesto">Diz o que falta e o próximo passo. Nunca dado simulado.</EstadoV3>
+      </section>
+      <details className="v3-expansivel rounded-[8px] border border-v3-linha p-5">
+        <summary className="v3-subtitulo text-v3-texto">Referência anterior (v2): landing e mapa de relações</summary>
+        <div className="escopo-mapa mt-5 rounded-[8px] p-5">
+          <ReferenciaAnterior />
+        </div>
+      </details>
     </div>
   );
 }

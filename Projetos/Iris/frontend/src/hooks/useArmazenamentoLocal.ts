@@ -16,6 +16,19 @@ export interface Rascunho {
   regioes: string[];
   dimensoes: string[];
   profundidade: Profundidade;
+  /** Nova investigação v3 (conversacional): o que já foi respondido. */
+  recorte?: string;
+  atores?: string[];
+  objetivo?: string;
+  /** Etapa em que a conversa parou (0 a 4). */
+  etapa?: number;
+  /** false enquanto a pessoa ainda não escolheu o horizonte (o valor guardado é só o padrão). */
+  horizonteDefinido?: boolean;
+  /** Entrada estilo chat: o ano-limite escolhido, o que a Iris deduziu da pergunta e o que já foi respondido. */
+  ano?: number;
+  deduzidos?: ("atores" | "ano")[];
+  respondidas?: string[];
+  documentos?: string[];
   criadoEm: string;
   atualizadoEm: string;
 }

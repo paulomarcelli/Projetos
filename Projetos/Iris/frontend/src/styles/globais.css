@@ -2,6 +2,7 @@
 @import "./variaveis.css";
 @import "./tipografia.css";
 @import "./animacoes.css";
+@import "./v3.css";
 
 
 @layer base {
@@ -731,6 +732,8 @@ body {
   --color-ambar: #8a5600;
   --color-ambar-suave: rgb(178 112 0 / 0.12);
   --color-ouro: #8a6a00;
+  --color-vinho: #7a2e5c;
+  --color-vinho-suave: rgb(122 46 92 / 0.1);
   --color-positivo: #1b6f45;
   --color-positivo-suave: rgb(27 111 69 / 0.1);
   --color-negativo: #a8352a;
@@ -780,6 +783,8 @@ body {
   --color-ambar: #8a5600;
   --color-ambar-suave: rgb(178 112 0 / 0.12);
   --color-ouro: #8a6a00;
+  --color-vinho: #7a2e5c;
+  --color-vinho-suave: rgb(122 46 92 / 0.1);
   --color-positivo: #1b6f45;
   --color-positivo-suave: rgb(27 111 69 / 0.1);
   --color-negativo: #a8352a;

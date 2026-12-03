@@ -49,6 +49,27 @@ aqui.
   revisão de cenário: o resultado final fica num arquivo do Figma, com vetores editáveis, e o link vai na entrega. Se
   um pedido disser para dispensar o Figma, confirme antes com o Paulo. A proibição é só gastar créditos (Weave e
   geração de imagem), não usar o Figma.
+- **24/11/2026 · Pedido do Paulo: escolher entre Figma, Affinity ou os dois, e sempre usar.** Em toda tarefa de design,
+  analise qual ferramenta serve melhor (Figma, Affinity ou os dois), escreva a escolha e o motivo no plano e no
+  relatório, e use de fato a escolhida. Isso atualiza a regra de 17/11: o Figma continua sendo onde mora o Design
+  System; a arte (capa, ilustração, imagem) pode nascer no Affinity. O Affinity vem pelo MCP (`mcp__Affinity__*`), que
+  só funciona com o programa aberto e o MCP ligado nas Configurações; conferiu em 24/11, a conexão respondeu. Sempre
+  olhe o resultado com `render_spread` ou `render_selection`.
+- **24/11/2026 · Iris: ouro fora das telas analíticas.** Fica só como acento de marca na landing; nas telas de análise,
+  âmbar é hipótese e ouro não entra.
+- **24/11/2026 · Iris: fonte decidida.** Source Serif 4 nos títulos e na síntese (21 px ou mais); Inter na interface,
+  tabelas e rótulos do mapa.
+- **24/11/2026 · Iris: o Paulo manteve a logo atual e aprovou a linha do tempo do Figma.** Ele recusou as propostas
+  de logo A, B e C (registro em `Projetos/Iris/frontend/docs/logo-proposta/`): não proponha de novo mudança na logo da
+  Iris sem ele pedir. A linha do tempo da página 04 (data e "verificado em" na coluna da esquerda, título como âncora,
+  expansão para fonte, trecho, interpretação e consequência) foi aprovada: mantenha esse padrão.
+- **24/11/2026 · Pedido do Paulo: logo e desenho artístico no Affinity.** Toda questão de desenho artístico (logo,
+  marca, ilustração, ícone desenhado, arte de capa) é feita no Affinity. O Figma segue com o Design System e as telas; a
+  logo pronta entra no Figma como vetor exportado do Affinity (SVG), e a versão de trabalho fica no Affinity.
+- **24/11/2026 · Pedido do Paulo: a biblioteca 21st.dev é sua.** Consulte https://21st.dev antes de desenhar
+  componente de interface do zero. É referência de estrutura, estados e acessibilidade, não de cópia; confira a licença
+  de cada componente e registre no relatório e no `design-system.md`. Não instale o MCP deles (exige chave de API) sem o
+  Paulo pedir. O link que ele mandou era de login (`sso-callback`): use o endereço principal.
 - **14/11/2026 · Figma nas execuções pelo painel.** Quando a tarefa roda pelo Escritório (`claude -p`), o Figma pode
   aparecer como "precisa de autorização". Confira antes de prometer.
 
@@ -142,6 +163,144 @@ aqui.
   rótulo junto da cor.
 - **18/11/2026 · Logo: o conceito antes do kit.** A `logo-design` para nos conceitos; como subagente, entregue os
   conceitos com a recomendação e as variantes essenciais e deixe o kit completo para depois da escolha do Paulo.
+- **18/11/2026 · E Se, Hein? v2 (realismo documental).** Página "Realismo documental (v2)" no arquivo
+  `okTGRiK8lTEXSoP9QDm0du`; coleções `v2 · Cor` (Dia, Noite, Frio) e `v2 · Medidas`; Newsreader (o que se diz) e IBM
+  Plex Sans (o que se mede). Contador no canto com o lugar em outra linha, depois de um fio; fato com fonte em outro
+  componente (`v2 / Fato`), para não parecer contagem. Vídeos novos usam o v2; o v1 fica para os antigos.
+- **18/11/2026 · Figma: variável em parada de degradê apaga a transparência.** Ligar a cor da parada a uma variável
+  preta deixou o véu opaco e o quadro todo preto. Para degradê com alfa, use cor solta com `a`.
+- **18/11/2026 · Figma: destaque dentro de texto de componente se perde.** O trecho em outro estilo (o "você" em
+  redondo) não sobreviveu à ligação com a propriedade de texto. Reaplique `setRangeTextStyleIdAsync` no componente e
+  na instância e confira com `getStyledTextSegments`.
+- **18/11/2026 · Texto sobre céu de drone.** Céu claro dá 2,4:1 com branco. A solução de fotografia (filtro degradê no
+  céu, `v2/grade/ceu-nd`) levou para 3,8:1 sem caixa nem faixa; embaixo, o véu de leitura. Meça na foto antes de
+  decidir o tom do texto.
+- **18/11/2026 · Retoque de foto por código tem limite.** Esvaziar a Paulista levou quatro técnicas (inpaint,
+  perspectiva com mediana, campo de luz, asfalto repintado). Só a última serviu, e com defeitos. Para referência de
+  composição, limite o tempo a uma hora e diga o que ficou imperfeito; a cena real é do Blender.
+- **18/11/2026 · Acervos abertos.** `taste-skill/scripts/assets.mjs` acha foto real com licença e crédito (Wikimedia,
+  Openverse). Chamar a API da Wikimedia direto deu 429, e trocar o User-Agent foi bloqueado: use o script.
+- **18/11/2026 · Legenda de frase inteira.** Quebre por sentido (`text-wrap: balance`). Palavra sozinha na última
+  linha apareceu duas vezes nos exemplos.
+
+- **21/11/2026 · Blender por código: o que mais denuncia o "3D de código" é a maior área do quadro.** Do drone, é o
+  telhado (claro e liso), o céu (leitoso depois do AgX) e a árvore (esfera). Comece por eles: platibanda, casa de
+  máquinas e laje escura; Hue/Saturation no céu; copa em tufos irregulares com galho aparente.
+- **21/11/2026 · Blender: não mudar o sorteio aprovado.** Para acrescentar detalhe sem mexer no layout que o Paulo
+  aprovou, use um `random.Random(semente)` próprio e, se trocar um trecho que gastava `random` global, gaste o mesmo
+  número de sorteios.
+- **21/11/2026 · Blender: `bmesh.ops` em malha grande é quadrático.** `create_cube`/`create_icosphere` varrem a malha
+  inteira a cada chamada: 40 mil caixas travaram a montagem. Monte vértice a vértice (`caixa_rapida`) ou copie um
+  modelo. A montagem do P5 caiu de 157 s para 7 s.
+- **21/11/2026 · Blender: Boolean exato em malha de caixas sobrepostas destrói a geometria.** O túnel do metrô
+  estava sem parede, piso e trilhos e ninguém tinha notado na folha. Imprima o número de faces de cada objeto
+  avaliado (`evaluated_get(depsgraph)`) quando uma cena parecer estranha, e monte vãos em blocos.
+- **21/11/2026 · Blender: corte de terra na sombra vira parede azul.** A face só pega o céu. Luz de preenchimento
+  com light linking (`light_linking.receiver_collection`) só na terra resolve sem acender o resto.
+- **21/11/2026 · Personagem pequeno sobre texto.** Confira a projeção do personagem (`c.projetar`) contra as faixas
+  do fato (y 1085 a 1180) e da legenda (1240 a 1380) no plano inteiro, não só num quadro.
+- **21/11/2026 · Conferência: pasta com quadros velhos.** `out/conferencia/<video>/` guarda quadros de rodadas
+  antigas; rode de novo todos os tempos que for mostrar, senão a folha mistura antes e depois.
+- **25/11/2026 · Blender 5: shape key nova nasce com valor 1.** Todas as chaves (olha, cochila, desmaia) somavam e a
+  cabeça saía de perfil. Zere `kb.value` logo depois do `shape_key_add`.
+- **25/11/2026 · Remotion: nada de função no ConfigV2.** As `defaultProps` são serializadas; um componente no config
+  some sem erro. Camada extra entra como dado (`medidores`, `selos`) e o `VideoV2` desenha (`src/v2/efeitos.tsx`).
+- **25/11/2026 · Sentado de frente parece em pé.** A coxa apontada para a câmera encurta e some: câmera alta e de lado.
+- **25/11/2026 · Girar o corpo pelos pés desloca a cabeça** (4° = 11 cm a 1,6 m). Em close, mire no ponto girado
+  (`Euler(rot).to_matrix() @ ponto`) ou não gire.
+- **25/11/2026 · `out/blender/quadros/` é compartilhado** entre Sofias rodando juntas (mesmo nome `P1-02.60s.jpg`):
+  use tempos com centésimos próprios nas rodadas rápidas.
+- **25/11/2026 · `aos("Você", 1)` pega o primeiro "você" do trecho** (normaliza caixa): o título do sem-traje sumiu.
+  Use `n = 2` quando a palavra se repete.
+- **27/11/2026 · Órbita baixa:** Terra de 2 km de raio a 120 m (proporção de 400/6.371 km), com o polo da malha UV
+  girado para o ponto sob o "você" antes de gravar os continentes: a curva do horizonte sai lisa com 360 × 240.
+- **27/11/2026 · Manchas na camiseta de perto:** tronco e ombros da `malha_pessoa` têm a mesma meia-largura em x
+  (0,12) e brigam. Um "colete" liso de 0,136 por cima resolve (`corpo.malha_corpo`).
+
+- **25/11/2026 · Buraco sem Boolean.** Furo no chão = Transparent BSDF no material por distância 2D (ruído sem z), aplicado em TODOS os materiais da área (asfalto, faixas e o chão de baixo), + poço cilíndrico com as faces para dentro e tampa preta. O chão "longe" da Paulista fica 5 cm abaixo e aparecia claro dentro do buraco.
+- **25/11/2026 · Câmera que olha para baixo.** Track To num vazio animado evita salto de Euler; para rolar a câmera (o "para cima" virar), use Euler (90°, θ, 0) olhando +y. Trocar de câmera no meio do plano: marcadores com câmera (`timeline_markers.new().camera`) funcionam no render por quadro.
+- **25/11/2026 · Água que sobe.** Câmera abaixo do nível final vira tela escura: conferir a altura da câmera contra o nível máximo. Objeto de escala (ampulheta) no chão some debaixo d'água: prender à câmera (`na_tela`).
+- **25/11/2026 · Lua com tamanho certo.** O diâmetro aparente vem da lente: 0,52° em 135 mm dá ~65 px; com grande-angular a Lua vira um ponto. Para o 2× ler, mudar só a Lua com a lente parada.
+- **25/11/2026 · Palavra curta em `aos()`.** "o" repete no trecho ("todo o gelo", "O mar"): o título do gelo sumia em 0,5 s. Use palavras únicas para os tempos.
+- **25/11/2026 · Mistura por altura no material.** "z > 0,45" num bloco de 0,6 m pintou o Brasil inteiro de bege: conferir os limites quando mudar a espessura.
+
+- **24/11/2026 · Iris (auditoria de design).** Arquivo do Figma criado: Gz1yJcHJfCO3aAokAfm3t8 (o antigo "Iris — Interface de análise" do DESIGN.md não tem link no repositório). Documento: Projetos/Iris/frontend/docs/design-system.md; logo em docs/logo-proposta/. O DESIGN.md da Iris tem quase todos os valores de cor defasados em relação ao CSS: o CSS vale. Ouro e âmbar ficam a ΔE 9 (escuro) e 13 (claro): parecem a mesma cor. A landing não se toca.
+- **24/11/2026 · Figma: get_metadata em quadro grande despeja milhares de linhas.** Use captura e consultas pontuais (findAll com retorno curto). Texto em auto-layout: filho de coluna precisa de layoutSizingHorizontal FILL e altura HUG, senão corta (aconteceu 4 vezes). createNodeFromSvg nasce com preenchimento branco no quadro raiz: limpe os fills. resize não escala o traço de SVG importado: use rescale().
+- **24/11/2026 · Affinity (MCP).** Sem documento aberto, Document.createFromOptions com NewDocumentOptions (px, 72 dpi). Cor: RGBA8(r,g,b,255) de /colours.js. Letras vindas de caminho SVG ficam "listradas" até DocumentCommand.createSetWindingMode(sel, WindingOrder.NonZero). O Affinity não vê Source Serif 4 nem Inter instaladas: use curvas (SVG). Arquivos só na Área de Trabalho (fs.File.readAll); exportar com FileExportOptions.createWithPresetName("SVG (para exportação)") (nomes localizados: ver allPresetNames). render_selection renderiza o tamanho da página inteira: para ver 16 px em tamanho real, faça um documento pequeno e use render_spread.
+- **24/11/2026 · Contraste.** O Python do Windows não está no PATH do Bash: meça com Node (fórmula WCAG 2.x). A tabela dos dois temas da Iris está em design-system.md.
+- **24/11/2026 · 21st.dev.** Consultado só o endereço principal e a listagem; a página não mostra licença. Sem licença clara, só inspiração.
+
+- **24/11/2026 · O Paulo gosta dos mapas que já montou na Iris.** Não redesenhe mapa (nem de outro projeto dele) sem pedido explícito; proposta de auditoria não é pedido. Antes de redesenhar algo que já existe e funciona, mostre a versão atual e pergunte.
+
+- **24/11/2026 · Vinho/ameixa da Iris (decidido pelo Paulo).** Assinatura institucional em detalhe pequeno: color/vinho escuro #C78BB5, claro #7A2E5C (Figma, coleção Cor, página 07). Nunca em seleção/foco, hipótese/incerteza, sucesso/erro, mapa ou landing. Menor distância é para o vermelho de erro (ΔE 38 escuro, 45 claro): nunca em mensagem de estado.
+
+- **24/11/2026 · Logo nova da Iris, por pedido do Paulo.** Depois de manter a logo atual, o Paulo pediu uma logo nova no Affinity, inspirada na estrela de quatro pontas da referência Samsung Ai (arquivo da comunidade do Figma). Regra: aprender o princípio, nunca copiar a geometria, o arranjo (aglomerado de estrelas arredondadas), o gradiente azul e verde-água nem a cor. Entreguei 3 conceitos (brilho no anel, olho-estrela, estrela do norte) em docs/logo-proposta/estrelas/ e na página 08 do Figma. Não substituir a atual. Um olho como símbolo lembra o ícone de mostrar senha.
+
+- **24/11/2026 · Logo no estilo estrela com gradiente (pedido do Paulo).** Estilo: estrela de quatro pontas macia com gradiente, mas sem copiar a Samsung Ai: estrela única (no máximo uma menor, fora do arranjo deles), dentro de anel ou olho, proporção própria, gradiente ciano para vinho (nunca azul para verde-água). Affinity faz gradiente: Gradient.create com paradas, GradientFill.create(grad, GradientFillType.Linear) e FillDescriptor.create(fill, false, Transform, BlendMode.Normal, true) com coordenadas absolutas; pontas arredondadas = contorno redondo (LineJoin.Round) com o mesmo gradiente. Figma: upload_assets (POST multipart com curl) importa SVG como vetor editável e PNG como imagem. Não deixe imagem de marca de terceiros (Samsung) em pasta do repositório público.
+
+- **24/11/2026 · Logo só com estrelas (o Paulo não quer olho nem anel).** Três propostas em docs/logo-proposta/so-estrelas/ e na página 10 do Figma: estrela-guia (vertical longa e inclinada), par (grande inclinada e pequena girada 45°, a mais próxima do ícone genérico de sparkles de IA: risco médio) e estrela no horizonte (cruza uma linha). Referências de terceiros (Samsung, Gemini) só no Figma, nunca em arquivo do repositório; captura com referência vai para a pasta temporária (scratchpad), e só as capturas com as nossas entram no repositório. Estrela solta é o terreno das marcas de IA: sempre comparar e dizer o risco. SVG com contorno de gradiente importa no Figma um pouco mais gordo que no Affinity.
+
+- **29/11/2026 · Semana 2 do E Se, Hein? (paisagem.py).** Cenas de geleira-sp, rio-negro, ozonio e lencois em
+  `blender/paisagem.py` (outra Sofia fazia `clima.py` ao mesmo tempo). Root.tsx editado com `sed` de uma linha (import
+  + entrada no ESTILO_V2), relendo antes, porque a outra Sofia também editava.
+- **29/11/2026 · Terminal: heredoc com aspas quebra o Bash da ferramenta.** Escreva o trecho com a ferramenta de arquivos
+  no scratchpad e junte com `cat >>` ou um script Node de substituição (`rep(a, b)` que falha se não achar o trecho).
+  Nunca `python -` no Bash do Windows: fica esperando a entrada.
+- **29/11/2026 · preparar.mjs e números.** O Whisper escreve "2024", "30", "1.200": as palavras por extenso do roteiro
+  não casam e o JSON interpola o tempo delas (rio-negro deu 78 %, todo o resto eram números). Prenda os eventos em
+  palavras que não são número.
+- **29/11/2026 · Exposição de dia perto do chão.** Pedra, areia branca e parede iluminadas de frente estouram com -1,0:
+  use -1,8 a -2,2 e sol de lado (azimute: de onde a luz vem; a face que olha para -y pede azimute ~300).
+- **29/11/2026 · Película no céu claro.** Emissão somada (Add) some contra o céu; para tingir o céu, misture (Mix) a cor
+  com o transparente. Água de rio escuro de longe reflete o céu e vira azul: Specular ~0,1 e rugosidade 0,3.
+- **29/11/2026 · Material emissivo com alfa 1 e força 0 é preto, não invisível.** Anime o alfa junto com a força.
+- **29/11/2026 · Câmera baixa em terreno de ruído.** Calcule a altura do chão no ponto da câmera (`max(z, chao + folga)`):
+  uma câmera dentro da duna deu um quadro azul-escuro que parecia noite.
+- **29/11/2026 · Lagoas que enchem e secam.** Um plano d'água só com o nível animado sobre o relevo; vale com fundo largo
+  (`h = max(0, (h - 0,3) / 0,7)`), senão sobram canais finos que não leem como lagoa.
+- **29/11/2026 · Gondwana desenhado.** Encaixe por rotação de dois pontos de costa (`rot_dois_pontos`), conferido numa
+  imagem equirretangular gerada no Blender antes da cena. É ilustração: o canto diz "ilustração".
+
+- **29/11/2026 · create_icosphere devolve vértices removidos.** `r["verts"]` de `c.esfera` com subdivisão inclui vértices apagados nas etapas: mexer neles dá "BMVert has been removed". Filtre `bm.verts` por distância ou suavize `bm.faces` inteiro.
+- **29/11/2026 · Brilho macio em esfera: nunca pela distância ao centro.** Na superfície de uma esfera unitária a distância é sempre 1 e o brilho zera. Use Layer Weight (Facing) ou um disco plano com queda pelo raio em xy (`mat_clarao` em clima.py).
+- **29/11/2026 · Módulo de cenas em obra quebra o render dos outros.** O `render.py` importava paisagem.py (sem CENAS ainda) antes de clima.py. Agora cada módulo carrega em try/except com aviso.
+- **29/11/2026 · Câmera de drone em quadro vertical vê pouco de lado.** Ponte de 340 m de vão a 600 m da câmera encheu a largura e só mostrou água: suba e afaste antes de mexer em material.
+- **29/11/2026 · Relevo real de 300 m some visto de 30 km.** A caldeira de Poços só leu com sol baixo (8°) e relevo exagerado 1,8× (dizer no relatório). Grade de relevo pequena aparece como horizonte duro: estenda a 100 km.
+- **29/11/2026 · Céu e Terra de órbita na mesma cena.** Para cortar da órbita para o chão no mesmo plano: montar o chão longe (60 km), esconder a Terra no corte, misturar o mundo de estrelas com o de tempestade por um fator CONSTANT e animar a exposição e a energia do sol.
+- **29/11/2026 · out/blender/quadros é dividido com a outra Sofia:** uma folha de teste veio com um quadro dela (altura diferente). Escale tudo na montagem e use centésimos próprios.
+
+- **01/12/2026 · Iris v3 "editorial analítico" (fase 2, só design).** Figma `SpinB5vppHHxBXrsev3b2N`; documento
+  `Projetos/Iris/frontend/docs/redesign-v3/design-system-v3.md`. Tokens novos `--color-v3-*` sob `.iris-v3` (os antigos
+  não mudam; mapa e landing leem os antigos). Claro = papel #F5F4F0 + tinta petróleo #172B3A; escuro = noite petróleo
+  #0F1B24 com primário **areia** #D6D0C4 (não inversão). Cenários: A musgo #566A2C/#BACB8C, B índigo-ardósia
+  #4A5486/#B6BCE4, C óxido #8A4B34/#E3A189, só em fio, letra e rótulo. Hipótese, incerteza e alerta = um token só
+  (`atencao`), separados pela forma. Vinho fica como acento editorial pequeno.
+- **01/12/2026 · Regra do Paulo: método prospectivo visível.** Toda análise segue `src/config/metodo.ts`. Componente
+  "Etapas do método"; B = cenário de referência (tendências), A e C = alternativos com "o que rompe"; origem de cada
+  cenário = combinação de hipóteses sobre 2 incertezas críticas (matriz 2×2); premissas, gatilhos, inflexão/ruptura na
+  linha do tempo, evidências contrárias; indicadores com "reforça/enfraquece"; plausibilidade em palavras, nunca número;
+  painel "Como esta análise foi feita".
+- **01/12/2026 · Regra do Paulo: análise em 3 paradas, foco na prospectiva.** Nada de barra com 5 ou 6 abas.
+  Entender (porta curta, conclusão em termos prospectivos) → **Futuros** (parada principal, maior peso) → Fundamentos
+  (blocos fechados, cada um diz para que serve aos cenários). Impactos dentro de cada cenário. Evidências inline.
+  Investigação se apresenta pela pergunta, horizonte e 3 futuros em uma linha (dashboard e Minhas investigações).
+- **01/12/2026 · Logo nova da Iris (decisão do Paulo substitui "fica a atual").** Proposta no Affinity a partir da
+  referência dele (estrelas roxas): geometria própria, 3 estrelas, recorte de espessura constante pelo flanco, não
+  copiar a Galaxy AI. Versões roxo gradiente/sólido, petróleo e papel, simplificada para ≤ 24 px, lockup com o wordmark
+  atual. Recomendação: monocromática no produto, roxo só em marca. A landing segue com a logo antiga até ele decidir.
+- **01/12/2026 · Affinity por script, o que funcionou.** `PolyCurveNodeDefinition.create(curva, brushFill, lineFill,
+  lineStyle, transparência)` (lineFill antes do lineStyle). `NewDocumentOptions.createDefault()` +
+  `Document.createFromOptions`. Recorte de espessura constante: gerar em Node o contorno deslocado por normais
+  (Catmull-Rom) e fazer `DocumentCommand.createBoolOpSubtract`. Exportar só na Área de Trabalho (fora dela dá
+  PERMISSION_DENIED) e copiar com o Bash. PNG transparente: `DocumentProperties.create(); p.isTransparent=true;
+  doc.setDocumentProperties(p)`. `Document.load` de um arquivo já aberto devolve o documento antigo: renomeie o SVG.
+  Fechar todos os documentos foi bloqueado (pode fechar trabalho do Paulo): não tente.
+- **01/12/2026 · Estrela de 4 pontas com corpo.** Lados côncavos com os controles só no eixo dão ponta de agulha;
+  desloque os controles para o lado (w ≈ 0,22) e arredonde a ponta cortando ~40/512 ao longo da curva.
+- **01/12/2026 · Figma, upload de SVG.** `upload_assets` + curl com caminho relativo funcionou; com caminho absoluto em
+  laço o POST voltou vazio sem criar nada. Confira o `placedOnNodeId` de cada resposta.
+- **01/12/2026 · Figma, espaçador.** `figma.createFrame()` nasce com 100 px de altura: espaçador com `layoutGrow` numa
+  linha horizontal estica a linha. Redimensione para 1 px.
 
 - **02/12/2026 · Pedido do Paulo: em tema de franquia real, só nomes do lore.** Nada de nome próprio inventado; quando faltar, use nome descritivo (lugar real + descrição em português) e marque a fonte de cada nome (confirmado / a confirmar / descritivo). Nomes de imagem gerada por IA não são dado.
 - **02/12/2026 · Mapa de War: gere a geometria por script e confira por script.** Voronoi com pesos, distorcido por ruído, dentro de uma massa de terra por região, com otimizador de sementes por região (rodar as regiões em paralelo e recortar a grade na caixa da região: a versão na tela inteira levou 10 min por região). Contar toque diagonal como fronteira proibida; exigir fronteira de 30 px ou mais; `shapely.coverage_simplify` mantém as fronteiras iguais dos dois lados (Chaikin depois abre frestas). Em quatro territórios que o War obriga a se tocarem num ponto, abra um buraco (cratera) ou transforme um em ilha.
@@ -164,4 +323,53 @@ Uma linha por tarefa. Resultado: **perfeito** (sem retrabalho), **com ajustes** 
 | 16/11/2026 | Corrigir o apartamento da Monica e da Rachel no mapa (paredes, cozinha, móveis, caminhos) a partir da planta | aguardando o retorno do Paulo | cerca de 1 h 30 | — | Alinhar a planta com OpenCV logo no começo: medir no olho custou tempo. |
 | 17/11/2026 | Design System dos vídeos do E Se, Hein? no Figma (tokens em 3 modos, legenda, zonas seguras, rótulos, personagem, fechamento, storyboard da Lua) + `docs/design-system.md` e logo definitiva no arquivo da logo | aguardando o retorno do Paulo | cerca de 3 h (com uma pausa por limite de uso) | sem créditos de IA | Conferir a ordem dos argumentos dos helpers antes de desenhar 8 quadros; 4 defeitos vieram de opacidade e traço. |
 | 18/11/2026 | HELA: identidade (3 conceitos de logo, Sinapse recomendado) e Design System do dashboard no Figma (136 variáveis, 30 componentes + 16 ícones, 5 telas 1440 × 900, guia do cérebro 3D) + `design-system.md`, tokens, capturas e SVGs | aguardando o retorno do Paulo | cerca de 4 h (com uma pausa por limite de uso) | sem créditos de IA | Calcular a posição de cada seção ao criá-la; testar a instância (tamanho, rotação) antes de desenhar componente que dependa disso. |
+| 18/11/2026 | Direção de arte v2 "Realismo documental" dos vídeos do E Se, Hein? no Figma (página nova, 2 coleções de variáveis, 10 estilos de texto, 6 componentes, 4 quadros 1080 × 1920 da Paulista) + seção v2 no `docs/design-system.md` e tokens v2 em `tokens.css`/`tokens.json`; com as correções da Sabrina (8,3 bilhões, lugar em outra linha, componente Fato) | aguardando o retorno do Paulo | cerca de 4 h (com uma pausa por limite de uso) | sem créditos de IA | O retoque da Paulista vazia custou quase uma hora em quatro tentativas: limitar o tempo antes. Ligar variável em parada de degradê apagou o alfa. |
+| 21/11/2026 | Acabamento 3D do vídeo "E se você fosse a última pessoa do mundo?" (céu, telhados, fachadas, árvores, carros, P3 metrô refeito sem Boolean, P4 supermercado, P6 Pripyat) + personagem novo (o "você" e a multidão) + "você" fora do fato no P4; folha `out/conferencia/sofia-antes-depois.jpg` | aguardando o retorno do Paulo | cerca de 3 h | sem créditos de IA | Medir a montagem e o tempo por quadro logo no começo; olhar o número de faces dos objetos quando uma cena parece estranha (o túnel estava quebrado desde antes). |
+| 22/11/2026 | Cenas 3D do vídeo "E se a Terra parasse de girar por um segundo?" (`blender/terra.py`, `terra-parar.spec.json`, despacho no `render.py`, pose "abertos" na pessoa): Marco Zero de Macapá (P1, P3 com a parada, P5), Terra no espaço (P2) e praia com onda gigante (P4); conferência em 5 rodadas | aguardando o retorno do Paulo | cerca de 3 h (com duas quedas de sessão) | sem créditos de IA | Medir o brilho médio (YAVG) logo na primeira rodada e comparar com o Última pessoa (~133): os planos de dia saíram ~195 e só baixaram com exposição -2,9. Riscos de vento grossos e placas semitransparentes viram "defeito" na tela: usar fios finos ou volume. Ao copiar o "antes", nunca reusar o nome de um arquivo já guardado. |
+| 22/11/2026 | Rodada 5 do terra-parar a pedido do Paulo: onda em tubo com lábio, espuma e lençol d'água; mar picado, céu de tempestade e véu de areia no P4; continentes desenhados em lat/long no P2 (Brasil de frente); "você" que tomba e rola em 3 poses no P3 | aguardando o retorno do Paulo | cerca de 2 h | sem créditos de IA | Volume só aparece se as coordenadas do objeto estiverem centradas (uma esfera unitária por objeto, escala no objeto). Espuma sobre água precisa de shader fosco separado: no Principled da água o reflexo do céu rasante a apaga. Véu de areia da cor da areia some contra a própria areia. |
+| 22/11/2026 | Rodada 6 do terra-parar: onda do P4 com altura e quebra variando ao longo da crista, chegada em diagonal, face côncava com garganta escura e lábio claro, contraluz, jato de gotas esticadas saindo da crista, espuma em volume na base e câmera mais perto | aguardando o retorno do Paulo | cerca de 1 h | sem créditos de IA | Contraluz com Sun: conferir o sentido do vetor antes de renderizar (a 1ª tentativa iluminou do lado errado). O P4 passou a ~40 s por quadro: medir antes de prometer render rápido. |
+| 23/11/2026 | Cenas 3D do "E se todo mundo pulasse ao mesmo tempo?" (`blender/pulo.py`, `todo-mundo-pula.spec.json`, "pulo" no despacho do `render.py`, poses "agacha" e "pulo" na `malha_pessoa`): ~7 mil pessoas na Paulista agachadas → no ar (shape key + 3 grupos), "você" com as duas setas iguais, balança de latão com a Terra, superfície de átomos com a cota do recuo, P5 que termina no quadro inicial do P1 | aguardando o retorno do Paulo | cerca de 2 h | sem créditos de IA | Multidão: shape key na malha compartilhada + vazio que sobe = corte de pose sem chave por objeto. Numa balança grande em quadro vertical, a coluna fica na frente da Terra: pendurar o travessão por cima. Medir o YAVG cedo: a Paulista vista de baixo sai escura (~78) com a exposição do drone. |
+| 23/11/2026 | Rodada 4 do todo-mundo-pula: P3 com câmera lateral e longe (prato da Terra mais baixo de verdade na tela), P4 com recuo em escala real (1/3.000) e lupa "ampliado 500×" presa à câmera, P1 com corte para câmera rente ao chão no pulo, P2 com setas de 1,2 m e câmera baixa | aguardando o retorno do Paulo | cerca de 1 h | sem créditos de IA | Escala e posição relativa são fato, não estética: conferir se o desenho bate com o número do contador e se a perspectiva não inverte a leitura (perto parece mais baixo). |
+| 25/11/2026 | Cenas 3D do "sem-dormir" e do "sem-traje" (`blender/corpo.py`: quarto em 5 luzes, olhos/pálpebras/boca e poses sentado, cochila, olha, desmaia; órbita com a Terra de terra.py; câmara de vácuo com traje que murcha), specs, `src/v2/sem-dormir.ts`, `src/v2/sem-traje.ts`, camada nova `src/v2/efeitos.tsx` (medidor e selos); só conferência, sem render | aguardando o retorno do Paulo | cerca de 3 h | sem créditos de IA | Figma não usado (pedido era só Blender/Remotion e sem render). Três bugs custaram rodadas: chave de forma com valor 1, função no config do Remotion e o primeiro "você" do trecho. |
+| 25/11/2026 | Cenas 3D (só conferência, sem render) do buraco-terra (Paulista com buraco e poço, Terra cortada com crosta/manto/núcleo, giro de 180° no centro, boca do túnel no fundo do mar), gelo-derreter (calota derretendo, orla com régua 0–70 m e água subindo, ampulheta presa à câmera, mapa esquemático com o Brasil e a costa de hoje tracejada, Santos com morro e Recife) e lua-metade (Copacabana de noite na teleobjetiva, Terra e Lua em escala com régua, maré subindo no calçadão, tela dividida) em `blender/planeta.py`, specs, `src/v2/*.ts` e Root | aguardando o retorno do Paulo | cerca de 5 h (com uma pausa por limite de uso) | sem créditos de IA | Medir a posição dos objetos contra canto, título e legenda antes da 1ª folha. Mapa do Brasil desenhado à mão (pendência). Figma não usado (pedido era só Blender/Remotion). |
+| 24/11/2026 | Plano de design da auditoria da Iris (sem a landing): Figma novo (tokens claro/escuro, teste de tipografia A×B, leitura em camadas com componente Cartão epistêmico, mapa/timeline/monitoramento/histórico, estados, celular, acessibilidade), docs/design-system.md com tabela única de tokens, e 3 propostas de logo no Affinity (SVG/PNG em docs/logo-proposta) | com ajustes (mapa novo rejeitado pelo Paulo; o atual fica) | cerca de 4 h | sem créditos de IA | Não achei o Figma antigo da Iris. Texto cortado em auto-layout custou 4 correções: já criar texto com FILL e HUG. Falta mapa compacto no celular, protótipo clicável e teste com pessoas. get_metadata em quadro grande foi um desperdício. |
+| 24/11/2026 | Vinho/ameixa da Iris (token, página 07, doc) e logo nova com estrelas no Affinity (3 conceitos, SVG/PNG, página 08 do Figma, teste 16/32/64) | aguardando o retorno do Paulo | cerca de 2 h | sem créditos de IA | Conceito com arco errado (ponto inicial) custou uma rodada; checar o ponto inicial do arco antes de renderizar. |
+| 24/11/2026 | Duas propostas de logo no estilo estrela macia com gradiente (estrela no anel, olho-estrela) no Affinity, com referência e atual lado a lado no Figma (página 09), SVG/PNG em docs/logo-proposta/estrelas-gradiente/ | aguardando o retorno do Paulo | cerca de 1 h 30 | sem créditos de IA | A 1ª estrela saiu fina como agulha: pontas redondas pedem corpo mais largo (curvatura d maior). Guardei a captura da referência dentro do repositório: tirar antes de publicar. |
+| 24/11/2026 | Três propostas de logo só com estrelas macias com gradiente (guia, par, horizonte) no Affinity, SVG/PNG em docs/logo-proposta/so-estrelas/, página 10 do Figma com a atual, referências (só no Figma) e teste 16/32/64 px | aguardando o retorno do Paulo | cerca de 1 h 30 (com pausa por limite de uso) | sem créditos de IA | A estrela-guia sai com cara de gota quando muito longa. O par é o mais exposto à semelhança com o ícone genérico de sparkles. |
+| 29/11/2026 | Cenas 3D (só conferência, sem render) de geleira-sp (rodovia com frente de gelo, Gondwana, era do gelo, varvito com o par de camadas aceso, rocha moutonnée com geleira, interior hoje), rio-negro (porto de Manaus com régua 0–32 m e água subindo/descendo, silhueta de 6 andares, vazante com barcos encalhados, lago Tefé), ozonio (Copacabana com película no céu, raios UV desenhados, Terra com véu de ozônio, buraco, faixa das latitudes médias, geladeira e sprays) e lencois (dunas com lagoas que secam, chuva, corte da camada, lama rachada, traíra no corte); roteiro.txt, preparar.mjs com o áudio real, specs, src/v2/*.ts e Root | aguardando o retorno do Paulo | cerca de 5 h (com uma pausa por limite de uso) | sem créditos de IA | Figma/Affinity não usados (pedido era só Blender/Remotion e sem render). Muitas rodadas por exposição estourada e câmera mal posicionada: medir altura do chão e brilho na primeira folha. |
+| 29/11/2026 | Cenas 3D (só conferência, sem render) de raio-cristo (Cristo por código, Rio, raios, Terra à noite com relâmpagos, Corcovado com régua, para-raios, dedo lascado), furacao-floripa (ponte pênsil, espiral no horizonte, Atlântico Sul de órbita com a espiral que se desfaz e o Catarina, praia de Passo de Torres de noite e de manhã) e vulcao-minas (caldeira de Poços com fumaça, contorno, régua, vulcão de 80 Ma, placas) em `blender/clima.py`, roteiros e JSON pelo áudio real, specs, `src/v2/*.ts` e Root | aguardando o retorno do Paulo | cerca de 6 h (com uma pausa por limite de uso) | sem créditos de IA | Figma/Affinity não usados (pedido era Blender/Remotion). A mão do Cristo de perto e a fumaça em cone ainda parecem desenho; medir enquadramento antes de material poupou rodadas no fim. |
+| 01/12/2026 | Iris v3 fase 2 (design): Figma novo com tokens claro/escuro, 18 componentes, telas desktop e celular; método prospectivo e análise em 3 paradas (pedidos no meio da tarefa); logo nova proposta e 3 grafismos no Affinity; design-system-v3.md | aguardando o retorno do Paulo | cerca de 6 h | sem créditos de IA | Três mudanças de arquitetura no meio do caminho: desenhar as telas da análise como componentes reaproveitáveis teria poupado retrabalho. Escuro só em D01. |
+| 02/12/2026 | Iris: entrada estilo chat (página 06 do Figma: 10 componentes, D1–D5 e M1–M4 em claro/escuro, opções A/B da Visão geral em desktop e celular, claro/escuro), §13 do design-system-v3.md, 24 capturas chat-*.png | aguardando o retorno do Paulo | cerca de 2 h 30 (com pausa por limite de uso) | sem créditos de IA | Desenhar as opções da Visão geral já nos dois temas e tamanhos desde o começo (completei depois). Conjunto de variantes e coluna criada com resize precisam voltar para AUTO. design-skills não foi aberta nesta rodada. |
+| 02/12/2026 | Iris: análise no painel à direita (página 07: 5 componentes, P1–P7 desktop e C1–C3 celular em claro/escuro, notas de proporção e rota antiga), §14 do design-system-v3.md, 22 capturas painel-*.png | aguardando o retorno do Paulo | cerca de 2 h | sem créditos de IA | Componentes saíram com 10 px de altura (ordem resize × modos) e o cartão A/B/C com o mesmo texto: conferir a folha de componentes antes de montar as telas. Fundamentos no painel e tablet ficaram de fora. |
 | 02/12/2026 | WAR: Nocturne: tabuleiro 1920 × 1080 no Figma com a estrutura exata do War (42 territórios, 79 conexões) e Design System enxuto (46 variáveis, 9 estilos, 6 componentes); MAP_DATA, JSON, PNG, design-system.md e scripts. Troca de todos os nomes pelos do lore no meio da tarefa | aguardando o retorno do Paulo | cerca de 3 h | sem créditos de IA | Rodar o otimizador recortado e em paralelo desde o início; conferir pontas de rota por script antes de desenhar; contar antes de escrever números. |
+
+- 01/12/2026: o Paulo APROVOU a logo nova da Iris (3 estrelas, redesenho no Affinity), em petróleo dentro do app (papel no tema escuro, simplificada até 24 px). O roxo fica só em peças de marca. A landing continua com a logo antiga até nova decisão.
+
+- 02/12/2026 · Iris: entrada estilo chat (proposta, só design). Página 06 do Figma `SpinB5vppHHxBXrsev3b2N` (`28:2`),
+  §13 do design-system-v3.md, capturas `capturas/chat-*.png`. Saudação "Que futuro vamos investigar?", caixa em pílula
+  de 720, 3 chips, linha do método; delimitação dentro da conversa (deduz e confirma, uma coisa por vez, chips só na
+  última mensagem, cartão-resumo com "Gerar análise prospectiva"); menu com Recentes. Recomendei a opção B (Visão geral
+  = só a entrada). Aguarda decisão do Paulo.
+- 02/12/2026 · Figma: tela clara e escura com variáveis = desenhar o claro ligado às variáveis, clonar e
+  `setExplicitVariableModeForCollection(col, modoEscuro)`. O balão em `recuo` sumia no escuro (mais escuro que o fundo):
+  use `elevada` + fio. Coluna criada com `resize(w,10)` fica com 10 px: volte `primaryAxisSizingMode='AUTO'`. Conjunto de
+  variantes com auto-layout precisa de `AUTO` nos dois eixos, senão corta. `createLine` dentro de quadro absoluto não
+  apareceu: use retângulo de 1 px.
+- 02/12/2026 · O URL do `get_screenshot` expira: baixe com curl logo depois de pedir (lotes de 8). Heredoc no Bash quebrou
+  de novo com aspas: para acrescentar seção em .md, use a ferramenta Edit.
+- 02/12/2026 · Iris: análise no painel à direita da conversa (pedido do Paulo; um chat só). Página 07 do Figma (`35:2`),
+  §14 do design-system-v3.md, capturas `painel-*.png`. Proporção proposta: conversa 40% (mín. 380) + painel 60% (mín.
+  560), menu recolhe sozinho; celular = análise em tela cheia + conversa em folha de baixo. Progresso pelo método sem
+  porcentagem; estado "motor ainda não existe" com Salvar como rascunho. Rota antiga /app/investigacoes/:id abre a mesma
+  visão conversa + painel. Aguarda decisão do Paulo.
+- 02/12/2026 · Figma: `resize()` depois de `counterAxisSizingMode='AUTO'` volta para FIXED e corta tudo (componentes com
+  10 px de altura): resize primeiro, modos depois. Propriedade de texto num conjunto de variantes impõe o mesmo texto a
+  todas: para variantes com textos diferentes (A/B/C), não use propriedade. Instância do conjunto não tem o nome da
+  variante: ache pela `mainComponent.parent.id`. Para mostrar um item "rolado" numa área cortada, alinhe a rolagem ao fim
+  (`primaryAxisAlignItems='MAX'`) ou tire o que vem antes.
+
+- 01/12/2026: no exemplo da Iris (Flávio 2026), o cenário de referência/tendencial é o A (Continuidade), decisão do Paulo. A interface segue o dado (referência = continuidade), não a letra B do Figma.
+
+- 02/12/2026: o Paulo APROVOU a entrada estilo chat (pagina 06 do Figma) e a OPCAO B da Visao geral (so a entrada; blocos vao para Minhas investigacoes, Monitoramento, Base e Recentes do menu).
+
+- 02/12/2026: o Paulo APROVOU a analise no painel a direita (pagina 07 do Figma, secao 14): conversa 40% (min 380) + painel 60%, divisor 30-55%, menu recolhe sozinho; rota antiga /app/investigacoes/:id abre a mesma visao conversa+painel.

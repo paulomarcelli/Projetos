@@ -24,7 +24,15 @@ export interface Variavel {
   porQueImporta: string;
   estadoAtual: Afirmacao;
   direcao: Record<CenarioId, string>;
+  /** Opcionais (contrato v3, ainda não fornecidos pelo motor): escalas ordinais em palavras, nunca número. */
+  tendencia?: "sobe" | "estavel" | "cai" | "oscila";
+  influencia?: NivelOrdinal;
+  incerteza?: NivelOrdinal;
+  /** Ids de outras variáveis com que esta se relaciona. */
+  relacionadas?: string[];
 }
+
+export type NivelOrdinal = "baixa" | "moderada" | "alta";
 
 export interface Mecanismo {
   condicao: string;
@@ -65,4 +73,6 @@ export interface Cenario {
    * Sem ela, a interface diz que nenhuma probabilidade é atribuída e por quê.
    */
   estimativa?: { valor: string; metodo: string; limitacoes: string };
+  /** Opcional (contrato v3): plausibilidade EM PALAVRAS, com a justificativa. Sem ela, a interface diz que não veio. */
+  plausibilidade?: { nivel: "baixa" | "baixa a moderada" | "moderada" | "moderada a alta" | "alta"; justificativa?: string };
 }

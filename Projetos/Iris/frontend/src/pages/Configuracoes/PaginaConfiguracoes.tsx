@@ -1,134 +1,228 @@
-import { ArrowRight, FolderInput, RotateCw } from "lucide-react";
+/**
+ * Configurações (Figma 14:1552): aparência, leitura e preferências, guardadas neste navegador (store/preferencias.ts):
+ * tema (claro, escuro, sistema), tamanho do texto com prévia, movimento, menu lateral e chat por padrão. Depois, o
+ * acervo, a conta (ainda sem serviço, dito assim), o estado do sistema (/health/ready) e as referências.
+ */
+import { ChevronRight, RotateCw } from "lucide-react";
+import { useRef, type KeyboardEvent, type ReactNode } from "react";
 import { Link } from "react-router";
-import { ErroDeCarregamento } from "../../components/common/ErroDeCarregamento";
-import { LinhasEsqueleto } from "../../components/common/Carregando";
-import { Origem } from "../../components/common/Origem";
-import { Secao } from "../../components/common/Secao";
-import { SeletorTamanhoTexto, SeletorTema } from "../../components/common/SeletorTema";
 import { CabecalhoDePagina } from "../../components/layout/CabecalhoDePagina";
-import { prontidao } from "../../services/api";
+import { EstadoV3 } from "../../components/v3/primitivos";
 import { MARCA } from "../../config/marca";
-import { useDados } from "../../hooks/useDados";
 import { ROTAS } from "../../config/rotas";
+import { useDados } from "../../hooks/useDados";
+import { prontidao } from "../../services/api";
+import {
+  ajustarMenu,
+  escolherChatPadrao,
+  escolherMovimento,
+  escolherTema,
+  escolherTexto,
+  usePreferencias,
+  type PreferenciaMovimento,
+  type PreferenciaTema,
+  type TamanhoTexto,
+} from "../../store/preferencias";
 
-const NOMES: Record<string, string> = {
-  database: "Banco de dados (PostgreSQL)",
-  pgvector: "Extensão pgvector",
-  llm: "Modelo de linguagem (opcional)",
+/** Segmentado v3 como grupo de rádio: Tab entra no marcado; setas trocam. */
+function Segmentado<T extends string>({ rotulo, valor, opcoes, aoEscolher }: { rotulo: string; valor: T; opcoes: { id: T; rotulo: string }[]; aoEscolher: (v: T) => void }) {
+  const refs = useRef<(HTMLButtonElement | null)[]>([]);
+  const teclado = (e: KeyboardEvent, i: number) => {
+    const passo = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
+    if (!passo) return;
+    e.preventDefault();
+    const alvo = (i + passo + opcoes.length) % opcoes.length;
+    aoEscolher(opcoes[alvo].id);
+    refs.current[alvo]?.focus();
+  };
+  return (
+    <div role="radiogroup" aria-label={rotulo} className="v3-segmentado max-w-full flex-wrap">
+      {opcoes.map((o, i) => (
+        <button
+          key={o.id}
+          ref={(el) => void (refs.current[i] = el)}
+          type="button"
+          role="radio"
+          aria-checked={valor === o.id}
+          tabIndex={valor === o.id ? 0 : -1}
+          onClick={() => aoEscolher(o.id)}
+          onKeyDown={(e) => teclado(e, i)}
+        >
+          {o.rotulo}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function Linha({ titulo, descricao, children, id }: { titulo: string; descricao: ReactNode; children: ReactNode; id?: string }) {
+  return (
+    <section aria-labelledby={id} className="grid gap-4 border-b border-v3-linha py-6 md:grid-cols-[16rem_minmax(0,1fr)] md:gap-10">
+      <div className="flex flex-col gap-1">
+        <h2 id={id} className="m-0 v3-corpo font-semibold text-v3-texto">
+          {titulo}
+        </h2>
+        <p className="m-0 v3-legenda text-v3-texto-2">{descricao}</p>
+      </div>
+      <div className="flex min-w-0 flex-col items-start gap-4">{children}</div>
+    </section>
+  );
+}
+
+const NOMES: Record<string, string> = { database: "Banco de dados (PostgreSQL)", pgvector: "Extensão pgvector", llm: "Modelo de linguagem (opcional)" };
+const ESTADOS: Record<string, { texto: string; ponto: string }> = {
+  ok: { texto: "Operacional", ponto: "bg-v3-sucesso" },
+  configured: { texto: "Configurado", ponto: "bg-v3-sucesso" },
+  unavailable: { texto: "Indisponível", ponto: "bg-v3-erro" },
+  missing: { texto: "Ausente: rode as migrações", ponto: "bg-v3-erro" },
+  not_configured: { texto: "Não configurado", ponto: "border border-v3-texto-3" },
+  previa: { texto: "Não conectado (prévia estática)", ponto: "border border-v3-texto-3" },
 };
 
-const ESTADOS: Record<string, { texto: string; cor: string }> = {
-  ok: { texto: "Operacional", cor: "var(--color-positivo)" },
-  configured: { texto: "Configurado", cor: "var(--color-positivo)" },
-  unavailable: { texto: "Indisponível", cor: "var(--color-negativo)" },
-  missing: { texto: "Ausente: rode as migrações", cor: "var(--color-negativo)" },
-  not_configured: { texto: "Não configurado", cor: "var(--color-texto-3)" },
-  previa: { texto: "Não conectado (prévia estática)", cor: "var(--color-texto-2)" },
-  unknown: { texto: "Desconhecido", cor: "var(--color-texto-3)" },
-};
+function EstadoDoSistema() {
+  const estado = useDados(prontidao, []);
+  if (estado.tipo === "carregando") return <EstadoV3 tipo="carregando" titulo="Verificando o serviço" moldura={false} />;
+  if (estado.tipo === "erro")
+    return (
+      <EstadoV3
+        tipo="erro"
+        titulo="API indisponível"
+        acao={
+          <button type="button" className="v3-botao v3-botao-secundario v3-botao-pequeno" onClick={estado.recarregar}>
+            Tentar de novo
+          </button>
+        }
+      >
+        {estado.erro.message}
+      </EstadoV3>
+    );
+  return (
+    <div className="flex w-full flex-col gap-2">
+      <dl className="m-0 w-full">
+        {Object.entries({ ...estado.dados.checks, ...(estado.dados.optional ?? {}) }).map(([k, v]) => {
+          const e = ESTADOS[v] ?? { texto: v, ponto: "border border-v3-texto-3" };
+          return (
+            <div key={k} className="flex items-center justify-between gap-4 border-b border-v3-linha py-2.5">
+              <dt className="v3-legenda text-v3-texto">{NOMES[k] ?? k}</dt>
+              <dd className="m-0 flex items-center gap-2 v3-legenda text-v3-texto-2">
+                <span aria-hidden="true" className={`inline-block size-2 rounded-full ${e.ponto}`} />
+                {e.texto}
+              </dd>
+            </div>
+          );
+        })}
+      </dl>
+      <div className="flex items-center gap-3">
+        <span className="v3-dados text-v3-texto-3">GET /health/ready</span>
+        <button type="button" className="v3-botao v3-botao-fantasma v3-botao-pequeno" onClick={estado.recarregar}>
+          <RotateCw size={14} aria-hidden="true" />
+          Verificar de novo
+        </button>
+      </div>
+    </div>
+  );
+}
 
 export function PaginaConfiguracoes() {
-  const estado = useDados(prontidao, []);
+  const { tema, texto, movimento, menu, chatPadrao } = usePreferencias();
   return (
-    <div>
-      <CabecalhoDePagina rotulo="Pessoal" titulo="Configurações">
-        Administração do acervo, estado do sistema, aparência e referência da identidade visual.
+    <div className="flex max-w-[60rem] flex-col gap-8">
+      <CabecalhoDePagina rotulo="Configurações" titulo="Configurações">
+        Aparência, leitura e preferências. Ficam guardadas neste navegador.
       </CabecalhoDePagina>
-      <div className="grid gap-10 lg:grid-cols-2 lg:gap-8">
-        <section aria-labelledby="titulo-acervo-cfg" className="painel flex flex-col items-start gap-3 p-5 sm:p-6 lg:col-span-2">
-          <div className="flex items-center gap-3">
-            <FolderInput size={20} strokeWidth={1.6} aria-hidden="true" className="text-ciano" />
-            <h2 id="titulo-acervo-cfg" className="font-editorial text-secao text-texto">
-              Gestão do acervo
-            </h2>
+
+      <div className="border-t border-v3-linha">
+        <Linha id="cfg-tema" titulo="Tema" descricao={'Claro e escuro desenhados separadamente. "Sistema" segue o aparelho. A impressão e o PDF saem sempre no claro.'}>
+          <Segmentado<PreferenciaTema>
+            rotulo="Tema de cor"
+            valor={tema}
+            aoEscolher={(t) => escolherTema(t)}
+            opcoes={[
+              { id: "claro", rotulo: "Claro" },
+              { id: "escuro", rotulo: "Escuro" },
+              { id: "sistema", rotulo: "Sistema" },
+            ]}
+          />
+        </Linha>
+        <Linha id="cfg-texto" titulo="Tamanho do texto" descricao="Aumenta o texto sem mudar o tamanho dos espaços, dos ícones e do mapa.">
+          <Segmentado<TamanhoTexto>
+            rotulo="Tamanho do texto"
+            valor={texto}
+            aoEscolher={escolherTexto}
+            opcoes={[
+              { id: "padrao", rotulo: "Padrão" },
+              { id: "confortavel", rotulo: "Confortável" },
+              { id: "ampliada", rotulo: "Ampliada" },
+            ]}
+          />
+          <div className="w-full rounded-[8px] border border-v3-linha bg-v3-superficie p-4" role="group" aria-label="Prévia do tamanho do texto">
+            <p className="m-0 mb-2 v3-rotulo text-v3-texto-3">Prévia</p>
+            <p className="m-0 v3-sintese text-v3-texto">A integração tende a avançar por acordos setoriais.</p>
+            <p className="m-0 mt-1 v3-leitura text-v3-texto-2">Texto corrido em {texto === "padrao" ? 17 : texto === "confortavel" ? 19 : 21} px, títulos em Source Serif 4.</p>
           </div>
-          <p className="max-w-[65ch] text-corpo text-texto-2">
-            Envie PDFs científicos para a base, acompanhe o processamento e remova documentos. É a área
-            de administração: quem pesquisa consulta as fontes na Base científica.
-          </p>
-          <Link to={ROTAS.acervo} className="botao botao-secundario botao-pequeno">
-            Abrir a gestão do acervo
-            <ArrowRight size={14} aria-hidden="true" />
-          </Link>
-        </section>
-        <Secao
-          id="titulo-sistema"
-          titulo="Estado do sistema"
-          acao={
-            <button type="button" className="botao botao-secundario botao-pequeno" onClick={estado.recarregar}>
-              <RotateCw size={14} aria-hidden="true" />
-              Verificar
+        </Linha>
+        <Linha id="cfg-movimento" titulo="Movimento" descricao="Transições curtas explicam de onde as coisas vêm. Você pode desligar.">
+          <Segmentado<PreferenciaMovimento>
+            rotulo="Movimento"
+            valor={movimento}
+            aoEscolher={escolherMovimento}
+            opcoes={[
+              { id: "sistema", rotulo: "Seguir o sistema" },
+              { id: "reduzido", rotulo: "Reduzir sempre" },
+            ]}
+          />
+        </Linha>
+        <Linha id="cfg-menu" titulo="Menu lateral" descricao="Começar com o menu aberto ou só com ícones (telas largas).">
+          <Segmentado<"expandido" | "recolhido">
+            rotulo="Menu lateral"
+            valor={menu.recolhido ? "recolhido" : "expandido"}
+            aoEscolher={(v) => ajustarMenu({ recolhido: v === "recolhido" })}
+            opcoes={[
+              { id: "expandido", rotulo: "Expandido" },
+              { id: "recolhido", rotulo: "Recolhido" },
+            ]}
+          />
+        </Linha>
+        <Linha id="cfg-chat" titulo="Chat da investigação" descricao="Em telas largas, o chat pode abrir junto com a análise.">
+          <div className="flex items-center gap-3 v3-legenda text-v3-texto">
+            <button
+              type="button"
+              role="switch"
+              aria-checked={chatPadrao}
+              aria-labelledby="rotulo-chat-padrao"
+              onClick={() => escolherChatPadrao(!chatPadrao)}
+              className={`relative h-6 w-11 shrink-0 rounded-full border transition-colors ${chatPadrao ? "border-v3-primario bg-v3-primario" : "border-v3-linha-campo bg-v3-recuo"}`}
+            >
+              <span aria-hidden="true" className={`absolute top-0.5 left-0 size-[18px] rounded-full transition-transform ${chatPadrao ? "translate-x-[22px] bg-v3-sobre-primario" : "translate-x-0.5 bg-v3-texto-2"}`} />
             </button>
-          }
-        >
-          {estado.tipo === "carregando" ? (
-            <LinhasEsqueleto linhas={3} />
-          ) : estado.tipo === "erro" ? (
-            <ErroDeCarregamento erro={estado.erro} aoTentarDeNovo={estado.recarregar} />
-          ) : (
-            <div className="flex flex-col gap-3">
-              <dl className="m-0">
-                {Object.entries({ ...estado.dados.checks, ...(estado.dados.optional ?? {}) }).map(([k, v]) => {
-                  const e = ESTADOS[v] ?? { texto: v, cor: "var(--color-texto-3)" };
-                  return (
-                    <div key={k} className="flex items-center justify-between gap-4 border-b border-linha py-3">
-                      <dt className="text-corpo text-texto">{NOMES[k] ?? k}</dt>
-                      <dd className="m-0 flex items-center gap-2 text-legenda text-texto-2">
-                        <svg width="8" height="8" viewBox="0 0 8 8" aria-hidden="true">
-                          <circle cx="4" cy="4" r="3.5" fill={e.cor} />
-                        </svg>
-                        {e.texto}
-                      </dd>
-                    </div>
-                  );
-                })}
-              </dl>
-              <Origem>GET /health/ready</Origem>
-            </div>
-          )}
-        </Secao>
-
-        <Secao id="titulo-aparencia" titulo="Aparência">
-          {/* Tema e tamanho do texto valem na hora, em todas as páginas, e ficam salvos neste
-              navegador (store/preferencias.ts). */}
-          <div className="flex flex-col gap-8">
-            <div className="flex flex-col gap-3">
-              <h3 className="text-corpo font-medium text-texto">Tema</h3>
-              <p className="max-w-[60ch] text-corpo text-texto-2">
-                O claro é melhor para leitura longa em ambiente iluminado; o escuro, para pouca luz. Sem escolha, a Iris
-                segue o sistema. A impressão e o PDF saem sempre no tema claro.
-              </p>
-              <SeletorTema />
-            </div>
-            <div className="flex flex-col gap-3">
-              <h3 className="text-corpo font-medium text-texto">Tamanho do texto</h3>
-              <p className="max-w-[60ch] text-corpo text-texto-2">
-                Aumenta textos e títulos em toda a plataforma. Ícones, mapas e gráficos mantêm o tamanho, para não
-                perder a proporção.
-              </p>
-              <SeletorTamanhoTexto />
-            </div>
+            <span id="rotulo-chat-padrao">Abrir o chat por padrão</span>
           </div>
-        </Secao>
-
-        <Secao id="titulo-sobre" titulo="Sobre">
-          <div className="flex flex-col gap-4 text-corpo text-texto-2">
-            <p className="font-editorial text-leitura text-texto">{MARCA.conceito}</p>
-            <p>
-              Esta versão recebe documentos científicos e extrai o texto por página. Investigações,
-              cenários, sinais e mapas de relações dependem das próximas fases e aparecem como estados
-              vazios até lá.
-            </p>
-            <p className="text-legenda">
-              Sem autenticação: use apenas em ambiente de desenvolvimento controlado. Rascunhos e
-              favoritos ficam só neste navegador.
-            </p>
-            <Link to={ROTAS.designSystem} className="inline-flex w-fit items-center gap-1 text-ciano-texto hover:underline">
-              Ver o design system
-              <ArrowRight size={14} aria-hidden="true" />
+        </Linha>
+        <Linha id="cfg-acervo" titulo="Acervo" descricao="Documentos da base e envio de arquivos.">
+          <Link to={ROTAS.acervo} className="inline-flex items-center gap-1 v3-link v3-legenda">
+            Gerenciar acervo
+            <ChevronRight size={16} aria-hidden="true" />
+          </Link>
+        </Linha>
+        <Linha id="cfg-conta" titulo="Conta" descricao="Entrar, sair e dados da conta.">
+          <p className="m-0 v3-legenda text-v3-texto-2">Ainda não disponível: a autenticação não tem serviço ligado. Nada é enviado. Rascunhos e conversas ficam só neste navegador.</p>
+        </Linha>
+        <Linha id="cfg-sistema" titulo="Estado do sistema" descricao="O que a API responde agora, sem estimativa.">
+          <EstadoDoSistema />
+        </Linha>
+        <Linha id="cfg-sobre" titulo="Sobre" descricao={MARCA.descritor}>
+          <p className="m-0 v3-legenda text-v3-texto-2">{MARCA.conceito}</p>
+          <div className="flex flex-wrap gap-x-5 gap-y-2">
+            <Link to={ROTAS.ajuda} className="inline-flex items-center gap-1 v3-link v3-legenda">
+              Ajuda e metodologia
+              <ChevronRight size={16} aria-hidden="true" />
+            </Link>
+            <Link to={ROTAS.designSystem} className="inline-flex items-center gap-1 v3-link v3-legenda">
+              Design system
+              <ChevronRight size={16} aria-hidden="true" />
             </Link>
           </div>
-        </Secao>
+        </Linha>
       </div>
     </div>
   );

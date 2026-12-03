@@ -9,7 +9,7 @@
 import { useSyncExternalStore } from "react";
 import { perguntar } from "../../../services/conversa";
 import { adicionarPergunta, criarConversa, definirResposta, lerConversa } from "./historico";
-import type { Etapa } from "../../../types/conversa";
+import type { ContextoDoTurno, Delimitacao, Etapa } from "../../../types/conversa";
 import type { Horizonte } from "../../../hooks/useArmazenamentoLocal";
 
 const emAndamento = new Map<string, { controle: AbortController; etapas: Etapa[] }>();
@@ -21,15 +21,25 @@ const avisar = () => {
 };
 
 /** Começa uma conversa nova, com o horizonte escolhido; devolve o id para a página ir até ela. */
-export function iniciarConversa(pergunta: string, horizonte?: Horizonte) {
-  const { conversaId, turnoId } = criarConversa(pergunta, horizonte);
+export function iniciarConversa(pergunta: string, horizonte?: Horizonte, delimitacao?: Delimitacao) {
+  const { conversaId, turnoId } = criarConversa(pergunta, horizonte, { delimitacao });
+  void processar(conversaId, turnoId, pergunta);
+  return conversaId;
+}
+
+/**
+ * Chat lateral da análise (camada 3): a primeira pergunta abre uma conversa já ligada à investigação, com o contexto
+ * (parada, cenário ou elemento) em que foi feita. Devolve o id da conversa.
+ */
+export function iniciarChatDaInvestigacao(investigacaoId: string, pergunta: string, contexto?: ContextoDoTurno) {
+  const { conversaId, turnoId } = criarConversa(pergunta, undefined, { investigacaoId, canal: "analise", contexto });
   void processar(conversaId, turnoId, pergunta);
   return conversaId;
 }
 
 /** Pergunta seguinte, no contexto da investigação já aberta. */
-export function continuarConversa(conversaId: string, pergunta: string) {
-  const turnoId = adicionarPergunta(conversaId, pergunta);
+export function continuarConversa(conversaId: string, pergunta: string, contexto?: ContextoDoTurno) {
+  const turnoId = adicionarPergunta(conversaId, pergunta, contexto);
   void processar(conversaId, turnoId, pergunta);
 }
 
@@ -52,11 +62,12 @@ export function estaProcessando(turnoId: string) {
 async function processar(conversaId: string, turnoId: string, pergunta: string) {
   const conversa = lerConversa(conversaId);
   const anteriores = conversa?.turnos.filter((t) => t.id !== turnoId).map((t) => t.pergunta) ?? [];
+  const foco = conversa?.turnos.find((t) => t.id === turnoId)?.contexto;
   const controle = new AbortController();
   emAndamento.set(turnoId, { controle, etapas: [] });
   avisar();
   try {
-    for await (const ev of perguntar(pergunta, { investigacaoId: conversa?.investigacaoId, anteriores, horizonte: conversa?.horizonte }, controle.signal)) {
+    for await (const ev of perguntar(pergunta, { investigacaoId: conversa?.investigacaoId, anteriores, horizonte: conversa?.horizonte, delimitacao: conversa?.delimitacao, foco }, controle.signal)) {
       if (ev.tipo === "etapa") {
         const atual = emAndamento.get(turnoId);
         if (atual) atual.etapas = [...atual.etapas, ev.etapa];

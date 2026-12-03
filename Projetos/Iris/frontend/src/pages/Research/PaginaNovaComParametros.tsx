@@ -1,20 +1,15 @@
-import { NovaInvestigacao } from "../../components/research/consulta/NovaInvestigacao";
+import { useLocation, useSearchParams } from "react-router";
+import { NovaInvestigacaoConversacional } from "../../components/research/consulta/NovaInvestigacaoConversacional";
 
 /**
- * A pergunta com os seus parâmetros (horizonte, regiões, dimensões, profundidade): o ponto de entrada anterior à
- * conversa, mantido para quem quer delimitar a investigação antes de perguntar. Sem motor, vira rascunho.
+ * Entrada estilo chat (spec v3 §13). Serve a /app (Visão geral, opção B) e a /app/nova (Nova investigação).
+ * `?pergunta=` (da landing) entra na caixa sem ser enviada; `?rascunho=` retoma a conversa de onde parou.
+ * A chave é a da navegação: "Nova investigação" no menu sempre abre a entrada vazia, mesmo vindo de uma conversa.
  */
 export function PaginaNovaComParametros() {
-  return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-10 lg:pt-6">
-      <header className="surgir flex flex-col gap-3">
-        <p className="rotulo">Investigação com parâmetros</p>
-        <h1 className="font-editorial text-[2rem] leading-[2.375rem] font-medium tracking-[-0.015em] text-texto sm:text-manchete">
-          <span className="block">Delimite a pergunta.</span>
-          <span className="block text-texto-2">Horizonte, regiões e dimensões.</span>
-        </h1>
-      </header>
-      <NovaInvestigacao />
-    </div>
-  );
+  const [params] = useSearchParams();
+  const local = useLocation();
+  const rascunho = params.get("rascunho");
+  const pergunta = params.get("pergunta")?.slice(0, 600) ?? "";
+  return <NovaInvestigacaoConversacional key={local.key} rascunhoId={rascunho} perguntaInicial={pergunta} />;
 }

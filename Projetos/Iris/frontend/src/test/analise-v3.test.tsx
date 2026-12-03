@@ -1,0 +1,625 @@
+/**
+ * Análise v3: as 3 paradas (Entender → Futuros → Fundamentos), o método prospectivo, a exploração do cenário, o chat
+ * contextual e os escopos que protegem o mapa e a landing.
+ */
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import fs from "node:fs";
+import path from "node:path";
+import { MemoryRouter, Route, Routes } from "react-router";
+import { afterEach, describe, expect, it } from "vitest";
+import { ProvedorDeNotificacoes } from "../app/provedores/ProvedorDeNotificacoes";
+import { LayoutDoApp } from "../components/layout/LayoutDoApp";
+import { AnaliseDaInvestigacao } from "../components/analysis/v3/AnaliseDaInvestigacao";
+import { ExploracaoDoCenario } from "../components/analysis/v3/ExploracaoDoCenario";
+import { cenarioDeReferencia, geradoPor, impactosPorDimensao, rompeComReferencia } from "../components/analysis/v3/prospectiva";
+import { respostaCompacta } from "../components/analysis/v3/respostaDoChat";
+import { etapasDoProgresso } from "../components/analysis/v3/ConversaDaInvestigacao";
+import { chat } from "../store/interface";
+import { armazenamentoLocal } from "../hooks/useArmazenamentoLocal";
+import { INVESTIGACAO_EXEMPLO as r } from "../previa/investigacao-exemplo";
+import type { Parada } from "../components/analysis/v3/prospectiva";
+
+afterEach(() => {
+  window.localStorage.clear();
+  armazenamentoLocal.gravar(armazenamentoLocal.chaves.conversas, []);
+  armazenamentoLocal.gravar(armazenamentoLocal.chaves.rascunhos, []);
+  chat.disponivel(false);
+});
+
+function analise({ parada = null, area = null }: { parada?: Parada | null; area?: string | null } = {}) {
+  return render(
+    <MemoryRouter initialEntries={[`/app/investigacoes/${r.id}`]}>
+      <ProvedorDeNotificacoes>
+        <LayoutDoApp>
+          <Routes>
+            <Route path="/app/investigacoes/:id" element={<AnaliseDaInvestigacao r={r} paradaPedida={parada} area={area} />} />
+            <Route path="/app/investigacoes/:id/cenarios/:c" element={<p>página do cenário</p>} />
+          </Routes>
+        </LayoutDoApp>
+      </ProvedorDeNotificacoes>
+    </MemoryRouter>,
+  );
+}
+
+const paradas = () => screen.getAllByRole("tablist", { name: "Paradas da análise" })[0];
+
+describe("análise em 3 paradas", () => {
+  it("abre em Entender na primeira visita e em Futuros nas seguintes", () => {
+    const { unmount } = analise();
+    expect(within(paradas()).getByRole("tab", { name: /Entender/ })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByText(`O que está em jogo até ${r.horizonte.fim}`)).toBeInTheDocument();
+    unmount();
+    analise();
+    expect(within(paradas()).getByRole("tab", { name: /Futuros/ })).toHaveAttribute("aria-selected", "true");
+  });
+
+  it("as paradas compactas do painel são um tablist com setas do teclado; a barra fixa embaixo saiu (o lugar é da folha)", async () => {
+    const u = userEvent.setup();
+    analise();
+    expect(screen.getAllByRole("tablist", { name: "Paradas da análise" })).toHaveLength(1);
+    expect(within(paradas()).getByRole("tab", { name: /Entender/ })).toHaveAttribute("title", "a conclusão em 1 minuto");
+    within(paradas()).getByRole("tab", { name: /Entender/ }).focus();
+    await u.keyboard("{ArrowRight}");
+    expect(within(paradas()).getByRole("tab", { name: /Futuros/ })).toHaveAttribute("aria-selected", "true");
+    expect(within(paradas()).getByRole("tab", { name: /Futuros/ })).toHaveFocus();
+    await u.keyboard("{End}");
+    expect(within(paradas()).getByRole("tab", { name: /Fundamentos/ })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("heading", { name: "Por que chegamos aqui" })).toBeInTheDocument();
+  });
+
+  it("Entender: os 3 futuros em uma linha, descobertas com tipo e evidência inline, alertas e o caminho para os futuros", async () => {
+    const u = userEvent.setup();
+    analise({ parada: "entender" });
+    for (const c of r.cenarios) expect(screen.getAllByText(c.nome).length).toBeGreaterThan(0);
+    expect(screen.getByRole("heading", { name: "O que isso muda no futuro" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "As incertezas que decidem o rumo" })).toBeInTheDocument();
+    // Entender não resume o presente: o aviso de contexto fica em Fundamentos
+    expect(screen.queryByText(r.avisoDeContexto.texto)).not.toBeInTheDocument();
+    const [ver] = screen.getAllByRole("button", { name: /Ver evidência/ });
+    expect(ver).toHaveAttribute("aria-expanded", "false");
+    await u.click(ver);
+    expect(ver).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getAllByText(/O que a fonte mostra/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Alerta da análise").length).toBeGreaterThan(0);
+    await u.click(screen.getByRole("button", { name: /Ver os futuros possíveis/ }));
+    expect(within(paradas()).getByRole("tab", { name: /Futuros/ })).toHaveAttribute("aria-selected", "true");
+  });
+
+  it("Futuros: etapa do método, incertezas críticas, cenário de referência e alternativos com o que rompem; nunca número de probabilidade", () => {
+    const { container } = analise({ parada: "futuros" });
+    expect(screen.getByRole("list", { name: "Etapas do método prospectivo" }).querySelector('[aria-current="step"]')).toHaveTextContent("5 Cenários");
+    expect(screen.getByRole("heading", { name: "O que decide o rumo" })).toBeInTheDocument();
+    for (const i of r.incertezas) expect(screen.getAllByText(i.nome).length).toBeGreaterThan(0);
+    const ref = cenarioDeReferencia(r)!;
+    const cartaoRef = container.querySelector("[data-referencia]")!;
+    expect(cartaoRef).toHaveAttribute("data-cenario", ref.id);
+    expect(cartaoRef).toHaveTextContent("Cenário de referência · tendencial");
+    expect(cartaoRef).toHaveTextContent("Tendências pesadas que continuam");
+    const alternativos = [...container.querySelectorAll("[data-cenario]")].filter((e) => !e.hasAttribute("data-referencia"));
+    expect(alternativos).toHaveLength(r.cenarios.length - 1);
+    for (const a of alternativos) {
+      expect(a).toHaveTextContent("Rompe com a referência");
+      expect(a).toHaveTextContent(/Gerado por: I\d/);
+      expect(a).toHaveTextContent(/Sinais de alerta:/);
+    }
+    // plausibilidade só em palavras; nenhum percentual na parada principal
+    expect(screen.getByRole("tabpanel")).not.toHaveTextContent(/\d+\s?%/);
+    expect(screen.getAllByText(/Plausibilidade/).length).toBeGreaterThan(0);
+  });
+
+  it("Fundamentos: blocos fechados por padrão, cada um diz a etapa do método e a que serve; ?area=relacoes abre o Sistema com o mapa protegido", async () => {
+    const { container, unmount } = analise({ parada: "fundamentos" });
+    const blocos = container.querySelectorAll("#painel-conteudo details");
+    expect(blocos.length).toBe(5);
+    for (const b of blocos) expect(b).not.toHaveAttribute("open");
+    expect(screen.getByText("Etapa 3 · Sistema")).toBeInTheDocument();
+    expect(screen.getAllByText(/Serve aos cenários:/)).toHaveLength(5);
+    unmount();
+
+    const outra = analise({ area: "relacoes" });
+    expect(within(paradas()).getByRole("tab", { name: /Fundamentos/ })).toHaveAttribute("aria-selected", "true");
+    expect(outra.container.querySelector("#fund-sistema details")).toHaveAttribute("open");
+    const mapa = await waitFor(() => {
+      const el = outra.container.querySelector("[data-mapa-protegido]");
+      if (!el) throw new Error("sem mapa");
+      return el;
+    });
+    // o mapa embutido fica dentro de .escopo-mapa (tokens antigos) e não usa nenhum token v3
+    expect(mapa).toHaveClass("escopo-mapa");
+    expect((await within(mapa as HTMLElement).findAllByText(/Hoje/, {}, { timeout: 3000 })).length).toBeGreaterThan(0);
+    expect(mapa.innerHTML).not.toMatch(/v3-/);
+  });
+
+  it("a troca de parada é avisada a quem chama (a página a põe no endereço)", async () => {
+    const u = userEvent.setup();
+    const trocas: Parada[] = [];
+    render(
+      <MemoryRouter>
+        <AnaliseDaInvestigacao r={r} paradaPedida="entender" aoTrocar={(p) => trocas.push(p)} />
+      </MemoryRouter>,
+    );
+    await u.click(within(paradas()).getByRole("tab", { name: /Fundamentos/ }));
+    expect(trocas).toEqual(["fundamentos"]);
+  });
+});
+
+describe("leitura prospectiva (funções puras)", () => {
+  it("o de referência é o declarado como continuidade; os alternativos rompem em pelo menos uma incerteza", () => {
+    const ref = cenarioDeReferencia(r)!;
+    expect(ref.arquetipo).toBe("Continuidade");
+    for (const c of r.cenarios.filter((x) => x.id !== ref.id)) {
+      const rompe = rompeComReferencia(r, c);
+      expect(rompe.some((x) => x.tipo === "incerteza")).toBe(true);
+      expect(geradoPor(r, c).some((g) => g.polo)).toBe(true);
+    }
+    expect(rompeComReferencia(r, ref)).toEqual([]);
+  });
+
+  it("impactos por dimensão saem das relações e das consequências do próprio resultado", () => {
+    for (const c of r.cenarios) {
+      const imp = impactosPorDimensao(r, c);
+      expect(Object.keys(imp)).toEqual(["politica", "economia", "diplomacia", "seguranca", "regional"]);
+      expect(imp.regional.map((x) => x.texto)).toEqual(c.consequencias.map((q) => q.texto));
+      const textos = new Set(r.relacoes.map((rel) => rel.cenarios[c.id]?.texto));
+      for (const d of ["politica", "economia", "diplomacia", "seguranca"] as const) for (const x of imp[d]) expect(textos.has(x.texto)).toBe(true);
+    }
+  });
+
+  it("a resposta do chat respeita o cenário em que a pergunta foi feita", () => {
+    const b = respostaCompacta(r, "indicadores", { cenario: "B" });
+    const sinaisB = r.sinais.filter((s) => s.favorece.includes("B") || s.enfraquece.includes("B"));
+    expect(b.linhas).toHaveLength(sinaisB.length);
+    const livre = respostaCompacta(r, "livre", {});
+    expect(livre.abertura).toMatch(/ainda não pode ser respondida/);
+    const ator = r.atores[0];
+    const sobreAtor = respostaCompacta(r, "livre", { foco: { tipo: "ator", rotulo: ator.nome } });
+    expect(sobreAtor.abertura).toContain(ator.nome);
+  });
+});
+
+describe("um chat só: a conversa da investigação ao lado do painel", () => {
+  it("sem barra superior nem chat separado; a pergunta vai pelo motor com o contexto da parada e, sem servidor, a Iris diz isso", async () => {
+    const u = userEvent.setup();
+    analise({ parada: "futuros" });
+    expect(screen.queryByRole("complementary", { name: "Chat da investigação" })).not.toBeInTheDocument();
+    // com o painel aberto, a barra superior da plataforma (trilha e busca) sai
+    expect(screen.queryByRole("navigation", { name: "Trilha" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("searchbox")).not.toBeInTheDocument();
+    const log = screen.getByRole("log", { name: "Conversa com a Iris" });
+    // investigação sem conversa salva: a Iris abre com o resumo da análise
+    expect(within(log).getByText(/Resumo da análise/)).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "Sugestões de perguntas" })).toHaveTextContent("Que sinal aparece primeiro?");
+    await u.type(screen.getByRole("textbox", { name: "Pergunta para a Iris" }), "Quais indicadores devemos acompanhar?{Enter}");
+    expect(await within(log).findByText(/ainda não está ligada no servidor/)).toBeInTheDocument();
+    expect(within(log).getByText("Contexto: Futuros")).toBeInTheDocument();
+    const salvas = JSON.parse(window.localStorage.getItem("iris:conversas:v1") ?? "[]");
+    expect(salvas[0]).toMatchObject({ canal: "analise", investigacaoId: r.id, turnos: [{ contexto: { tipo: "parada", rotulo: "Futuros" } }] });
+  });
+
+  it("escolher um elemento (incerteza) põe a citação acima do campo, com a origem, e dá para tirar", async () => {
+    const u = userEvent.setup();
+    analise({ parada: "futuros" });
+    await u.click(screen.getAllByRole("button", { name: "Perguntar sobre esta incerteza" })[0]);
+    expect(screen.getByText("Fator · Futuros")).toBeInTheDocument();
+    expect(screen.getByText(`“I1 ${r.incertezas[0].nome}”`)).toBeInTheDocument();
+    await u.click(screen.getByRole("button", { name: "Tirar a citação" }));
+    expect(screen.queryByText("Fator · Futuros")).not.toBeInTheDocument();
+  });
+
+  it("o chat da análise não vira uma investigação própria em Minhas investigações", async () => {
+    armazenamentoLocal.gravar(armazenamentoLocal.chaves.conversas, [{ id: "c1", titulo: "Pergunta do chat", canal: "analise", investigacaoId: r.id, criadaEm: "2026-11-30T10:00:00Z", atualizadaEm: "2026-11-30T10:00:00Z", turnos: [] },
+      { id: "c2", titulo: "Pergunta de uma investigação própria", criadaEm: "2026-11-30T10:00:00Z", atualizadaEm: "2026-11-30T10:00:00Z", turnos: [] },
+    ]);
+    const { PaginaHistorico } = await import("../pages/Research/PaginaHistorico");
+    render(
+      <MemoryRouter>
+        <PaginaHistorico />
+      </MemoryRouter>,
+    );
+    expect(screen.getByText("Pergunta de uma investigação própria")).toBeInTheDocument();
+    expect(screen.queryByText("Pergunta do chat")).not.toBeInTheDocument();
+  });
+});
+
+describe("exploração do cenário (camadas 2 e 3)", () => {
+  function cenario(id: "A" | "B" | "C") {
+    return render(
+      <MemoryRouter initialEntries={[`/app/investigacoes/${r.id}/cenarios/${id}`]}>
+        <ProvedorDeNotificacoes>
+          <LayoutDoApp>
+            <Routes>
+              <Route path="/app/investigacoes/:id/cenarios/:c" element={<ExploracaoDoCenario r={r} id={id} />} />
+            </Routes>
+          </LayoutDoApp>
+        </ProvedorDeNotificacoes>
+      </MemoryRouter>,
+    );
+  }
+
+  it("módulos na ordem do método, com a barra de módulos; o alternativo mostra o que rompe com o tendencial", () => {
+    cenario("B");
+    const titulos = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent?.replace(/^\d+/, "").trim());
+    const ordem = ["De onde vem este cenário", "O que se rompe", "Premissas", "Condições e gatilhos", "Como esse futuro acontece", "Consequências por dimensão", "Atores envolvidos", "Indicadores de alerta antecipado", "Evidências"];
+    const posicoes = ordem.map((t) => titulos.findIndex((x) => x?.startsWith(t)));
+    expect(posicoes.every((p) => p >= 0)).toBe(true);
+    expect([...posicoes].sort((a, b) => a - b)).toEqual(posicoes);
+    expect(screen.getByRole("navigation", { name: "Módulos do cenário" })).toBeInTheDocument();
+    expect(screen.getByRole("table")).toHaveTextContent(`No tendencial (${cenarioDeReferencia(r)!.id})`);
+    for (const d of ["Política", "Economia", "Diplomacia", "Segurança", "Relações regionais e globais"]) expect(screen.getByText(d)).toBeInTheDocument();
+    expect(screen.getByText("Sustentam")).toBeInTheDocument();
+    expect(screen.getByText("Contrariam")).toBeInTheDocument();
+    expect(screen.getAllByText("Reforça o cenário B").length).toBeGreaterThan(0);
+    expect(document.body).not.toHaveTextContent(/probabilidade de \d|\d+\s?%/i);
+  });
+
+  it("o cenário de referência diz que é a referência e lista as tendências que continuam", () => {
+    cenario(cenarioDeReferencia(r)!.id);
+    expect(screen.getByText("Cenário de referência · continuidade das tendências")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /Tendências pesadas que continuam/ })).toBeInTheDocument();
+  });
+
+  it("clicar numa linha de ator leva o ator ao chat como contexto do cenário", async () => {
+    const u = userEvent.setup();
+    cenario("C");
+    const c = r.cenarios.find((x) => x.id === "C")!;
+    const ator = r.atores.find((a) => a.id === c.atoresDecisivos[0])!;
+    const linha = screen.getByRole("button", { name: new RegExp(ator.nome) });
+    await u.click(linha);
+    expect(linha).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByText("Ator · Cenário C")).toBeInTheDocument();
+    expect(screen.getByText(`“${ator.nome}”`)).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "Pergunta para a Iris" })).toHaveAttribute("placeholder", "Pergunte sobre o cenário C…");
+  });
+});
+
+describe("escopos protegidos", () => {
+  const css = (f: string) => fs.readFileSync(path.resolve(__dirname, "../styles", f), "utf8");
+
+  it("os tokens v3 só existem dentro de .iris-v3; nenhum token antigo muda em :root", () => {
+    const v3 = css("v3.css");
+    // nenhuma regra de :root redefine token antigo (só o modo claro escopado em .iris-v3)
+    expect(v3).not.toMatch(/:root\s*\{[^}]*--color-(abismo|texto|ciano)/);
+    expect(v3).toMatch(/\.iris-v3\s*\{[^}]*--color-v3-fundo:\s*#0f1b24/);
+    // as variáveis antigas continuam com os valores de antes
+    const antigas = css("variaveis.css");
+    expect(antigas).toMatch(/--color-abismo:\s*#080c12/);
+    expect(antigas).toMatch(/--color-ciano:\s*#52c7e8/);
+    expect(antigas).toMatch(/--font-editorial:\s*"Inter Variable"/);
+  });
+
+  it(".escopo-mapa devolve ao mapa os valores antigos, nos dois temas", () => {
+    const v3 = css("v3.css");
+    const escuro = /\.iris-v3 \.escopo-mapa \{([^}]*)\}/.exec(v3)?.[1] ?? "";
+    expect(escuro).toMatch(/--color-abismo:\s*#080c12/);
+    expect(escuro).toMatch(/--color-ciano:\s*#52c7e8/);
+    expect(escuro).toMatch(/--font-editorial:\s*"Inter Variable"/);
+    expect(escuro).not.toMatch(/var\(--color-v3/);
+    const claro = /:root\[data-tema="claro"\] \.iris-v3 \.escopo-mapa \{([^}]*)\}/.exec(v3)?.[1] ?? "";
+    expect(claro).toMatch(/--color-abismo:\s*#f1f3f6/);
+    expect(claro).not.toMatch(/var\(--color-v3/);
+  });
+
+  it("/app/relacoes (área protegida) fica dentro de .escopo-mapa na moldura nova", () => {
+    const { container } = render(
+      <MemoryRouter initialEntries={["/app/relacoes"]}>
+        <LayoutDoApp>
+          <p>conteúdo do mapa</p>
+        </LayoutDoApp>
+      </MemoryRouter>,
+    );
+    expect(screen.getByText("conteúdo do mapa").closest(".escopo-mapa")).not.toBeNull();
+    expect(container.querySelector(".iris-v3")).not.toBeNull();
+  });
+});
+
+describe("regras portadas da análise anterior", () => {
+  function monta(res: typeof r, opcoes: { parada?: Parada | null; area?: string | null } = {}) {
+    return render(
+      <MemoryRouter>
+        <AnaliseDaInvestigacao r={res} paradaPedida={opcoes.parada ?? null} area={opcoes.area ?? null} />
+      </MemoryRouter>,
+    );
+  }
+
+  it("sem probabilidade numérica: nem quando o resultado traz uma estimativa", () => {
+    const comEstimativa = { ...r, cenarios: r.cenarios.map((c, i) => (i === 0 ? { ...c, estimativa: { valor: "35%", metodo: "teste", limitacoes: "teste" } } : c)) };
+    const { unmount } = monta(comEstimativa, { parada: "futuros" });
+    expect(document.body).not.toHaveTextContent("35%");
+    unmount();
+    render(
+      <MemoryRouter>
+        <ExploracaoDoCenario r={comEstimativa} id={comEstimativa.cenarios[0].id} />
+      </MemoryRouter>,
+    );
+    expect(document.body).not.toHaveTextContent("35%");
+  });
+
+  it("confiança na análise só quando vem, em palavras, e separada da chance de um cenário", async () => {
+    const u = userEvent.setup();
+    const { unmount } = monta(r, { parada: "entender" });
+    expect(screen.queryByText("Confiança da análise")).not.toBeInTheDocument();
+    unmount();
+    monta({ ...r, confianca: { nivel: "moderada", justificativa: "Fontes jornalísticas, poucas primárias." } }, { parada: "entender" });
+    expect(screen.getByText("Confiança da análise")).toBeInTheDocument();
+    expect(screen.getByText("Moderada")).toBeInTheDocument();
+    await u.click(screen.getByRole("button", { name: "Por quê?" }));
+    expect(screen.getByText(/não a chance de um cenário acontecer/)).toBeInTheDocument();
+  });
+
+  it("rastreabilidade: as fontes aparecem numeradas em Referências e método, na ordem do resultado", () => {
+    const { container } = monta(r, { area: "evidencias" });
+    const bloco = container.querySelector("#fund-referencias")!;
+    expect(bloco.querySelector("details")).toHaveAttribute("open");
+    const numeros = [...bloco.querySelectorAll("li[id^='fonte-'] > span:first-child")].map((e) => e.textContent);
+    expect(numeros).toEqual(r.fontes.map((_, i) => `[${i + 1}]`));
+  });
+
+  it("endereços antigos de área continuam válidos: linha do tempo abre o contexto; evidências, as referências", () => {
+    const { container, unmount } = monta(r, { area: "timeline" });
+    expect(container.querySelector("#fund-contexto details")).toHaveAttribute("open");
+    unmount();
+    const b = monta(r, { area: "fontes" });
+    expect(b.container.querySelector("#fund-referencias details")).toHaveAttribute("open");
+  });
+
+  it("o ouro não aparece; a assinatura vinho é um só fio por tela", () => {
+    for (const p of ["entender", "futuros", "fundamentos"] as const) {
+      const { container, unmount } = monta(r, { parada: p });
+      expect(container.innerHTML).not.toMatch(/ouro/);
+      expect(container.querySelectorAll(".v3-fio")).toHaveLength(1);
+      unmount();
+    }
+  });
+
+  it("cada futuro abre a exploração do cenário no próprio painel, e ← Futuros volta", async () => {
+    const u = userEvent.setup();
+    monta(r, { parada: "futuros" });
+    for (const c of r.cenarios) {
+      await u.click(screen.getAllByRole("button", { name: new RegExp(`Explorar.*cenário ${c.id}, ${c.nome}`) })[0]);
+      expect(screen.getByRole("heading", { level: 2, name: c.nome })).toHaveAttribute("data-titulo-cenario");
+      await u.click(within(screen.getByRole("navigation", { name: "Trilha do cenário" })).getByRole("button", { name: /Futuros/ }));
+    }
+    // a página própria do cenário continua existindo para quem chega por endereço: /cenarios/:cenario abre a mesma visão
+    expect(screen.getByRole("heading", { name: "O que decide o rumo" })).toBeInTheDocument();
+  });
+
+  it("o método abre num painel fora da navegação: 6 etapas com o estado real e o glossário", async () => {
+    const u = userEvent.setup();
+    monta(r, { parada: "futuros" });
+    await u.click(screen.getAllByRole("button", { name: "Como foi feita?" })[0]);
+    const painel = screen.getByRole("dialog", { name: "Como esta análise foi feita" });
+    expect(within(painel).getAllByRole("listitem").filter((li) => /Feito|Planejado/.test(li.textContent ?? ""))).toHaveLength(6);
+    for (const termo of ["Tendência pesada", "Incerteza crítica", "Fato portador de futuro", "Ruptura"]) expect(within(painel).getByText(`${termo}:`)).toBeInTheDocument();
+    await u.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog", { name: "Como esta análise foi feita" })).not.toBeInTheDocument();
+  });
+
+  it("cenário: volta aos cenários e troca de cenário sem passar pela análise principal; marcos são hipóteses, nunca fatos", () => {
+    const { container } = render(
+      <MemoryRouter>
+        <ExploracaoDoCenario r={r} id="C" />
+      </MemoryRouter>,
+    );
+    expect(within(screen.getByRole("navigation", { name: "Trilha do cenário" })).getByRole("button", { name: /Futuros/ })).toBeInTheDocument();
+    const outros = within(screen.getByRole("navigation", { name: "Outros cenários" })).getAllByRole("button");
+    expect(outros.map((a) => a.textContent)).toEqual(r.cenarios.filter((x) => x.id !== "C").map((x) => `${x.id}${x.nome}`));
+    const acontece = container.querySelector("#mod-acontece")!;
+    expect(acontece.querySelectorAll('[data-estatuto="fato"]')).toHaveLength(0);
+    expect(acontece).toHaveTextContent(/Projeção da análise|Condicional/);
+    // premissas são hipóteses; as evidências contrárias ficam em atenção (âmbar), nunca em erro (vermelho)
+    expect(container.querySelector("#mod-premissas [data-estatuto='hipotese']")).not.toBeNull();
+    expect(container.querySelector("#mod-evidencias")!.innerHTML).not.toMatch(/v3-erro/);
+    expect(container.querySelector("#mod-evidencias .border-v3-atencao")).not.toBeNull();
+  });
+});
+
+describe("análise no painel (spec §14)", () => {
+  it("progresso pelo método: estado honesto em forma + palavra, nunca porcentagem; a etapa que falha diz que falhou", () => {
+    const meio = etapasDoProgresso(["pergunta", "evidencias", "atores"], null, false);
+    expect(meio.map((e) => e.estado)).toEqual(["feita", "andamento", "aguardando", "aguardando", "aguardando"]);
+    expect(meio.map((e) => e.titulo)).toEqual(["Evidências", "Sistema e atores", "Fatores de mudança", "Cenários", "Indicadores"]);
+    expect(JSON.stringify(meio)).not.toMatch(/%|\d+ ?de 100/);
+    const falha = etapasDoProgresso(["pergunta", "evidencias", "atores"], null, true);
+    expect(falha[1]).toMatchObject({ estado: "falhou" });
+    expect(falha[0].estado).toBe("feita");
+    // com o resultado em mãos, as etapas feitas dizem o que foi encontrado (números do próprio resultado)
+    const comR = etapasDoProgresso(["cenarios"], r, false);
+    expect(comR[0].achado).toContain(`${r.evidencias.length} evidências de ${r.fontes.length} fontes`);
+  });
+
+  it("o painel abre em Entender; fechar devolve a barra superior com o chip, que reabre onde estava; o menu recolhe com aviso e volta", async () => {
+    const u = userEvent.setup();
+    analise({ parada: "futuros" });
+    const menu = screen.getByRole("navigation", { name: "Menu lateral" });
+    expect(within(menu).getByRole("link", { name: "Linha do tempo" })).not.toHaveTextContent("Linha do tempo");
+    expect(await screen.findByText("Menu recolhido para caber a análise")).toBeInTheDocument();
+    await u.click(screen.getByRole("button", { name: "Fechar a análise" }));
+    const chip = screen.getByRole("button", { name: "Abrir a análise em Futuros" });
+    expect(within(screen.getByRole("navigation", { name: "Menu lateral" })).getByRole("link", { name: "Linha do tempo" })).toHaveTextContent("Linha do tempo");
+    // fechado, o resultado oferece "Abrir análise"
+    expect(screen.getByRole("button", { name: /Abrir análise/ })).toBeInTheDocument();
+    await u.click(chip);
+    expect(within(paradas()).getByRole("tab", { name: /Futuros/ })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("button", { name: "Aberta ao lado" })).toBeInTheDocument();
+  });
+
+  it("tela cheia esconde a conversa e Mostrar conversa desfaz", async () => {
+    const u = userEvent.setup();
+    analise({ parada: "entender" });
+    const expandir = screen.getByRole("button", { name: "Expandir a análise" });
+    expect(expandir).toHaveAttribute("aria-pressed", "false");
+    await u.click(expandir);
+    expect(screen.queryByRole("log", { name: "Conversa com a Iris" })).not.toBeInTheDocument();
+    await u.click(screen.getAllByRole("button", { name: "Mostrar conversa" })[0]);
+    expect(screen.getByRole("log", { name: "Conversa com a Iris" })).toBeInTheDocument();
+  });
+
+  it("divisor: separator com aria-valuenow, setas mudam 5%, limites 30–55, duplo clique volta a 40 e a largura fica salva", async () => {
+    const u = userEvent.setup();
+    analise({ parada: "entender" });
+    const divisor = screen.getByRole("separator", { name: "Largura da conversa" });
+    expect(divisor).toHaveAttribute("aria-valuenow", "40");
+    divisor.focus();
+    await u.keyboard("{ArrowRight}");
+    expect(divisor).toHaveAttribute("aria-valuenow", "45");
+    expect(window.localStorage.getItem("iris:conversa-pct")).toBe("45");
+    await u.keyboard("{End}{ArrowRight}");
+    expect(divisor).toHaveAttribute("aria-valuenow", "55");
+    await u.keyboard("{Home}{ArrowLeft}");
+    expect(divisor).toHaveAttribute("aria-valuenow", "30");
+    await u.dblClick(divisor);
+    expect(divisor).toHaveAttribute("aria-valuenow", "40");
+  });
+
+  it("referência [n] da resposta leva o painel ao item citado e o destaca com citado [n]", async () => {
+    const u = userEvent.setup();
+    const turno = { id: "t1", pergunta: "Que sinal aparece primeiro?", criadoEm: "2026-12-01T10:00:00Z", contexto: { tipo: "parada", rotulo: "Futuros" }, resposta: { tipo: "complemento", investigacaoId: r.id, intencao: "indicadores", demonstracao: true } };
+    armazenamentoLocal.gravar(armazenamentoLocal.chaves.conversas, [{ id: "c1", titulo: turno.pergunta, canal: "analise", investigacaoId: r.id, criadaEm: turno.criadoEm, atualizadaEm: turno.criadoEm, turnos: [turno] }]);
+    const { container } = analise({ parada: "entender" });
+    const log = screen.getByRole("log", { name: "Conversa com a Iris" });
+    expect(within(log).getByText("Referências")).toBeInTheDocument();
+    const primeiro = r.sinais[0];
+    await u.click(within(log).getAllByRole("button", { name: /^Referência 1:/ })[0]);
+    expect(within(paradas()).getByRole("tab", { name: /Futuros/ })).toHaveAttribute("aria-selected", "true");
+    const citado = container.querySelector(`#painel-conteudo [data-sinal="${primeiro.id}"][data-citado="1"]`);
+    expect(citado).not.toBeNull();
+    expect(citado).toHaveTextContent("citado [1]");
+  });
+
+  it("fora da prévia, o P2: sem motor, nada inventado; salvar como rascunho e ver a análise de exemplo, marcada como exemplo", async () => {
+    const u = userEvent.setup();
+    const conversa = {
+      id: "c2",
+      titulo: "Como a China pode mudar a ordem regional até 2030?",
+      criadaEm: "2026-12-01T10:00:00Z",
+      atualizadaEm: "2026-12-01T10:00:00Z",
+      horizonte: 3,
+      delimitacao: { recorte: "Global", atores: ["China"], ano: 2030 },
+      turnos: [{ id: "t2", pergunta: "Como a China pode mudar a ordem regional até 2030?", criadoEm: "2026-12-01T10:00:00Z", resposta: { tipo: "indisponivel" } }],
+    };
+    armazenamentoLocal.gravar(armazenamentoLocal.chaves.conversas, [conversa]);
+    const { VisaoDaInvestigacao } = await import("../components/analysis/v3/AnaliseDaInvestigacao");
+    render(
+      <MemoryRouter>
+        <ProvedorDeNotificacoes>
+          <LayoutDoApp>
+            <VisaoDaInvestigacao conversa={conversa as never} />
+          </LayoutDoApp>
+        </ProvedorDeNotificacoes>
+      </MemoryRouter>,
+    );
+    expect(screen.getByText(/não vou inventar um resultado/)).toBeInTheDocument();
+    const etapas = screen.getByRole("list", { name: "Etapas do método prospectivo" });
+    expect(etapas).toHaveTextContent("Pergunta prospectiva");
+    expect(etapas).toHaveTextContent("próxima fase");
+    expect(etapas).toHaveTextContent("planejada");
+    expect(etapas).not.toHaveTextContent("%");
+    // a delimitação recolhe numa linha
+    expect(screen.getByText("Delimitação")).toBeInTheDocument();
+    await u.click(screen.getByRole("button", { name: /Salvar como rascunho/ }));
+    expect(screen.getByText(/Rascunho salvo: ele está nos Recentes/)).toBeInTheDocument();
+    expect(JSON.parse(window.localStorage.getItem("iris:rascunhos:v1") ?? "[]")[0]).toMatchObject({ recorte: "Global", ano: 2030 });
+    await u.click(screen.getByRole("button", { name: "Ver a análise de exemplo" }));
+    expect(await screen.findByText(/exemplo da prévia \(não responde à sua pergunta\)/i)).toBeInTheDocument();
+    expect(screen.getByText(/Ela não responde à sua pergunta/)).toBeInTheDocument();
+  });
+
+  it("rota antiga do cenário: abre a mesma visão com o painel já no cenário", () => {
+    render(
+      <MemoryRouter>
+        <ProvedorDeNotificacoes>
+          <ExploracaoDoCenario r={r} id="B" />
+        </ProvedorDeNotificacoes>
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole("heading", { level: 2, name: r.cenarios.find((c) => c.id === "B")!.nome })).toHaveAttribute("data-titulo-cenario");
+    expect(screen.getByRole("log", { name: "Conversa com a Iris" })).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "Pergunta para a Iris" })).toHaveAttribute("placeholder", "Pergunte sobre o cenário B…");
+  });
+});
+
+describe("celular (C1–C3)", () => {
+  /** Simula uma tela de 390 px: as media queries de largura mínima acima disso falham. */
+  function emCelular() {
+    const original = window.matchMedia;
+    window.matchMedia = ((q: string) => {
+      const min = /min-width:\s*(\d+)px/.exec(q);
+      const matches = min ? 390 >= Number(min[1]) : false;
+      return { matches, media: q, onchange: null, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, dispatchEvent: () => false } as unknown as MediaQueryList;
+    }) as typeof window.matchMedia;
+    return () => {
+      window.matchMedia = original;
+    };
+  }
+
+  it("a análise ocupa a tela, sem divisor nem barra fixa das paradas; a conversa é uma folha que sobe e recolhe com Esc", async () => {
+    const restaurar = emCelular();
+    try {
+      const u = userEvent.setup();
+      analise({ parada: "futuros" });
+      expect(screen.queryByRole("separator")).not.toBeInTheDocument();
+      expect(screen.getAllByRole("tablist", { name: "Paradas da análise" })).toHaveLength(1);
+      // recolhida: a última linha e o campo, para perguntar sem abrir
+      expect(screen.getByText("Conversa")).toBeInTheDocument();
+      expect(screen.getByRole("textbox", { name: "Pergunta para a Iris" })).toBeInTheDocument();
+      await u.click(screen.getAllByRole("button", { name: "Abrir a conversa" })[0]);
+      const folha = screen.getByRole("dialog", { name: "Conversa" });
+      expect(within(folha).getByRole("button", { name: "Recolher" })).toBeInTheDocument();
+      expect(within(folha).getByRole("log", { name: "Conversa com a Iris" })).toBeInTheDocument();
+      await u.keyboard("{Escape}");
+      expect(screen.queryByRole("dialog", { name: "Conversa" })).not.toBeInTheDocument();
+      // X volta à conversa em tela cheia (C1), com "Abrir análise" na largura toda
+      await u.click(screen.getByRole("button", { name: "Voltar à conversa" }));
+      expect(screen.getByRole("button", { name: /Abrir análise/ })).toHaveClass("max-md:w-full");
+    } finally {
+      restaurar();
+    }
+  });
+});
+
+describe("rota antiga e impressão", () => {
+  it("/app/investigacoes/:id abre a visão conversa + painel na parada pedida; ?area abre Fundamentos no bloco; na impressão saem as 3 paradas", async () => {
+    const { container, unmount } = analise({ area: "evidencias" });
+    expect(within(paradas()).getByRole("tab", { name: /Fundamentos/ })).toHaveAttribute("aria-selected", "true");
+    expect(container.querySelector("#fund-referencias details")).toHaveAttribute("open");
+    expect(screen.getByRole("log", { name: "Conversa com a Iris" })).toBeInTheDocument();
+    window.dispatchEvent(new Event("beforeprint"));
+    await waitFor(() => expect(container.querySelectorAll("#painel-conteudo [data-parada]")).toHaveLength(3));
+    window.dispatchEvent(new Event("afterprint"));
+    await waitFor(() => expect(container.querySelectorAll("#painel-conteudo [data-parada]")).toHaveLength(1));
+    unmount();
+  });
+});
+
+describe("estados ainda não desenhados (para a Sofia revisar)", () => {
+  it("análise desatualizada: um rascunho da mesma pergunta com outra delimitação, salvo depois, gera o aviso", async () => {
+    const conversa = {
+      id: "c3",
+      titulo: "Como a China pode mudar a ordem regional até 2030?",
+      criadaEm: "2026-12-01T10:00:00Z",
+      atualizadaEm: "2026-12-01T10:00:00Z",
+      horizonte: 3,
+      delimitacao: { recorte: "Global", ano: 2030 },
+      turnos: [{ id: "t3", pergunta: "Como a China pode mudar a ordem regional até 2030?", criadoEm: "2026-12-01T10:00:00Z", resposta: { tipo: "indisponivel" } }],
+    };
+    armazenamentoLocal.gravar(armazenamentoLocal.chaves.conversas, [conversa]);
+    armazenamentoLocal.gravar(armazenamentoLocal.chaves.rascunhos, [
+      { id: "r9", pergunta: conversa.titulo, horizonte: 5, regioes: [], dimensoes: [], profundidade: "padrao", recorte: "Ásia", ano: 2030, criadoEm: "2026-12-02T09:00:00Z", atualizadoEm: "2026-12-02T09:00:00Z" },
+    ]);
+    const { VisaoDaInvestigacao } = await import("../components/analysis/v3/AnaliseDaInvestigacao");
+    render(
+      <MemoryRouter>
+        <VisaoDaInvestigacao conversa={conversa as never} />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole("note")).toHaveTextContent("Análise desatualizada");
+    expect(screen.getByRole("button", { name: /Ver a delimitação nova/ })).toBeInTheDocument();
+  });
+
+  it("Fundamentos dentro do painel: os 5 blocos, com o mapa protegido no Sistema", () => {
+    const { container } = analise({ area: "relacoes" });
+    expect(container.querySelectorAll("#painel-conteudo section[id^='fund-']")).toHaveLength(5);
+    expect(container.querySelector("#painel-conteudo [data-mapa-protegido].escopo-mapa")).not.toBeNull();
+  });
+});

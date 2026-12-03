@@ -1,5 +1,12 @@
 import { MARCA } from "../../config/marca";
 import { SIMBOLO, WORDMARK } from "../../config/marca-geometria";
+import lockupPapel from "../../assets/marca-v3/iris-lockup-papel.svg";
+import lockupPetroleo from "../../assets/marca-v3/iris-lockup-petroleo.svg";
+import simboloPapel from "../../assets/marca-v3/iris-simbolo-papel.svg";
+import simboloPetroleo from "../../assets/marca-v3/iris-simbolo-petroleo.svg";
+import pequenoPapel from "../../assets/marca-v3/iris-simbolo-pequeno-papel.svg";
+import pequenoPetroleo from "../../assets/marca-v3/iris-simbolo-pequeno-petroleo.svg";
+import { usePreferencias } from "../../store/preferencias";
 
 /**
  * Marca Iris: um único componente para todos os usos (navegação, login, landing, rodapé).
@@ -52,5 +59,37 @@ export function Marca({ compacta = false, altura = 26, tom = "escuro" }: { compa
       <circle {...SIMBOLO.no} fill={acento} />
       <path d={WORDMARK.d} transform={WORDMARK.transform} fill={tinta} />
     </svg>
+  );
+}
+
+// ================================================================== marca da plataforma (v3, aprovada em 01/12/2026)
+// A logo nova da Sofia (docs/redesign-v3/logo-nova/), em petróleo no tema claro e papel no escuro. O roxo não entra no
+// app. A landing e as telas de conta continuam com a Marca de cima até o Paulo decidir: por isso esta é outra função,
+// usada só dentro de /app. Até 24 px vai a versão simplificada (sem a estrela pequena); a partir de 32 px, a completa.
+
+/** Favicon da plataforma (simplificado, petróleo). A landing mantém o /favicon.svg de sempre. */
+export const FAVICON_DA_PLATAFORMA = pequenoPetroleo;
+
+/**
+ * `altura` em px. `simbolo` mostra só a estrela (menu recolhido). O lockup tem proporção 328 × 128.
+ * Na impressão, sempre petróleo (o papel sai claro).
+ */
+export function MarcaDaPlataforma({ altura = 32, simbolo = false }: { altura?: number; simbolo?: boolean }) {
+  const { temaEfetivo } = usePreferencias();
+  const escuro = temaEfetivo === "escuro";
+  if (simbolo) {
+    const pequeno = altura <= 24;
+    const src = pequeno ? (escuro ? pequenoPapel : pequenoPetroleo) : escuro ? simboloPapel : simboloPetroleo;
+    return <img src={src} width={altura} height={altura} alt={MARCA.nomeCurto} className="block shrink-0" draggable={false} />;
+  }
+  return (
+    <img
+      src={escuro ? lockupPapel : lockupPetroleo}
+      height={altura}
+      width={Math.round((altura * 328) / 128)}
+      alt={MARCA.nomeCurto}
+      className="block shrink-0"
+      draggable={false}
+    />
   );
 }

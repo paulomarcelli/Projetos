@@ -41,6 +41,31 @@ aqui.
   `scrollTo` engana o `IntersectionObserver`.
 - **Responsivo.** Teste 320, 375, 390, 768, 1024, 1280, 1920 e 2560 px e o celular deitado.
 - **Sem Design System, sem tela.** Interface nova só começa com o `design-system.md` da Sofia.
+- **24/11/2026 · Iris, token compartilhado.** Antes de trocar um token global (ex.: `--font-editorial`), procurar quem
+  o usa: o mapa da Iris usa o mesmo token e não pode mudar. Criar um token novo (`--font-serifa`) para as telas tocadas.
+- **24/11/2026 · Capturas sem Playwright.** O Chrome sem janela tem largura mínima e corta a 390 px. Usar o protocolo
+  de depuração do Chrome já instalado (Node 22 tem `WebSocket`): `Emulation.setDeviceMetricsOverride` com `mobile`,
+  `setEmulatedMedia` para tema e movimento, e `captureScreenshot` com `captureBeyondViewport`. Medir
+  `scrollWidth` x `clientWidth` em vez de confiar na imagem.
+- **24/11/2026 · Foco corta rolagem suave.** Abrir um painel que pega o foco logo depois de `scrollIntoView({behavior:
+  "smooth"})` cancela a rolagem. Selecionar primeiro e rolar depois. E um `setTimeout` desses vaza entre testes do
+  Vitest: o teste tem que esperar o tempo, senão o seguinte fica instável.
+- **24/11/2026 · Arquivos com CRLF.** No repositório (autocrlf), o Python não existe no PATH; para trocas exatas, um
+  script Node que normaliza o fim de linha antes de procurar o trecho.
+
+- **01/12/2026 · Iris v3, escopo de tokens.** Para redesenhar sem tocar nas áreas protegidas: tokens novos (`--color-v3-*`)
+  sob `.iris-v3` na moldura da plataforma, os nomes antigos *apontando* para os v3 só dentro dela (as telas antigas
+  herdam a paleta sem reescrever classe por classe) e `.escopo-mapa` devolvendo os valores antigos ao mapa embutido.
+  O painel do mapa usa portal para o `body`: fica fora do escopo e continua idêntico.
+- **01/12/2026 · CSS sem camada ganha das utilidades.** Classes próprias fora de `@layer components` venceram o
+  `pl-11` do Tailwind (ícone em cima do placeholder). Componentes CSS vão sempre dentro de `@layer components`.
+- **01/12/2026 · Cache do armazenamento local nos testes.** `useArmazenamentoLocal` guarda cache em memória:
+  `localStorage.setItem` direto no teste não aparece. Gravar por `armazenamentoLocal.gravar`.
+- **01/12/2026 · Comparar área protegida.** Captura do Chrome sem janela pega a landing no meio da animação (md5
+  diferente à toa). Comparar com CDP, `prefers-reduced-motion`, mesmo tamanho de contêiner e diferença de pixels no
+  canvas (`difpng.mjs`), escondendo barras fixas por cima.
+- **01/12/2026 · Dado manda no rótulo.** No exemplo da Iris o cenário "Continuidade" é o A, não o B da spec: a
+  interface segue o dado (referência = continuidade) e a pendência vai para a Sofia/Paulo.
 
 ### Do que era back-end e dados
 - **14/11/2026 · Gravação segura.** No Escritório, cada arquivo de dados é gravado em um temporário e renomeado, para
@@ -119,6 +144,32 @@ aqui.
   `WeightStore.active()` gravava a versão 1 na primeira leitura e travava o `recall`).
 - **A porta é do código, nunca do corpo.** `door=` no `Engine` para `learn`, `feedback` e `relationships`: origem,
   teto de qualidade e rótulo explícito dependem de quem chama, não do que o JSON diz.
+- **18/11/2026 · Render com GPU virou rotina.** Vídeo de ~34 s: teste de 60 quadros em 10 s e render completo em
+  38 s. Com isso, conferir tudo de uma vez depois do render: ffprobe, loudnorm, silencedetect contra a legenda,
+  brilho de todos os quadros e tiras de quadros dos trechos duvidosos.
+- **Analisar antes de "corrigir".** Uma dúvida de cena ("o Sol aparece aceso") pede tira de quadros em volta da
+  palavra e leitura do código da cena (curva e duração). Se o efeito segue um token do Design System, a mudança é da
+  Sofia, não da Karol.
+
+### Do que era vídeo realista (Blender + Remotion, v2)
+- **19/11/2026 · Blender sem janela, por código.** `blender -b --factory-startup -P blender/render.py -- <video>
+  <plano>`. Cycles com OptiX na RTX 5050: 2 a 3,5 s por quadro em 1080 × 1920 com 24 amostras; o Blender MCP não
+  precisa estar aberto. No Blender 5 as ações são em camadas (`layers → strips → channelbags → fcurves`), o EEVEE se
+  chama `BLENDER_EEVEE` e o céu físico é `MULTIPLE_SCATTERING`: leia os enums em vez de chutar.
+- **Mesma conta de quadros no Blender e no Remotion:** `round(fim·30) − round(início·30)` por plano. Um quadro a menos
+  vira quadro preto no corte.
+- **Conferência com o 2D por cima, sempre.** O 3D sozinho escondeu três defeitos (legenda em 3 linhas, texto sobre o
+  personagem, bomba na faixa da interface). `scripts/conferencia-v2.mjs` faz isso em minutos.
+- **Duas filas de render.** Com um processo, a GPU fica ociosa entre quadros (cena e gravação); dois processos em
+  planos diferentes a mantêm em ~96% sem estourar os 8 GB. Mais de dois não ajuda.
+- **Remotion e vídeo de entrada:** `OffthreadVideo` falhou com "No frame found at position" em MP4 feito de JPEG, mesmo
+  sem quadro B e em `yuv420p`. Ler os JPEG direto (um `<Img>` por quadro) é mais firme e evita a segunda compressão.
+- **Comando longo vai para segundo plano.** O render do Remotion passou de 10 min e o comando em primeiro plano foi
+  morto; rode em segundo plano com o log num arquivo.
+- **Graphify:** na Iris o grafo fica em `Projetos/Iris/graphify-out` (já no `.gitignore`). `graphify update .` monta o grafo de código sem LLM e sem crédito (pacote `graphifyy`); serve para
+  provar dependência ou independência entre partes (`graphify path "A" "B"`).
+- **Skills da Sofia para Blender** (`blender-director` e especializadas): ela sobe o acabamento sem mudar câmera nem
+  tempo quando o pedido deixa isso escrito. Diga o que não pode mudar e o teto de tempo por quadro.
 
 ### Do que era IA
 - **14/11/2026 · Agentes do Claude Code.** O arquivo fica em `.claude/agents/<nome>.md`; a `description` decide quando
@@ -141,3 +192,15 @@ Uma linha por tarefa. Resultado: **perfeito** (sem retrabalho), **com ajustes** 
 | 18–19/11/2026 | HELA Fase 3 (Intelligence): classificador (regras + Naive Bayes só com rótulos humanos), ranker (Wilson + custos), feedback, evolução (replay Brier, snapshot, rollback), router (9 passos, limiar medido), otimizador, execution intelligence, 8 operações do Engine, `docs/api.md` | a avaliar | ~6 h em duas sessões (pausa pelo limite de uso) | sem crédito pago | O conjunto-ouro foi escrito por mim: na Fase 7, medir com consultas reais. Mutação logo depois de cada teste de proteção funcionou bem (classificador e aprovação) |
 | 19/11/2026 | HELA: correção dos achados altos A-1 a A-7 da revisão da Fase 2 (migrações concorrentes, COMMIT, busca só leitura, ReDoS, lacunas da redação, injeção invisível, import e campos de confiança) | a avaliar | ~1,5 h | sem crédito pago | Os médios ficaram para depois (15 testes de ataque ainda vermelhos) |
 | 19/11/2026 | HELA: backup assinado (HMAC-SHA256, `--trusted` só no terminal e só na CLI) e revisão da Fase 3 (F3-A1, F3-A3, parte do F3-A4) | a avaliar | ~1,5 h | sem crédito pago | Parei antes da Fase 4 pelo tamanho da sessão: começar a Fase 4 numa sessão nova, pelo hook leve (F3-A2) |
+| 18/11/2026 | Render final do vídeo do Sol no PC do Paulo com GPU, conferência do MP4 e análise do "apaga" e do fechamento | a avaliar | ~25 min (render de 38 s) | sem crédito pago | Nenhum defeito; deixar pronto um script único de conferência (formato, LUFS, sincronia, brilho, folha) em vez de montar os comandos a cada vídeo |
+| 19 a 21/11/2026 | Primeiro vídeo no estilo realista ("Última pessoa"): 7 planos no Blender por código, camadas 2D da v2, conferência com antes e depois, acabamento da Sofia, graphify, render com GPU em duas filas | com ajustes (o Paulo pediu Sofia e personagem depois da folha) | ~2 dias de sessão (render de 84 min) | sem crédito pago | Chamar a Sofia para o acabamento 3D antes da primeira folha, não depois; testar o vídeo do Blender dentro do Remotion num trecho curto antes do render longo |
+| 24/11/2026 | Iris: análise prospectiva em três camadas (visão executiva, análise estratégica A–D, indicadores, mapa e tempo intactos, aprofundamento recolhido), lacunas do contrato como estado honesto, vinho e serifada, ouro fora | a avaliar | ~2 h | sem crédito pago | Fonte Source Serif 4 depende de pacote não instalado; pedir antes de começar quando a decisão de design exige dependência nova |
+| 01/12/2026 | Iris v3 (fase 3): shell e sidebar, Visão geral, Nova investigação conversacional, análise em 3 paradas, exploração do cenário, chat contextual com o motor real, monitoramento, linha do tempo, base, configurações, logo nova em petróleo/papel no app | a avaliar | ~1 dia de sessão (com pausa de limite) | sem crédito pago | Medir as áreas protegidas com diferença de pixels desde o início, não só no fim |
+
+- 01/12/2026: no exemplo da Iris (Flávio 2026), o cenário de referência/tendencial é o A (Continuidade), decisão do Paulo. A interface segue o dado (referência = continuidade), não a letra B do Figma.
+
+- 02/12/2026: o Paulo APROVOU a entrada estilo chat (pagina 06 do Figma) e a OPCAO B da Visao geral (so a entrada; blocos vao para Minhas investigacoes, Monitoramento, Base e Recentes do menu).
+
+- 02/12/2026: o Paulo APROVOU a analise no painel a direita (pagina 07 do Figma, secao 14): conversa 40% (min 380) + painel 60%, divisor 30-55%, menu recolhe sozinho; rota antiga /app/investigacoes/:id abre a mesma visao conversa+painel.
+
+- 02/12/2026 · Iris v3, análise no painel (§14): implementada em 6 commits na branch iris/v3-redesign, trabalhando num worktree próprio (C:\Users\Pichau\Projetos-iris) com node_modules por junção. Um commit por etapa, só caminhos da Iris; o push fica com a sessão principal. Ao trocar o contêiner do mapa (painel), a diferença de pixels vem do enquadramento da projeção, não do componente: comparar o código e o CSS, não só a imagem.

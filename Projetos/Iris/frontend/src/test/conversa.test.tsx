@@ -13,8 +13,14 @@ import { Prospectiva } from "../components/analysis/conversa/resposta/Prospectiv
 import { ProvedorDoResultado } from "../components/analysis/investigacao/contexto";
 import { montarDiagnostico, montarDinamicas } from "../components/analysis/investigacao/estrutura";
 import { INVESTIGACAO_EXEMPLO as r } from "../previa/investigacao-exemplo";
+import { armazenamentoLocal } from "../hooks/useArmazenamentoLocal";
+import { ANO_ATUAL, deduzirAno, deduzirAtores, falaDoFuturo, prazoDoAno, reformular } from "../components/research/consulta/delimitacao";
 
-afterEach(() => window.localStorage.clear());
+afterEach(() => {
+  window.localStorage.clear();
+  armazenamentoLocal.gravar(armazenamentoLocal.chaves.conversas, []);
+  armazenamentoLocal.gravar(armazenamentoLocal.chaves.rascunhos, []);
+});
 
 describe("perguntas complementares", () => {
   it("reconhece o que a pessoa quer aprofundar", () => {
@@ -118,64 +124,205 @@ function Local() {
   return <p data-testid="local">{useLocation().pathname}</p>;
 }
 
-describe("conversa sem motor de investigação (build normal)", () => {
-  it("a pergunta abre uma conversa, a Iris diz que não pode responder e oferece guardar como rascunho", async () => {
-    const u = userEvent.setup();
-    render(
-      <MemoryRouter initialEntries={["/app"]}>
-        <ProvedorDeNotificacoes>
-          <App />
-          <Local />
-        </ProvedorDeNotificacoes>
-      </MemoryRouter>,
-    );
-    expect(screen.getByRole("heading", { name: /Entenda o presente/ })).toBeInTheDocument();
-    await u.type(screen.getByRole("textbox", { name: "Pergunte à Iris" }), "Como a guerra na Ucrânia afeta a segurança alimentar global?{Enter}");
+function montar(entrada: string) {
+  return render(
+    <MemoryRouter initialEntries={[entrada]}>
+      <ProvedorDeNotificacoes>
+        <App />
+        <Local />
+      </ProvedorDeNotificacoes>
+    </MemoryRouter>,
+  );
+}
 
+describe("delimitação: regras simples e explicáveis", () => {
+  it("deduz o ano-limite só do que está escrito", () => {
+    expect(deduzirAno(`O que pode mudar até ${ANO_ATUAL + 4}?`)).toBe(ANO_ATUAL + 4);
+    expect(deduzirAno("Como a aliança pode evoluir na próxima década?")).toBe(ANO_ATUAL + 10);
+    expect(deduzirAno("Que futuros nos próximos cinco anos?")).toBe(ANO_ATUAL + 5);
+    expect(deduzirAno("O que aconteceu em 2020?")).toBeNull();
+    expect(deduzirAno("Como a OTAN pode afetar a ordem regional?")).toBeNull();
+  });
+
+  it("deduz atores só de nomes próprios conhecidos, na ordem da pergunta", () => {
+    expect(deduzirAtores("Como uma escalada entre China e Estados Unidos pode afetar o Brasil?")).toEqual(["China", "Estados Unidos", "Brasil"]);
+    expect(deduzirAtores("Que futuros para a integração regional?")).toEqual([]);
+  });
+
+  it("reconhece pergunta sobre o futuro e reformula a que fala do presente", () => {
+    expect(falaDoFuturo("Como está a eleição em Valdora?")).toBe(false);
+    expect(falaDoFuturo("E se o porto fechar?")).toBe(true);
+    expect(falaDoFuturo(`A aliança regional até ${ANO_ATUAL + 9}`)).toBe(true);
+    const [a, b] = reformular("Como está a eleição em Valdora?");
+    expect(a).toBe(`Como a eleição em Valdora pode evoluir até ${ANO_ATUAL + 4}?`);
+    expect(b).toBe("Que futuros são possíveis para a eleição em Valdora nos próximos 5 anos?");
+  });
+
+  it("o ano escolhido vira o prazo mais próximo do contrato da conversa", () => {
+    expect(prazoDoAno(ANO_ATUAL + 1)).toBe(1);
+    expect(prazoDoAno(ANO_ATUAL + 9)).toBe(10);
+    expect(prazoDoAno(ANO_ATUAL + 30)).toBe(25);
+  });
+});
+
+describe("entrada estilo chat (D1/M1)", () => {
+  it("só a saudação, a caixa em pílula, 3 exemplos e a linha do método; sem stepper nem painel lateral", async () => {
+    const u = userEvent.setup();
+    montar("/app/nova");
+    expect(screen.getByRole("heading", { level: 1, name: "Que futuro vamos investigar?" })).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "Sua pergunta sobre o futuro" })).toBeInTheDocument();
+    expect(within(screen.getByRole("group", { name: "Exemplos de perguntas sobre o futuro" })).getAllByRole("button")).toHaveLength(3);
+    expect(screen.queryByText(/Etapa 1 de 5/)).not.toBeInTheDocument();
+    expect(screen.queryByText("A investigação até agora")).not.toBeInTheDocument();
+    // a barra superior fica limpa: sem busca
+    expect(within(screen.getAllByRole("banner")[0]).queryByRole("searchbox")).not.toBeInTheDocument();
+    // sem documentos na base (aqui a API não responde), o "Anexar da base" não aparece
+    expect(screen.queryByRole("button", { name: "Usar documento da base" })).not.toBeInTheDocument();
+    // vazio, enviar fica desabilitado (45% + aria-disabled)
+    expect(screen.getByRole("button", { name: "Enviar" })).toHaveAttribute("aria-disabled", "true");
+    await u.click(screen.getByRole("button", { name: "Como funciona?" }));
+    const painel = screen.getByRole("dialog", { name: "Como esta análise foi feita" });
+    expect(within(painel).getByText("Pergunta prospectiva")).toBeInTheDocument();
+    expect(within(painel).getAllByText(/^(Disponível|Próxima fase|Planejada)$/).length).toBe(6);
+  });
+
+  it("Shift+Enter quebra a linha; Enter envia", async () => {
+    const u = userEvent.setup();
+    montar("/app/nova");
+    const caixa = screen.getByRole("textbox", { name: "Sua pergunta sobre o futuro" });
+    await u.type(caixa, "Como o Mercosul pode mudar{Shift>}{Enter}{/Shift}até 2035?");
+    expect(caixa).toHaveValue("Como o Mercosul pode mudar\naté 2035?");
+    await u.keyboard("{Enter}");
+    expect(screen.getByRole("log", { name: "Conversa com a Iris" })).toHaveTextContent("Como o Mercosul pode mudar");
+  });
+
+  it("pergunta curta: a Iris pede um pouco mais, sem enviar", async () => {
+    const u = userEvent.setup();
+    montar("/app/nova");
+    await u.type(screen.getByRole("textbox", { name: "Sua pergunta sobre o futuro" }), "Brasil?{Enter}");
+    expect(screen.getByRole("alert")).toHaveTextContent(/um pouco mais/);
+    expect(screen.queryByRole("log")).not.toBeInTheDocument();
+  });
+
+  it("a pergunta trazida da landing (?pergunta=) entra na caixa, sem ser enviada", () => {
+    montar("/app?pergunta=Como%20a%20OTAN%20pode%20afetar%20a%20ordem%20regional%3F");
+    expect(screen.getByRole("textbox", { name: "Sua pergunta sobre o futuro" })).toHaveValue("Como a OTAN pode afetar a ordem regional?");
+    expect(JSON.parse(window.localStorage.getItem("iris:conversas:v1") ?? "[]")).toEqual([]);
+  });
+});
+
+describe("conversa de delimitação (D2–D4)", () => {
+  const ANO = ANO_ATUAL + 4;
+
+  it("deduz horizonte e atores e só confirma; pergunta uma coisa por vez; chips só na última mensagem; cartão e gerar", async () => {
+    const u = userEvent.setup();
+    montar("/app/nova");
+    await u.type(screen.getByRole("textbox", { name: "Sua pergunta sobre o futuro" }), `Como uma escalada entre China e Estados Unidos pode afetar o Brasil até ${ANO}?{Enter}`);
+    const log = screen.getByRole("log", { name: "Conversa com a Iris" });
+    expect(log).toHaveAttribute("aria-live", "polite");
+    expect(within(log).getByText(/duas coisas já estão claras/)).toBeInTheDocument();
+    expect(within(log).getByRole("button", { name: "Corrigir horizonte" })).toBeInTheDocument();
+    expect(within(log).getByText("China · Estados Unidos · Brasil")).toBeInTheDocument();
+    // pergunta o recorte (não pergunta o que já sabe)
+    expect(within(log).getByText(/Falta o recorte/)).toBeInTheDocument();
+    expect(within(log).queryByText(/Até quando você quer olhar/)).not.toBeInTheDocument();
+    await u.click(within(log).getByRole("button", { name: "América do Sul" }));
+    // o rascunho é salvo a cada resposta, com o que foi deduzido
+    const rascunhos = JSON.parse(window.localStorage.getItem("iris:rascunhos:v1") ?? "[]");
+    expect(rascunhos[0]).toMatchObject({ recorte: "América do Sul", ano: ANO, atores: ["China", "Estados Unidos", "Brasil"], deduzidos: ["atores", "ano"] });
+    expect(screen.getByText("Rascunho salvo neste navegador a cada resposta.")).toBeInTheDocument();
+    // a pergunta respondida perde os chips; só a última tem respostas rápidas
+    expect(within(log).getAllByRole("group", { name: /^Respostas rápidas/ })).toHaveLength(1);
+    expect(within(log).getByRole("group", { name: "Respostas rápidas: objetivo" })).toBeInTheDocument();
+    await u.click(within(log).getByRole("button", { name: "Pular" }));
+    const resumo = screen.getByRole("region", { name: "Resumo da delimitação" });
+    expect(resumo).toHaveTextContent("América do Sul");
+    expect(resumo).toHaveTextContent(String(ANO));
+    expect(resumo).toHaveTextContent("deduzido da pergunta");
+    expect(within(resumo).getAllByRole("button", { name: /^Editar/ })).toHaveLength(4);
+    await u.click(within(resumo).getByRole("button", { name: /Gerar análise prospectiva/ }));
     expect(screen.getByTestId("local")).toHaveTextContent(/^\/app\/conversas\//);
-    expect(await screen.findByRole("heading", { name: /guerra na Ucrânia/ })).toBeInTheDocument();
-    expect(await screen.findByText(/motor de investigação não está disponível/)).toBeInTheDocument();
-
-    await u.click(screen.getByRole("button", { name: "Guardar como rascunho" }));
-    expect(screen.getByRole("link", { name: /Rascunho salvo/ })).toHaveAttribute("href", expect.stringContaining("/app/investigacoes?rascunho="));
-
-    // o menu não lista conversas: elas ficam em Investigações (o histórico)
-  });
-
-  it("conversa nova: sem perguntas prontas, e o horizonte escolhido embaixo do campo vai com a conversa", async () => {
-    const u = userEvent.setup();
-    render(
-      <MemoryRouter initialEntries={["/app"]}>
-        <ProvedorDeNotificacoes>
-          <App />
-          <Local />
-        </ProvedorDeNotificacoes>
-      </MemoryRouter>,
-    );
-    expect(screen.queryByText("Para começar")).not.toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: /Definir horizonte/ })).not.toBeInTheDocument();
-    const grupo = screen.getByRole("group", { name: "Horizonte da análise" });
-    expect(within(grupo).getByRole("radio", { name: "5 anos" })).toBeChecked();
-    await u.click(within(grupo).getByRole("radio", { name: "10 anos" }));
-    expect(within(grupo).getByText(`de ${new Date().getFullYear()} até ${new Date().getFullYear() + 10}`)).toBeInTheDocument();
-    await u.type(screen.getByRole("textbox", { name: "Pergunte à Iris" }), "Como a OTAN pode afetar a ordem regional?{Enter}");
-    expect(await screen.findByText("horizonte de 10 anos")).toBeInTheDocument();
+    // P2: fora da prévia não há motor, e a Iris não inventa resultado
+    expect(await screen.findByText(/não vou inventar um resultado/)).toBeInTheDocument();
     const salvas = JSON.parse(window.localStorage.getItem("iris:conversas:v1") ?? "[]");
-    expect(salvas[0]).toMatchObject({ horizonte: 10 });
-    // na pergunta seguinte o horizonte já está definido: o seletor some
-    expect(screen.queryByRole("group", { name: "Horizonte da análise" })).not.toBeInTheDocument();
+    expect(salvas[0]).toMatchObject({ horizonte: prazoDoAno(ANO), delimitacao: { recorte: "América do Sul", atores: ["China", "Estados Unidos", "Brasil"], ano: ANO } });
   });
 
-  it("a pergunta trazida da landing (?pergunta=) entra no campo, sem ser enviada", () => {
-    render(
-      <MemoryRouter initialEntries={["/app?pergunta=Como%20a%20OTAN%20pode%20afetar%20a%20ordem%20regional%3F"]}>
-        <ProvedorDeNotificacoes>
-          <App />
-          <Local />
-        </ProvedorDeNotificacoes>
-      </MemoryRouter>,
-    );
-    expect(screen.getByRole("textbox", { name: "Pergunte à Iris" })).toHaveValue("Como a OTAN pode afetar a ordem regional?");
-    expect(screen.getByTestId("local")).toHaveTextContent(/^\/app$/);
+  it("sem prazo na pergunta: horizonte em chips (três anos e Outro ano); Pular nos opcionais; dá para escrever", async () => {
+    const u = userEvent.setup();
+    montar("/app/nova");
+    await u.type(screen.getByRole("textbox", { name: "Sua pergunta sobre o futuro" }), "Que futuros são possíveis para a integração regional?{Enter}");
+    await u.click(screen.getByRole("button", { name: "Global" }));
+    expect(screen.getByText(/Quem deve entrar como ator principal/)).toBeInTheDocument();
+    await u.click(screen.getByRole("button", { name: "Pular" }));
+    const horizonte = screen.getByRole("group", { name: "Respostas rápidas: horizonte" });
+    expect(within(horizonte).getAllByRole("button").map((b) => b.textContent)).toEqual([...[1, 4, 9].map((n) => String(ANO_ATUAL + n)), "Outro ano"]);
+    await u.click(within(horizonte).getByRole("button", { name: "Outro ano" }));
+    await u.type(screen.getByRole("textbox", { name: "Resposta: horizonte" }), `${ANO_ATUAL + 14}{Enter}`);
+    await u.type(screen.getByRole("textbox", { name: "Resposta: objetivo" }), "Preparar um seminário{Enter}");
+    const resumo = screen.getByRole("region", { name: "Resumo da delimitação" });
+    expect(resumo).toHaveTextContent(String(ANO_ATUAL + 14));
+    expect(resumo).toHaveTextContent("Preparar um seminário");
+  });
+
+  it("Corrigir um item deduzido o reabre na conversa", async () => {
+    const u = userEvent.setup();
+    montar("/app/nova");
+    await u.type(screen.getByRole("textbox", { name: "Sua pergunta sobre o futuro" }), `Como o Mercosul pode mudar até ${ANO}?{Enter}`);
+    await u.click(screen.getByRole("button", { name: "Corrigir horizonte" }));
+    expect(screen.queryByRole("button", { name: "Corrigir horizonte" })).not.toBeInTheDocument();
+    await u.click(screen.getByRole("button", { name: "Brasil" }));
+    // atores (Mercosul) foram deduzidos; agora a Iris pergunta o horizonte
+    expect(screen.getByText(/Até quando você quer olhar/)).toBeInTheDocument();
+  });
+
+  it("validação: pergunta sobre o presente vira mensagem da Iris com 2 reformulações, sem erro nem bloqueio", async () => {
+    const u = userEvent.setup();
+    montar("/app/nova");
+    await u.type(screen.getByRole("textbox", { name: "Sua pergunta sobre o futuro" }), "Como está a eleição em Valdora?{Enter}");
+    expect(screen.getByText(/Essa pergunta é sobre o presente/)).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    const grupo = screen.getByRole("group", { name: "Reformulações sugeridas" });
+    expect(within(grupo).getAllByRole("button")).toHaveLength(2);
+    expect(within(screen.getByRole("log")).getByRole("link", { name: "Base de conhecimento" })).toHaveAttribute("href", "/app/base-cientifica");
+    await u.click(within(grupo).getAllByRole("button")[0]);
+    expect(screen.getByRole("log")).toHaveTextContent(`Como a eleição em Valdora pode evoluir até ${ANO}?`);
+    expect(screen.getByText(/Falta o recorte/)).toBeInTheDocument();
+  });
+
+  it("Editar no cartão salva na linha (Enter) e Esc cancela", async () => {
+    const u = userEvent.setup();
+    montar("/app/nova");
+    await u.type(screen.getByRole("textbox", { name: "Sua pergunta sobre o futuro" }), `Como a China pode mudar a ordem regional até ${ANO}?{Enter}`);
+    await u.click(screen.getByRole("button", { name: "Global" }));
+    await u.click(screen.getByRole("button", { name: "Pular" }));
+    const resumo = screen.getByRole("region", { name: "Resumo da delimitação" });
+    await u.click(within(resumo).getByRole("button", { name: "Editar recorte" }));
+    const campo = within(resumo).getByRole("textbox", { name: "Recorte: novo valor" });
+    await u.clear(campo);
+    await u.type(campo, "Ásia-Pacífico{Enter}");
+    expect(resumo).toHaveTextContent("Ásia-Pacífico");
+    await u.click(within(resumo).getByRole("button", { name: "Editar objetivo" }));
+    await u.type(within(resumo).getByRole("textbox", { name: "Objetivo: novo valor" }), "não vale{Escape}");
+    expect(resumo).not.toHaveTextContent("não vale");
+  });
+
+  it("o rascunho entra nos Recentes do menu (marcado como rascunho e ativo); o endereço antigo retoma a conversa", async () => {
+    const u = userEvent.setup();
+    const { unmount } = montar("/app/nova");
+    await u.type(screen.getByRole("textbox", { name: "Sua pergunta sobre o futuro" }), `Como a OTAN pode afetar a ordem regional até ${ANO}?{Enter}`);
+    await u.click(screen.getByRole("button", { name: "Brasil" }));
+    const recentes = screen.getByRole("region", { name: "Recentes" });
+    const item = within(recentes).getByRole("link", { name: /Como a OTAN pode afetar a ordem regional.*\(rascunho\)/ });
+    expect(item).toHaveAttribute("aria-current", "page");
+    expect(item).toHaveTextContent("rascunho");
+    const id = JSON.parse(window.localStorage.getItem("iris:rascunhos:v1") ?? "[]")[0].id;
+    unmount();
+    montar(`/app/investigacoes?rascunho=${id}`);
+    expect(screen.getByTestId("local")).toHaveTextContent(/^\/app\/nova$/);
+    const log = screen.getByRole("log");
+    expect(log).toHaveTextContent("Como a OTAN pode afetar a ordem regional");
+    // retoma de onde parou: o recorte já foi respondido; a próxima é o objetivo (atores e ano foram deduzidos)
+    expect(within(log).getByRole("group", { name: "Respostas rápidas: objetivo" })).toBeInTheDocument();
   });
 });

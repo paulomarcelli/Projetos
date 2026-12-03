@@ -1,0 +1,737 @@
+/*
+ * IRIS v3 · "Editorial analítico" (docs/redesign-v3/design-system-v3.md, Sofia, 01/12/2026).
+ *
+ * Importado depois de variaveis.css. NÃO altera nenhum token antigo em :root:
+ *   - os tokens v3 (--color-v3-*) existem só dentro de .iris-v3 (a moldura da plataforma, em LayoutDoApp);
+ *   - dentro de .iris-v3, os nomes antigos (--color-abismo, --color-texto…) passam a APONTAR para os v3, para que as
+ *     telas internas ainda não reescritas herdem a paleta nova sem trocar classe por classe;
+ *   - .escopo-mapa devolve os valores antigos (escuro, claro e impressão) a tudo o que estiver dentro dele: o mapa de
+ *     relações embutido fica idêntico ao de antes. A landing não fica dentro de .iris-v3 e não muda.
+ */
+
+/* ------------------------------------------------------------------ tokens v3 (CSS da spec §1.4) */
+.iris-v3 {
+  --color-v3-fundo: #0f1b24;
+  --color-v3-superficie: #15242f;
+  --color-v3-elevada: #1b2d3a;
+  --color-v3-recuo: #0b151c;
+  --color-v3-areia: #3b4a52;
+  --color-v3-linha: #24363f;
+  --color-v3-linha-forte: #33474f;
+  --color-v3-linha-campo: #6b7f89;
+  --color-v3-texto: #ece9e2;
+  --color-v3-texto-2: #bac3c7;
+  --color-v3-texto-3: #97a3a9;
+  --color-v3-acao: #86c7de;
+  --color-v3-acao-hover: #a6d6e7;
+  --color-v3-acao-suave: #253b48;
+  --color-v3-primario: #d6d0c4;
+  --color-v3-primario-hover: #e4dfd5;
+  --color-v3-sobre-primario: #172b3a;
+  --color-v3-atencao: #e3b566;
+  --color-v3-atencao-suave: #323837;
+  --color-v3-cenario-a: #bacb8c;
+  --color-v3-cenario-a-suave: #2c3b3c;
+  --color-v3-cenario-b: #b6bce4;
+  --color-v3-cenario-b-suave: #2c3948;
+  --color-v3-cenario-c: #e3a189;
+  --color-v3-cenario-c-suave: #32363c;
+  --color-v3-sucesso: #86cfa1;
+  --color-v3-sucesso-suave: #253c3f;
+  --color-v3-erro: #f2888f;
+  --color-v3-erro-suave: #34323c;
+  --color-v3-vinho: #c78bb5;
+  --color-v3-foco: #86c7de;
+  --color-v3-veu: rgb(0 0 0 / 0.6);
+  --shadow-v3-cartao: 0 1px 2px rgb(0 0 0 / 0.25);
+  --shadow-v3-elevada: 0 1px 2px rgb(0 0 0 / 0.25), 0 12px 28px -14px rgb(0 0 0 / 0.6);
+  color-scheme: dark;
+  background: var(--color-v3-fundo);
+  color: var(--color-v3-texto);
+}
+:root[data-tema="claro"] .iris-v3 {
+  --color-v3-fundo: #f5f4f0;
+  --color-v3-superficie: #fbfaf7;
+  --color-v3-elevada: #ffffff;
+  --color-v3-recuo: #ece9e2;
+  --color-v3-areia: #d6d0c4;
+  --color-v3-linha: #dedad1;
+  --color-v3-linha-forte: #c4bdb0;
+  --color-v3-linha-campo: #7e8a91;
+  --color-v3-texto: #172b3a;
+  --color-v3-texto-2: #344d5b;
+  --color-v3-texto-3: #5b6a73;
+  --color-v3-acao: #1d5e7e;
+  --color-v3-acao-hover: #164a64;
+  --color-v3-acao-suave: #e5eaeb;
+  --color-v3-primario: #172b3a;
+  --color-v3-primario-hover: #22394b;
+  --color-v3-sobre-primario: #f5f4f0;
+  --color-v3-atencao: #895700;
+  --color-v3-atencao-suave: #f0eade;
+  --color-v3-cenario-a: #566a2c;
+  --color-v3-cenario-a-suave: #ebece3;
+  --color-v3-cenario-b: #4a5486;
+  --color-v3-cenario-b-suave: #e9e9ec;
+  --color-v3-cenario-c: #8a4b34;
+  --color-v3-cenario-c-suave: #f0e9e4;
+  --color-v3-sucesso: #276b45;
+  --color-v3-sucesso-suave: #e6ece5;
+  --color-v3-erro: #ae2234;
+  --color-v3-erro-suave: #f3e4e4;
+  --color-v3-vinho: #7a2e5c;
+  --color-v3-foco: #1d5e7e;
+  --color-v3-veu: rgb(23 43 58 / 0.4);
+  --shadow-v3-cartao: 0 1px 2px rgb(23 43 58 / 0.06);
+  --shadow-v3-elevada: 0 1px 2px rgb(23 43 58 / 0.06), 0 12px 28px -14px rgb(23 43 58 / 0.18);
+  color-scheme: light;
+}
+.iris-v3 {
+  --space-v3-1: 4px;
+  --space-v3-2: 8px;
+  --space-v3-3: 12px;
+  --space-v3-4: 16px;
+  --space-v3-5: 20px;
+  --space-v3-6: 24px;
+  --space-v3-8: 32px;
+  --space-v3-10: 40px;
+  --space-v3-12: 48px;
+  --space-v3-16: 64px;
+  --radius-v3-fino: 2px;
+  --radius-v3-padrao: 4px;
+  --radius-v3-painel: 8px;
+  --radius-v3-pilula: 999px;
+  --layout-v3-conteudo: 1200px;
+  --layout-v3-leitura: 720px;
+  --layout-v3-sidebar: 264px;
+  --layout-v3-sidebar-recolhida: 72px;
+  --layout-v3-chat: 360px;
+  --layout-v3-toque: 44px;
+  font-family: var(--font-interface);
+}
+
+/* ------------------------------------------------------------------ nomes antigos → v3 (só dentro da plataforma) */
+.iris-v3 {
+  --color-abismo: var(--color-v3-fundo);
+  --color-mar: var(--color-v3-fundo);
+  --color-institucional: var(--color-v3-superficie);
+  --color-grafite: var(--color-v3-recuo);
+  --color-grafite-alto: var(--color-v3-linha);
+  --color-texto: var(--color-v3-texto);
+  --color-texto-2: var(--color-v3-texto-2);
+  --color-texto-3: var(--color-v3-texto-3);
+  --color-linha: var(--color-v3-linha);
+  --color-linha-forte: var(--color-v3-linha-forte);
+  --color-ciano: var(--color-v3-acao);
+  --color-ciano-hover: var(--color-v3-acao-hover);
+  --color-ciano-suave: var(--color-v3-acao-suave);
+  --color-ciano-texto: var(--color-v3-acao);
+  --color-ambar: var(--color-v3-atencao);
+  --color-ambar-suave: var(--color-v3-atencao-suave);
+  /* O ouro sai das telas analíticas (decisão de 24/11): o que ainda o usa vira tinta neutra. */
+  --color-ouro: var(--color-v3-texto-3);
+  --color-vinho: var(--color-v3-vinho);
+  --color-vinho-suave: color-mix(in srgb, var(--color-v3-vinho) 12%, transparent);
+  --color-positivo: var(--color-v3-sucesso);
+  --color-positivo-suave: var(--color-v3-sucesso-suave);
+  --color-negativo: var(--color-v3-erro);
+  --color-negativo-suave: var(--color-v3-erro-suave);
+  --shadow-cartao: var(--shadow-v3-cartao);
+  --shadow-elevado: var(--shadow-v3-elevada);
+  --radius-fino: 2px;
+  --radius-padrao: 4px;
+  --radius-painel: 8px;
+  /* Títulos das telas internas em Source Serif 4 (o mapa recebe a Inter de volta em .escopo-mapa). */
+  --font-editorial: var(--font-serifa);
+}
+
+/* ------------------------------------------------------------------ mapa embutido: valores antigos, intactos */
+.iris-v3 .escopo-mapa {
+  --color-abismo: #080c12;
+  --color-mar: #0b1119;
+  --color-institucional: #0f1620;
+  --color-grafite: #16202c;
+  --color-grafite-alto: #1d2836;
+  --color-texto: #e3e8ef;
+  --color-texto-2: #aab5c5;
+  --color-texto-3: #94a0b4;
+  --color-linha: rgb(154 170 192 / 0.14);
+  --color-linha-forte: rgb(154 170 192 / 0.26);
+  --color-ciano: #52c7e8;
+  --color-ciano-suave: rgb(82 199 232 / 0.12);
+  --color-ciano-texto: #8fdaf0;
+  --color-ciano-hover: #74d3ee;
+  --color-ambar: #e9b45b;
+  --color-ambar-suave: rgb(233 180 91 / 0.12);
+  --color-ouro: #f2c45a;
+  --color-vinho: #c78bb5;
+  --color-vinho-suave: rgb(199 139 181 / 0.12);
+  --color-positivo: #6ccb9a;
+  --color-positivo-suave: rgb(108 203 154 / 0.12);
+  --color-negativo: #ef8a7c;
+  --color-negativo-suave: rgb(239 138 124 / 0.12);
+  --shadow-cartao: 0 1px 2px rgb(2 6 16 / 0.22);
+  --shadow-elevado: 0 1px 2px rgb(2 6 16 / 0.22), 0 10px 28px -14px rgb(2 6 16 / 0.6);
+  --radius-fino: 3px;
+  --radius-padrao: 6px;
+  --radius-painel: 10px;
+  --font-editorial: "Inter Variable", "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color-scheme: dark;
+  color: var(--color-texto);
+  background: var(--color-abismo);
+  font-family: var(--font-interface);
+  line-height: 1.6;
+}
+:root[data-tema="claro"] .iris-v3 .escopo-mapa {
+  --color-abismo: #f1f3f6;
+  --color-mar: #e9edf2;
+  --color-institucional: #fafbfc;
+  --color-grafite: #e5e9ef;
+  --color-grafite-alto: #d9dfe7;
+  --color-texto: #182234;
+  --color-texto-2: #3a4759;
+  --color-texto-3: #556276;
+  --color-linha: rgb(11 18 32 / 0.12);
+  --color-linha-forte: rgb(11 18 32 / 0.22);
+  --color-ciano: #0a6f91;
+  --color-ciano-hover: #085f7c;
+  --color-ciano-suave: rgb(10 111 145 / 0.1);
+  --color-ciano-texto: #075b78;
+  --color-ambar: #8a5600;
+  --color-ambar-suave: rgb(178 112 0 / 0.12);
+  --color-ouro: #8a6a00;
+  --color-vinho: #7a2e5c;
+  --color-vinho-suave: rgb(122 46 92 / 0.1);
+  --color-positivo: #1b6f45;
+  --color-positivo-suave: rgb(27 111 69 / 0.1);
+  --color-negativo: #a8352a;
+  --color-negativo-suave: rgb(168 53 42 / 0.08);
+  --shadow-cartao: 0 1px 2px rgb(24 34 52 / 0.06);
+  --shadow-elevado: 0 1px 2px rgb(24 34 52 / 0.06), 0 12px 28px -16px rgb(24 34 52 / 0.28);
+  color-scheme: light;
+}
+
+/* ------------------------------------------------------------------ utilitários com o mesmo nome dos tokens */
+@theme inline {
+  --color-v3-fundo: var(--color-v3-fundo);
+  --color-v3-superficie: var(--color-v3-superficie);
+  --color-v3-elevada: var(--color-v3-elevada);
+  --color-v3-recuo: var(--color-v3-recuo);
+  --color-v3-areia: var(--color-v3-areia);
+  --color-v3-linha: var(--color-v3-linha);
+  --color-v3-linha-forte: var(--color-v3-linha-forte);
+  --color-v3-linha-campo: var(--color-v3-linha-campo);
+  --color-v3-texto: var(--color-v3-texto);
+  --color-v3-texto-2: var(--color-v3-texto-2);
+  --color-v3-texto-3: var(--color-v3-texto-3);
+  --color-v3-acao: var(--color-v3-acao);
+  --color-v3-acao-hover: var(--color-v3-acao-hover);
+  --color-v3-acao-suave: var(--color-v3-acao-suave);
+  --color-v3-primario: var(--color-v3-primario);
+  --color-v3-primario-hover: var(--color-v3-primario-hover);
+  --color-v3-sobre-primario: var(--color-v3-sobre-primario);
+  --color-v3-atencao: var(--color-v3-atencao);
+  --color-v3-atencao-suave: var(--color-v3-atencao-suave);
+  --color-v3-cenario-a: var(--color-v3-cenario-a);
+  --color-v3-cenario-a-suave: var(--color-v3-cenario-a-suave);
+  --color-v3-cenario-b: var(--color-v3-cenario-b);
+  --color-v3-cenario-b-suave: var(--color-v3-cenario-b-suave);
+  --color-v3-cenario-c: var(--color-v3-cenario-c);
+  --color-v3-cenario-c-suave: var(--color-v3-cenario-c-suave);
+  --color-v3-sucesso: var(--color-v3-sucesso);
+  --color-v3-sucesso-suave: var(--color-v3-sucesso-suave);
+  --color-v3-erro: var(--color-v3-erro);
+  --color-v3-erro-suave: var(--color-v3-erro-suave);
+  --color-v3-vinho: var(--color-v3-vinho);
+  --color-v3-foco: var(--color-v3-foco);
+  --color-v3-veu: var(--color-v3-veu);
+  --shadow-v3-cartao: var(--shadow-v3-cartao);
+  --shadow-v3-elevada: var(--shadow-v3-elevada);
+}
+
+/* ------------------------------------------------------------------ base da plataforma */
+.iris-v3 :focus-visible {
+  outline: 2px solid var(--color-v3-foco);
+  outline-offset: 2px;
+  border-radius: var(--radius-v3-fino);
+}
+.iris-v3 ::selection {
+  background: color-mix(in srgb, var(--color-v3-acao) 26%, transparent);
+  color: var(--color-v3-texto);
+}
+.iris-v3 .fundo-cartografico {
+  background: var(--color-v3-fundo);
+}
+.iris-v3 .escopo-mapa.fundo-cartografico,
+.iris-v3 .escopo-mapa .fundo-cartografico {
+  background-color: var(--color-abismo);
+  background-image: radial-gradient(circle, color-mix(in srgb, var(--color-texto-3) 16%, transparent) 1px, transparent 1.5px);
+  background-size: 32px 32px;
+  background-position: -16px -16px;
+}
+
+@layer components {
+/* Tipografia v3 (§2). Tudo multiplicado pela escala do texto; títulos crescem pela metade. */
+.v3-manchete {
+  font-family: var(--font-serifa);
+  font-weight: 600;
+  font-size: calc(1.875rem * var(--escala-titulo));
+  line-height: 1.15;
+  letter-spacing: -0.005em;
+  text-wrap: balance;
+}
+@media (min-width: 768px) {
+  .v3-manchete {
+    font-size: calc(2.5rem * var(--escala-titulo));
+    line-height: 1.1;
+    letter-spacing: -0.01em;
+  }
+}
+.v3-titulo {
+  font-family: var(--font-serifa);
+  font-weight: 600;
+  font-size: calc(1.875rem * var(--escala-titulo));
+  line-height: 1.2;
+  letter-spacing: -0.005em;
+  text-wrap: balance;
+}
+.v3-secao {
+  font-family: var(--font-serifa);
+  font-weight: 600;
+  font-size: calc(1.375rem * var(--escala-titulo));
+  line-height: 1.3;
+  text-wrap: balance;
+}
+.v3-sintese {
+  font-family: var(--font-serifa);
+  font-weight: 400;
+  font-size: calc(1.3125rem * var(--escala-titulo));
+  line-height: 1.45;
+}
+.v3-subtitulo {
+  font-weight: 600;
+  font-size: calc(1.125rem * var(--escala-texto));
+  line-height: 1.4;
+  letter-spacing: -0.005em;
+}
+.v3-leitura {
+  font-size: calc(1.0625rem * var(--escala-texto));
+  line-height: 1.65;
+}
+.v3-corpo {
+  font-size: calc(1rem * var(--escala-texto));
+  line-height: 1.55;
+}
+.v3-legenda {
+  font-size: calc(0.875rem * var(--escala-texto));
+  line-height: 1.5;
+}
+.v3-rotulo {
+  font-size: calc(0.8125rem * var(--escala-texto));
+  line-height: 1.4;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.v3-dados {
+  font-family: var(--font-dados);
+  font-size: calc(0.8125rem * var(--escala-texto));
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+}
+.v3-numeral {
+  font-family: var(--font-dados);
+  font-weight: 500;
+  font-size: calc(0.8125rem * var(--escala-texto));
+  line-height: 1.4;
+  letter-spacing: 0.02em;
+}
+
+/* Fio vinho do cabeçalho editorial (24 × 3): no máximo um por tela. */
+.v3-fio {
+  display: inline-block;
+  width: 24px;
+  height: 3px;
+  background: var(--color-v3-vinho);
+  vertical-align: middle;
+  flex-shrink: 0;
+}
+
+/* ------------------------------------------------------------------ componentes (§5) */
+.v3-botao {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: var(--radius-v3-padrao);
+  border: 1px solid transparent;
+  font-weight: 600;
+  font-size: calc(1rem * var(--escala-texto));
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 140ms, border-color 140ms, color 140ms;
+}
+.v3-botao[aria-disabled="true"],
+.v3-botao:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.v3-botao-primario {
+  background: var(--color-v3-primario);
+  color: var(--color-v3-sobre-primario);
+}
+.v3-botao-secundario {
+  background: transparent;
+  border-color: var(--color-v3-linha-campo);
+  color: var(--color-v3-texto);
+}
+.v3-botao-fantasma {
+  background: transparent;
+  color: var(--color-v3-acao);
+  padding: 0 10px;
+}
+.v3-botao-pequeno {
+  min-height: 36px;
+  padding: 0 12px;
+  font-size: calc(0.875rem * var(--escala-texto));
+  font-weight: 500;
+}
+@media (hover: hover) and (pointer: fine) {
+  .v3-botao-primario:not(:disabled):not([aria-disabled="true"]):hover {
+    background: var(--color-v3-primario-hover);
+  }
+  .v3-botao-secundario:not(:disabled):hover {
+    background: var(--color-v3-recuo);
+  }
+  .v3-botao-fantasma:not(:disabled):hover {
+    color: var(--color-v3-acao-hover);
+    background: var(--color-v3-recuo);
+  }
+}
+@media (pointer: coarse) {
+  .v3-botao-pequeno {
+    min-height: 44px;
+  }
+}
+
+.v3-campo {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-v3-linha-campo);
+  border-radius: var(--radius-v3-padrao);
+  background: var(--color-v3-elevada);
+  color: var(--color-v3-texto);
+  font-size: calc(1rem * var(--escala-texto));
+  line-height: 1.5;
+}
+.v3-campo::placeholder {
+  color: var(--color-v3-texto-3);
+}
+.v3-campo:focus-visible {
+  outline: 2px solid var(--color-v3-foco);
+  outline-offset: 2px;
+}
+
+.v3-cartao {
+  background: var(--color-v3-superficie);
+  border: 1px solid var(--color-v3-linha);
+  border-radius: var(--radius-v3-painel);
+}
+
+.v3-link {
+  color: var(--color-v3-acao);
+  font-weight: 500;
+  text-underline-offset: 3px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .v3-link:hover {
+    color: var(--color-v3-acao-hover);
+    text-decoration: underline;
+  }
+}
+
+/* Chip / filtro em pílula */
+.v3-pilula {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 4px 12px;
+  border: 1px solid var(--color-v3-linha-forte);
+  border-radius: var(--radius-v3-pilula);
+  color: var(--color-v3-texto-2);
+  font-size: calc(0.875rem * var(--escala-texto));
+  line-height: 1.4;
+  background: transparent;
+  transition: background-color 140ms, border-color 140ms, color 140ms;
+}
+button.v3-pilula {
+  cursor: pointer;
+}
+.v3-pilula[aria-pressed="true"],
+.v3-pilula[aria-current="true"],
+.v3-pilula[aria-selected="true"] {
+  background: var(--color-v3-recuo);
+  border-color: var(--color-v3-texto);
+  color: var(--color-v3-texto);
+  font-weight: 500;
+}
+@media (hover: hover) and (pointer: fine) {
+  button.v3-pilula:hover {
+    border-color: var(--color-v3-texto-3);
+    color: var(--color-v3-texto);
+  }
+}
+@media (pointer: coarse) {
+  button.v3-pilula {
+    min-height: 44px;
+  }
+}
+
+/* Segmentado (Configurações e paradas) */
+.v3-segmentado {
+  display: inline-flex;
+  padding: 3px;
+  gap: 2px;
+  border: 1px solid var(--color-v3-linha-campo);
+  border-radius: var(--radius-v3-padrao);
+  background: var(--color-v3-superficie);
+}
+.v3-segmentado > button {
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 3px;
+  color: var(--color-v3-texto);
+  font-size: calc(0.875rem * var(--escala-texto));
+  cursor: pointer;
+  transition: background-color 140ms, color 140ms;
+}
+.v3-segmentado > button[aria-checked="true"],
+.v3-segmentado > button[aria-selected="true"] {
+  background: var(--color-v3-primario);
+  color: var(--color-v3-sobre-primario);
+}
+@media (hover: hover) and (pointer: fine) {
+  .v3-segmentado > button:not([aria-checked="true"]):not([aria-selected="true"]):hover {
+    background: var(--color-v3-recuo);
+  }
+}
+
+/* Expansível (<details>): marcador próprio, sem o triângulo do navegador. */
+.v3-expansivel > summary {
+  list-style: none;
+  cursor: pointer;
+}
+.v3-expansivel > summary::-webkit-details-marker {
+  display: none;
+}
+.v3-expansivel > summary .v3-seta {
+  transition: transform 180ms var(--ease-saida);
+}
+.v3-expansivel[open] > summary .v3-seta {
+  transform: rotate(180deg);
+}
+
+/* Esqueleto parado (§4): sem brilho correndo. */
+.v3-esqueleto {
+  background: var(--color-v3-recuo);
+  border-radius: var(--radius-v3-padrao);
+}
+
+} /* fim de @layer components */
+
+/* ------------------------------------------------------------------ movimento (§4) */
+@keyframes v3-entra {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes v3-gira {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.v3-entra {
+  animation: v3-entra 180ms var(--ease-saida) both;
+}
+.v3-gira {
+  animation: v3-gira 1s linear infinite;
+}
+.v3-gaveta-esquerda {
+  transition: transform 240ms var(--ease-gaveta);
+}
+.v3-transicao-largura {
+  transition: width 240ms var(--ease-gaveta), padding 240ms var(--ease-gaveta);
+}
+@keyframes v3-veu {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes v3-da-esquerda {
+  from {
+    transform: translateX(-100%);
+  }
+}
+@keyframes v3-da-direita {
+  from {
+    transform: translateX(100%);
+  }
+}
+@keyframes v3-de-baixo {
+  from {
+    transform: translateY(100%);
+  }
+}
+.v3-veu {
+  background: var(--color-v3-veu);
+  animation: v3-veu 240ms var(--ease-gaveta);
+}
+.v3-entra-esquerda {
+  animation: v3-da-esquerda 240ms var(--ease-gaveta);
+}
+.v3-entra-direita {
+  animation: v3-da-direita 240ms var(--ease-gaveta);
+}
+.v3-entra-baixo {
+  animation: v3-de-baixo 240ms var(--ease-gaveta);
+}
+@media (prefers-reduced-motion: reduce) {
+  .v3-entra,
+  .v3-veu,
+  .v3-entra-esquerda,
+  .v3-entra-direita,
+  .v3-entra-baixo {
+    animation: none;
+  }
+  .v3-gira {
+    animation: none;
+  }
+  .v3-transicao-largura,
+  .v3-gaveta-esquerda,
+  .v3-expansivel > summary .v3-seta {
+    transition: none;
+  }
+}
+/* Preferência "Reduzir sempre" (Configurações → Movimento): vale como prefers-reduced-motion. */
+:root[data-movimento="reduzido"] .iris-v3,
+:root[data-movimento="reduzido"] .iris-v3 *,
+:root[data-movimento="reduzido"] .iris-v3 *::before,
+:root[data-movimento="reduzido"] .iris-v3 *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+  scroll-behavior: auto !important;
+}
+
+/* ------------------------------------------------------------------ impressão: sempre o claro */
+@media print {
+  .iris-v3,
+  :root[data-tema="claro"] .iris-v3 {
+    --color-v3-fundo: #ffffff;
+    --color-v3-superficie: #ffffff;
+    --color-v3-elevada: #ffffff;
+    --color-v3-recuo: #ece9e2;
+    --color-v3-areia: #d6d0c4;
+    --color-v3-linha: #dedad1;
+    --color-v3-linha-forte: #c4bdb0;
+    --color-v3-linha-campo: #7e8a91;
+    --color-v3-texto: #172b3a;
+    --color-v3-texto-2: #344d5b;
+    --color-v3-texto-3: #5b6a73;
+    --color-v3-acao: #1d5e7e;
+    --color-v3-acao-suave: #e5eaeb;
+    --color-v3-primario: #172b3a;
+    --color-v3-sobre-primario: #f5f4f0;
+    --color-v3-atencao: #895700;
+    --color-v3-atencao-suave: #f0eade;
+    --color-v3-cenario-a: #566a2c;
+    --color-v3-cenario-a-suave: #ebece3;
+    --color-v3-cenario-b: #4a5486;
+    --color-v3-cenario-b-suave: #e9e9ec;
+    --color-v3-cenario-c: #8a4b34;
+    --color-v3-cenario-c-suave: #f0e9e4;
+    --color-v3-sucesso: #276b45;
+    --color-v3-erro: #ae2234;
+    --color-v3-vinho: #7a2e5c;
+    color-scheme: light;
+  }
+  .iris-v3 .escopo-mapa {
+    --color-abismo: #f1f3f6;
+    --color-institucional: #fafbfc;
+    --color-grafite: #e5e9ef;
+    --color-grafite-alto: #d9dfe7;
+    --color-texto: #182234;
+    --color-texto-2: #3a4759;
+    --color-texto-3: #556276;
+    --color-linha: rgb(11 18 32 / 0.12);
+    --color-linha-forte: rgb(11 18 32 / 0.22);
+    --color-ciano: #0a6f91;
+    --color-ciano-texto: #075b78;
+    --color-ambar: #8a5600;
+    color-scheme: light;
+  }
+}
+
+/* ------------------------------------------------------------------ classes antigas vestidas de v3
+   As telas internas que ainda usam .botao, .campo e .ficha recebem a forma v3 (primário em petróleo/areia, campos com
+   borda de campo, seleção em recuo + tinta). Nada disso alcança o mapa: o :not(.escopo-mapa *) o deixa de fora. */
+@layer components {
+.iris-v3 .botao:not(.escopo-mapa *) {
+  min-height: 2.75rem;
+  font-weight: 600;
+  border-radius: var(--radius-v3-padrao);
+}
+.iris-v3 .botao-pequeno:not(.escopo-mapa *) {
+  min-height: 2.25rem;
+  font-weight: 500;
+}
+.iris-v3 .botao-primario:not(.escopo-mapa *) {
+  background: var(--color-v3-primario);
+  color: var(--color-v3-sobre-primario);
+}
+.iris-v3 .botao-secundario:not(.escopo-mapa *) {
+  background: transparent;
+  border-color: var(--color-v3-linha-campo);
+  color: var(--color-v3-texto);
+}
+.iris-v3 .botao-fantasma:not(.escopo-mapa *) {
+  color: var(--color-v3-acao);
+}
+@media (hover: hover) and (pointer: fine) {
+  .iris-v3 .botao-primario:hover:not(:disabled):not(.escopo-mapa *) {
+    background: var(--color-v3-primario-hover);
+  }
+  .iris-v3 .botao-secundario:hover:not(:disabled):not(.escopo-mapa *),
+  .iris-v3 .botao-fantasma:hover:not(:disabled):not(.escopo-mapa *) {
+    background: var(--color-v3-recuo);
+    color: var(--color-v3-texto);
+  }
+}
+.iris-v3 .campo:not(.escopo-mapa *) {
+  min-height: 2.75rem;
+  border-color: var(--color-v3-linha-campo);
+  background: var(--color-v3-elevada);
+}
+.iris-v3 .campo:focus-visible:not(.escopo-mapa *) {
+  outline: 2px solid var(--color-v3-foco);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+.iris-v3 .ficha[aria-pressed="true"]:not(.escopo-mapa *),
+.iris-v3 .ficha[aria-checked="true"]:not(.escopo-mapa *) {
+  border-color: var(--color-v3-texto);
+  background: var(--color-v3-recuo);
+  color: var(--color-v3-texto);
+}
+
+}

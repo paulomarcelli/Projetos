@@ -862,7 +862,7 @@ Seções: fio `linha` em cima, 112 px de respiro (64 no celular), conteúdo até
 
 ## 18. Direção v4: análise e conversa lado a lado, produto de IA (Sofia, 03/12/2026)
 
-> **Ainda não está no Figma.** Esta rodada foi feita direto no código (worktree `iris/v4`, branch `iris/v3-redesign`),
+> **Ainda não está no Figma.** Esta rodada foi feita direto no código (worktree `/home/user/iris-v3`, branch `iris/v3-redesign`),
 > a pedido do Paulo. As decisões abaixo **valem sobre** as das §7, §13, §14, §15.2 e §17 onde houver conflito. Levar
 > para o Figma é pendência (página 11, a criar).
 

@@ -301,6 +301,16 @@ aqui.
 - **01/12/2026 · Figma, espaçador.** `figma.createFrame()` nasce com 100 px de altura: espaçador com `layoutGrow` numa
   linha horizontal estica a linha. Redimensione para 1 px.
 
+- **03/12/2026 · Iris v4, workspace de IA.** Quando a análise é o documento e o chat a ferramenta: desktop com o
+  documento à esquerda e o chat estreito à direita; no celular, abas com os dois painéis MONTADOS (`hidden`), nunca
+  folha de baixo. Abrir sozinho só uma vez (guardar que já abriu). Referência [n] troca de aba sozinha.
+- **03/12/2026 · Contêiner pode reiniciar.** Commitar por etapa (git add com caminhos explícitos) e rodar `tsc` e
+  `vitest --maxWorkers=2` separados: os dois juntos mataram o processo (exit 137).
+- **03/12/2026 · Trabalho não commitado de outra agente.** Se o build quebra por ele, completar a migração que ela começou
+  (mesmos componentes e testes dela), nunca descartar; dizer no relatório linha por linha o que mexi nos arquivos dela.
+- **03/12/2026 · 21st.dev sem MCP.** Capturar a página de referência no scratchpad (nunca no repo), entender o padrão e
+  reescrever em CSS/canvas com os tokens; licença não confirmada = só inspiração.
+
 ## Registro de tarefas
 
 Uma linha por tarefa. Resultado: **perfeito** (sem retrabalho), **com ajustes** (o Paulo pediu mudança) ou **falhou**.
@@ -376,3 +386,4 @@ Uma linha por tarefa. Resultado: **perfeito** (sem retrabalho), **com ajustes** 
 - 03/12/2026 · Figma: instância escalada de grafismo aumenta o ponto junto; para usar grande, destaque a cópia
   (`detachInstance`) e ajuste. `get_screenshot` com `maxDimension` = largura do nó exporta em 1× (serviu para o OG).
   Linha HORIZONTAL com texto longo vaza: use VERTICAL ou `layoutWrap = 'WRAP'`.
+| 03/12/2026 | Iris v4: análise à esquerda e conversa à direita, abas no celular, leitura contínua, progresso em pílula e pipeline, composer com feixe, conta em cartão sobre grade (sobre a §15 da Karol), centelhas na landing, §18, passagem, capturas v4-antes/depois | aguardando o retorno do Paulo | cerca de 6 h (com dois reinícios) | sem créditos de IA | Figma não usado (pendência); conferir em aparelho real; decidir A/B |

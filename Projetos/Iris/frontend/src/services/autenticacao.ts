@@ -31,3 +31,9 @@ export const autenticacao = {
   solicitarRecuperacao: (_dados: { email: string }) => indisponivel(),
   redefinirSenha: (_dados: { token: string; senha: string }) => indisponivel(),
 };
+
+/**
+ * Se a autenticação já existe no servidor. Hoje é `false`: a tela de entrada mostra, ANTES do envio, a nota de acesso
+ * aberto (pecas.tsx `NotaAcessoAberto`). Muda para `true` junto com a integração real acima.
+ */
+export const AUTENTICACAO_DISPONIVEL = false;

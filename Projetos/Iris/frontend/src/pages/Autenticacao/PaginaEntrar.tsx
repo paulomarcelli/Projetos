@@ -1,105 +1,106 @@
 /**
- * Entrar na conta: a tela inteira em duas colunas (components/ui/sign-in-page.tsx). À esquerda, o formulário; à
- * direita, a imagem de Relações Internacionais (abstrata, gerada por IA, sem dados), sem depoimentos. Por cima, a
- * marca e o "Voltar ao site". O tema segue o do app.
+ * Entrar (design-system-v3.md §15.3; Figma 47:26). Dentro da moldura única `LayoutConta`, com as mesmas peças das outras
+ * três telas: a foto e a pílula "Cristal" do `sign-in-page.tsx` saíram (B14), e o "Manter conectado" também (não existe
+ * sessão no servidor; volta quando existir).
  *
- * Fluxo: o navegador exige e-mail e senha (required); aqui confere o formato do e-mail → chama
- * `autenticacao.entrar` → trata o resultado:
+ * Fluxo: validação própria em português (`noValidate`, B5) → `autenticacao.entrar` →
  *   - ok: só então leva à plataforma (nunca antes de o servidor confirmar);
- *   - erro: mostra a mensagem do servidor;
- *   - indisponível (situação atual: a API não tem autenticação): diz que nenhuma senha foi verificada e oferece o
- *     acesso aberto de desenvolvimento, sem fingir login.
- * "Manter conectado" vem do componente; sem sessão no servidor, ainda não tem efeito (o aviso não promete nada).
- * A Iris não tem login com Google: sem onGoogleSignIn, o componente não mostra esse botão.
+ *   - erro: a mensagem do servidor, no campo ou abaixo do botão;
+ *   - indisponível (hoje): diz que nenhuma senha foi verificada e oferece a plataforma, sem fingir login.
+ * A Iris não tem login com Google.
  */
-import { ArrowLeft, ArrowRight, X } from "lucide-react";
-import { useState } from "react";
-import { Link, useNavigate } from "react-router";
-import { Aviso } from "../../components/common/Aviso";
-import { Marca } from "../../components/common/Marca";
-import { SignInPage } from "../../components/common/sign-in-page";
-import { usePreferencias } from "../../store/preferencias";
-import { BASE_PUBLICA } from "../../config/env";
+import { Lock, Mail } from "lucide-react";
+import { useId, useState } from "react";
+import { useNavigate } from "react-router";
+import {
+  BotaoEnviar,
+  Campo,
+  CampoSenha,
+  LinkDeConta,
+  NotaAcessoAberto,
+  ResultadoErro,
+  ResultadoIndisponivel,
+  ResumoDeErros,
+  TituloAuth,
+} from "../../components/autenticacao/pecas";
 import { ROTAS } from "../../config/rotas";
-import { autenticacao, type ResultadoAuth } from "../../services/autenticacao";
+import { AUTENTICACAO_DISPONIVEL, autenticacao, type ResultadoAuth } from "../../services/autenticacao";
 import { validarEmail } from "../../utils/validadores";
 
-const IMAGEM = `${BASE_PUBLICA}recursos/imagens/entrar/plenario.webp`;
-
-type Retorno = ResultadoAuth | { tipo: "formato"; mensagem: string } | null;
+type Erros = { email?: string; senha?: string };
 
 export function PaginaEntrar() {
+  const id = useId();
   const navegar = useNavigate();
-  const { temaEfetivo } = usePreferencias();
-  const [retorno, setRetorno] = useState<Retorno>(null);
+  const [email, setEmail] = useState("");
+  const [senha, setSenha] = useState("");
+  const [erros, setErros] = useState<Erros>({});
+  const [vez, setVez] = useState(0);
   const [carregando, setCarregando] = useState(false);
+  const [resultado, setResultado] = useState<ResultadoAuth | null>(null);
 
-  const enviar = async (e: React.FormEvent<HTMLFormElement>) => {
+  const enviar = async (e: React.FormEvent) => {
     e.preventDefault();
     if (carregando) return;
-    const form = e.currentTarget;
-    const dados = new FormData(form);
-    const email = String(dados.get("email") ?? "").trim();
-    const senha = String(dados.get("password") ?? "");
-    const formato = validarEmail(email);
-    if (formato) {
-      setRetorno({ tipo: "formato", mensagem: formato });
-      form.querySelector<HTMLInputElement>('input[name="email"]')?.focus();
-      return;
-    }
-    setRetorno(null);
+    const novos: Erros = { email: validarEmail(email), senha: senha ? undefined : "Digite a sua senha." };
+    setErros(novos);
+    setVez((v) => v + 1);
+    setResultado(null);
+    const primeiro = (["email", "senha"] as const).find((c) => novos[c]);
+    if (primeiro) return document.getElementById(`${id}-${primeiro}`)?.focus();
     setCarregando(true);
-    const r = await autenticacao.entrar({ email, senha });
+    const r = await autenticacao.entrar({ email: email.trim(), senha });
     setCarregando(false);
     if (r.tipo === "ok") return navegar(ROTAS.inicio);
-    setRetorno(r);
+    if (r.tipo === "erro" && (r.campo === "email" || r.campo === "senha")) setErros({ [r.campo]: r.mensagem });
+    setResultado(r);
   };
 
+  const quantos = Object.values(erros).filter(Boolean).length;
+
   return (
-    <div className="relative min-h-svh">
-      <SignInPage
-        theme={temaEfetivo === "claro" ? "light" : "dark"}
-        description="Entre para continuar as suas investigações."
-        heroImageSrc={IMAGEM}
-        onSignIn={enviar}
-        onResetPassword={() => navegar(ROTAS.recuperarSenha)}
-        onCreateAccount={() => navegar(ROTAS.criarConta)}
-      />
+    <div className="flex flex-col gap-6">
+      <TituloAuth titulo="Entrar">Entre para continuar as suas investigações.</TituloAuth>
+      {!AUTENTICACAO_DISPONIVEL && !resultado && <NotaAcessoAberto />}
 
-      {/* A marca e a volta ao site, por cima do canto da coluna do formulário. */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 flex items-center justify-between px-6 py-5 sm:px-8">
-        <Link to={ROTAS.landing} className="pointer-events-auto rounded-fino" aria-label="Iris, voltar ao site">
-          <Marca altura={24} />
-        </Link>
-        <Link to={ROTAS.landing} className="pointer-events-auto inline-flex items-center gap-1.5 rounded-fino text-legenda text-texto-2 hover:text-texto md:hidden">
-          <ArrowLeft size={14} aria-hidden="true" />
-          Voltar ao site
-        </Link>
-      </div>
+      <form onSubmit={enviar} noValidate className="flex flex-col gap-5">
+        <ResumoDeErros quantos={quantos} vez={vez} />
+        <Campo
+          id={`${id}-email`}
+          name="email"
+          rotulo="E-mail"
+          icone={Mail}
+          type="email"
+          autoComplete="email"
+          inputMode="email"
+          placeholder="nome@instituicao.org"
+          value={email}
+          erro={erros.email}
+          onChange={(e) => setEmail(e.target.value)}
+        />
+        <CampoSenha
+          id={`${id}-senha`}
+          name="password"
+          rotulo="Senha"
+          icone={Lock}
+          autoComplete="current-password"
+          value={senha}
+          erro={erros.senha}
+          onChange={(e) => setSenha(e.target.value)}
+          abaixo={<LinkDeConta para={ROTAS.recuperarSenha}>Esqueci a senha</LinkDeConta>}
+        />
+        <BotaoEnviar carregando={carregando} rotuloCarregando="Entrando…">
+          Entrar
+        </BotaoEnviar>
+      </form>
 
-      {/* O retorno do envio, embaixo da coluna do formulário (o Aviso já é anunciado pelos leitores de tela). */}
-      {retorno && (
-        <div className="fixed bottom-6 left-0 z-10 flex w-full justify-center px-4 md:w-1/2">
-          <div className="relative w-full max-w-[448px] rounded-painel shadow-elevado">
-            {/* No celular o aviso cobre o pé do formulário: dá para fechar. */}
-            <button type="button" onClick={() => setRetorno(null)} className="absolute top-2 right-2 z-10 rounded-fino p-1 text-texto-3 hover:text-texto" aria-label="Fechar o aviso">
-              <X size={16} aria-hidden="true" />
-            </button>
-            {retorno.tipo === "indisponivel" && (
-              <Aviso tom="atencao" titulo="Login ainda não disponível">
-                <span className="flex flex-col items-start gap-3">
-                  A autenticação ainda não existe no servidor, então nenhuma senha foi verificada. Nesta versão de desenvolvimento, o acesso à plataforma é aberto.
-                  <button type="button" className="botao botao-secundario botao-pequeno" onClick={() => navegar(ROTAS.inicio)}>
-                    Continuar para a plataforma
-                    <ArrowRight size={14} aria-hidden="true" />
-                  </button>
-                </span>
-              </Aviso>
-            )}
-            {(retorno.tipo === "formato" || retorno.tipo === "erro") && <Aviso tom="erro">{retorno.mensagem}</Aviso>}
-          </div>
-        </div>
-      )}
+      {resultado?.tipo === "indisponivel" && <ResultadoIndisponivel tela="entrar" />}
+      {resultado?.tipo === "erro" && !resultado.campo && <ResultadoErro>{resultado.mensagem}</ResultadoErro>}
+
+      <p className="m-0 flex flex-wrap items-center gap-x-1.5 v3-corpo text-v3-texto-2">
+        Novo por aqui?
+        <LinkDeConta para={ROTAS.criarConta}>Criar conta</LinkDeConta>
+      </p>
     </div>
   );
 }

@@ -1,15 +1,10 @@
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter, Route, Routes, useLocation } from "react-router";
+import { MemoryRouter, useLocation } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "../app/App";
 import { armazenamentoLocal } from "../hooks/useArmazenamentoLocal";
 import { ProvedorDeNotificacoes } from "../app/provedores/ProvedorDeNotificacoes";
-import { PaginaCriarConta } from "../pages/Autenticacao/PaginaCriarConta";
-import { PaginaEntrar } from "../pages/Autenticacao/PaginaEntrar";
-import { LayoutConta } from "../pages/Autenticacao/LayoutConta";
-import { PaginaRecuperarSenha } from "../pages/Autenticacao/PaginaRecuperarSenha";
-import { PaginaRedefinirSenha } from "../pages/Autenticacao/PaginaRedefinirSenha";
 import { PaginaLanding } from "../pages/Landing/PaginaLanding";
 
 function Local() {
@@ -23,148 +18,9 @@ beforeEach(() => {
   );
 });
 
-/** Monta a moldura de conta com as quatro telas, como no App (rotas aninhadas). */
-function conta(caminho: string) {
-  return render(
-    <MemoryRouter initialEntries={[caminho]}>
-      <Routes>
-        <Route element={<LayoutConta />}>
-          <Route path="/entrar" element={<PaginaEntrar />} />
-          <Route path="/criar-conta" element={<PaginaCriarConta />} />
-          <Route path="/recuperar-senha" element={<PaginaRecuperarSenha />} />
-          <Route path="/redefinir-senha" element={<PaginaRedefinirSenha />} />
-        </Route>
-        <Route path="*" element={<Local />} />
-      </Routes>
-    </MemoryRouter>,
-  );
-}
-
-/** A tela de entrar é uma página inteira (fora da moldura de conta), como no App. */
-function entrar() {
-  return render(
-    <MemoryRouter initialEntries={["/entrar"]}>
-      <Routes>
-        <Route path="/entrar" element={<PaginaEntrar />} />
-        <Route element={<LayoutConta />}>
-          <Route path="/criar-conta" element={<PaginaCriarConta />} />
-          <Route path="/recuperar-senha" element={<PaginaRecuperarSenha />} />
-        </Route>
-        <Route path="*" element={<Local />} />
-      </Routes>
-    </MemoryRouter>,
-  );
-}
-
-describe("tela de entrada", () => {
-  it("tem o formulário de verdade: rótulos, nomes, obrigatórios, o olho e nada de Google", async () => {
-    const u = userEvent.setup();
-    entrar();
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Boas-vindas");
-    const email = screen.getByLabelText("E-mail");
-    const senha = screen.getByLabelText("Senha");
-    expect(email).toHaveAttribute("name", "email");
-    expect(email).toBeRequired();
-    expect(senha).toHaveAttribute("name", "password");
-    expect(senha).toHaveAttribute("autocomplete", "current-password");
-    await u.type(senha, "segredo");
-    await u.click(screen.getByRole("button", { name: "Mostrar a senha" }));
-    expect(senha).toHaveAttribute("type", "text");
-    expect(screen.getByRole("button", { name: "Esconder a senha" })).toBeInTheDocument();
-    // A Iris não tem login com Google: o botão e o "Ou continue com" não aparecem.
-    expect(screen.queryByRole("button", { name: /Google/ })).not.toBeInTheDocument();
-    expect(screen.queryByText("Ou continue com")).not.toBeInTheDocument();
-  });
-
-  it("e-mail fora do formato: avisa e não envia", async () => {
-    const u = userEvent.setup();
-    entrar();
-    await u.type(screen.getByLabelText("E-mail"), "pesquisa@instituicao");
-    await u.type(screen.getByLabelText("Senha"), "segredo");
-    await u.click(screen.getByRole("button", { name: "Entrar" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent(/e-mail válido/);
-    expect(screen.queryByText("Login ainda não disponível")).not.toBeInTheDocument();
-  });
-
-  it("não finge autenticar: explica e oferece o acesso aberto", async () => {
-    const u = userEvent.setup();
-    entrar();
-    await u.type(screen.getByLabelText("E-mail"), "pesquisa@instituicao.org");
-    await u.type(screen.getByLabelText("Senha"), "segredo");
-    await u.click(screen.getByRole("button", { name: "Entrar" }));
-    expect(await screen.findByText("Login ainda não disponível")).toBeInTheDocument();
-    expect(screen.getByText(/nenhuma senha foi verificada/)).toBeInTheDocument();
-    // O aviso fecha (no celular ele cobre o pé do formulário) e volta a cada envio.
-    await u.click(screen.getByRole("button", { name: "Fechar o aviso" }));
-    expect(screen.queryByText("Login ainda não disponível")).not.toBeInTheDocument();
-    await u.click(screen.getByRole("button", { name: "Entrar" }));
-    await u.click(await screen.findByRole("button", { name: /Continuar para a plataforma/ }));
-    expect(screen.getByTestId("local")).toHaveTextContent("/app");
-  });
-
-  it("leva à recuperação de senha e à criação de conta", async () => {
-    const u = userEvent.setup();
-    entrar();
-    await u.click(screen.getByRole("link", { name: "Esqueci a senha" }));
-    expect(await screen.findByRole("heading", { name: "Recuperar a senha" })).toBeInTheDocument();
-    cleanup();
-    entrar();
-    await u.click(screen.getByRole("link", { name: "Criar conta" }));
-    expect(await screen.findByRole("heading", { name: "Crie a sua conta" })).toBeInTheDocument();
-  });
-});
-
-describe("criar conta", () => {
-  it("valida cada campo, mostra as regras da senha e não finge criar a conta", async () => {
-    const u = userEvent.setup();
-    conta("/criar-conta");
-    await u.click(screen.getByRole("button", { name: "Criar conta" }));
-    expect(screen.getByLabelText("Nome")).toHaveFocus();
-    expect(screen.getByText("Digite o seu nome.")).toBeInTheDocument();
-    expect(screen.getByText("As duas senhas precisam ser iguais.")).toBeInTheDocument();
-
-    await u.type(screen.getByLabelText("Nome"), "Ana Pesquisadora");
-    await u.type(screen.getByLabelText("E-mail"), "ana@instituicao.org");
-    await u.type(screen.getByLabelText("Senha"), "curta");
-    expect(screen.getByText(/Pelo menos 10 caracteres/)).toHaveTextContent("(pendente)");
-    await u.clear(screen.getByLabelText("Senha"));
-    await u.type(screen.getByLabelText("Senha"), "relacoes2026");
-    expect(screen.getByText(/Pelo menos 10 caracteres/)).toHaveTextContent("(cumprida)");
-    await u.type(screen.getByLabelText("Confirmar senha"), "relacoes2026");
-    await u.click(screen.getByRole("button", { name: "Criar conta" }));
-    expect(await screen.findByText("Cadastro ainda não disponível")).toBeInTheDocument();
-    expect(screen.getByText(/nenhuma conta foi criada/)).toBeInTheDocument();
-    expect(screen.queryByText(/Confirme o seu e-mail|Conta criada/)).not.toBeInTheDocument();
-  });
-});
-
-describe("recuperar e redefinir senha", () => {
-  it("recuperação não simula o envio de e-mail", async () => {
-    const u = userEvent.setup();
-    conta("/recuperar-senha");
-    await u.type(screen.getByLabelText("E-mail"), "ana@instituicao.org");
-    await u.click(screen.getByRole("button", { name: /Enviar link/ }));
-    expect(await screen.findByText(/nenhuma mensagem foi enviada/)).toBeInTheDocument();
-    expect(screen.queryByText(/Verifique o seu e-mail/)).not.toBeInTheDocument();
-  });
-
-  it("sem token, a redefinição explica o link incompleto e não mostra o formulário", () => {
-    conta("/redefinir-senha");
-    expect(screen.getByRole("heading", { name: "Link inválido ou incompleto" })).toBeInTheDocument();
-    expect(screen.queryByLabelText("Nova senha")).not.toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Pedir um novo link" })).toHaveAttribute("href", "/recuperar-senha");
-  });
-
-  it("com token, pede a nova senha e não declara a troca sem o servidor", async () => {
-    const u = userEvent.setup();
-    conta("/redefinir-senha?token=abc");
-    await u.type(screen.getByLabelText("Nova senha"), "relacoes2026");
-    await u.type(screen.getByLabelText("Confirmar a nova senha"), "relacoes2026");
-    await u.click(screen.getByRole("button", { name: "Salvar nova senha" }));
-    expect(await screen.findByText(/a senha não foi alterada/)).toBeInTheDocument();
-    expect(screen.queryByText("Senha alterada")).not.toBeInTheDocument();
-  });
-});
+// As telas de conta (entrar, criar conta, recuperar e redefinir senha) são testadas em conta.test.tsx, que segue a
+// spec §15 (Karol) e a §18.7 (v4). Os testes antigos daqui (h1 "Boas-vindas", campos `required`, aviso que fecha,
+// regras "(pendente)/(cumprida)") descreviam a tela anterior e saíram para não contradizer a spec atual.
 
 describe("landing", () => {
   const landing = () =>

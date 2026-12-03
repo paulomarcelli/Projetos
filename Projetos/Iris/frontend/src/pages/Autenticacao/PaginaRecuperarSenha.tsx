@@ -5,14 +5,11 @@
  * conta com o e-mail ("se houver uma conta…"), para não revelar quem está cadastrado.
  * Hoje (`indisponivel`), a tela diz que nenhum e-mail foi enviado: não simula o envio.
  */
-import { ArrowLeft, MailCheck } from "lucide-react";
+import { Mail, MailCheck } from "lucide-react";
 import { useId, useState } from "react";
-import { Link } from "react-router";
-import { Aviso } from "../../components/common/Aviso";
-import { BotaoEnviar, Campo, Retorno, TituloAuth } from "../../components/autenticacao/pecas";
+import { BotaoEnviar, Campo, ResultadoErro, ResultadoIndisponivel, TituloAuth, VoltarParaEntrada } from "../../components/autenticacao/pecas";
 import { autenticacao, type ResultadoAuth } from "../../services/autenticacao";
 import { validarEmail } from "../../utils/validadores";
-import { ROTAS } from "../../config/rotas";
 
 export function PaginaRecuperarSenha() {
   const id = useId();
@@ -23,6 +20,7 @@ export function PaginaRecuperarSenha() {
 
   const enviar = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (carregando) return;
     const invalido = validarEmail(email);
     setErro(invalido);
     setResultado(null);
@@ -34,19 +32,14 @@ export function PaginaRecuperarSenha() {
     setResultado(r);
   };
 
-  const voltar = (
-    <Link to={ROTAS.entrar} className="inline-flex w-fit items-center gap-1.5 text-corpo text-ciano-texto hover:underline">
-      <ArrowLeft size={15} aria-hidden="true" />
-      Voltar para a entrada
-    </Link>
-  );
+  const voltar = <VoltarParaEntrada />;
 
   if (resultado?.tipo === "ok") {
     return (
       <div className="flex flex-col gap-6">
-        <MailCheck size={28} strokeWidth={1.5} aria-hidden="true" className="text-ciano" />
+        <MailCheck size={28} strokeWidth={1.5} aria-hidden="true" className="text-v3-acao" />
         <TituloAuth titulo="Verifique o seu e-mail">
-          Se houver uma conta com <span className="text-texto">{email.trim()}</span>, você vai receber um link para criar uma nova senha. O link vale por tempo limitado.
+          Se houver uma conta com <span className="text-v3-texto">{email.trim()}</span>, você vai receber um link para criar uma nova senha. O link vale por tempo limitado.
         </TituloAuth>
         {voltar}
       </div>
@@ -54,15 +47,18 @@ export function PaginaRecuperarSenha() {
   }
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-6">
       <TituloAuth titulo="Recuperar a senha">Informe o e-mail da sua conta e enviaremos um link para criar uma nova senha.</TituloAuth>
-      <form onSubmit={enviar} noValidate className="flex flex-col gap-6">
+      <form onSubmit={enviar} noValidate className="flex flex-col gap-5">
         <Campo
           id={`${id}-email`}
+          name="email"
           rotulo="E-mail"
+          icone={Mail}
           type="email"
           autoComplete="email"
           inputMode="email"
+          placeholder="nome@instituicao.org"
           value={email}
           erro={erro}
           onChange={(e) => setEmail(e.target.value)}
@@ -71,14 +67,8 @@ export function PaginaRecuperarSenha() {
           Enviar link de recuperação
         </BotaoEnviar>
       </form>
-      <Retorno chave={resultado?.tipo ?? null}>
-        {resultado?.tipo === "indisponivel" && (
-          <Aviso tom="atencao" titulo="Recuperação ainda não disponível">
-            O servidor ainda não tem contas nem envio de e-mail, então nenhuma mensagem foi enviada.
-          </Aviso>
-        )}
-        {resultado?.tipo === "erro" && !resultado.campo && <Aviso tom="erro">{resultado.mensagem}</Aviso>}
-      </Retorno>
+      {resultado?.tipo === "indisponivel" && <ResultadoIndisponivel tela="recuperar" />}
+      {resultado?.tipo === "erro" && !resultado.campo && <ResultadoErro>{resultado.mensagem}</ResultadoErro>}
       {voltar}
     </div>
   );

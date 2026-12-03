@@ -11,11 +11,20 @@
  * Resultado: `ok` mostra o estado "confirme o e-mail" (só depois do servidor); `indisponivel`
  * (situação atual) diz que nenhuma conta foi criada.
  */
-import { ArrowRight, MailCheck } from "lucide-react";
+import { Lock, Mail, MailCheck, User } from "lucide-react";
 import { useId, useState } from "react";
 import { Link } from "react-router";
-import { Aviso } from "../../components/common/Aviso";
-import { BotaoEnviar, Campo, CampoSenha, RegrasDaSenha, Retorno, TituloAuth } from "../../components/autenticacao/pecas";
+import {
+  BotaoEnviar,
+  Campo,
+  CampoSenha,
+  LinkDeConta,
+  RegrasDaSenha,
+  ResultadoErro,
+  ResultadoIndisponivel,
+  ResumoDeErros,
+  TituloAuth,
+} from "../../components/autenticacao/pecas";
 import { autenticacao, type CampoAuth, type ResultadoAuth } from "../../services/autenticacao";
 import { validarEmail, validarSenhaNova } from "../../utils/validadores";
 import { ROTAS } from "../../config/rotas";
@@ -29,11 +38,13 @@ export function PaginaCriarConta() {
   const [senha, setSenha] = useState("");
   const [confirmacao, setConfirmacao] = useState("");
   const [erros, setErros] = useState<Erros>({});
+  const [vez, setVez] = useState(0);
   const [carregando, setCarregando] = useState(false);
   const [resultado, setResultado] = useState<ResultadoAuth | null>(null);
 
   const enviar = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (carregando) return;
     const novos: Erros = {
       nome: nome.trim().length >= 2 ? undefined : "Digite o seu nome.",
       email: validarEmail(email),
@@ -41,6 +52,7 @@ export function PaginaCriarConta() {
       confirmacao: confirmacao && confirmacao === senha ? undefined : "As duas senhas precisam ser iguais.",
     };
     setErros(novos);
+    setVez((v) => v + 1);
     setResultado(null);
     const primeiro = (["nome", "email", "senha", "confirmacao"] as const).find((c) => novos[c]);
     if (primeiro) return document.getElementById(`${id}-${primeiro}`)?.focus();
@@ -57,40 +69,48 @@ export function PaginaCriarConta() {
   if (resultado?.tipo === "ok") {
     return (
       <div className="flex flex-col gap-6">
-        <MailCheck size={28} strokeWidth={1.5} aria-hidden="true" className="text-ciano" />
+        <MailCheck size={28} strokeWidth={1.5} aria-hidden="true" className="text-v3-acao" />
         {resultado.confirmarEmail ? (
           <TituloAuth titulo="Confirme o seu e-mail">
-            Enviamos um link de confirmação para <span className="text-texto">{email.trim()}</span>. Abra-o para ativar a conta; depois, entre com o seu e-mail e senha.
+            Enviamos um link de confirmação para <span className="text-v3-texto">{email.trim()}</span>. Abra-o para ativar a conta; depois, entre com o seu e-mail e senha.
           </TituloAuth>
         ) : (
           <TituloAuth titulo="Conta criada">Entre com o seu e-mail e a senha que você acabou de definir.</TituloAuth>
         )}
-        <Link to={ROTAS.entrar} className="botao botao-secundario botao-grande w-full">
+        <Link to={ROTAS.entrar} className="v3-botao v3-botao-secundario w-full">
           Ir para a entrada
         </Link>
       </div>
     );
   }
 
+  const quantos = Object.values(erros).filter(Boolean).length;
+
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-6">
       <TituloAuth titulo="Crie a sua conta">Só o necessário para começar: nome, e-mail e senha.</TituloAuth>
 
-      <form onSubmit={enviar} noValidate className="flex flex-col gap-6">
-        <Campo id={`${id}-nome`} rotulo="Nome" autoComplete="name" value={nome} erro={erros.nome} onChange={(e) => setNome(e.target.value)} />
+      <form onSubmit={enviar} noValidate className="flex flex-col gap-5">
+        <ResumoDeErros quantos={quantos} vez={vez} />
+        <Campo id={`${id}-nome`} name="name" rotulo="Nome" icone={User} autoComplete="name" value={nome} erro={erros.nome} onChange={(e) => setNome(e.target.value)} />
         <Campo
           id={`${id}-email`}
+          name="email"
           rotulo="E-mail"
+          icone={Mail}
           type="email"
           autoComplete="email"
           inputMode="email"
+          placeholder="nome@instituicao.org"
           value={email}
           erro={erros.email}
           onChange={(e) => setEmail(e.target.value)}
         />
         <CampoSenha
           id={`${id}-senha`}
+          name="new-password"
           rotulo="Senha"
+          icone={Lock}
           autoComplete="new-password"
           value={senha}
           erro={erros.senha}
@@ -99,7 +119,9 @@ export function PaginaCriarConta() {
         />
         <CampoSenha
           id={`${id}-confirmacao`}
+          name="confirm-password"
           rotulo="Confirmar senha"
+          icone={Lock}
           autoComplete="new-password"
           value={confirmacao}
           erro={erros.confirmacao}
@@ -110,26 +132,12 @@ export function PaginaCriarConta() {
         </BotaoEnviar>
       </form>
 
-      <Retorno chave={resultado?.tipo ?? null}>
-        {resultado?.tipo === "indisponivel" && (
-          <Aviso tom="atencao" titulo="Cadastro ainda não disponível">
-            <span className="flex flex-col items-start gap-3">
-              O servidor ainda não tem contas de usuário, então nenhuma conta foi criada e nenhum dado foi enviado. Nesta versão de desenvolvimento, o acesso é aberto.
-              <Link to={ROTAS.inicio} className="botao botao-secundario botao-pequeno">
-                Continuar para a plataforma
-                <ArrowRight size={14} aria-hidden="true" />
-              </Link>
-            </span>
-          </Aviso>
-        )}
-        {resultado?.tipo === "erro" && !resultado.campo && <Aviso tom="erro">{resultado.mensagem}</Aviso>}
-      </Retorno>
+      {resultado?.tipo === "indisponivel" && <ResultadoIndisponivel tela="criar" />}
+      {resultado?.tipo === "erro" && !resultado.campo && <ResultadoErro>{resultado.mensagem}</ResultadoErro>}
 
-      <p className="text-corpo text-texto-2">
-        Já tem conta?{" "}
-        <Link to={ROTAS.entrar} className="text-ciano-texto hover:underline">
-          Entrar
-        </Link>
+      <p className="m-0 flex flex-wrap items-center gap-x-1.5 v3-corpo text-v3-texto-2">
+        Já tem conta?
+        <LinkDeConta para={ROTAS.entrar}>Entrar</LinkDeConta>
       </p>
     </div>
   );

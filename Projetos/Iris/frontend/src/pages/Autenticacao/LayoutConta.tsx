@@ -1,25 +1,33 @@
 /**
- * Moldura das telas de conta: entrar, criar conta, recuperar e redefinir senha.
+ * Moldura única das telas de conta (design-system-v3.md §15.2, revista na §18.7 da direção v4): entrar, criar conta,
+ * recuperar e redefinir senha. Tokens `--color-v3-*` (`.iris-v3`), claro e escuro pelo tema do app.
  *
- * Desktop: duas colunas. À esquerda, o painel institucional (marca, a ilustração conceitual e a
- * frase da Iris) num tom acima do fundo; à direita, o formulário. O painel fica MONTADO durante a
- * troca de tela (é a rota-pai), então a ilustração anima uma única vez e só o formulário troca.
- * Celular: só a marca e o formulário; a ilustração sai, porque não ajuda a tarefa.
- *
- * Transição entre telas: `useOutlet` captura o conteúdo da rota atual, e AnimatePresence com
- * `mode="wait"` deixa a tela anterior sair (opacidade + 8 px para cima, 160 ms) antes de a nova
- * entrar (opacidade + 8 px de baixo, 220 ms). Com "reduzir movimento", só a opacidade muda.
- * Depois da troca, o foco vai para o título da nova tela (leitores de tela anunciam a mudança).
+ * v4 (sobre o trabalho da §15 da Karol): no lugar do `aside` de 600 px, o formulário fica num cartão centrado sobre um
+ * fundo de grade fina com pontos de luz (CSS puro, `.v3-fundo-conta`; padrão do 21st.dev login-signup, reescrito). O
+ * grafismo "presente e três futuros" continua, agora ao fundo e em baixa opacidade, com a legenda no rodapé.
+ * - Barra do topo (64 px; 80 no desktop): lockup à esquerda, "← Voltar ao site" à direita, em todos os tamanhos.
+ * - Ordem no DOM = ordem visual (M5): a marca e a volta ao site vêm antes do `main` no Tab.
+ * - Troca de tela: o conteúdo do cartão sai (8 px para cima + opacidade, 160 ms) e o novo entra (8 px de baixo,
+ *   220 ms); com "reduzir movimento", só a opacidade (Motion com reducedMotion="user"). O foco vai para o h1 novo.
  */
 import { ArrowLeft } from "lucide-react";
 import { AnimatePresence, m } from "motion/react";
 import { Suspense, useEffect, useRef } from "react";
 import { Link, useLocation, useOutlet } from "react-router";
-import { RedeIlustrativa } from "../../components/landing/RedeIlustrativa";
-import { Marca } from "../../components/common/Marca";
+import { MarcaDaPlataforma } from "../../components/common/Marca";
 import { CURVA_SAIDA, Movimento } from "../../components/common/movimento";
+import { GrafismoFuturos } from "../../components/v3/GrafismoFuturos";
 import { MARCA } from "../../config/marca";
 import { ROTAS } from "../../config/rotas";
+
+function VoltarAoSite() {
+  return (
+    <Link to={ROTAS.landing} className="inline-flex min-h-11 items-center gap-1.5 rounded-[10px] px-2 v3-legenda font-medium text-v3-texto-2 hover:text-v3-texto">
+      <ArrowLeft size={16} aria-hidden="true" />
+      Voltar ao site
+    </Link>
+  );
+}
 
 export function LayoutConta() {
   const local = useLocation();
@@ -39,49 +47,44 @@ export function LayoutConta() {
 
   return (
     <Movimento>
-      <div className="grid min-h-dvh bg-abismo text-texto lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
-        <aside className="hidden flex-col justify-between gap-10 bg-mar p-12 lg:flex xl:p-16">
-          <Link to={ROTAS.landing} className="w-fit rounded-fino">
-            <Marca altura={28} />
-          </Link>
-          <div className="flex flex-col gap-8">
-            <div className="max-w-[560px]">
-              <RedeIlustrativa />
-            </div>
-            <p className="max-w-[26ch] font-editorial text-[1.75rem] leading-[1.25] text-texto">{MARCA.conceito}</p>
-          </div>
-          <p className="text-legenda text-texto-3">Ilustração conceitual, sem dados.</p>
-        </aside>
+      <div className="iris-v3 relative isolate flex min-h-dvh flex-col bg-v3-fundo text-v3-texto">
+        <div className="v3-fundo-conta -z-10" aria-hidden="true">
+          <GrafismoFuturos tamanho="landing" className="absolute top-1/2 left-1/2 w-[min(1200px,120vw)] -translate-x-1/2 -translate-y-1/2 opacity-[0.16] max-lg:hidden" />
+        </div>
 
-        <main
-          className="flex flex-col"
-          style={{ paddingLeft: "max(1.25rem, env(safe-area-inset-left))", paddingRight: "max(1.25rem, env(safe-area-inset-right))" }}
+        <header
+          className="flex h-16 items-center justify-between px-4 lg:h-20 lg:px-10"
+          style={{ paddingLeft: "max(1rem, env(safe-area-inset-left))", paddingRight: "max(1rem, env(safe-area-inset-right))" }}
         >
-          <div className="flex h-20 items-center justify-between lg:justify-end">
-            <Link to={ROTAS.landing} className="rounded-fino lg:hidden">
-              <Marca altura={24} />
-            </Link>
-            <Link to={ROTAS.landing} className="inline-flex items-center gap-1.5 text-corpo text-texto-2 transition-colors duration-150 hover:text-texto">
-              <ArrowLeft size={16} aria-hidden="true" />
-              <span className="hidden sm:inline">Voltar ao site</span>
-              <span className="sm:hidden">Site</span>
-            </Link>
-          </div>
-          <div ref={area} className="flex flex-1 items-start justify-center pt-6 pb-16 lg:items-center lg:pt-0">
+          <Link to={ROTAS.landing} aria-label="Iris, voltar ao site" className="rounded-[10px]">
+            <MarcaDaPlataforma altura={26} />
+          </Link>
+          <VoltarAoSite />
+        </header>
+
+        <main className="flex flex-1 flex-col items-center justify-center gap-6 px-4 pt-2 pb-10 sm:pt-6">
+          <div ref={area} className="v3-cartao-conta w-full max-w-[440px] rounded-[20px] border border-v3-linha-forte p-6 shadow-v3-elevada sm:p-8">
             <AnimatePresence mode="wait" initial={false}>
               <m.div
                 key={local.pathname}
-                className="w-full max-w-[400px]"
                 initial={{ opacity: 0, transform: "translateY(8px)" }}
                 animate={{ opacity: 1, transform: "translateY(0px)", transition: { duration: 0.22, ease: CURVA_SAIDA } }}
                 exit={{ opacity: 0, transform: "translateY(-8px)", transition: { duration: 0.16, ease: CURVA_SAIDA } }}
               >
-                {/* Cada tela é carregada sob demanda: a espera fica dentro da moldura, sem piscar o painel. */}
+                {/* Cada tela é carregada sob demanda: a espera fica dentro do cartão, sem piscar a moldura. */}
                 <Suspense fallback={null}>{outlet}</Suspense>
               </m.div>
             </AnimatePresence>
           </div>
+          <div className="flex max-w-[440px] flex-col gap-1 text-center v3-legenda text-v3-texto-3">
+            <p className="m-0 text-v3-texto-2">{MARCA.conceito}</p>
+            <p className="m-0 max-lg:hidden">Ao fundo, ilustração conceitual: um presente que se abre em três futuros possíveis. Sem dados.</p>
+          </div>
         </main>
+
+        <footer className="px-4 pb-6 text-center v3-legenda text-v3-texto-3" style={{ paddingBottom: "max(1.5rem, env(safe-area-inset-bottom))" }}>
+          {MARCA.descritor} · projeto em desenvolvimento
+        </footer>
       </div>
     </Movimento>
   );

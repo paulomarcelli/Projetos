@@ -907,3 +907,62 @@ button.v3-pilula {
 }
 
 }
+
+/* ── v4 · fundo das telas de conta (§18.7; referência 21st.dev login-signup, reescrita) ─────────────────────────────
+   Grade fina + pontos de luz parados, só em CSS. A grade some nas bordas (máscara radial) para o cartão ficar no
+   centro da atenção. O cintilar é lento e só acontece sem "reduzir movimento". */
+.v3-fundo-conta {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.v3-fundo-conta::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(to right, var(--color-v3-linha) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--color-v3-linha) 1px, transparent 1px);
+  background-size: 96px 96px;
+  background-position: center center;
+  mask-image: radial-gradient(ellipse 70% 60% at 50% 45%, #000 30%, transparent 100%);
+  -webkit-mask-image: radial-gradient(ellipse 70% 60% at 50% 45%, #000 30%, transparent 100%);
+}
+.v3-fundo-conta::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image:
+    radial-gradient(1.5px 1.5px at 12% 22%, var(--color-v3-texto-3) 50%, transparent 51%),
+    radial-gradient(1px 1px at 28% 68%, var(--color-v3-texto-3) 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 44% 12%, var(--color-v3-acao) 50%, transparent 51%),
+    radial-gradient(1px 1px at 63% 82%, var(--color-v3-texto-3) 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 78% 30%, var(--color-v3-texto-3) 50%, transparent 51%),
+    radial-gradient(1px 1px at 88% 62%, var(--color-v3-acao) 50%, transparent 51%),
+    radial-gradient(1px 1px at 6% 86%, var(--color-v3-texto-3) 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 94% 10%, var(--color-v3-texto-3) 50%, transparent 51%);
+  opacity: 0.7;
+  animation: v3-cintila 6s ease-in-out infinite alternate;
+}
+@keyframes v3-cintila {
+  from {
+    opacity: 0.35;
+  }
+  to {
+    opacity: 0.8;
+  }
+}
+.v3-cartao-conta {
+  background: color-mix(in oklab, var(--color-v3-superficie) 92%, transparent);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+.v3-campo-com-icone {
+  padding-left: 42px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .v3-fundo-conta::after {
+    animation: none;
+  }
+}

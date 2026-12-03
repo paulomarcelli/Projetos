@@ -5,7 +5,8 @@ aqui não vai para o código sem passar pela Sofia.
 
 - **Figma (fonte de verdade):** https://www.figma.com/design/SpinB5vppHHxBXrsev3b2N
   Páginas: 00 Capa · 01 Fundamentos · 02 Componentes · 03 Telas desktop (1440) · 04 Telas celular (390) · 05 Marca nova
-  e grafismos. Link de um quadro: `https://www.figma.com/design/SpinB5vppHHxBXrsev3b2N/?node-id=<id com hífen>`
+  e grafismos · 06 Entrada estilo chat (§13) · 07 Análise no painel (§14) · 08 Conta (§15) · 09 Estados revisados
+  (§16) · 10 Landing v3 (§17). Link de um quadro: `https://www.figma.com/design/SpinB5vppHHxBXrsev3b2N/?node-id=<id com hífen>`
   (ex.: `21:2446` → `node-id=21-2446`).
 - **Ferramentas usadas:** Figma (variáveis, componentes, telas) e Affinity (logo nova e grafismos, exportados em SVG/PNG).
   21st.dev não foi usado nesta rodada; a regra de licença do `design-system.md` continua valendo.
@@ -592,3 +593,269 @@ Puxador `linha-campo` 3,39 / 3,79 (forma ≥ 3:1). Os demais pares estão em §1
 3. Estado de erro no meio do progresso (uma etapa falha) e "análise desatualizada" quando a delimitação muda.
 4. Folha lateral do tablet (768–1023) desenhada; protótipo clicável P1 → P3 → P4; teste com leitor de tela.
 5. Implementação (Karol), depois da decisão.
+
+> Atualização 03/12: os itens 2, 3 e 4 foram desenhados no §16 (página 09).
+
+## 15. Conta: entrar, criar conta, recuperar e redefinir senha (03/12/2026)
+
+Escopo A do `prd-completar-site.md`. **A ideia em uma frase:** a porta da Iris diz a verdade, e diz antes: hoje não
+existem contas, então a tela avisa no topo e, depois do envio, diz o que **não** aconteceu e oferece a saída honesta.
+
+- **Figma:** página **08 · Conta** (`45:2`): https://www.figma.com/design/SpinB5vppHHxBXrsev3b2N/?node-id=45-2
+- **Capturas:** `capturas/conta-*.png` (telas E1–E3 e M2–M3, quadro de estados claro e escuro).
+- **Unifica as duas linguagens (B14 da auditoria):** `/entrar` deixa o `sign-in-page.tsx` (foto gerada por IA, pílula
+  branca "Cristal", tokens próprios `--sip-*`) e passa a usar o mesmo `LayoutConta` e as mesmas peças das outras três
+  telas. A `RedeIlustrativa` (peça da landing antiga) sai do painel institucional.
+
+### 15.1 Componentes novos (página 08)
+
+| Componente | Nó | Variantes | Regras |
+|---|---|---|---|
+| **Conta · Campo de senha** | `45:40` | Estado = Vazio, Preenchido, Foco, Erro | O Campo (`2:80`) com o olho dentro: botão de 44 px, `aria-label` "Mostrar a senha"/"Esconder a senha", `aria-pressed`. `autocomplete` `current-password` (entrar) ou `new-password` (criar, redefinir). Foco como em §16.8. |
+| **Conta · Regra da senha** | `45:51` | Estado = Pendente, Cumprida | Uma linha por regra de `REGRAS_SENHA` (10 caracteres; letras e um número). Forma + palavra: círculo vazio + "falta" / traço de certo + "ok". **Nunca verde**: não é estado do sistema. A lista entra no `aria-describedby` do campo, `aria-live="polite"`. |
+| **Conta · Nota de acesso aberto** | `45:52` | — | Faixa `recuo`, raio 4, círculo i em `acao` + "Contas ainda não existem nesta versão: nenhuma senha é verificada e o acesso à plataforma é aberto." + link "Ir para a plataforma →" (`ROTAS.inicio`). `role="note"`. Aparece **antes** do envio, enquanto `autenticacao.ts` responder `indisponivel`; some quando a autenticação existir. Some também depois do envio (o resultado abaixo a substitui, para não repetir). |
+| **Conta · Resultado indisponível** | `45:96` | Tela = Entrar, Criar conta, Recuperar, Redefinir | O Aviso alerta (`3:289`) com o botão secundário "Continuar para a plataforma" nas 4 telas (antes só em 2). Fica **logo abaixo do botão de enviar**, na coluna (não é toast fixo no pé da tela, como hoje em `/entrar`). `role="alert"`, só depois do envio. Textos abaixo. |
+| **Grafismo · presente e três futuros** | `45:97` | — | Vetor ligado às variáveis: o presente é fato (linha cheia `texto-2` + ponto `texto` + "HOJE"); três futuros tracejados (6/6) com a cor do cenário só no fio e na letra. A (continuidade, referência) é a reta. `aria-hidden="true"` + legenda visível "Ilustração… Sem dados." Usado no painel da conta, na landing e na imagem de compartilhamento. |
+| **Conta · Painel institucional** | `45:111` | — | Coluna de 600 px do desktop (≥ 1024): lockup novo, fio vinho 24×3 (o único da tela), o conceito de `MARCA.conceito` em `v3/titulo`, o grafismo e a legenda; embaixo, o descritor em `texto-3`. Fundo `superficie`, fio à direita `linha`. Fica montado entre as telas (rota-pai). |
+
+### 15.2 Layout comum (`LayoutConta`) e ordem de leitura (M5 da auditoria)
+
+- **Desktop (≥ 1024):** `aside` institucional 600 px + `main` com a barra do topo (80 px, "← Voltar ao site" à direita)
+  e a coluna do formulário de **400 px**, centrada; altura mínima 900, a página cresce se o formulário crescer (criar
+  conta com erro chega a 976).
+- **Tablet e celular (< 1024):** o `aside` sai. Barra do topo de 64 px: lockup (24 px de altura, link para a landing) à
+  esquerda, "← Voltar ao site" (alvo 44) à direita; formulário com 16 px de margem.
+- **Ordem no DOM = ordem visual:** `header` (marca e "Voltar ao site") → `main` (h1, nota, `form`, resultado, rodapé do
+  formulário). **Toda tela de conta tem `<main>`**, inclusive `/entrar` (hoje é `div` + `section`). A marca vem antes do
+  formulário no Tab.
+- Na troca de tela, só a coluna do formulário troca (8 px + opacidade, 160/220 ms; com "reduzir movimento", só
+  opacidade) e o foco vai para o h1 (já é assim).
+- Cores: os tokens `--color-v3-*` sob `.iris-v3`, claro e escuro pelo tema do app. Nada de `--sip-*`.
+
+### 15.3 As quatro telas
+
+| Tela | h1 / texto | Campos | Ação primária | Rodapé |
+|---|---|---|---|---|
+| Entrar | "Entrar" / "Entre para continuar as suas investigações." | E-mail; Senha (com olho); link "Esqueci a senha" à direita | "Entrar" (largura toda) | "Novo por aqui? Criar conta" |
+| Criar conta | "Crie a sua conta" / "Só o necessário para começar: nome, e-mail e senha." | Nome; E-mail; Senha + 2 regras; Confirmar senha | "Criar conta" | "Já tem conta? Entrar" |
+| Recuperar a senha | "Recuperar a senha" / "Informe o e-mail da sua conta e enviaremos um link para criar uma nova senha." | E-mail | "Enviar link de recuperação" | "← Voltar para a entrada" |
+| Redefinir a senha | "Crie uma nova senha" / "Escolha uma senha que você não use em outros serviços." | Nova senha + 2 regras; Confirmar a nova senha | "Salvar nova senha" | "← Voltar para a entrada" |
+
+- **"Manter conectado" sai** de Entrar: não existe sessão no servidor, então a caixa prometeria algo que não acontece
+  (e era um alvo de 20 × 20, B12). Volta quando a sessão existir.
+- **Sem login com Google** (como hoje).
+- Validação própria em português, `noValidate` no `form` (B5 da auditoria): nada de balão do navegador em inglês.
+
+### 15.4 Estados (quadro "Estados dos formulários de conta", claro `48:424` e escuro `48:1482`)
+
+| Estado | Como fica |
+|---|---|
+| **Normal** | Nota de acesso aberto no topo; campos vazios com placeholder de exemplo ("nome@instituicao.org"). Em criar/redefinir, a senha aparece com foco e as regras marcando enquanto se digita. |
+| **Erro de campo** | Campo em Erro (borda `erro`, triângulo + mensagem embaixo, `aria-invalid`, `aria-describedby`); foco vai ao primeiro campo inválido. Mensagens: "Digite um e-mail válido, como nome@instituicao.org.", "As duas senhas precisam ser iguais.", "A senha ainda não atende às regras indicadas." Os valores digitados ficam. |
+| **Carregando** | Botão primário em Carregando ("Entrando…", "Criando a conta…", "Enviando…", "Salvando…"), `aria-busy`, sem duplo envio. Os campos continuam legíveis. |
+| **Indisponível (hoje)** | A nota do topo some; abaixo do botão, o **Resultado indisponível** da tela: "Login ainda não disponível · A autenticação ainda não existe no servidor, então nenhuma senha foi verificada. Nesta versão, o acesso à plataforma é aberto." / "Cadastro ainda não disponível · … nenhuma conta foi criada e nenhum dado foi enviado…" / "Recuperação ainda não disponível · … nenhuma mensagem foi enviada." / "Redefinição ainda não disponível · … a senha não foi alterada." Sempre com "Continuar para a plataforma". |
+| **Link inválido** (redefinir) | Sem formulário: ícone de link em `acao`, h1 "Link inválido ou incompleto", o texto de hoje e o botão secundário "Pedir um novo link" (largura toda). |
+| **Sucesso** (futuro) | Só com `ok` do servidor, como no código de hoje ("Confirme o seu e-mail", "Conta criada", "Verifique o seu e-mail", "Senha alterada"). Não desenhado nesta rodada: não existe hoje. |
+
+### 15.5 Telas no Figma
+
+| Quadro | Claro | Escuro |
+|---|---|---|
+| E1 · Entrar · normal (1440) | `47:26` | `48:1225` |
+| E2 · Entrar · indisponível | `47:101` | `48:1251` |
+| E3 · Criar conta · erro de campo | `47:185` | `48:1278` |
+| E4 · Recuperar · indisponível | `47:287` | `48:1308` |
+| E5 · Redefinir · normal | `47:363` | `48:1334` |
+| M1 · Entrar · normal (390) | `47:453` | `48:1364` |
+| M2 · Entrar · indisponível | `47:506` | `48:1388` |
+| M3 · Criar conta · erro de campo | `47:568` | `48:1413` |
+| M4 · Recuperar · carregando | `47:648` | `48:1441` |
+| M5 · Redefinir · link inválido | `47:692` | `48:1464` |
+
+### 15.6 Contraste (Node, WCAG 2.x; claro / escuro)
+
+Nota: `texto-2`/`recuo` 7,34 / 10,30 · link `acao`/`recuo` 5,86 / 9,87. Resultado: os pares do Aviso alerta (§1.1). Regras:
+`texto-2`/`fundo` e `texto-3`/`fundo` (§1.1). Anel de foco: §16.8. Alvos: botões e olho 44 px; links do rodapé com 24 px
+de altura mínima.
+
+## 16. Estados revisados e itens da auditoria (03/12/2026)
+
+Escopo B do PRD (os 6 estados que a Karol fez sem desenho, listados na `PASSAGEM.md`) e os itens B10–B12 da auditoria da
+Sabrina (`agentes/relatorios/sabrina/2026-12-03-iris-auditoria.md`).
+
+- **Figma:** página **09 · Estados revisados** (`49:2`): https://www.figma.com/design/SpinB5vppHHxBXrsev3b2N/?node-id=49-2.
+  Cada linha tem a revisão (o que está no código e os ajustes) e o desenho certo em claro e escuro.
+- **Capturas:** do código (prévia, 1×) em `capturas/estado-karol-*.png`; do desenho em `capturas/estado-*.png`.
+- **Não capturados no código:** a falha de etapa, a análise desatualizada e o exemplo sob demanda precisam de um motor
+  que falha, de um rascunho mais novo ou do build normal com pergunta nova. Revisei pelo código
+  (`ConversaDaInvestigacao.tsx`, `AnaliseDaInvestigacao.tsx`).
+
+| # | Estado | Veredito | Linha no Figma |
+|---|---|---|---|
+| 1 | Fundamentos dentro do painel | aprovado com ajustes | `49:4` |
+| 2 | Etapa que falha | aprovado com ajustes (estado novo no componente) | `49:153` |
+| 3 | "Análise desatualizada" | aprovado com ajustes | `49:243` |
+| 4 | Folha lateral do tablet | refeito | `50:96` |
+| 5 | Exemplo sob demanda | aprovado com ajustes | `50:259` |
+| 6 | Item citado no celular | aprovado com ajustes | `50:353` |
+| B10 | "Aberta ao lado" | novo desenho | `51:270` |
+| B11 | Foco dos campos | componentes atualizados | `51:339` |
+| B12 | Alvos de 24 px e divisor | novo desenho | `51:382` |
+
+### 16.1 Fundamentos dentro do painel
+
+- Os 5 blocos viram **linhas com fio em cima**, sem cartão nem borda em volta (16 px de respiro vertical): cabem acima da
+  dobra em 900 px.
+- Cada linha: rótulo da etapa (`v3/rotulo texto-3`, "ETAPA 3 · SISTEMA"), título (`corpo-forte`), resumo (`legenda
+  texto-2`) e "SERVE AOS CENÁRIOS" (rótulo `texto-3`) + o texto em `texto-2`. **Sai a cor `acao`** desse texto: parecia link.
+- A linha inteira é o botão (`aria-expanded`); a seta à direita tem 44 px.
+- Aberto: o conteúdo entra abaixo, sem moldura nova. O mapa protegido entra como está, dentro de `.escopo-mapa`.
+
+### 16.2 Etapa que falha
+
+- **Componente `35:45` ganhou dois estados:** `Falhou` (X e a palavra "falhou" em `erro`: é erro real do sistema, o único
+  caso em que o vermelho entra, §1.2) e `Não começou` (círculo vazio esmaecido; as etapas depois da falha não dizem
+  "aguardando", porque nada vai continuar sozinho).
+- Mensagem: "A análise parou em <etapa>." (`role="alert"`, só esta frase) + "O que já foi feito não se perdeu: a
+  delimitação, as evidências e o mapa de atores ficam nesta conversa." A linha da etapa que falhou traz o motivo curto do
+  servidor ("Parou aqui: o serviço não respondeu a tempo.").
+- Ações: "Tentar de novo" (secundário) e "Salvar como rascunho" (fantasma), com a legenda "Tentar de novo roda a análise
+  outra vez, com a mesma delimitação."
+
+### 16.3 "Análise desatualizada"
+
+- Na conversa: faixa `atencao-suave` com fio de 3 px `atencao`, **triângulo âmbar** + "Análise desatualizada"
+  (`legenda-forte texto`) + o que mudou ("Você mudou a delimitação depois que esta análise foi feita (recorte: Mercosul →
+  América do Sul).", quando o rascunho disser qual campo mudou) + link em linha própria "Ver a delimitação nova e gerar
+  de novo". `role="note"`.
+- No cabeçalho do painel: chip "Desatualizada" (pílula com borda `atencao`, triângulo + palavra, `title` com a explicação)
+  ao lado de "ANÁLISE", para quem chega pelo painel.
+
+### 16.4 Folha lateral do tablet (768–1023)
+
+- A conversa abre por cima do painel, da esquerda: **400 px** (mín. 360, máx. 50% da tela), fundo `elevada`, sombra
+  elevada, fio à direita, véu sobre o painel.
+- Cabeçalho da folha (64 px): "Conversa" (`v3/subtitulo`) + X de 44 px "Fechar a conversa". Esc, toque no véu e o X
+  fecham; o foco volta ao botão que abriu. `role="dialog"`, `aria-modal="true"`, `aria-label="Conversa"`, foco preso.
+- O botão do resultado vira **"Ver a análise"** (secundário, com a legenda "Fecha a conversa e mostra o painel.").
+- O cabeçalho do painel ganha o botão "Abrir a conversa" (ícone de balão, 44 px), ao lado de Imprimir/PDF e Fechar.
+- O botão de tema sai da folha (fica nas Configurações e no menu).
+
+### 16.5 "Ver a análise de exemplo" fora da prévia
+
+- Rótulo do cabeçalho do painel curto: **"ANÁLISE · EXEMPLO"** (hoje corta no meio).
+- Logo abaixo das paradas, faixa de informação (`acao-suave`, círculo i em `acao`): "Exemplo da prévia, não a sua análise"
+  + "Esta é a análise de exemplo (Flávio 2026). Ela mostra como a Iris apresenta uma investigação, mas não responde à sua
+  pergunta." + "Voltar ao meu rascunho" (fecha o painel e volta à conversa). `role="note"`.
+- Carregando: na conversa, "Abrindo a análise de exemplo…" com o ícone girando, `role="status"`. Falha: "Não consegui
+  abrir o exemplo. Tente de novo." (`erro`, `role="alert"`).
+
+### 16.6 Item citado no celular e "Mais N referências"
+
+- `scroll-margin-top` do item citado = altura do cabeçalho fixo do painel + 16 px (hoje o destaque encosta no cabeçalho
+  e perde o fio de cima). Com "reduzir movimento", rolagem direta.
+- "Mais N referências" vira botão de 44 px: "Mostrar mais 5 referências" + seta (aberto: "Mostrar menos";
+  `aria-expanded`).
+- A folha recolhida mostra a última pergunta ("CONVERSA · Que sinal aparece primeiro?").
+- No celular, "Como foi feita?" quebra para a linha de baixo das paradas (`flex-wrap`), em vez de sair da tela.
+
+### 16.7 B10 · "Aberta ao lado"
+
+- **Painel fechado:** botão secundário "Abrir análise" + "Os cartões também abrem o painel no cenário."
+- **Painel aberto:** não há botão. Rótulo de estado: ícone do painel (`texto-2`) + **"Aberta ao lado"** em
+  `legenda-forte texto` (13,22 / 14,40) + "· os cartões levam o painel até o cenário" em `texto-3` (5,08 / 6,76). Sem
+  borda, sem fundo, sem foco. No tablet e no celular, vira "Ver a análise" (§16.4).
+
+### 16.8 B11 · Um anel de foco só, para todos os campos
+
+- **Regra:** campo com foco = anel de 2 px em `foco`, afastado 2 px (`outline: 2px solid var(--color-v3-foco);
+  outline-offset: 2px`, em `:focus-visible` no `input` ou `:focus-within` na caixa). **A borda não muda** (continua
+  `linha-campo`). Nunca borda colorida + anel ao mesmo tempo (era o "anel dentro do anel" do celular).
+- Erro + foco: borda `erro` e o mesmo anel `foco`.
+- Contraste do anel: 6,46 / 9,34 sobre `fundo`; 7,11 / 7,58 sobre `elevada`.
+- Componentes atualizados: Campo `2:80` (Foco), Caixa de pergunta `28:71` (as duas variantes Foco) e Conta · Campo de
+  senha `45:40` (Foco). No Figma o anel é desenhado por duas sombras (4 px `foco` + 2 px `fundo`).
+
+### 16.9 B12 · Alvos mínimos e o divisor sem arraste
+
+- **Links de texto soltos** ("Ver evidência", "Como foi feita?", "Esqueci a senha"): `inline-flex`, `min-height: 24px`,
+  `padding-block: 2px`. No celular, 44.
+- **"Fechar notificação":** botão de 32 × 32 (ícone 16) no desktop, 44 no celular.
+- **"Manter conectado":** sai (§15.3).
+- **Divisor da conversa:** continua arrastável e com as setas. Ganha um **puxador visível** de 24 × 48 no meio do fio
+  (pílula `elevada`, borda `linha-campo`, 6 pontos; 3,54 / 3,39). Clique ou Enter abre o menu **"Largura da conversa"**
+  (`role="menu"`, itens `menuitemradio`): Mais larga · 55%, Equilibrada · 40%, Mais estreita · 30%. É a alternativa de
+  um clique pedida pelo WCAG 2.5.7. O duplo clique continua voltando a 40%.
+
+## 17. Landing v3 (03/12/2026)
+
+Escopo E do PRD: o Paulo liberou a landing (deixa de ser área protegida; o mapa continua protegido). **A ideia em uma
+frase:** a landing é a porta da própria Iris: a pergunta sobre o futuro no centro e, logo abaixo, um presente que se abre
+em três futuros; depois, o que ela faz, como separa fato de hipótese e o estado real de cada parte.
+
+- **Figma:** página **10 · Landing v3** (`52:2`): https://www.figma.com/design/SpinB5vppHHxBXrsev3b2N/?node-id=52-2
+  · desktop claro `52:5`, escuro `52:617` · celular claro `52:308`, escuro `52:761` · imagem de compartilhamento `52:1195`.
+- **Capturas:** `capturas/landing-desktop-{claro,escuro}.png`, `landing-celular-{claro,escuro}.png`, `landing-og-iris.png`.
+- **Textos:** os de `components/landing/conteudo.ts` e das seções atuais, sem número de marketing nem promessa. **Sem
+  planos, preços, pagamento ou assinatura.**
+
+### 17.1 O que muda em relação à landing de hoje
+
+| Hoje (v5, out/2026) | v3 |
+|---|---|
+| Só escuro, azul-noite com ouro, títulos em gradiente (B13) | Tokens `--color-v3-*` sob `.iris-v3`, **claro e escuro pelo tema do sistema** (e pela preferência, se houver). O `landing.css` com tokens próprios sai. |
+| Logo antiga | **Logo nova** (lockup 3 estrelas), petróleo no claro e papel no escuro, pela variável `texto`. O roxo continua fora (só ícone do app e peças de marca impressas, se o Paulo quiser). |
+| Globo em canvas com rotas acendendo | **Grafismo "presente e três futuros"** (`45:97`, aqui com os nomes: "A · Continuidade (referência)", "B · Transformação", "C · Ruptura"), estático, `aria-hidden`, com legenda "Ilustração… Sem dados." É a única surpresa da página. |
+| Faixa de temas em letreiro que corre | Lista estática numa linha só, separada por " · " (`legenda-forte texto-2`). Sem movimento contínuo. |
+| Encenação animada na janela | A mesma janela, **parada**, montada com componentes do app (Mensagem da pessoa, Etapa de progresso, Cartão de futuro), com o selo "Ilustração da interface · dados de exemplo". |
+| Cartões com ícone em Recursos | Lista editorial em duas colunas com fio em cima e numeral mono (01–05). |
+| Camadas com fio de ouro animado | Três colunas com o **Chip epistêmico** (Fato, Inferência, Hipótese) e fio `linha-forte`. |
+| Estado do projeto em cartões com pulso dourado | Lista com o componente **Etapa de progresso** (disponível = círculo cheio, próxima fase e planejada = tracejado), lida de `config/metodo.ts`. |
+| Botão dourado | Botão primário do v3 (`primario`). |
+| Vinho | **Nenhum** (regra §1.2: vinho nunca na landing). |
+
+### 17.2 Estrutura (desktop 1440; celular 390 empilha tudo à esquerda)
+
+1. **nav** (72 px; 64 no celular), fixa, com fio embaixo: lockup → âncoras (Como funciona, Recursos, Método, Projeto;
+   somem no celular) → "Entrar" (link, alvo 44) → "Começar" (primário).
+2. **Herói:** rótulo "INTELIGÊNCIA ARTIFICIAL PARA RELAÇÕES INTERNACIONAIS" (celular: "IA PARA…") → h1 em **dois
+   estilos novos**: `v3/manchete-landing` (Source Serif 4 SemiBold 72 / 104% / −1,5%) e `v3/manchete-landing-celular`
+   (44 / 108% / −1%), "Entenda o presente. / Explore os futuros." → texto (`v3/leitura texto-2`, 640) → Caixa de
+   pergunta (`28:71`, 720; celular 358) com o placeholder "Pergunte sobre uma questão internacional…" → 3 chips
+   (Mercosul e UE, China na África, ONU e guerras; o toque preenche a pergunta inteira de `PERGUNTAS_CURTAS`) → "Projeto
+   em desenvolvimento: a interface está pronta; o motor de investigação é a próxima fase." O placeholder não digita
+   sozinho (era movimento sem motivo e atrapalha o leitor de tela).
+3. **Grafismo** (1200 × 382; celular 358 × 114) + legenda + temas.
+4. **#demonstracao · Como funciona** — "Uma pergunta. Uma investigação inteira." + janela (1040; `superficie`, borda, sombra cartão).
+5. **#recursos** — "Análise e prospectiva na mesma resposta." + lista 01–05.
+6. **#metodo** — "Cada afirmação sabe o que é." + três camadas.
+7. **#projeto** — "O que já existe e o que vem a seguir." + 6 etapas com estado.
+8. **Chamada final** — "Faça a primeira pergunta." + caixa + "Começar uma investigação" (primário) + "Entrar" (secundário).
+9. **footer** — lockup, "Inteligência estratégica e prospectiva em Relações Internacionais. Projeto em desenvolvimento.",
+   nav do rodapé (Começar, Entrar, Criar conta; alvos 44) e "© <ano> Iris".
+
+Seções: fio `linha` em cima, 112 px de respiro (64 no celular), conteúdo até 1200. Títulos de seção em `v3/manchete`
+(celular `v3/titulo`), centrados no desktop e à esquerda no celular.
+
+### 17.3 Movimento e acessibilidade
+
+- Entrada única do herói (esmaecer + 8 px, 180 ms); seções entram ao chegar (uma vez). Nada em laço. Com "reduzir
+  movimento", tudo já nasce no lugar.
+- "Pular para o conteúdo" continua; `main` único; um h1; h2 por seção com `aria-labelledby`.
+- Contraste: h1 13,22 / 14,40; texto da janela 8,53 / 8,84; os demais pares em §1.1 e §13.5.
+
+### 17.4 Imagem de compartilhamento (M3 da auditoria)
+
+- **Arquivo:** `frontend/public/og-iris.png`, 1200 × 630, PNG (exportado do quadro `52:1195`).
+- Fundo papel, lockup petróleo grande, "Entenda o presente. / Explore os futuros." (72 px), "Análise prospectiva em
+  Relações Internacionais: da pergunta a três futuros possíveis, com fontes." (28 px) e o grafismo embaixo; fio de 8 px
+  `texto` na base. Lê em miniatura (o título ocupa um terço da altura).
+- As tags (`og:image` absoluta, `og:image:width` 1200, `og:image:height` 630, `og:image:alt` "Iris: entenda o presente,
+  explore os futuros.", `twitter:card=summary_large_image`) ficam com a Karol no `index.html` (M3).
+
+### 17.5 O que falta
+
+1. Decisão do Paulo sobre a landing v3 e sobre o "Começar" ir direto para a plataforma (sem conta).
+2. Implementação (Karol): landing, `LayoutConta` único, os ajustes de §16 e as tags de §17.4.
+3. Protótipo clicável e teste com leitor de tela (continua pendente desde §11).
+4. Revisão do código pronto contra este documento (Sabrina) e capturas reais da landing em 390, 768, 1280 e 1920.

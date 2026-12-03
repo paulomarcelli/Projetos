@@ -332,6 +332,7 @@ Uma linha por tarefa. Resultado: **perfeito** (sem retrabalho), **com ajustes** 
 | 01/12/2026 | Iris v3 fase 2 (design): Figma novo com tokens claro/escuro, 18 componentes, telas desktop e celular; método prospectivo e análise em 3 paradas (pedidos no meio da tarefa); logo nova proposta e 3 grafismos no Affinity; design-system-v3.md | aguardando o retorno do Paulo | cerca de 6 h | sem créditos de IA | Três mudanças de arquitetura no meio do caminho: desenhar as telas da análise como componentes reaproveitáveis teria poupado retrabalho. Escuro só em D01. |
 | 02/12/2026 | Iris: entrada estilo chat (página 06 do Figma: 10 componentes, D1–D5 e M1–M4 em claro/escuro, opções A/B da Visão geral em desktop e celular, claro/escuro), §13 do design-system-v3.md, 24 capturas chat-*.png | aguardando o retorno do Paulo | cerca de 2 h 30 (com pausa por limite de uso) | sem créditos de IA | Desenhar as opções da Visão geral já nos dois temas e tamanhos desde o começo (completei depois). Conjunto de variantes e coluna criada com resize precisam voltar para AUTO. design-skills não foi aberta nesta rodada. |
 | 02/12/2026 | Iris: análise no painel à direita (página 07: 5 componentes, P1–P7 desktop e C1–C3 celular em claro/escuro, notas de proporção e rota antiga), §14 do design-system-v3.md, 22 capturas painel-*.png | aguardando o retorno do Paulo | cerca de 2 h | sem créditos de IA | Componentes saíram com 10 px de altura (ordem resize × modos) e o cartão A/B/C com o mesmo texto: conferir a folha de componentes antes de montar as telas. Fundamentos no painel e tablet ficaram de fora. |
+| 03/12/2026 | Iris: páginas 08 Conta (6 componentes, 10 telas e quadro de estados), 09 Estados revisados (6 estados + B10–B12 da auditoria; Etapa de progresso com Falhou/Não começou; anel de foco único nos campos) e 10 Landing v3 (desktop/celular, claro/escuro, OG 1200 × 630 em public/og-iris.png); §15–§17 do design-system-v3.md; 30 capturas | aguardando o retorno do Paulo | cerca de 3 h | sem créditos de IA | Itens da auditoria chegaram no meio: deixar espaço no plano. 3 estados não deu para capturar no código (revisados pelo código). Conferir sobreposição de texto em linhas horizontais antes da captura final. |
 
 - 01/12/2026: o Paulo APROVOU a logo nova da Iris (3 estrelas, redesenho no Affinity), em petróleo dentro do app (papel no tema escuro, simplificada até 24 px). O roxo fica só em peças de marca. A landing continua com a logo antiga até nova decisão.
 
@@ -363,3 +364,15 @@ Uma linha por tarefa. Resultado: **perfeito** (sem retrabalho), **com ajustes** 
 - 02/12/2026: o Paulo APROVOU a entrada estilo chat (pagina 06 do Figma) e a OPCAO B da Visao geral (so a entrada; blocos vao para Minhas investigacoes, Monitoramento, Base e Recentes do menu).
 
 - 02/12/2026: o Paulo APROVOU a analise no painel a direita (pagina 07 do Figma, secao 14): conversa 40% (min 380) + painel 60%, divisor 30-55%, menu recolhe sozinho; rota antiga /app/investigacoes/:id abre a mesma visao conversa+painel.
+
+- 03/12/2026 · Iris: o Paulo liberou a landing (deixa de ser protegida; o mapa continua). Landing v3 na página 10 do
+  Figma (`52:2`), sem vinho e sem roxo (petróleo/papel pela variável `texto`), grafismo "presente e três futuros"
+  (`45:97`) no lugar do globo. Telas de conta na página 08 (`45:2`): um LayoutConta só, nota "contas ainda não existem"
+  antes do envio e "Resultado indisponível" depois, "Manter conectado" sai. Estados revisados na página 09 (`49:2`).
+- 03/12/2026 · Foco dos campos (B11): anel único 2 px `foco` afastado 2 px, borda não muda. No Figma, duas sombras com
+  spread na ordem [foco 4, fundo 2]: na ordem inversa o vão some. A captura de um nó corta o efeito que fica fora dele.
+- 03/12/2026 · Capturar a prévia sem servidor: `ctx.route('https://iris.local/**')` servindo `dist-previa` do disco.
+  Precisa ser https (contexto seguro), senão `crypto.randomUUID` falha. Iniciar servidor em segundo plano foi bloqueado.
+- 03/12/2026 · Figma: instância escalada de grafismo aumenta o ponto junto; para usar grande, destaque a cópia
+  (`detachInstance`) e ajuste. `get_screenshot` com `maxDimension` = largura do nó exporta em 1× (serviu para o OG).
+  Linha HORIZONTAL com texto longo vaza: use VERTICAL ou `layoutWrap = 'WRAP'`.

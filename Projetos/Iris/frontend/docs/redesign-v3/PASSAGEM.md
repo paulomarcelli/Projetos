@@ -60,6 +60,9 @@ Documento para quem pegar o trabalho daqui (pessoa ou outra IA). Leia antes de m
   - Mapa: o código e o CSS do mapa estão iguais ao original, e o desenho também. A diferença de pixels, de 0,3% no escuro a 13% no claro, vem do enquadramento da projeção conforme o tamanho do contêiner, que agora é o painel.
 
 ## Para a Sofia revisar (estados feitos sem desenho, de forma discreta)
+> **Revisado em 03/12/2026:** os 6 estados têm desenho e ajustes no `design-system-v3.md` §16 (Figma, página 09). As
+> telas de conta estão no §15 (página 08) e a landing v3 no §17 (página 10).
+
 1. Fundamentos dentro do painel: usa os mesmos blocos da página antiga; o mapa fica embutido em "Sistema e atores".
 2. Etapa que falha no progresso: ícone X, a palavra "falhou" e "Parou aqui. O que já foi feito não se perdeu.", com "Tentar de novo" na conversa.
 3. Aviso "Análise desatualizada" (`role="note"`): aparece quando há um rascunho mais novo com delimitação diferente.

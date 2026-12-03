@@ -448,12 +448,13 @@ describe("área de trabalho no desktop: análise à esquerda, conversa à direit
     expect(comR[0].achado).toContain(`${r.evidencias.length} evidências de ${r.fontes.length} fontes`);
   });
 
-  it("o painel abre em Entender; fechar devolve a barra superior com o chip, que reabre onde estava; o menu recolhe com aviso e volta", async () => {
+  it("fechar a análise devolve a barra superior com o chip, que a reabre; o menu recolhe (sem aviso) e volta", async () => {
     const u = userEvent.setup();
     analise({ parada: "futuros" });
     const menu = screen.getByRole("navigation", { name: "Menu lateral" });
     expect(within(menu).getByRole("link", { name: "Linha do tempo" })).not.toHaveTextContent("Linha do tempo");
-    expect(await screen.findByText("Menu recolhido para caber a análise")).toBeInTheDocument();
+    // v4: o menu recolhe sem aviso (o toast cobria o campo da conversa)
+    expect(screen.queryByText("Menu recolhido para caber a análise")).not.toBeInTheDocument();
     await u.click(screen.getByRole("button", { name: "Fechar a análise" }));
     const chip = screen.getByRole("button", { name: "Abrir a análise em Futuros" });
     expect(within(screen.getByRole("navigation", { name: "Menu lateral" })).getByRole("link", { name: "Linha do tempo" })).toHaveTextContent("Linha do tempo");

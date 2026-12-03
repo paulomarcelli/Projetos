@@ -150,29 +150,35 @@ export function CartaoVariavel({ v, codigo, todas }: { v: Variavel; codigo: stri
 
 export function CartaoIncerteza({ i, codigo, detalhada = false }: { i: IncertezaCritica; codigo: string; detalhada?: boolean }) {
   const { focar } = useChatDaAnalise();
+  // v4: a incerteza é marcada pela cor de atenção (o mesmo token de hipótese, separada pela forma: ≈) e os dois polos
+  // ficam lado a lado em caixas iguais, para a escolha ler como escolha.
   return (
-    <li className="flex flex-col gap-3 rounded-[14px] border border-v3-linha bg-v3-superficie p-4">
-      <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-        <span className="v3-numeral text-v3-acao">{codigo}</span>
-        <span className="v3-corpo font-semibold text-v3-texto">{i.nome}</span>
-        <span className="v3-legenda text-v3-texto-3">· incerteza crítica</span>
+    <li className="flex flex-col gap-4 rounded-[14px] border border-v3-linha bg-v3-superficie p-4 sm:p-5">
+      <div className="flex flex-col gap-1.5">
+        <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-v3-atencao-suave px-2.5 py-0.5 v3-dados text-v3-atencao">
+          <span aria-hidden="true">≈</span>
+          {codigo} · incerteza crítica
+        </span>
+        <span className="v3-subtitulo text-v3-texto">{i.nome}</span>
+        {detalhada && <p className="m-0 v3-corpo text-v3-texto-2">{i.pergunta}</p>}
       </div>
-      <div className="flex items-center gap-3 v3-legenda text-v3-texto-2">
-        <span className="max-w-[40%]">{i.polos[0]}</span>
-        <span aria-hidden="true" className="h-px min-w-6 flex-1 bg-v3-linha-forte" />
-        <span className="max-w-[40%] text-right">{i.polos[1]}</span>
+      <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-stretch gap-2">
+        <span className="rounded-[10px] border border-v3-linha bg-v3-fundo px-3 py-2 v3-legenda text-v3-texto">{i.polos[0]}</span>
+        <span aria-hidden="true" className="self-center v3-dados text-v3-texto-3">
+          ou
+        </span>
+        <span className="rounded-[10px] border border-v3-linha bg-v3-fundo px-3 py-2 v3-legenda text-v3-texto">{i.polos[1]}</span>
       </div>
       {detalhada && (
-        <>
-          <p className="m-0 v3-legenda text-v3-texto">{i.pergunta}</p>
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <span className="v3-legenda text-v3-texto-2">{i.porQue.texto}</span>
+        <div className="flex flex-col gap-2">
+          <p className="m-0 v3-legenda text-v3-texto-2">{i.porQue.texto}</p>
+          <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <ChipEpistemico tipo={i.porQue.tipo} />
             {i.porQue.evidencias?.length ? <VerEvidencia evidencias={i.porQue.evidencias} /> : null}
-          </div>
-        </>
+          </span>
+        </div>
       )}
-      <button type="button" onClick={() => focar({ tipo: "fator", rotulo: `${codigo} ${i.nome}` })} className="w-fit v3-legenda text-v3-acao hover:underline print:hidden">
+      <button type="button" onClick={() => focar({ tipo: "fator", rotulo: `${codigo} ${i.nome}` })} className="mt-auto min-h-11 w-fit v3-legenda font-medium text-v3-acao hover:underline print:hidden">
         Perguntar sobre esta incerteza
       </button>
     </li>

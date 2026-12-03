@@ -79,7 +79,7 @@ export function LayoutDoApp({ children }: { children: ReactNode }) {
       avisou.current = false;
       return;
     }
-    if (desktopRef.current && !avisou.current && !menuRecolhidoRef.current) notificar("info", "Menu recolhido para caber a análise");
+    // v4: sem aviso (o toast cobria o campo da conversa, à direita); recolher o menu é o comportamento esperado
     avisou.current = true;
   }, [painelAberto, notificar]);
   const desktop = useMidia("(min-width: 1024px)");

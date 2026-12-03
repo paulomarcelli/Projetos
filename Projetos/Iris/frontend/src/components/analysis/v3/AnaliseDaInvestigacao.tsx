@@ -395,7 +395,7 @@ function Visao({ conversa, r, exemplo, aoVerExemplo, abrirDeInicio, paradaPedida
   if (estreita) {
     corpo = (
       <div ref={container} className="flex w-full flex-col overflow-hidden" style={{ height: `calc(100dvh - ${topo}px)` }} data-area-de-trabalho="estreita">
-        <div className="shrink-0 border-b border-v3-linha bg-v3-fundo px-4 py-2 print:hidden" style={{ paddingLeft: "max(1rem, env(safe-area-inset-left))", paddingRight: "max(1rem, env(safe-area-inset-right))" }}>
+        <div className="shrink-0 bg-v3-fundo px-4 pt-2 pb-1.5 print:hidden" style={{ paddingLeft: "max(1rem, env(safe-area-inset-left))", paddingRight: "max(1rem, env(safe-area-inset-right))" }}>
           <ControleDaArea aba={aba} aoTrocar={trocarAba} analisePronta={!!r} preparando={preparando} novidade={novidade} />
         </div>
         <div id="area-analise" role="tabpanel" aria-labelledby="aba-analise" hidden={aba !== "analise"} className="min-h-0 flex-1 print:block">

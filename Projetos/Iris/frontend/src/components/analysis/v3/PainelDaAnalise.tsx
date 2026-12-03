@@ -160,12 +160,21 @@ export function PainelDaAnalise({
         }
       }}
     >
-      <header className="flex min-h-14 shrink-0 items-center gap-1 border-b border-v3-linha bg-v3-fundo px-3 sm:px-5 print:hidden">
+      <header className={`flex shrink-0 items-center gap-1 border-b border-v3-linha bg-v3-fundo px-3 sm:px-5 print:hidden ${estreito ? "min-h-11" : "min-h-14"}`}>
         <p className="m-0 flex min-w-0 flex-1 items-center gap-2 v3-legenda">
-          <FileText size={16} aria-hidden="true" className="shrink-0 text-v3-texto-3" />
-          <span className="shrink-0 font-semibold text-v3-texto">Análise</span>
-          <span aria-hidden="true" className="text-v3-texto-3">/</span>
-          <span className="truncate text-v3-texto-2">{secaoAtual}</span>
+          {estreito ? (
+            <span className="truncate font-medium text-v3-texto-2">
+              <span className="sr-only">Análise, seção à vista: </span>
+              {secaoAtual}
+            </span>
+          ) : (
+            <>
+              <FileText size={16} aria-hidden="true" className="shrink-0 text-v3-texto-3" />
+              <span className="shrink-0 font-semibold text-v3-texto">Análise</span>
+              <span aria-hidden="true" className="text-v3-texto-3">/</span>
+              <span className="truncate text-v3-texto-2">{secaoAtual}</span>
+            </>
+          )}
           {(exemplo || PREVIA) && (
             <span className="ml-1 shrink-0 rounded-full border border-v3-atencao/50 bg-v3-atencao-suave px-2 py-0.5 v3-dados text-v3-atencao" title={exemplo ? "Exemplo da prévia: não responde à sua pergunta" : "Exemplo da prévia"}>
               exemplo

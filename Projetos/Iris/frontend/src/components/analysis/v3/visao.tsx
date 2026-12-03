@@ -1,7 +1,9 @@
 /**
- * Estado da visão "conversa + painel" (spec v3 §14): a conversa conduz e o painel mostra, e os dois apontam um para o
- * outro. Um só estado, lido pelas paradas (cartões e sinais destacados), pela exploração do cenário e pela conversa:
- *   - parada e cenário abertos no painel;
+ * Estado da visão "análise + conversa" (direção v4, design-system-v3 §18): a análise é a área principal e a conversa a
+ * acompanha; os dois apontam um para o outro. Um só estado, lido pela leitura contínua (cartões e sinais destacados), pela
+ * exploração do cenário e pela conversa:
+ *   - a seção da leitura contínua que está à vista (`parada`, só leitura: muda com a rolagem) e o cenário aberto;
+ *   - o pedido de rolagem até uma seção (`rolarPara`, de um link, de ?parada= ou de uma referência);
  *   - painel aberto, fechado ou em tela cheia;
  *   - destaque "citado [n]" vindo de uma referência da resposta.
  * Fora da visão (componentes reaproveitados em outro lugar), `useVisao()` devolve null e as peças se comportam como antes.
@@ -18,7 +20,12 @@ export interface Alvo {
 }
 
 export interface Visao {
+  /** A seção à vista na leitura contínua (Entender, Futuros, Fundamentos). Não é aba: é a âncora mais próxima do topo. */
   parada: Parada;
+  /** Pedido de rolagem até uma seção; `vez` muda a cada pedido, para repetir o mesmo destino. */
+  rolarPara: { parada: Parada; vez: number } | null;
+  /** A leitura avisa qual seção está à vista (não rola nada). */
+  marcarParada: (p: Parada) => void;
   cenario: CenarioId | null;
   /** Bloco de Fundamentos a abrir (endereço antigo ?area= ou referência citada). */
   bloco: BlocoFundamento | null;

@@ -128,13 +128,13 @@ function Chip({ children, aoClicar, ...resto }: { children: ReactNode; aoClicar:
 /** Chat · Item deduzido (29:50): o que a Iris tirou da pergunta e só confirma. */
 function ItemDeduzido({ rotulo, valor, nota, aoCorrigir }: { rotulo: string; valor: string; nota: string; aoCorrigir: () => void }) {
   return (
-    <div className="flex w-full max-w-[560px] items-center gap-3 rounded-[4px] border border-v3-linha bg-v3-superficie py-1 pr-1 pl-3">
+    <div className="flex w-full max-w-[560px] items-center gap-3 rounded-[10px] border border-v3-linha bg-v3-superficie py-1 pr-1 pl-3">
       <Check size={16} aria-hidden="true" className="shrink-0 text-v3-texto-2" />
       <span className="w-24 shrink-0 v3-rotulo text-v3-texto-2 max-md:w-auto">{rotulo}</span>
       <span className="min-w-0 flex-1 v3-corpo font-semibold text-v3-texto">
         {valor} <span className="font-normal whitespace-nowrap v3-legenda text-v3-texto-3 max-md:hidden">{nota}</span>
       </span>
-      <button type="button" onClick={aoCorrigir} className="min-h-11 shrink-0 rounded-[4px] px-3 v3-legenda font-medium text-v3-acao hover:bg-v3-recuo" aria-label={`Corrigir ${rotulo.toLowerCase()}`}>
+      <button type="button" onClick={aoCorrigir} className="min-h-11 shrink-0 rounded-[10px] px-3 v3-legenda font-medium text-v3-acao hover:bg-v3-recuo" aria-label={`Corrigir ${rotulo.toLowerCase()}`}>
         Corrigir
       </button>
     </div>
@@ -182,7 +182,7 @@ function LinhaDoResumo({ campo, e, aoSalvar }: { campo: Campo; e: Estado; aoSalv
       </dd>
       <dd className="m-0 hidden v3-dados text-v3-texto-3 md:block">{nota}</dd>
       <dd className="m-0">
-        <button type="button" onClick={abrir} aria-label={`Editar ${NOME[campo].toLowerCase()}`} className="min-h-11 rounded-[4px] px-2 v3-legenda font-medium text-v3-acao hover:bg-v3-recuo">
+        <button type="button" onClick={abrir} aria-label={`Editar ${NOME[campo].toLowerCase()}`} className="min-h-11 rounded-[10px] px-2 v3-legenda font-medium text-v3-acao hover:bg-v3-recuo">
           Editar
         </button>
       </dd>
@@ -379,7 +379,6 @@ export function NovaInvestigacaoConversacional({ rascunhoId, perguntaInicial = "
             monitoramento. Ponto de integração: quando a API de monitoramento existir, ler aqui o último sinal novo das
             investigações (services/api) e mostrar uma linha com link para /app/monitoramento. Hoje não há API: nada aparece. */}
         <div className="flex w-full max-w-[720px] flex-col items-center gap-7 text-center">
-          <span className="v3-fio" aria-hidden="true" />
           <h1 className="m-0 v3-manchete text-v3-texto">Que futuro vamos investigar?</h1>
           <div className="w-full max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-20 max-md:bg-v3-fundo max-md:px-4 max-md:pt-2" style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))" }}>
             {caixa("Pergunte sobre um futuro: o que pode mudar, para quem e até quando?", "Pergunte sobre um futuro…")}
@@ -548,10 +547,9 @@ export function NovaInvestigacaoConversacional({ rascunhoId, perguntaInicial = "
           <MensagemIris>
             {perguntadas.length === 0 && deduzidos}
             <p className="m-0">Pronto. Esta é a delimitação; confira antes de gerar.</p>
-            <section role="region" aria-label="Resumo da delimitação" className="flex flex-col rounded-[8px] border border-v3-linha-forte bg-v3-superficie p-5 sm:p-6">
+            <section role="region" aria-label="Resumo da delimitação" className="flex flex-col rounded-[14px] border border-v3-linha-forte bg-v3-superficie p-5 sm:p-6">
               <p className="m-0 flex items-center justify-between gap-3">
                 <span className="flex items-center gap-3 v3-rotulo text-v3-texto-2">
-                  <span className="v3-fio" aria-hidden="true" />
                   Delimitação pronta
                 </span>
                 <span className="v3-legenda text-v3-texto-3">Revise e gere</span>
@@ -562,7 +560,7 @@ export function NovaInvestigacaoConversacional({ rascunhoId, perguntaInicial = "
                   <LinhaDoResumo key={c} campo={c} e={e} aoSalvar={salvarDoCartao} />
                 ))}
               </dl>
-              <p className="m-0 mt-2 rounded-[4px] bg-v3-recuo px-3 py-2.5 v3-legenda text-v3-texto-2">
+              <p className="m-0 mt-2 rounded-[10px] bg-v3-recuo px-3 py-2.5 v3-legenda text-v3-texto-2">
                 A Iris segue o método prospectivo: reúne evidências, mapeia atores e fatores de mudança e monta 3 futuros (um de referência e dois
                 alternativos), com os sinais para acompanhar.
               </p>

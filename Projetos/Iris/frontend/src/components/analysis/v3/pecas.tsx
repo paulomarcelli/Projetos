@@ -48,8 +48,8 @@ export function NavegacaoParadas({ ativa, aoEscolher, painel = "parada-conteudo"
         onKeyDown={(e) => teclado(e, i)}
         className={
           barra
-            ? `flex min-h-14 flex-1 flex-col items-center justify-center rounded-[4px] px-1 v3-legenda leading-tight ${sel ? "bg-v3-primario text-v3-sobre-primario" : "text-v3-texto-2"}`
-            : `flex min-h-16 items-center gap-3 rounded-[4px] px-4 py-2.5 text-left transition-colors duration-150 ${sel ? "bg-v3-primario text-v3-sobre-primario" : "text-v3-texto hover:bg-v3-recuo"}`
+            ? `flex min-h-14 flex-1 flex-col items-center justify-center rounded-[10px] px-1 v3-legenda leading-tight ${sel ? "bg-v3-primario text-v3-sobre-primario" : "text-v3-texto-2"}`
+            : `flex min-h-16 items-center gap-3 rounded-[10px] px-4 py-2.5 text-left transition-colors duration-150 ${sel ? "bg-v3-primario text-v3-sobre-primario" : "text-v3-texto hover:bg-v3-recuo"}`
         }
       >
         {barra ? (
@@ -73,7 +73,7 @@ export function NavegacaoParadas({ ativa, aoEscolher, painel = "parada-conteudo"
   };
   return (
     <>
-      <div role="tablist" aria-label="Paradas da análise" className="hidden w-fit max-w-full gap-1 rounded-[4px] border border-v3-linha-campo bg-v3-superficie p-1 md:inline-flex print:hidden">
+      <div role="tablist" aria-label="Paradas da análise" className="hidden w-fit max-w-full gap-1 rounded-[10px] border border-v3-linha-campo bg-v3-superficie p-1 md:inline-flex print:hidden">
         {PARADAS.map((p, i) => botao(p, i, false))}
       </div>
       {/* Celular: barra fixa embaixo com as 3 paradas (mesmo estado). */}
@@ -97,7 +97,7 @@ export function EtapasDoMetodo({ atual }: { atual: number }) {
   const etapas = etapasDaInvestigacao(r);
   return (
     <>
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-[4px] border border-v3-linha bg-v3-superficie px-3 py-2">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-[10px] border border-v3-linha bg-v3-superficie px-3 py-2">
         <span className="v3-rotulo text-v3-texto-3">Método prospectivo</span>
         <ol aria-label="Etapas do método prospectivo" className="m-0 flex list-none flex-wrap items-center gap-x-1.5 gap-y-1 p-0">
           {etapas.map((e, i) => {
@@ -142,7 +142,7 @@ export function PainelMetodo({ r, aoFechar }: { r?: ResultadoDeInvestigacao; aoF
               Como esta análise foi feita
             </h2>
           </div>
-          <button type="button" onClick={aoFechar} aria-label="Fechar o painel do método" className="grid size-11 shrink-0 place-items-center rounded-[4px] text-v3-texto-2 hover:bg-v3-recuo">
+          <button type="button" onClick={aoFechar} aria-label="Fechar o painel do método" className="grid size-11 shrink-0 place-items-center rounded-[10px] text-v3-texto-2 hover:bg-v3-recuo">
             <X size={20} aria-hidden="true" />
           </button>
         </div>
@@ -166,7 +166,7 @@ export function PainelMetodo({ r, aoFechar }: { r?: ResultadoDeInvestigacao; aoF
             </li>
           ))}
         </ol>
-        <div className="rounded-[4px] bg-v3-recuo p-4">
+        <div className="rounded-[10px] bg-v3-recuo p-4">
           <p className="m-0 mb-2 v3-rotulo text-v3-texto-3">Palavras do método</p>
           <dl className="m-0 flex flex-col gap-1.5">
             {GLOSSARIO.map((g) => (
@@ -203,7 +203,7 @@ export function VerEvidencia({ evidencias, rotulo = "Ver evidência", perguntar 
         <ChevronDown size={14} aria-hidden="true" className={`transition-transform duration-150 ${aberto ? "rotate-180" : ""}`} />
       </button>
       {aberto && (
-        <div id={id} className="v3-entra mt-2 flex w-full basis-full flex-col gap-3 rounded-[4px] bg-v3-recuo p-4">
+        <div id={id} className="v3-entra mt-2 flex w-full basis-full flex-col gap-3 rounded-[10px] bg-v3-recuo p-4">
           {lista.map((e) => (
             <div key={e.id} className="flex flex-col gap-2">
               <p className="m-0 v3-legenda text-v3-texto">
@@ -265,7 +265,7 @@ export function ConfiancaEHorizonte({ r }: { r: ResultadoDeInvestigacao }) {
   const [porque, setPorque] = useState(false);
   const c = r.confianca;
   return (
-    <div className="flex w-fit max-w-full flex-col gap-3 rounded-[8px] border border-v3-linha bg-v3-superficie px-4 py-3">
+    <div className="flex w-fit max-w-full flex-col gap-3 rounded-[14px] border border-v3-linha bg-v3-superficie px-4 py-3">
       <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
         {c && (
           <div className="flex flex-col gap-1">
@@ -328,7 +328,7 @@ export function Expansivel({
 }) {
   return (
     <details className={`v3-expansivel ${className}`} open={aberto} onToggle={(e) => aoAlternar?.((e.currentTarget as HTMLDetailsElement).open)}>
-      <summary className="flex items-start gap-4 rounded-[4px]">
+      <summary className="flex items-start gap-4 rounded-[10px]">
         <div className="min-w-0 flex-1">{resumo}</div>
         <ChevronDown size={20} aria-hidden="true" className="v3-seta mt-1 shrink-0 text-v3-texto-2" />
       </summary>

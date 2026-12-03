@@ -175,7 +175,7 @@ function Conteudo({ aoFechar, sobreposto }: { aoFechar: () => void; sobreposto: 
             {r.pergunta}
           </p>
         </div>
-        <button type="button" onClick={aoFechar} aria-label="Fechar o chat" className="grid size-9 shrink-0 place-items-center rounded-[4px] text-v3-texto-2 hover:bg-v3-recuo max-md:size-11">
+        <button type="button" onClick={aoFechar} aria-label="Fechar o chat" className="grid size-9 shrink-0 place-items-center rounded-[10px] text-v3-texto-2 hover:bg-v3-recuo max-md:size-11">
           <X size={20} aria-hidden="true" />
         </button>
       </div>
@@ -198,7 +198,7 @@ function Conteudo({ aoFechar, sobreposto }: { aoFechar: () => void; sobreposto: 
         )}
         {conversa?.turnos.map((t) => (
           <div key={t.id} className="flex flex-col gap-4">
-            <div className="ml-auto max-w-[85%] rounded-[8px] bg-v3-recuo px-3.5 py-2.5 v3-corpo text-v3-texto">{t.pergunta}</div>
+            <div className="ml-auto max-w-[85%] rounded-[14px] bg-v3-recuo px-3.5 py-2.5 v3-corpo text-v3-texto">{t.pergunta}</div>
             <RespostaDaIris r={r} conversaId={conversa.id} turno={t} />
           </div>
         ))}
@@ -216,7 +216,7 @@ function Conteudo({ aoFechar, sobreposto }: { aoFechar: () => void; sobreposto: 
         </ul>
       </div>
       <form onSubmit={aoEnviar} className="border-t border-v3-linha p-4" style={{ paddingBottom: "max(1rem, env(safe-area-inset-bottom))" }}>
-        <div className="flex flex-col gap-2.5 rounded-[8px] border border-v3-linha-campo bg-v3-elevada p-3 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-v3-foco">
+        <div className="flex flex-col gap-2.5 rounded-[14px] border border-v3-linha-campo bg-v3-elevada p-3 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-v3-foco">
           <label htmlFor="pergunta-chat" className="sr-only">
             Pergunta para a Iris
           </label>
@@ -241,7 +241,7 @@ function Conteudo({ aoFechar, sobreposto }: { aoFechar: () => void; sobreposto: 
               type="submit"
               aria-label="Enviar pergunta"
               disabled={!texto.trim() || processando}
-              className="grid size-9 place-items-center rounded-[4px] bg-v3-primario text-v3-sobre-primario disabled:opacity-45"
+              className="grid size-9 place-items-center rounded-[10px] bg-v3-primario text-v3-sobre-primario disabled:opacity-45"
             >
               {processando ? <Loader2 size={18} className="v3-gira" aria-hidden="true" /> : <ArrowUp size={18} aria-hidden="true" />}
             </button>

@@ -23,7 +23,7 @@ export function IndicadorDeAlerta({ s, cenario }: { s: Sinal; cenario?: CenarioI
   const n = useCitado("sinal", s.id);
   return (
     <li
-      className={`flex gap-3.5 rounded-[4px] border px-4 py-3 ${ativo ? "border-v3-acao bg-v3-acao-suave" : "border-v3-linha bg-v3-superficie"} ${n ? CLASSE_CITADO : ""}`}
+      className={`flex gap-3.5 rounded-[10px] border px-4 py-3 ${ativo ? "border-v3-acao bg-v3-acao-suave" : "border-v3-linha bg-v3-superficie"} ${n ? CLASSE_CITADO : ""}`}
       data-sinal={s.id}
       data-citado={n ?? undefined}
     >
@@ -56,7 +56,7 @@ export function IndicadorDeAlerta({ s, cenario }: { s: Sinal; cenario?: CenarioI
         type="button"
         onClick={() => focar({ tipo: "sinal", rotulo: s.sinal, cenario })}
         aria-pressed={ativo}
-        className="h-fit shrink-0 rounded-[4px] px-2 py-1 v3-legenda text-v3-acao hover:bg-v3-recuo print:hidden"
+        className="h-fit shrink-0 rounded-[10px] px-2 py-1 v3-legenda text-v3-acao hover:bg-v3-recuo print:hidden"
       >
         Perguntar
       </button>
@@ -91,13 +91,13 @@ export function CartaoVariavel({ v, codigo, todas }: { v: Variavel; codigo: stri
   const { focar } = useChatDaAnalise();
   const T = v.tendencia ? TENDENCIA[v.tendencia] : null;
   return (
-    <li className="flex flex-col gap-3 rounded-[8px] border border-v3-linha bg-v3-superficie p-4">
+    <li className="flex flex-col gap-3 rounded-[14px] border border-v3-linha bg-v3-superficie p-4">
       <div className="flex items-start justify-between gap-3">
         <p className="m-0 flex items-baseline gap-2 v3-corpo font-semibold text-v3-texto">
           <span className="v3-numeral text-v3-acao">{codigo}</span>
           {v.nome}
         </p>
-        <button type="button" onClick={() => focar({ tipo: "fator", rotulo: `${codigo} ${v.nome}` })} className="shrink-0 rounded-[4px] px-2 py-1 v3-legenda text-v3-acao hover:bg-v3-recuo print:hidden">
+        <button type="button" onClick={() => focar({ tipo: "fator", rotulo: `${codigo} ${v.nome}` })} className="shrink-0 rounded-[10px] px-2 py-1 v3-legenda text-v3-acao hover:bg-v3-recuo print:hidden">
           Perguntar
         </button>
       </div>
@@ -151,7 +151,7 @@ export function CartaoVariavel({ v, codigo, todas }: { v: Variavel; codigo: stri
 export function CartaoIncerteza({ i, codigo, detalhada = false }: { i: IncertezaCritica; codigo: string; detalhada?: boolean }) {
   const { focar } = useChatDaAnalise();
   return (
-    <li className="flex flex-col gap-3 rounded-[8px] border border-v3-linha bg-v3-superficie p-4">
+    <li className="flex flex-col gap-3 rounded-[14px] border border-v3-linha bg-v3-superficie p-4">
       <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
         <span className="v3-numeral text-v3-acao">{codigo}</span>
         <span className="v3-corpo font-semibold text-v3-texto">{i.nome}</span>
@@ -199,7 +199,7 @@ export function LinhaDeMarcos({ marcos, cenario, compacta = false }: { marcos: M
   return (
     <ol className="m-0 grid list-none gap-4 p-0 sm:grid-cols-2 lg:grid-cols-3">
       {marcos.map((m) => (
-        <li key={m.id} className={`flex flex-col gap-2 rounded-[4px] border border-dashed border-v3-atencao px-4 pt-3.5 pb-4 ${m.inflexao ? "border-[1.5px]" : ""}`}>
+        <li key={m.id} className={`flex flex-col gap-2 rounded-[10px] border border-dashed border-v3-atencao px-4 pt-3.5 pb-4 ${m.inflexao ? "border-[1.5px]" : ""}`}>
           <span className="flex items-center gap-2 v3-dados text-v3-atencao">
             <span aria-hidden="true" className="inline-block size-2 rotate-45 border-[1.5px] border-v3-atencao" />
             {m.data}

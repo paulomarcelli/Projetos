@@ -4,10 +4,12 @@
  * e as perguntas seguintes, cujas referências [n] levam o painel até o item citado (P4). Um trecho selecionado no
  * painel vira citação acima do campo (P5). Usa o motor real (conversa/motor.ts).
  *
- * Modos: "pagina" (painel fechado: coluna de 720 centrada), "coluna" (ao lado do painel), "folha" (celular/tablet,
- * aberta) e "recolhida" (celular: só a última linha e o campo).
+ * Modos (direção v4, §18): "pagina" (sem análise na tela: coluna de 720 centrada), "coluna" (à DIREITA da análise, no
+ * desktop) e "aba" (celular e tablet: a aba Conversa da área de trabalho, em tela cheia, com o campo preso embaixo).
+ * Os chips de sugestão ENVIAM a pergunta direto (sem editor): a mensagem enviada e o "Consultando a análise…" aparecem na
+ * conversa, e o campo continua livre.
  */
-import { CircleAlert, CirclePlus, Loader2, X } from "lucide-react";
+import { ArrowUpRight, CircleAlert, CirclePlus, Loader2, X } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { useNavigate } from "react-router";
 import { PREVIA } from "../../../config/env";
@@ -25,10 +27,11 @@ import { ANO_ATUAL } from "../../research/consulta/delimitacao";
 import { continuarConversa, iniciarChatDaInvestigacao, interromper, tentarDeNovo, useEtapas } from "../conversa/motor";
 import { ROTULO_FOCO, useChatDaAnalise } from "./chatContexto";
 import { cenarioDeReferencia, cenariosAlternativos, PARADAS, poloCurto } from "./prospectiva";
+import { etapasDoProgresso, ListaDeEtapas, PilulaPensando, type EstadoEtapa } from "./progresso";
 import { alvosDaResposta, respostaCompacta, sugestoesDaParada } from "./respostaDoChat";
 import { CLASSE_CITADO, SeloCitado, useVisao, type Alvo } from "./visao";
 
-export type ModoDaConversa = "pagina" | "coluna" | "folha" | "recolhida";
+export type ModoDaConversa = "pagina" | "coluna" | "aba";
 const HORA = new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit" });
 
 // ------------------------------------------------------------------ peças
@@ -51,7 +54,7 @@ function MensagemIris({ children, ocupada }: { children: ReactNode; ocupada?: bo
 }
 function MensagemPessoa({ children, citacao }: { children: ReactNode; citacao?: ContextoDoTurno }) {
   return (
-    <li className="v3-entra ml-auto flex max-w-[min(480px,85%)] flex-col gap-2 rounded-[20px] rounded-tr-[6px] border border-v3-linha-forte bg-v3-elevada px-4 py-3 v3-corpo text-v3-texto [overflow-wrap:anywhere]">
+    <li className="v3-entra ml-auto flex max-w-[min(480px,85%)] flex-col gap-2 rounded-[20px] rounded-br-[6px] bg-v3-recuo px-4 py-3 v3-corpo text-v3-texto [overflow-wrap:anywhere]">
       {citacao && (
         <span className="border-l-2 border-v3-areia pl-2.5 v3-legenda text-v3-texto-2">
           <span className="block v3-rotulo text-v3-texto-3">{ROTULO_FOCO[citacao.tipo]}</span>“{citacao.rotulo}”
@@ -62,62 +65,17 @@ function MensagemPessoa({ children, citacao }: { children: ReactNode; citacao?: 
   );
 }
 
-// ------------------------------------------------------------------ progresso pelo método (35:45)
+// ------------------------------------------------------------------ progresso pelo método (progresso.tsx)
 
-type EstadoEtapa = "feita" | "andamento" | "aguardando" | "proxima" | "planejada" | "falhou";
-const PALAVRA: Record<EstadoEtapa, string> = { feita: "feita", andamento: "em andamento", aguardando: "aguardando", proxima: "próxima fase", planejada: "planejada", falhou: "falhou" };
-
-function Glifo({ e }: { e: EstadoEtapa }) {
-  if (e === "feita") return <span aria-hidden="true" className="mt-1.5 inline-block size-2.5 shrink-0 rounded-full bg-v3-texto" />;
-  if (e === "andamento") return <Loader2 size={16} aria-hidden="true" className="v3-gira mt-1 shrink-0 text-v3-acao" />;
-  if (e === "falhou") return <X size={16} aria-hidden="true" className="mt-1 shrink-0 text-v3-texto-2" />;
-  if (e === "aguardando") return <span aria-hidden="true" className="mt-1.5 inline-block size-2.5 shrink-0 rounded-full border border-v3-texto-3" />;
-  return <span aria-hidden="true" className="mt-1.5 inline-block size-2.5 shrink-0 rounded-full border border-dashed border-v3-texto-3" />;
-}
-
-function ListaDeEtapas({ itens }: { itens: { titulo: string; achado: string; estado: EstadoEtapa }[] }) {
-  return (
-    <ul role="list" aria-label="Etapas do método prospectivo" aria-live="polite" className="m-0 flex list-none flex-col p-0">
-      {itens.map((x) => (
-        <li key={x.titulo} aria-current={x.estado === "andamento" ? "step" : undefined} className="flex gap-3 border-t border-v3-linha py-3">
-          <Glifo e={x.estado} />
-          <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-            <span className="v3-corpo font-semibold text-v3-texto">{x.titulo}</span>
-            <span className="v3-legenda text-v3-texto-2">{x.achado}</span>
-          </span>
-          <span className={`shrink-0 v3-dados ${x.estado === "andamento" ? "text-v3-acao" : "text-v3-texto-3"}`}>{PALAVRA[x.estado]}</span>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-/** As 5 etapas depois da pergunta, com o estado vindo do motor (etapas emitidas). Nunca porcentagem. */
-export function etapasDoProgresso(etapas: Etapa[], r: ResultadoDeInvestigacao | null, falhou: boolean) {
-  const ultima = etapas.at(-1);
-  // onde o motor está: pergunta/evidências → 0, atores → 1, cenários → 3 (fatores e cenários saem juntos)
-  const atual = ultima === "atores" ? 1 : ultima === "cenarios" ? 3 : 0;
-  const nomes = [
-    { titulo: "Evidências", andamento: "Buscando trechos na base, cada um ligado ao documento e à página.", feita: r ? `${r.evidencias.length} evidências de ${r.fontes.length} fontes, cada uma ligada à fonte.` : "Trechos reunidos, cada um ligado ao documento e à página." },
-    { titulo: "Sistema e atores", andamento: "Extraindo atores e relações das fontes.", feita: r ? `${r.atores.length} atores e ${r.relacoes.length} relações, cada ligação com a evidência.` : "Atores e relações extraídos, cada ligação com a evidência." },
-    { titulo: "Fatores de mudança", andamento: "Tendências pesadas e incertezas críticas.", feita: r ? `${r.variaveis.length} variáveis-chave e ${r.incertezas.length} incertezas críticas.` : "Tendências pesadas e incertezas críticas." },
-    { titulo: "Cenários", andamento: "Saem da combinação de hipóteses sobre as incertezas críticas.", feita: "Um de referência e os alternativos." },
-    { titulo: "Indicadores", andamento: "Sinais que reforçam ou enfraquecem cada futuro.", feita: "Sinais que reforçam ou enfraquecem cada futuro." },
-  ];
-  return nomes.map((n, i): { titulo: string; achado: string; estado: EstadoEtapa } => {
-    const em = i === atual || (atual === 3 && i === 2 && !r);
-    const estado: EstadoEtapa = i < atual && !(atual === 3 && i === 2 && !r) ? "feita" : em ? (falhou ? "falhou" : "andamento") : "aguardando";
-    return { titulo: n.titulo, achado: estado === "feita" ? n.feita : estado === "falhou" ? "Parou aqui. O que já foi feito não se perdeu." : n.andamento, estado };
-  });
-}
+export { etapasDoProgresso };
 
 function Progresso({ turno, r }: { turno: Turno; r: ResultadoDeInvestigacao | null }) {
   const { etapas } = useEtapas(turno.id);
   return (
     <MensagemIris ocupada>
-      <p className="m-0">Começando pela análise. Mostro cada etapa do método prospectivo enquanto trabalho; você pode continuar conversando.</p>
+      <p className="m-0">Começando pela análise. Mostro cada etapa do método prospectivo enquanto trabalho; quando ficar pronta, ela abre sozinha. Você pode continuar conversando.</p>
       {PREVIA && <p className="m-0 v3-legenda text-v3-texto-3">Demonstração: na prévia, o progresso é encenado com o exemplo, sem motor.</p>}
-      <ListaDeEtapas itens={etapasDoProgresso(etapas, r, false)} />
+      <PilulaPensando itens={etapasDoProgresso(etapas, r, false)} />
       <p className="m-0 flex flex-wrap items-center gap-x-4 gap-y-1">
         <button type="button" className="v3-botao v3-botao-fantasma v3-botao-pequeno" onClick={() => interromper(turno.id)}>
           Parar análise
@@ -196,7 +154,7 @@ function CartaoDeFuturo({ r, id }: { r: ResultadoDeInvestigacao; id: CenarioId }
       onClick={() => visao?.abrirCenario(id)}
       aria-label={`Cenário ${id}, ${c.nome}: abrir na análise`}
       data-citado={n ?? undefined}
-      className={`flex h-full flex-col gap-1.5 rounded-[8px] border border-v3-linha-forte border-l-[3px] bg-v3-superficie p-4 text-left hover:bg-v3-recuo ${FIO_ESQUERDO[id]} ${n ? CLASSE_CITADO : ""}`}
+      className={`flex h-full flex-col gap-1.5 rounded-[14px] border border-v3-linha-forte border-l-[3px] bg-v3-superficie p-4 text-left shadow-v3-cartao hover:bg-v3-recuo ${FIO_ESQUERDO[id]} ${n ? CLASSE_CITADO : ""}`}
     >
       <span className="flex items-start justify-between gap-2">
         <span className="flex items-start gap-2">
@@ -375,8 +333,6 @@ export function ConversaDaInvestigacao({
   aoVerExemplo,
   exemplo,
   campoRef,
-  aoAbrirFolha,
-  aoRecolher,
 }: {
   conversa?: Conversa;
   r: ResultadoDeInvestigacao | null;
@@ -384,8 +340,6 @@ export function ConversaDaInvestigacao({
   aoVerExemplo: () => void;
   exemplo: boolean;
   campoRef?: RefObject<HTMLTextAreaElement | null>;
-  aoAbrirFolha?: () => void;
-  aoRecolher?: () => void;
 }) {
   const visao = useVisao();
   const navegar = useNavigate();
@@ -438,8 +392,8 @@ export function ConversaDaInvestigacao({
   }, [ultimo, r, visao]);
 
   const nomeDaParada = visao?.cenario && r ? `Cenário ${visao.cenario}` : PARADAS.find((p) => p.id === visao?.parada)?.nome ?? "Entender";
-  const enviar = () => {
-    const p = texto.trim();
+  const enviar = (dado?: string) => {
+    const p = (dado ?? texto).trim();
     if (!p || ocupada) return;
     const base: ContextoDoTurno = visao?.cenario
       ? { tipo: "cenario", rotulo: nomeDaParada, cenario: visao.cenario }
@@ -447,7 +401,7 @@ export function ConversaDaInvestigacao({
     const ctx: ContextoDoTurno = foco && foco.tipo !== "parada" && foco.tipo !== "cenario" ? { tipo: foco.tipo, rotulo: foco.rotulo, cenario: (foco.cenario ?? base.cenario) as ContextoDoTurno["cenario"] } : base;
     if (conversa) continuarConversa(conversa.id, p, ctx);
     else if (r) iniciarChatDaInvestigacao(r.id, p, ctx);
-    setTexto("");
+    if (dado === undefined) setTexto("");
     limpar();
   };
 
@@ -486,14 +440,14 @@ export function ConversaDaInvestigacao({
   const caixa = (
     <div className="flex flex-col gap-2">
       {citacao && (
-        <div className="flex items-start gap-2 rounded-[4px] border-l-[3px] border-v3-texto-3 bg-v3-recuo py-2 pr-1 pl-3">
+        <div className="flex items-start gap-2 rounded-[10px] border-l-[3px] border-v3-texto-3 bg-v3-recuo py-2 pr-1 pl-3">
           <span className="flex min-w-0 flex-1 flex-col">
             <span className="v3-rotulo text-v3-texto-3">
               {ROTULO_FOCO[citacao.tipo]} · {nomeDaParada}
             </span>
             <span className="line-clamp-2 v3-legenda text-v3-texto">“{citacao.rotulo}”</span>
           </span>
-          <button type="button" onClick={limpar} aria-label="Tirar a citação" className="grid size-11 shrink-0 place-items-center rounded-[4px] text-v3-texto-2 hover:bg-v3-elevada">
+          <button type="button" onClick={limpar} aria-label="Tirar a citação" className="grid size-11 shrink-0 place-items-center rounded-[10px] text-v3-texto-2 hover:bg-v3-elevada">
             <X size={16} aria-hidden="true" />
           </button>
         </div>
@@ -502,38 +456,19 @@ export function ConversaDaInvestigacao({
         campoRef={campo}
         valor={texto}
         aoMudar={setTexto}
-        aoEnviar={() => {
-          enviar();
-          if (modo === "recolhida") aoAbrirFolha?.();
-        }}
+        aoEnviar={() => enviar()}
         rotulo="Pergunta para a Iris"
         placeholder={placeholder}
+        ocupado={ocupada || processando}
       />
     </div>
   );
-
-  // celular, folha recolhida: puxador, a última linha e o campo
-  if (modo === "recolhida") {
-    const ultimaLinha = ultimo ? (ultimo.resposta.tipo === "processando" ? "A Iris está respondendo…" : ultimo.pergunta) : "Pergunte sobre a análise.";
-    return (
-      <div className="flex flex-col gap-2">
-        <button type="button" onClick={aoAbrirFolha} aria-expanded={false} aria-label="Abrir a conversa" className="flex min-h-11 w-full flex-col items-center gap-1">
-          <span aria-hidden="true" className="h-1 w-10 rounded-full bg-v3-linha-campo" />
-          <span className="flex w-full items-baseline gap-2 text-left">
-            <span className="shrink-0 v3-rotulo text-v3-texto-3">Conversa</span>
-            <span className="truncate v3-legenda text-v3-texto-2">{ultimaLinha}</span>
-          </span>
-        </button>
-        {caixa}
-      </div>
-    );
-  }
 
   const conteudo = (
     <ol ref={lista} role="log" aria-label="Conversa com a Iris" aria-live="polite" className="m-0 flex list-none flex-col gap-7 p-0">
       {primeiro && <MensagemPessoa>{primeiro.pergunta}</MensagemPessoa>}
       {conversa && !daAnalise && (conversa.delimitacao || conversa.horizonte) && (
-        <li className="flex flex-col gap-2 rounded-[4px] border border-v3-linha bg-v3-superficie px-3 py-2">
+        <li className="flex flex-col gap-2 rounded-[10px] border border-v3-linha bg-v3-superficie px-3 py-2">
           <p className="m-0 flex items-center gap-3">
             <span className="shrink-0 v3-rotulo text-v3-texto-3">Delimitação</span>
             <span className="min-w-0 flex-1 truncate v3-legenda text-v3-texto">
@@ -561,7 +496,7 @@ export function ConversaDaInvestigacao({
       )}
 
       {rascunhoMaisNovo && (
-        <li role="note" className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-[4px] border-l-[3px] border-v3-atencao bg-v3-atencao-suave px-3 py-2 v3-legenda text-v3-texto">
+        <li role="note" className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-[10px] border-l-[3px] border-v3-atencao bg-v3-atencao-suave px-3 py-2 v3-legenda text-v3-texto">
           <span>Análise desatualizada: a delimitação desta pergunta mudou depois dela.</span>
           <button type="button" onClick={() => navegar(ROTAS.rascunho(rascunhoMaisNovo.id))} className="v3-link">
             Ver a delimitação nova e gerar de novo
@@ -608,13 +543,14 @@ export function ConversaDaInvestigacao({
   const rodape = (
     <div className="flex flex-col gap-3">
       {sugestoes.length > 0 && (
-        <div className={`flex flex-col gap-2 ${modo === "pagina" ? "max-md:hidden" : ""}`}>
-          <p className="m-0 v3-rotulo text-v3-texto-3">
-            Sugestões para {visao?.cenario ? `o cenário ${visao.cenario}` : (PARADAS.find((p) => p.id === visao?.parada)?.nome ?? "Entender").toLowerCase()}
+        <div className="flex flex-col gap-2">
+          <p className="m-0 v3-legenda text-v3-texto-3">
+            Perguntar sobre {visao?.cenario ? `o cenário ${visao.cenario}` : (PARADAS.find((p) => p.id === visao?.parada)?.nome ?? "Entender").toLowerCase()}:
           </p>
-          <div role="group" aria-label="Sugestões de perguntas" className="flex flex-wrap gap-2">
+          <div role="group" aria-label="Sugestões de perguntas" className={`flex gap-2 ${modo === "aba" ? "-mx-4 overflow-x-auto px-4 pb-1 [scrollbar-width:none]" : "flex-wrap"}`}>
             {sugestoes.map((s) => (
-              <button key={s} type="button" className="v3-pilula min-h-11" disabled={ocupada} onClick={() => setTexto(s)}>
+              <button key={s} type="button" className="v3-pilula v3-sugestao min-h-11 shrink-0" disabled={ocupada} onClick={() => enviar(s)}>
+                <ArrowUpRight size={15} aria-hidden="true" className="shrink-0 text-v3-acao" />
                 {s}
               </button>
             ))}
@@ -637,25 +573,21 @@ export function ConversaDaInvestigacao({
     );
 
   return (
-    <div className="flex h-full min-h-0 flex-col bg-v3-fundo">
-      {modo === "coluna" ? (
-        <div className="flex h-14 shrink-0 items-center justify-between gap-2 px-5">
-          <h2 className="m-0 v3-corpo text-v3-texto-2">Conversa</h2>
+    <div className={`flex h-full min-h-0 flex-col ${modo === "coluna" ? "bg-v3-superficie" : "bg-v3-fundo"}`}>
+      {modo === "coluna" && (
+        <div className="flex min-h-14 shrink-0 items-center justify-between gap-2 border-b border-v3-linha px-4">
+          <h2 className="m-0 flex items-center gap-2 v3-legenda font-semibold text-v3-texto">
+            <MarcaDaPlataforma simbolo altura={18} />
+            Conversa com a Iris
+          </h2>
           <BotaoTema />
         </div>
-      ) : (
-        <div className="relative flex min-h-11 shrink-0 items-center justify-between gap-2 px-4 pt-2">
-          <span aria-hidden="true" className="mx-auto h-1 w-10 rounded-full bg-v3-linha-campo" />
-          <h2 className="absolute left-4 m-0 v3-corpo text-v3-texto-2">Conversa</h2>
-          <button type="button" onClick={aoRecolher} className="absolute right-3 min-h-11 v3-link v3-legenda">
-            Recolher
-          </button>
-        </div>
       )}
-      <div data-rolagem className="min-h-0 flex-1 overflow-y-auto px-5 pt-4 pb-6">
+      <div data-rolagem className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-5 pb-6 sm:px-5">
+        {modo === "aba" && <h2 className="sr-only">Conversa com a Iris</h2>}
         {conteudo}
       </div>
-      <div className="shrink-0 px-4 pt-2" style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))" }}>
+      <div className={`shrink-0 px-3 pt-2 sm:px-4 ${modo === "coluna" ? "bg-v3-superficie" : "bg-v3-fundo"}`} style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))" }}>
         {rodape}
       </div>
     </div>

@@ -87,7 +87,7 @@ export function LetraCenario({ id, tamanho = 28 }: { id: CenarioId; tamanho?: nu
   return (
     <span
       aria-hidden="true"
-      className={`inline-grid shrink-0 place-items-center rounded-[4px] border v3-numeral ${COR_CENARIO[id].borda} ${COR_CENARIO[id].texto}`}
+      className={`inline-grid shrink-0 place-items-center rounded-[10px] border v3-numeral ${COR_CENARIO[id].borda} ${COR_CENARIO[id].texto}`}
       style={{ width: tamanho, height: tamanho }}
     >
       {id}
@@ -122,14 +122,14 @@ export function Grafismo({ nome, largura, className = "" }: { nome: keyof typeof
 
 // ------------------------------------------------------------------ cabeçalho editorial
 
-/** Rótulo com o fio vinho (um por tela), título serifado e linha de apoio. */
+/** Rótulo, título e linha de apoio. v4: sem o fio vinho por padrão e sem serifa (os títulos são Inter). */
 export function CabecalhoEditorial({
   rotulo,
   titulo,
   children,
   acoes,
   manchete = false,
-  fio = true,
+  fio = false,
 }: {
   rotulo?: ReactNode;
   titulo: ReactNode;
@@ -179,7 +179,7 @@ export function EstadoV3({
   return (
     <div
       {...papel}
-      className={`flex flex-col items-start gap-3 ${moldura ? `rounded-[8px] border border-dashed p-6 sm:p-8 ${tipo === "erro" ? "border-v3-erro bg-v3-erro-suave" : "border-v3-linha-forte"}` : ""}`}
+      className={`flex flex-col items-start gap-3 ${moldura ? `rounded-[14px] border border-dashed p-6 sm:p-8 ${tipo === "erro" ? "border-v3-erro bg-v3-erro-suave" : "border-v3-linha-forte"}` : ""}`}
     >
       {tipo === "vazio" && grafismo && <Grafismo nome="vazio" largura={64} />}
       {tipo === "carregando" && (
@@ -203,7 +203,7 @@ export function AvisoV3({ tipo = "alerta", titulo, children }: { tipo?: "alerta"
   return (
     <div
       role="note"
-      className={`flex gap-3 rounded-[4px] border-l-[3px] px-4 py-3.5 ${alerta ? "border-v3-atencao bg-v3-atencao-suave" : "border-v3-acao bg-v3-acao-suave"}`}
+      className={`flex gap-3 rounded-[12px] border px-4 py-3.5 ${alerta ? "border-v3-atencao/40 bg-v3-atencao-suave" : "border-v3-acao/30 bg-v3-acao-suave"}`}
     >
       {alerta ? (
         <AlertTriangle size={18} className="mt-0.5 shrink-0 text-v3-atencao" aria-hidden="true" />
@@ -218,7 +218,7 @@ export function AvisoV3({ tipo = "alerta", titulo, children }: { tipo?: "alerta"
   );
 }
 
-/** Título de bloco dentro de uma página (serifa 22). */
+/** Título de bloco dentro de uma página (Inter 20, v4). */
 export function TituloDeBloco({ children, id, numero, apoio, nivel = 2 }: { children: ReactNode; id?: string; numero?: string; apoio?: ReactNode; nivel?: 2 | 3 }) {
   const H = nivel === 2 ? "h2" : "h3";
   return (

@@ -20,7 +20,6 @@ export function CabecalhoDePagina({
       <div className="flex min-w-0 max-w-3xl flex-col gap-3">
         {rotulo && (
           <p className="m-0 flex items-center gap-3 v3-rotulo text-v3-texto-3">
-            <span className="v3-fio" aria-hidden="true" />
             {rotulo}
           </p>
         )}

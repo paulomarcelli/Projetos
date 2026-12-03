@@ -114,7 +114,7 @@ function Recentes({ aoNavegar }: { aoNavegar?: () => void }) {
                 title={i.titulo}
                 aria-label={tipo ? `${i.titulo} (${tipo})` : i.titulo}
                 aria-current={ativo ? "page" : undefined}
-                className={`flex h-9 items-center gap-2 rounded-[4px] px-3 v3-legenda max-lg:h-11 ${ativo ? "bg-v3-recuo font-semibold text-v3-texto" : "text-v3-texto-2 hover:bg-v3-recuo hover:text-v3-texto"}`}
+                className={`flex h-9 items-center gap-2 rounded-[10px] px-3 v3-legenda max-lg:h-11 ${ativo ? "bg-v3-recuo font-semibold text-v3-texto" : "text-v3-texto-2 hover:bg-v3-recuo hover:text-v3-texto"}`}
               >
                 <span className="min-w-0 flex-1 truncate">{i.titulo}</span>
                 {tipo && <span className="shrink-0 font-normal v3-dados text-v3-texto-3">{tipo}</span>}
@@ -142,7 +142,7 @@ function Item({ d, ativo, recolhido, aoNavegar }: { d: DestinoDoMenu; ativo: boo
         aria-current={ativo ? "page" : undefined}
         aria-label={recolhido ? d.rotulo : undefined}
         title={recolhido ? d.rotulo : undefined}
-        className={`relative flex h-10 items-center gap-3 rounded-[4px] v3-corpo transition-colors duration-150 max-lg:h-11 ${recolhido ? "justify-center px-0" : "px-3"} ${
+        className={`relative flex h-10 items-center gap-3 rounded-[10px] v3-corpo transition-colors duration-150 max-lg:h-11 ${recolhido ? "justify-center px-0" : "px-3"} ${
           ativo ? "bg-v3-recuo font-semibold text-v3-texto" : "text-v3-texto-2 hover:bg-v3-recuo hover:text-v3-texto"
         }`}
       >
@@ -173,7 +173,7 @@ export function MenuLateral({ recolhido = false, aoAlternar, aoNavegar }: { reco
             aria-label={recolhido ? "Expandir o menu lateral" : "Recolher o menu lateral"}
             aria-expanded={!recolhido}
             title={recolhido ? "Expandir o menu" : "Recolher o menu"}
-            className="grid size-9 place-items-center rounded-[4px] text-v3-texto-2 hover:bg-v3-recuo hover:text-v3-texto"
+            className="grid size-9 place-items-center rounded-[10px] text-v3-texto-2 hover:bg-v3-recuo hover:text-v3-texto"
           >
             {recolhido ? <PanelLeftOpen size={20} strokeWidth={1.75} aria-hidden="true" /> : <PanelLeftClose size={20} strokeWidth={1.75} aria-hidden="true" />}
           </button>

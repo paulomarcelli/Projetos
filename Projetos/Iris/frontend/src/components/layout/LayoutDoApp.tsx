@@ -5,6 +5,8 @@
  * - ≥ 1024 px: sidebar fixa à esquerda (264 px, recolhível para 72). Entre 1024 e 1279, começa recolhida.
  * - < 1024 px: a mesma sidebar numa gaveta sobreposta com véu (foco preso, Esc e toque no véu fecham, o foco volta).
  * - O chat da análise (quando a página tem) abre à direita: em ≥ 1280 empurra o conteúdo; abaixo, sobrepõe.
+ * - A área de trabalho da investigação (§18) pede a tela inteira: no desktop esconde a barra (painel aberto); no celular
+ *   e no tablet a barra fica (menu e tema) e só as margens da coluna saem (areaCheia).
  * - /app/relacoes (área protegida) fica dentro de .escopo-mapa: o conteúdo dele continua exatamente como era.
  * - O favicon da plataforma é a marca nova simplificada; ao sair de /app, volta o da landing.
  */
@@ -47,7 +49,7 @@ function Gaveta({ aoFechar }: { aoFechar: () => void }) {
         <MenuLateral aoNavegar={aoFechar} />
         <button
           type="button"
-          className="absolute top-4 right-3 grid size-11 place-items-center rounded-[4px] text-v3-texto-2 hover:bg-v3-recuo"
+          className="absolute top-4 right-3 grid size-11 place-items-center rounded-[10px] text-v3-texto-2 hover:bg-v3-recuo"
           aria-label="Fechar navegação"
           onClick={aoFechar}
         >
@@ -64,7 +66,7 @@ export function LayoutDoApp({ children }: { children: ReactNode }) {
   const principal = useRef<HTMLElement>(null);
   const topo = useRef<HTMLElement>(null);
   const { menu } = usePreferencias();
-  const { chatAberto, chatDisponivel, painel } = useInterface();
+  const { chatAberto, chatDisponivel, painel, areaCheia } = useInterface();
   const notificar = useNotificar();
   const painelAberto = !!painel?.aberto;
   // Com o painel da análise aberto (spec §14.3), o menu recolhe para 72 px; se a pessoa o expandir, vale a escolha dela
@@ -116,7 +118,7 @@ export function LayoutDoApp({ children }: { children: ReactNode }) {
 
   return (
     <div className="iris-v3 min-h-dvh lg:flex print:block">
-      <LinkDeSalto alvo="conteudo" className="sr-only z-[60] rounded-[4px] bg-v3-primario px-3 py-2 text-v3-sobre-primario focus:not-sr-only focus:fixed focus:top-3 focus:left-3">
+      <LinkDeSalto alvo="conteudo" className="sr-only z-[60] rounded-[10px] bg-v3-primario px-3 py-2 text-v3-sobre-primario focus:not-sr-only focus:fixed focus:top-3 focus:left-3">
         Pular para o conteúdo
       </LinkDeSalto>
 
@@ -135,7 +137,7 @@ export function LayoutDoApp({ children }: { children: ReactNode }) {
       <div className={`v3-transicao-largura flex min-w-0 flex-1 flex-col ${empurraChat ? "pr-[360px] print:pr-0" : ""}`}>
         {/* Com o painel da análise aberto, a barra superior sai: a conversa e o painel têm os seus cabeçalhos. */}
         {!painelAberto && <Cabecalho ref={topo} desktop={desktop} gavetaAberta={gaveta} aoAbrirGaveta={() => setGaveta(true)} />}
-        <ConteudoPrincipal ref={principal} cheio={painelAberto}>{mapaProtegido ? <div className="escopo-mapa fundo-cartografico -mx-4 min-h-[60vh] px-4 py-6 sm:-mx-8 sm:px-8">{children}</div> : children}</ConteudoPrincipal>
+        <ConteudoPrincipal ref={principal} cheio={painelAberto || areaCheia}>{mapaProtegido ? <div className="escopo-mapa fundo-cartografico -mx-4 min-h-[60vh] px-4 py-6 sm:-mx-8 sm:px-8">{children}</div> : children}</ConteudoPrincipal>
       </div>
     </div>
   );

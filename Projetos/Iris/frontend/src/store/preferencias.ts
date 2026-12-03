@@ -40,10 +40,13 @@ export const TAMANHOS: { id: TamanhoTexto; rotulo: string; px: number }[] = [
  */
 export const MENU = { min: 224, max: 360, padrao: 272, recolhido: 68 } as const;
 
-const CHAVES = { tema: "iris:tema", texto: "iris:texto", menu: "iris:menu", movimento: "iris:movimento", chat: "iris:chat-padrao", conversa: "iris:conversa-pct" } as const;
+const CHAVES = { tema: "iris:tema", texto: "iris:texto", menu: "iris:menu", movimento: "iris:movimento", chat: "iris:chat-padrao", conversa: "iris:conversa-v4" } as const;
 
-/** Largura da conversa ao lado do painel da análise, em % (spec v3 §14.3): 30 a 55, padrão 40. */
-export const CONVERSA = { min: 30, max: 55, padrao: 40 } as const;
+/**
+ * Largura da conversa, à DIREITA da análise, em % (direção v4, §18): 25 a 45, padrão 32. A chave mudou de
+ * "iris:conversa-pct" (a conversa ficava à esquerda, 30–55) para não herdar a proporção do layout antigo.
+ */
+export const CONVERSA = { min: 25, max: 45, padrao: 32 } as const;
 const limitarConversa = (n: number) => Math.round(Math.min(CONVERSA.max, Math.max(CONVERSA.min, n)));
 
 interface Estado {

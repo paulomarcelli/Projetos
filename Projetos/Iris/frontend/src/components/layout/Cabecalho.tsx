@@ -61,7 +61,7 @@ function Busca() {
         value={q}
         onChange={(e) => setQ(e.target.value)}
         placeholder="Buscar na base…"
-        className="h-9 w-full rounded-[4px] border border-v3-linha-forte bg-v3-elevada pr-7 pl-8 v3-legenda text-v3-texto placeholder:text-v3-texto-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-v3-foco"
+        className="h-9 w-full rounded-[10px] border border-v3-linha-forte bg-v3-elevada pr-7 pl-8 v3-legenda text-v3-texto placeholder:text-v3-texto-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-v3-foco"
       />
       <kbd aria-hidden="true" className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 v3-dados text-v3-texto-3">
         /
@@ -83,7 +83,7 @@ export function Cabecalho({ ref, desktop, gavetaAberta, aoAbrirGaveta }: Props) 
       {!desktop && (
         <button
           type="button"
-          className="-ml-1 grid size-11 shrink-0 place-items-center rounded-[4px] text-v3-texto hover:bg-v3-recuo"
+          className="-ml-1 grid size-11 shrink-0 place-items-center rounded-[10px] text-v3-texto hover:bg-v3-recuo"
           aria-label="Abrir navegação"
           aria-expanded={gavetaAberta}
           onClick={aoAbrirGaveta}
@@ -124,7 +124,7 @@ export function Cabecalho({ ref, desktop, gavetaAberta, aoAbrirGaveta }: Props) 
       </nav>
       {!barraLimpa && <Busca />}
       {!barraLimpa && (
-        <Link to={ROTAS.base} aria-label="Buscar na base de conhecimento" className="grid size-11 place-items-center rounded-[4px] text-v3-texto-2 hover:bg-v3-recuo md:hidden">
+        <Link to={ROTAS.base} aria-label="Buscar na base de conhecimento" className="grid size-11 place-items-center rounded-[10px] text-v3-texto-2 hover:bg-v3-recuo md:hidden">
           <Search size={18} aria-hidden="true" />
         </Link>
       )}
@@ -141,7 +141,7 @@ export function Cabecalho({ ref, desktop, gavetaAberta, aoAbrirGaveta }: Props) 
         </button>
       )}
       {barraLimpa && itens.length > 0 && !desktop ? (
-        <Link to={ROTAS.inicio} aria-label="Nova investigação" className="grid size-11 shrink-0 place-items-center rounded-[4px] text-v3-texto hover:bg-v3-recuo">
+        <Link to={ROTAS.inicio} aria-label="Nova investigação" className="grid size-11 shrink-0 place-items-center rounded-[10px] text-v3-texto hover:bg-v3-recuo">
           <Plus size={22} aria-hidden="true" />
         </Link>
       ) : (
@@ -155,7 +155,7 @@ export function Cabecalho({ ref, desktop, gavetaAberta, aoAbrirGaveta }: Props) 
           onClick={chat.alternar}
           aria-expanded={chatAberto}
           aria-controls="chat-contextual"
-          className={`inline-flex h-9 shrink-0 items-center gap-2 rounded-[4px] border px-3 v3-legenda font-medium text-v3-texto max-md:size-11 max-md:justify-center max-md:px-0 ${
+          className={`inline-flex h-9 shrink-0 items-center gap-2 rounded-[10px] border px-3 v3-legenda font-medium text-v3-texto max-md:size-11 max-md:justify-center max-md:px-0 ${
             chatAberto ? "border-transparent bg-v3-recuo" : "border-v3-linha-campo hover:bg-v3-recuo"
           }`}
         >

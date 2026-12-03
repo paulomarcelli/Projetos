@@ -1,5 +1,7 @@
 /*
- * IRIS v3 · "Editorial analítico" (docs/redesign-v3/design-system-v3.md, Sofia, 01/12/2026).
+ * IRIS v3 · "Editorial analítico" (docs/redesign-v3/design-system-v3.md, Sofia, 01/12/2026), revisto na DIREÇÃO v4
+ * (§18, 03/12/2026): produto de IA moderno, menos jornal. Títulos em Inter (a serifa sai das telas do app), raios
+ * maiores (8 nos controles, 14 nos cartões), sem fios decorativos, sombra macia nos cartões que pedem destaque.
  *
  * Importado depois de variaveis.css. NÃO altera nenhum token antigo em :root:
  *   - os tokens v3 (--color-v3-*) existem só dentro de .iris-v3 (a moldura da plataforma, em LayoutDoApp);
@@ -97,9 +99,9 @@
   --space-v3-10: 40px;
   --space-v3-12: 48px;
   --space-v3-16: 64px;
-  --radius-v3-fino: 2px;
-  --radius-v3-padrao: 4px;
-  --radius-v3-painel: 8px;
+  --radius-v3-fino: 4px;
+  --radius-v3-padrao: 10px;
+  --radius-v3-painel: 14px;
   --radius-v3-pilula: 999px;
   --layout-v3-conteudo: 1200px;
   --layout-v3-leitura: 720px;
@@ -138,11 +140,11 @@
   --color-negativo-suave: var(--color-v3-erro-suave);
   --shadow-cartao: var(--shadow-v3-cartao);
   --shadow-elevado: var(--shadow-v3-elevada);
-  --radius-fino: 2px;
-  --radius-padrao: 4px;
-  --radius-painel: 8px;
-  /* Títulos das telas internas em Source Serif 4 (o mapa recebe a Inter de volta em .escopo-mapa). */
-  --font-editorial: var(--font-serifa);
+  --radius-fino: 4px;
+  --radius-padrao: 10px;
+  --radius-painel: 14px;
+  /* v4: títulos das telas internas em Inter, como o resto da interface (antes Source Serif 4). */
+  --font-editorial: var(--font-interface);
 }
 
 /* ------------------------------------------------------------------ mapa embutido: valores antigos, intactos */
@@ -273,40 +275,42 @@
 @layer components {
 /* Tipografia v3 (§2). Tudo multiplicado pela escala do texto; títulos crescem pela metade. */
 .v3-manchete {
-  font-family: var(--font-serifa);
-  font-weight: 600;
-  font-size: calc(1.875rem * var(--escala-titulo));
-  line-height: 1.15;
-  letter-spacing: -0.005em;
+  font-family: var(--font-interface);
+  font-weight: 650;
+  font-size: calc(1.75rem * var(--escala-titulo));
+  line-height: 1.18;
+  letter-spacing: -0.022em;
   text-wrap: balance;
 }
 @media (min-width: 768px) {
   .v3-manchete {
-    font-size: calc(2.5rem * var(--escala-titulo));
-    line-height: 1.1;
-    letter-spacing: -0.01em;
+    font-size: calc(2.25rem * var(--escala-titulo));
+    line-height: 1.12;
+    letter-spacing: -0.028em;
   }
 }
 .v3-titulo {
-  font-family: var(--font-serifa);
-  font-weight: 600;
-  font-size: calc(1.875rem * var(--escala-titulo));
-  line-height: 1.2;
-  letter-spacing: -0.005em;
+  font-family: var(--font-interface);
+  font-weight: 650;
+  font-size: calc(1.5rem * var(--escala-titulo));
+  line-height: 1.25;
+  letter-spacing: -0.02em;
   text-wrap: balance;
 }
 .v3-secao {
-  font-family: var(--font-serifa);
-  font-weight: 600;
-  font-size: calc(1.375rem * var(--escala-titulo));
+  font-family: var(--font-interface);
+  font-weight: 650;
+  font-size: calc(1.25rem * var(--escala-titulo));
   line-height: 1.3;
+  letter-spacing: -0.015em;
   text-wrap: balance;
 }
 .v3-sintese {
-  font-family: var(--font-serifa);
-  font-weight: 400;
-  font-size: calc(1.3125rem * var(--escala-titulo));
-  line-height: 1.45;
+  font-family: var(--font-interface);
+  font-weight: 450;
+  font-size: calc(1.25rem * var(--escala-titulo));
+  line-height: 1.5;
+  letter-spacing: -0.01em;
 }
 .v3-subtitulo {
   font-weight: 600;
@@ -327,10 +331,10 @@
   line-height: 1.5;
 }
 .v3-rotulo {
-  font-size: calc(0.8125rem * var(--escala-texto));
+  font-size: calc(0.75rem * var(--escala-texto));
   line-height: 1.4;
-  font-weight: 500;
-  letter-spacing: 0.04em;
+  font-weight: 600;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 .v3-dados {
@@ -347,7 +351,7 @@
   letter-spacing: 0.02em;
 }
 
-/* Fio vinho do cabeçalho editorial (24 × 3): no máximo um por tela. */
+/* Fio vinho do cabeçalho editorial (24 × 3). v4: os cabeçalhos não o usam mais (fio={false} por padrão). */
 .v3-fio {
   display: inline-block;
   width: 24px;
@@ -368,6 +372,7 @@
   border-radius: var(--radius-v3-padrao);
   border: 1px solid transparent;
   font-weight: 600;
+  letter-spacing: -0.005em;
   font-size: calc(1rem * var(--escala-texto));
   line-height: 1.2;
   white-space: nowrap;
@@ -504,7 +509,7 @@ button.v3-pilula {
 .v3-segmentado > button {
   min-height: 36px;
   padding: 0 12px;
-  border-radius: 3px;
+  border-radius: 7px;
   color: var(--color-v3-texto);
   font-size: calc(0.875rem * var(--escala-texto));
   cursor: pointer;
@@ -540,6 +545,164 @@ button.v3-pilula {
 .v3-esqueleto {
   background: var(--color-v3-recuo);
   border-radius: var(--radius-v3-padrao);
+}
+
+/* ---------------------------------------------------------------- v4 (§18) */
+
+/* Área de trabalho no celular e no tablet: "Análise | Conversa" (padrão iOS/Radix de controle segmentado). */
+.v3-segmentado-area {
+  padding: 4px;
+  gap: 4px;
+  border-radius: 14px;
+  background: var(--color-v3-recuo);
+}
+.v3-segmentado-area > button {
+  color: var(--color-v3-texto-2);
+  transition: background-color 160ms, color 160ms, box-shadow 160ms;
+}
+.v3-segmentado-area > button[aria-selected="true"] {
+  background: var(--color-v3-elevada);
+  color: var(--color-v3-texto);
+  box-shadow: var(--shadow-v3-cartao), 0 0 0 1px var(--color-v3-linha);
+}
+
+/* Composer: anel de foco por fora (a borda não muda de largura) e o feixe na borda de baixo (ref. handoff-beam). */
+.v3-composer:focus-within {
+  outline: 2px solid var(--color-v3-foco);
+  outline-offset: 2px;
+}
+.v3-feixe {
+  pointer-events: none;
+  position: absolute;
+  left: 18%;
+  right: 18%;
+  bottom: -1px;
+  height: 2px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent, var(--color-v3-acao) 35%, var(--color-v3-acao-hover) 50%, var(--color-v3-acao) 65%, transparent);
+  opacity: 0;
+  filter: blur(0.3px);
+  transition: opacity 240ms var(--ease-saida);
+}
+.v3-composer:focus-within > .v3-feixe {
+  opacity: 0.7;
+}
+.v3-composer[data-ocupado] > .v3-feixe {
+  opacity: 1;
+  background-size: 200% 100%;
+  animation: v3-feixe 2.4s ease-in-out infinite alternate;
+}
+@keyframes v3-feixe {
+  from {
+    transform: translateX(-22%) scaleX(0.7);
+  }
+  to {
+    transform: translateX(22%) scaleX(0.7);
+  }
+}
+
+/* Texto que "pensa": o brilho atravessa a palavra enquanto a etapa roda (ref. thinking-prompt-input). */
+.v3-brilho-texto {
+  background: linear-gradient(90deg, var(--color-v3-texto-2) 0%, var(--color-v3-texto-2) 40%, var(--color-v3-texto) 50%, var(--color-v3-texto-2) 60%, var(--color-v3-texto-2) 100%);
+  background-size: 250% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: v3-brilho 2.2s linear infinite;
+}
+@keyframes v3-brilho {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -150% 0;
+  }
+}
+
+/* Trilho que liga os glifos da lista de etapas. */
+.v3-trilho > li::before {
+  content: "";
+  position: absolute;
+  left: 11.5px;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--color-v3-linha-forte);
+}
+.v3-trilho > li:first-child::before {
+  top: 50%;
+}
+.v3-trilho > li:last-child::before {
+  bottom: 50%;
+}
+.v3-trilho > li:only-child::before {
+  display: none;
+}
+
+/* Fio pontilhado entre os nós do pipeline; o ponto corre só para a etapa em andamento (ref. ai-agent-pipeline). */
+.v3-fio-pipeline {
+  position: absolute;
+  top: 50%;
+  left: -6px;
+  width: 12px;
+  height: 0;
+  border-top: 2px dotted var(--color-v3-linha-campo);
+}
+.v3-fio-ativo {
+  border-top-color: var(--color-v3-acao);
+}
+.v3-fio-ativo::after {
+  content: "";
+  position: absolute;
+  top: -4px;
+  left: 0;
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--color-v3-acao);
+  animation: v3-corre 1.2s ease-in-out infinite;
+}
+@keyframes v3-corre {
+  from {
+    transform: translateX(-2px);
+    opacity: 0.2;
+  }
+  50% {
+    opacity: 1;
+  }
+  to {
+    transform: translateX(8px);
+    opacity: 0.2;
+  }
+}
+
+/* Sugestão que envia direto: seta de envio, sem ar de filtro. */
+.v3-sugestao {
+  min-height: 40px;
+  color: var(--color-v3-texto);
+  background: var(--color-v3-superficie);
+  border-color: var(--color-v3-linha-forte);
+  text-align: left;
+}
+
+/* Divisor da área de trabalho: o fio fica visível em foco. */
+.v3-divisor:focus-visible {
+  outline: 2px solid var(--color-v3-foco);
+  outline-offset: -2px;
+  border-radius: 8px;
+}
+
+/* Conclusão principal: um fio de cor de ação no alto, para a leitura começar por ela. */
+.v3-destaque-conclusao {
+  position: relative;
+  overflow: hidden;
+}
+.v3-destaque-conclusao::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--color-v3-acao), color-mix(in srgb, var(--color-v3-acao) 20%, transparent));
 }
 
 } /* fim de @layer components */
@@ -615,6 +778,15 @@ button.v3-pilula {
   }
   .v3-gira {
     animation: none;
+  }
+  .v3-composer[data-ocupado] > .v3-feixe,
+  .v3-fio-ativo::after {
+    animation: none;
+  }
+  .v3-brilho-texto {
+    animation: none;
+    background: none;
+    color: inherit;
   }
   .v3-transicao-largura,
   .v3-gaveta-esquerda,

@@ -1,13 +1,14 @@
 /**
- * Análise v3: as 3 paradas (Entender → Futuros → Fundamentos), o método prospectivo, a exploração do cenário, o chat
- * contextual e os escopos que protegem o mapa e a landing.
+ * Análise v3/v4: a leitura contínua (Entender → Futuros → Fundamentos numa só rolagem, sem tablist), o método
+ * prospectivo, a exploração do cenário, a conversa à direita (desktop) ou em aba (celular) e os escopos que protegem o
+ * mapa e a landing.
  */
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import fs from "node:fs";
 import path from "node:path";
 import { MemoryRouter, Route, Routes } from "react-router";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { ProvedorDeNotificacoes } from "../app/provedores/ProvedorDeNotificacoes";
 import { LayoutDoApp } from "../components/layout/LayoutDoApp";
 import { AnaliseDaInvestigacao } from "../components/analysis/v3/AnaliseDaInvestigacao";
@@ -42,75 +43,78 @@ function analise({ parada = null, area = null }: { parada?: Parada | null; area?
   );
 }
 
-const paradas = () => screen.getAllByRole("tablist", { name: "Paradas da análise" })[0];
+const secao = (p: Parada) => document.querySelector<HTMLElement>(`#secao-${p}`)!;
 
-describe("análise em 3 paradas", () => {
-  it("abre em Entender na primeira visita e em Futuros nas seguintes", () => {
-    const { unmount } = analise();
-    expect(within(paradas()).getByRole("tab", { name: /Entender/ })).toHaveAttribute("aria-selected", "true");
-    expect(screen.getByText(`O que está em jogo até ${r.horizonte.fim}`)).toBeInTheDocument();
-    unmount();
+describe("leitura contínua (v4: sem barra de paradas)", () => {
+  it("as 3 seções numa só rolagem, na ordem, com títulos claros e âncoras; nenhum tablist de paradas", () => {
     analise();
-    expect(within(paradas()).getByRole("tab", { name: /Futuros/ })).toHaveAttribute("aria-selected", "true");
+    expect(screen.queryByRole("tablist", { name: "Paradas da análise" })).not.toBeInTheDocument();
+    expect(screen.queryAllByRole("tab")).toHaveLength(0);
+    const titulos = ["Entender: o que está em jogo", "Futuros possíveis", "Fundamentos: por que estes futuros"].map((n) => screen.getByRole("heading", { level: 2, name: new RegExp(n) }));
+    expect(titulos[0].compareDocumentPosition(titulos[1]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(titulos[1].compareDocumentPosition(titulos[2]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    for (const p of ["entender", "futuros", "fundamentos"] as const) expect(secao(p)).toHaveAttribute("data-parada", p);
   });
 
-  it("as paradas compactas do painel são um tablist com setas do teclado; a barra fixa embaixo saiu (o lugar é da folha)", async () => {
-    const u = userEvent.setup();
-    analise();
-    expect(screen.getAllByRole("tablist", { name: "Paradas da análise" })).toHaveLength(1);
-    expect(within(paradas()).getByRole("tab", { name: /Entender/ })).toHaveAttribute("title", "a conclusão em 1 minuto");
-    within(paradas()).getByRole("tab", { name: /Entender/ }).focus();
-    await u.keyboard("{ArrowRight}");
-    expect(within(paradas()).getByRole("tab", { name: /Futuros/ })).toHaveAttribute("aria-selected", "true");
-    expect(within(paradas()).getByRole("tab", { name: /Futuros/ })).toHaveFocus();
-    await u.keyboard("{End}");
-    expect(within(paradas()).getByRole("tab", { name: /Fundamentos/ })).toHaveAttribute("aria-selected", "true");
-    expect(screen.getByRole("heading", { name: "Por que chegamos aqui" })).toBeInTheDocument();
+  it("?parada= (endereço antigo) rola até a âncora da seção", async () => {
+    const rolar = vi.fn();
+    const antes = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = rolar;
+    try {
+      analise({ parada: "fundamentos" });
+      await waitFor(() => expect(rolar.mock.contexts.some((el) => (el as HTMLElement).id === "secao-fundamentos")).toBe(true));
+    } finally {
+      Element.prototype.scrollIntoView = antes;
+    }
   });
 
-  it("Entender: os 3 futuros em uma linha, descobertas com tipo e evidência inline, alertas e o caminho para os futuros", async () => {
+  it("Entender: a conclusão em destaque, descobertas com tipo e evidência inline e alertas; sem repetir incertezas nem futuros", async () => {
     const u = userEvent.setup();
     analise({ parada: "entender" });
-    for (const c of r.cenarios) expect(screen.getAllByText(c.nome).length).toBeGreaterThan(0);
+    expect(screen.getByText(`Conclusão · o que está em jogo até ${r.horizonte.fim}`)).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "O que isso muda no futuro" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "As incertezas que decidem o rumo" })).toBeInTheDocument();
+    // sem duplicação: as incertezas e os futuros moram em Futuros
+    expect(screen.queryByRole("heading", { name: "As incertezas que decidem o rumo" })).not.toBeInTheDocument();
+    for (const c of r.cenarios) expect(within(secao("entender")).queryByText(c.nome)).not.toBeInTheDocument();
     // Entender não resume o presente: o aviso de contexto fica em Fundamentos
     expect(screen.queryByText(r.avisoDeContexto.texto)).not.toBeInTheDocument();
-    const [ver] = screen.getAllByRole("button", { name: /Ver evidência/ });
+    const [ver] = within(secao("entender")).getAllByRole("button", { name: /Ver evidência/ });
     expect(ver).toHaveAttribute("aria-expanded", "false");
     await u.click(ver);
     expect(ver).toHaveAttribute("aria-expanded", "true");
     expect(screen.getAllByText(/O que a fonte mostra/).length).toBeGreaterThan(0);
     expect(screen.getAllByText("Alerta da análise").length).toBeGreaterThan(0);
-    await u.click(screen.getByRole("button", { name: /Ver os futuros possíveis/ }));
-    expect(within(paradas()).getByRole("tab", { name: /Futuros/ })).toHaveAttribute("aria-selected", "true");
+    expect(screen.queryByRole("button", { name: /Ver os futuros possíveis/ })).not.toBeInTheDocument();
   });
 
   it("Futuros: etapa do método, incertezas críticas, cenário de referência e alternativos com o que rompem; nunca número de probabilidade", () => {
     const { container } = analise({ parada: "futuros" });
     expect(screen.getByRole("list", { name: "Etapas do método prospectivo" }).querySelector('[aria-current="step"]')).toHaveTextContent("5 Cenários");
     expect(screen.getByRole("heading", { name: "O que decide o rumo" })).toBeInTheDocument();
-    for (const i of r.incertezas) expect(screen.getAllByText(i.nome).length).toBeGreaterThan(0);
+    for (const i of r.incertezas) expect(within(secao("futuros")).getAllByText(i.nome).length).toBeGreaterThan(0);
+    // as incertezas aparecem uma vez na leitura (em Futuros, detalhadas), não de novo em Fundamentos
+    expect(within(secao("futuros")).getAllByRole("button", { name: "Perguntar sobre esta incerteza" })).toHaveLength(r.incertezas.length);
+    expect(within(secao("fundamentos")).queryAllByRole("button", { name: "Perguntar sobre esta incerteza" })).toHaveLength(0);
     const ref = cenarioDeReferencia(r)!;
     const cartaoRef = container.querySelector("[data-referencia]")!;
     expect(cartaoRef).toHaveAttribute("data-cenario", ref.id);
     expect(cartaoRef).toHaveTextContent("Cenário de referência · tendencial");
     expect(cartaoRef).toHaveTextContent("Tendências pesadas que continuam");
-    const alternativos = [...container.querySelectorAll("[data-cenario]")].filter((e) => !e.hasAttribute("data-referencia"));
+    const alternativos = [...container.querySelectorAll("#painel-conteudo [data-cenario]")].filter((e) => !e.hasAttribute("data-referencia"));
     expect(alternativos).toHaveLength(r.cenarios.length - 1);
     for (const a of alternativos) {
       expect(a).toHaveTextContent("Rompe com a referência");
       expect(a).toHaveTextContent(/Gerado por: I\d/);
       expect(a).toHaveTextContent(/Sinais de alerta:/);
     }
-    // plausibilidade só em palavras; nenhum percentual na parada principal
-    expect(screen.getByRole("tabpanel")).not.toHaveTextContent(/\d+\s?%/);
+    // plausibilidade só em palavras; nenhum percentual na seção dos futuros (os % de Fundamentos são fatos com fonte)
+    expect(secao("futuros")).not.toHaveTextContent(/\d+\s?%/);
     expect(screen.getAllByText(/Plausibilidade/).length).toBeGreaterThan(0);
   });
 
   it("Fundamentos: blocos fechados por padrão, cada um diz a etapa do método e a que serve; ?area=relacoes abre o Sistema com o mapa protegido", async () => {
     const { container, unmount } = analise({ parada: "fundamentos" });
-    const blocos = container.querySelectorAll("#painel-conteudo details");
+    const blocos = container.querySelectorAll("#secao-fundamentos details");
     expect(blocos.length).toBe(5);
     for (const b of blocos) expect(b).not.toHaveAttribute("open");
     expect(screen.getByText("Etapa 3 · Sistema")).toBeInTheDocument();
@@ -118,7 +122,6 @@ describe("análise em 3 paradas", () => {
     unmount();
 
     const outra = analise({ area: "relacoes" });
-    expect(within(paradas()).getByRole("tab", { name: /Fundamentos/ })).toHaveAttribute("aria-selected", "true");
     expect(outra.container.querySelector("#fund-sistema details")).toHaveAttribute("open");
     const mapa = await waitFor(() => {
       const el = outra.container.querySelector("[data-mapa-protegido]");
@@ -131,7 +134,7 @@ describe("análise em 3 paradas", () => {
     expect(mapa.innerHTML).not.toMatch(/v3-/);
   });
 
-  it("a troca de parada é avisada a quem chama (a página a põe no endereço)", async () => {
+  it("ir a uma seção por um link é avisado a quem chama (a página põe ?parada= no endereço)", async () => {
     const u = userEvent.setup();
     const trocas: Parada[] = [];
     render(
@@ -139,8 +142,8 @@ describe("análise em 3 paradas", () => {
         <AnaliseDaInvestigacao r={r} paradaPedida="entender" aoTrocar={(p) => trocas.push(p)} />
       </MemoryRouter>,
     );
-    await u.click(within(paradas()).getByRole("tab", { name: /Fundamentos/ }));
-    expect(trocas).toEqual(["fundamentos"]);
+    await u.click(within(secao("fundamentos")).getByRole("button", { name: "Futuros possíveis" }));
+    expect(trocas).toEqual(["futuros"]);
   });
 });
 
@@ -370,11 +373,11 @@ describe("regras portadas da análise anterior", () => {
     expect(b.container.querySelector("#fund-referencias details")).toHaveAttribute("open");
   });
 
-  it("o ouro não aparece; a assinatura vinho é um só fio por tela", () => {
+  it("o ouro não aparece; v4 sem fios decorativos (o fio vinho saiu dos cabeçalhos)", () => {
     for (const p of ["entender", "futuros", "fundamentos"] as const) {
       const { container, unmount } = monta(r, { parada: p });
       expect(container.innerHTML).not.toMatch(/ouro/);
-      expect(container.querySelectorAll(".v3-fio")).toHaveLength(1);
+      expect(container.querySelectorAll(".v3-fio")).toHaveLength(0);
       unmount();
     }
   });
@@ -421,7 +424,17 @@ describe("regras portadas da análise anterior", () => {
   });
 });
 
-describe("análise no painel (spec §14)", () => {
+describe("área de trabalho no desktop: análise à esquerda, conversa à direita (§18)", () => {
+  it("a análise vem antes da conversa (esquerda), com o divisor entre as duas", () => {
+    analise();
+    const area = screen.getByRole("region", { name: "Análise" });
+    const conversa = screen.getByRole("complementary", { name: "Conversa" });
+    const divisor = screen.getByRole("separator", { name: "Largura da conversa" });
+    expect(area.compareDocumentPosition(divisor) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(divisor.compareDocumentPosition(conversa) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(within(conversa).getByRole("log", { name: "Conversa com a Iris" })).toBeInTheDocument();
+  });
+
   it("progresso pelo método: estado honesto em forma + palavra, nunca porcentagem; a etapa que falha diz que falhou", () => {
     const meio = etapasDoProgresso(["pergunta", "evidencias", "atores"], null, false);
     expect(meio.map((e) => e.estado)).toEqual(["feita", "andamento", "aguardando", "aguardando", "aguardando"]);
@@ -447,7 +460,7 @@ describe("análise no painel (spec §14)", () => {
     // fechado, o resultado oferece "Abrir análise"
     expect(screen.getByRole("button", { name: /Abrir análise/ })).toBeInTheDocument();
     await u.click(chip);
-    expect(within(paradas()).getByRole("tab", { name: /Futuros/ })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("region", { name: "Análise" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Aberta ao lado" })).toBeInTheDocument();
   });
 
@@ -462,21 +475,22 @@ describe("análise no painel (spec §14)", () => {
     expect(screen.getByRole("log", { name: "Conversa com a Iris" })).toBeInTheDocument();
   });
 
-  it("divisor: separator com aria-valuenow, setas mudam 5%, limites 30–55, duplo clique volta a 40 e a largura fica salva", async () => {
+  it("divisor: separator com aria-valuenow (largura da conversa); ← alarga e → estreita em 5%, limites 25–45, duplo clique volta a 32 e a largura fica salva", async () => {
     const u = userEvent.setup();
     analise({ parada: "entender" });
     const divisor = screen.getByRole("separator", { name: "Largura da conversa" });
-    expect(divisor).toHaveAttribute("aria-valuenow", "40");
+    expect(divisor).toHaveAttribute("aria-valuenow", "32");
+    expect(divisor).toHaveAttribute("aria-controls", "area-conversa");
     divisor.focus();
-    await u.keyboard("{ArrowRight}");
+    await u.keyboard("{ArrowLeft}");
+    expect(divisor).toHaveAttribute("aria-valuenow", "37");
+    expect(window.localStorage.getItem("iris:conversa-v4")).toBe("37");
+    await u.keyboard("{End}{ArrowLeft}");
     expect(divisor).toHaveAttribute("aria-valuenow", "45");
-    expect(window.localStorage.getItem("iris:conversa-pct")).toBe("45");
-    await u.keyboard("{End}{ArrowRight}");
-    expect(divisor).toHaveAttribute("aria-valuenow", "55");
-    await u.keyboard("{Home}{ArrowLeft}");
-    expect(divisor).toHaveAttribute("aria-valuenow", "30");
+    await u.keyboard("{Home}{ArrowRight}");
+    expect(divisor).toHaveAttribute("aria-valuenow", "25");
     await u.dblClick(divisor);
-    expect(divisor).toHaveAttribute("aria-valuenow", "40");
+    expect(divisor).toHaveAttribute("aria-valuenow", "32");
   });
 
   it("referência [n] da resposta leva o painel ao item citado e o destaca com citado [n]", async () => {
@@ -488,7 +502,6 @@ describe("análise no painel (spec §14)", () => {
     expect(within(log).getByText("Referências")).toBeInTheDocument();
     const primeiro = r.sinais[0];
     await u.click(within(log).getAllByRole("button", { name: /^Referência 1:/ })[0]);
-    expect(within(paradas()).getByRole("tab", { name: /Futuros/ })).toHaveAttribute("aria-selected", "true");
     const citado = container.querySelector(`#painel-conteudo [data-sinal="${primeiro.id}"][data-citado="1"]`);
     expect(citado).not.toBeNull();
     expect(citado).toHaveTextContent("citado [1]");
@@ -528,7 +541,7 @@ describe("análise no painel (spec §14)", () => {
     expect(screen.getByText(/Rascunho salvo: ele está nos Recentes/)).toBeInTheDocument();
     expect(JSON.parse(window.localStorage.getItem("iris:rascunhos:v1") ?? "[]")[0]).toMatchObject({ recorte: "Global", ano: 2030 });
     await u.click(screen.getByRole("button", { name: "Ver a análise de exemplo" }));
-    expect(await screen.findByText(/exemplo da prévia \(não responde à sua pergunta\)/i)).toBeInTheDocument();
+    expect(await screen.findByText(/Exemplo da prévia: esta análise não responde à sua pergunta/)).toBeInTheDocument();
     expect(screen.getByText(/Ela não responde à sua pergunta/)).toBeInTheDocument();
   });
 
@@ -546,7 +559,7 @@ describe("análise no painel (spec §14)", () => {
   });
 });
 
-describe("celular (C1–C3)", () => {
+describe("celular e tablet: área de trabalho (§18.2)", () => {
   /** Simula uma tela de 390 px: as media queries de largura mínima acima disso falham. */
   function emCelular() {
     const original = window.matchMedia;
@@ -560,25 +573,65 @@ describe("celular (C1–C3)", () => {
     };
   }
 
-  it("a análise ocupa a tela, sem divisor nem barra fixa das paradas; a conversa é uma folha que sobe e recolhe com Esc", async () => {
+  it("área de trabalho em tela cheia com o controle segmentado Análise | Conversa: sem colunas, sem folha, sem divisor", async () => {
     const restaurar = emCelular();
     try {
       const u = userEvent.setup();
       analise({ parada: "futuros" });
       expect(screen.queryByRole("separator")).not.toBeInTheDocument();
-      expect(screen.getAllByRole("tablist", { name: "Paradas da análise" })).toHaveLength(1);
-      // recolhida: a última linha e o campo, para perguntar sem abrir
-      expect(screen.getByText("Conversa")).toBeInTheDocument();
-      expect(screen.getByRole("textbox", { name: "Pergunta para a Iris" })).toBeInTheDocument();
-      await u.click(screen.getAllByRole("button", { name: "Abrir a conversa" })[0]);
-      const folha = screen.getByRole("dialog", { name: "Conversa" });
-      expect(within(folha).getByRole("button", { name: "Recolher" })).toBeInTheDocument();
-      expect(within(folha).getByRole("log", { name: "Conversa com a Iris" })).toBeInTheDocument();
-      await u.keyboard("{Escape}");
       expect(screen.queryByRole("dialog", { name: "Conversa" })).not.toBeInTheDocument();
-      // X volta à conversa em tela cheia (C1), com "Abrir análise" na largura toda
-      await u.click(screen.getByRole("button", { name: "Voltar à conversa" }));
-      expect(screen.getByRole("button", { name: /Abrir análise/ })).toHaveClass("max-md:w-full");
+      expect(screen.queryByRole("tablist", { name: "Paradas da análise" })).not.toBeInTheDocument();
+      const controle = screen.getByRole("tablist", { name: "Área de trabalho" });
+      const aAnalise = within(controle).getByRole("tab", { name: /Análise/ });
+      const aConversa = within(controle).getByRole("tab", { name: /Conversa/ });
+      // com a análise pronta, abre na Análise; a Conversa fica montada (escondida), não some
+      expect(aAnalise).toHaveAttribute("aria-selected", "true");
+      expect(document.getElementById("area-conversa")).toHaveAttribute("hidden");
+      // setas do teclado trocam de aba
+      aAnalise.focus();
+      await u.keyboard("{ArrowRight}");
+      expect(aConversa).toHaveAttribute("aria-selected", "true");
+      expect(aConversa).toHaveFocus();
+      // o texto digitado sobrevive à troca
+      await u.type(screen.getByRole("textbox", { name: "Pergunta para a Iris" }), "rascunho da pergunta");
+      await u.click(aAnalise);
+      await u.click(aConversa);
+      expect(screen.getByRole("textbox", { name: "Pergunta para a Iris" })).toHaveValue("rascunho da pergunta");
+    } finally {
+      restaurar();
+    }
+  });
+
+  it("tocar numa sugestão envia direto como pergunta (sem editor): a mensagem aparece e o campo continua com o que já estava", async () => {
+    const restaurar = emCelular();
+    try {
+      const u = userEvent.setup();
+      analise({ parada: "futuros" });
+      await u.click(screen.getByRole("tab", { name: /Conversa/ }));
+      await u.type(screen.getByRole("textbox", { name: "Pergunta para a Iris" }), "outra coisa");
+      const sugestao = within(screen.getByRole("group", { name: "Sugestões de perguntas" })).getAllByRole("button")[0];
+      const texto = sugestao.textContent!.trim();
+      await u.click(sugestao);
+      const log = screen.getByRole("log", { name: "Conversa com a Iris" });
+      expect(await within(log).findByText(texto)).toBeInTheDocument();
+      expect(screen.getByRole("textbox", { name: "Pergunta para a Iris" })).toHaveValue("outra coisa");
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    } finally {
+      restaurar();
+    }
+  });
+
+  it("uma referência [n] da conversa leva à aba Análise, já no item citado", async () => {
+    const restaurar = emCelular();
+    try {
+      const u = userEvent.setup();
+      const turno = { id: "t1", pergunta: "Que sinal aparece primeiro?", criadoEm: "2026-12-01T10:00:00Z", contexto: { tipo: "parada", rotulo: "Futuros" }, resposta: { tipo: "complemento", investigacaoId: r.id, intencao: "indicadores", demonstracao: true } };
+      armazenamentoLocal.gravar(armazenamentoLocal.chaves.conversas, [{ id: "c1", titulo: turno.pergunta, canal: "analise", investigacaoId: r.id, criadaEm: turno.criadoEm, atualizadaEm: turno.criadoEm, turnos: [turno] }]);
+      const { container } = analise();
+      await u.click(screen.getByRole("tab", { name: /Conversa/ }));
+      await u.click(within(screen.getByRole("log", { name: "Conversa com a Iris" })).getAllByRole("button", { name: /^Referência 1:/ })[0]);
+      expect(screen.getByRole("tab", { name: /Análise/ })).toHaveAttribute("aria-selected", "true");
+      expect(container.querySelector(`#painel-conteudo [data-sinal="${r.sinais[0].id}"][data-citado="1"]`)).not.toBeNull();
     } finally {
       restaurar();
     }
@@ -586,15 +639,14 @@ describe("celular (C1–C3)", () => {
 });
 
 describe("rota antiga e impressão", () => {
-  it("/app/investigacoes/:id abre a visão conversa + painel na parada pedida; ?area abre Fundamentos no bloco; na impressão saem as 3 paradas", async () => {
+  it("/app/investigacoes/:id abre a área de trabalho; ?area abre Fundamentos no bloco; a leitura (e a impressão) tem as 3 seções", async () => {
     const { container, unmount } = analise({ area: "evidencias" });
-    expect(within(paradas()).getByRole("tab", { name: /Fundamentos/ })).toHaveAttribute("aria-selected", "true");
     expect(container.querySelector("#fund-referencias details")).toHaveAttribute("open");
     expect(screen.getByRole("log", { name: "Conversa com a Iris" })).toBeInTheDocument();
+    expect(container.querySelectorAll("#painel-conteudo [data-parada]")).toHaveLength(3);
     window.dispatchEvent(new Event("beforeprint"));
     await waitFor(() => expect(container.querySelectorAll("#painel-conteudo [data-parada]")).toHaveLength(3));
     window.dispatchEvent(new Event("afterprint"));
-    await waitFor(() => expect(container.querySelectorAll("#painel-conteudo [data-parada]")).toHaveLength(1));
     unmount();
   });
 });

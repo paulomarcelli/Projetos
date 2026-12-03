@@ -63,7 +63,7 @@ export function LinhaDeInvestigacao({ item, aoRemover }: { item: ItemInvestigaca
             </button>
           </span>
         ) : (
-          <button type="button" aria-label={`Remover: ${item.titulo}`} title="Remover" onClick={() => setConfirmando(true)} className="mt-3 grid size-9 shrink-0 place-items-center rounded-[4px] text-v3-texto-3 hover:bg-v3-recuo hover:text-v3-texto">
+          <button type="button" aria-label={`Remover: ${item.titulo}`} title="Remover" onClick={() => setConfirmando(true)} className="mt-3 grid size-9 shrink-0 place-items-center rounded-[10px] text-v3-texto-3 hover:bg-v3-recuo hover:text-v3-texto">
             <Trash2 size={16} aria-hidden="true" />
           </button>
         ))}

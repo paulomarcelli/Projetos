@@ -4,8 +4,12 @@
  * 45% + aria-disabled). Enter envia, Shift+Enter quebra a linha; cresce até 6 linhas e o raio vira 24.
  *
  * Documento anexado (estado que a Sofia ainda não desenhou): um chip discreto acima do texto, com X para tirar.
+ *
+ * v4 (§18.5, referência 21st.dev "handoff-beam", reescrita sem pacote): sombra macia, anel de foco de 2 px por fora (a
+ * borda não muda de largura, o texto não pula), enviar redondo com seta para cima e um FEIXE de luz na borda de baixo.
+ * O feixe acende parado no foco e corre devagar enquanto a Iris trabalha (`ocupado`); com movimento reduzido, fica parado.
  */
-import { ArrowRight, FileText, X } from "lucide-react";
+import { ArrowUp, FileText, X } from "lucide-react";
 import { useEffect, useId, useRef, useState, type FormEvent, type RefObject } from "react";
 import { useDados } from "../../hooks/useDados";
 import { useMidia } from "../../hooks/useMidia";
@@ -31,6 +35,7 @@ export function CaixaDePergunta({
   aoTirar,
   campoRef,
   descricao,
+  ocupado = false,
 }: {
   valor: string;
   aoMudar: (v: string) => void;
@@ -43,6 +48,8 @@ export function CaixaDePergunta({
   aoTirar?: (id: string) => void;
   campoRef?: RefObject<HTMLTextAreaElement | null>;
   descricao?: string;
+  /** A Iris está trabalhando: o feixe corre e o campo continua aceitando texto. */
+  ocupado?: boolean;
 }) {
   const proprio = useRef<HTMLTextAreaElement>(null);
   const campo = campoRef ?? proprio;
@@ -85,8 +92,10 @@ export function CaixaDePergunta({
         </ul>
       )}
       <div
-        className={`flex min-h-16 w-full items-end gap-1 border bg-v3-elevada p-[9px] focus-within:border-2 focus-within:border-v3-foco focus-within:p-2 ${linhas > 1 ? "rounded-[24px]" : "rounded-full"} border-v3-linha-campo`}
+        data-ocupado={ocupado || undefined}
+        className={`v3-composer relative flex min-h-16 w-full items-end gap-1 border border-v3-linha-campo bg-v3-elevada p-[9px] shadow-v3-elevada ${linhas > 1 ? "rounded-[24px]" : "rounded-[32px]"}`}
       >
+        <span aria-hidden="true" className="v3-feixe" />
         {docs.length > 0 && aoAnexar && (
           <button
             type="button"
@@ -118,9 +127,9 @@ export function CaixaDePergunta({
           type="submit"
           aria-label="Enviar"
           aria-disabled={vazio}
-          className={`grid size-11 shrink-0 place-items-center rounded-full bg-v3-primario text-v3-sobre-primario ${vazio ? "opacity-45" : ""}`}
+          className={`grid size-11 shrink-0 place-items-center rounded-full bg-v3-primario text-v3-sobre-primario transition-opacity ${vazio ? "opacity-45" : ""}`}
         >
-          <ArrowRight size={20} aria-hidden="true" />
+          <ArrowUp size={20} strokeWidth={2.25} aria-hidden="true" />
         </button>
       </div>
       {descricao && (
@@ -132,7 +141,7 @@ export function CaixaDePergunta({
         <ul
           role="listbox"
           aria-label="Documentos da base"
-          className="absolute bottom-full left-0 z-30 m-0 mb-2 max-h-72 w-[min(28rem,100%)] list-none overflow-y-auto rounded-[8px] border border-v3-linha-forte bg-v3-elevada p-1 text-left shadow-v3-elevada"
+          className="absolute bottom-full left-0 z-30 m-0 mb-2 max-h-72 w-[min(28rem,100%)] list-none overflow-y-auto rounded-[14px] border border-v3-linha-forte bg-v3-elevada p-1 text-left shadow-v3-elevada"
         >
           {docs.map((d) => {
             const titulo = tituloDoDocumento(d).texto;
@@ -147,7 +156,7 @@ export function CaixaDePergunta({
                     setLista(false);
                     campo.current?.focus();
                   }}
-                  className="flex min-h-11 w-full items-center gap-2 rounded-[4px] px-3 text-left v3-legenda text-v3-texto hover:bg-v3-recuo disabled:opacity-45"
+                  className="flex min-h-11 w-full items-center gap-2 rounded-[10px] px-3 text-left v3-legenda text-v3-texto hover:bg-v3-recuo disabled:opacity-45"
                 >
                   <FileText size={15} aria-hidden="true" className="shrink-0 text-v3-texto-3" />
                   <span className="truncate">{titulo}</span>

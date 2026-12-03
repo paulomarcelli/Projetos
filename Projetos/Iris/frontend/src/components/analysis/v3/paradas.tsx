@@ -1,16 +1,18 @@
 /**
- * As 3 paradas da análise (decisão do Paulo, 01/12/2026; spec v3 §7): Entender → Futuros (a principal) → Fundamentos.
- * Compreender primeiro, explorar depois, investigar quando necessário.
+ * As 3 seções da leitura contínua (antes "paradas"; direção v4, design-system-v3 §18.3): Entender → Futuros (a
+ * principal) → Fundamentos, uma depois da outra na mesma rolagem. Compreender primeiro, explorar depois, investigar
+ * quando necessário. Cada conteúdo aparece uma vez só: as incertezas e os futuros moram em Futuros; Entender traz a
+ * conclusão e o que ela muda; Fundamentos traz o porquê.
  */
 import { LinkExterno } from "../../common/LinkExterno";
-import { ArrowRight, ChevronRight } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { Link } from "react-router";
 import { ROTAS } from "../../../config/rotas";
 import type { Cenario } from "../../../types/cenario";
 import { useResultado } from "../investigacao/contexto";
 import { montarDiagnostico } from "../investigacao/estrutura";
-import { AvisoV3, ChipEpistemico, COR_CENARIO, EstadoV3, Grafismo, LetraCenario, MarcaCenario, TituloDeBloco } from "../../v3/primitivos";
+import { AvisoV3, ChipEpistemico, COR_CENARIO, EstadoV3, Grafismo, LetraCenario, TituloDeBloco } from "../../v3/primitivos";
 import { CartaoIncerteza, CartaoVariavel, IndicadorDeAlerta, LinhaDeMarcos } from "./blocos";
 import { useChatDaAnalise } from "./chatContexto";
 import { CLASSE_CITADO, SeloCitado, useCitado, useVisao } from "./visao";
@@ -26,7 +28,6 @@ import {
   papelDoCenario,
   poloCurto,
   rompeComReferencia,
-  type Parada,
 } from "./prospectiva";
 
 // O mapa (área protegida) é pesado: só carrega quando o bloco "Sistema e atores" abre.
@@ -34,21 +35,19 @@ const MapaGeopolitico = lazy(() => import("../../relations/MapaGeopolitico").the
 
 // ================================================================== 1 · Entender
 
-export function ParadaEntender({ irPara }: { irPara: (p: Parada) => void }) {
+export function ParadaEntender() {
   const { r } = useResultado();
   const diag = montarDiagnostico(r);
-  const ref = cenarioDeReferencia(r);
-  const ordem = [ref, ...cenariosAlternativos(r)].filter((c): c is Cenario => !!c);
   // Entender fala do que está em jogo e do que decide o rumo, não resume o presente: as descobertas são as implicações
   // para o futuro (o retrato do presente fica em Fundamentos → Contexto).
   const achados = descobertas({ situacao: [], implicacoes: diag.implicacoes });
   const alertas = r.limitacoes.slice(0, 2);
   return (
-    <div className="flex max-w-[47rem] flex-col gap-10">
-      <section aria-labelledby="em-jogo" className="flex flex-col gap-4">
+    <div className="flex flex-col gap-10">
+      <section aria-labelledby="em-jogo" className="v3-destaque-conclusao flex flex-col gap-4 rounded-[16px] border border-v3-linha-forte bg-v3-superficie p-5 shadow-v3-cartao sm:p-7">
         <p className="m-0 flex flex-wrap items-center gap-3">
-          <span id="em-jogo" className="v3-rotulo text-v3-texto-3">
-            O que está em jogo até {r.horizonte.fim}
+          <span id="em-jogo" className="v3-rotulo text-v3-acao">
+            Conclusão · o que está em jogo até {r.horizonte.fim}
           </span>
           {r.conclusaoPrincipal && <ChipEpistemico tipo={r.conclusaoPrincipal.tipo} />}
         </p>
@@ -56,51 +55,16 @@ export function ParadaEntender({ irPara }: { irPara: (p: Parada) => void }) {
         {r.conclusaoPrincipal?.evidencias?.length ? <VerEvidencia evidencias={r.conclusaoPrincipal.evidencias} /> : null}
       </section>
 
-      {r.incertezas.length > 0 && (
-        <section aria-labelledby="decide-entender" className="flex flex-col gap-3">
-          <h2 id="decide-entender" className="m-0 v3-rotulo text-v3-texto-3">
-            As incertezas que decidem o rumo
-          </h2>
-          <ul className="m-0 flex list-none flex-col gap-2 p-0">
-            {r.incertezas.map((i, n) => (
-              <li key={i.id} className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 v3-corpo text-v3-texto">
-                <span className="v3-numeral text-v3-acao">I{n + 1}</span>
-                <span className="font-semibold">{i.nome}:</span>
-                <span className="text-v3-texto-2">
-                  {i.polos[0]} <span className="text-v3-texto-3">ou</span> {i.polos[1]}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      {ordem.length > 0 && (
-        <section aria-label="Os futuros possíveis em uma linha">
-          <ul className="m-0 grid list-none overflow-hidden rounded-[8px] border border-v3-linha bg-v3-superficie p-0 sm:grid-cols-3">
-            {ordem.map((c, i) => (
-              <li key={c.id} className={`${i > 0 ? "border-t border-v3-linha sm:border-t-0 sm:border-l" : ""}`}>
-                <LinkCenario c={c} className="flex h-full w-full flex-col gap-1 p-4 text-left hover:bg-v3-recuo">
-                  <MarcaCenario id={c.id} />
-                  <span className="v3-corpo font-semibold text-v3-texto">{c.nome}</span>
-                  <span className="v3-legenda text-v3-texto-3">{c.id === ref?.id ? "referência" : `alternativo · ${c.arquetipo.toLowerCase()}`}</span>
-                </LinkCenario>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
       <ConfiancaEHorizonte r={r} />
 
       {achados.length > 0 && (
         <section aria-labelledby="achados" className="flex flex-col gap-1">
-          <h2 id="achados" className="m-0 mb-3 v3-subtitulo text-v3-texto">
+          <h3 id="achados" className="m-0 mb-3 v3-subtitulo text-v3-texto">
             O que isso muda no futuro
-          </h2>
-          <ol className="m-0 list-none p-0">
+          </h3>
+          <ol className="m-0 flex list-none flex-col gap-3 p-0">
             {achados.map((a, i) => (
-              <li key={a.texto} className="border-b border-v3-linha py-4 first:pt-0">
+              <li key={a.texto} className="rounded-[14px] border border-v3-linha bg-v3-superficie p-4 sm:p-5">
                 <AfirmacaoComEvidencia a={a} numero={String(i + 1).padStart(2, "0")} />
               </li>
             ))}
@@ -113,14 +77,6 @@ export function ParadaEntender({ irPara }: { irPara: (p: Parada) => void }) {
           {a.texto}
         </AvisoV3>
       ))}
-
-      <div className="flex flex-wrap items-center gap-4 print:hidden">
-        <button type="button" className="v3-botao v3-botao-primario" onClick={() => irPara("futuros")}>
-          Ver os futuros possíveis
-          <ArrowRight size={18} aria-hidden="true" />
-        </button>
-        <span className="v3-legenda text-v3-texto-3">Leitura de menos de 1 minuto</span>
-      </div>
     </div>
   );
 }
@@ -170,7 +126,7 @@ function SinaisDoCartao({ c }: { c: Cenario }) {
             key={s.id}
             data-sinal={s.id}
             data-citado={n ?? undefined}
-            className={`flex items-start gap-2 rounded-[4px] border border-transparent px-2 py-1.5 v3-legenda text-v3-texto-2 ${n ? CLASSE_CITADO : ""}`}
+            className={`flex items-start gap-2 rounded-[10px] border border-transparent px-2 py-1.5 v3-legenda text-v3-texto-2 ${n ? CLASSE_CITADO : ""}`}
           >
             <ArrowUp size={14} aria-hidden="true" className="mt-1 shrink-0" />
             <span className="flex-1">Sinal: {s.sinal} reforça</span>
@@ -188,7 +144,7 @@ function CartaoReferencia({ c }: { c: Cenario }) {
   return (
     <article
       aria-labelledby={`cen-${c.id}`}
-      className={`flex flex-col gap-5 rounded-[8px] border-[1.5px] bg-v3-superficie p-5 sm:p-6 ${COR_CENARIO[c.id].borda} ${n ? CLASSE_CITADO : ""}`}
+      className={`flex flex-col gap-5 rounded-[14px] border-[1.5px] bg-v3-superficie p-5 sm:p-6 ${COR_CENARIO[c.id].borda} ${n ? CLASSE_CITADO : ""}`}
       data-cenario={c.id}
       data-referencia
       data-citado={n ?? undefined}
@@ -241,7 +197,7 @@ function CartaoAlternativo({ c }: { c: Cenario }) {
   return (
     <article
       aria-labelledby={`cen-${c.id}`}
-      className={`flex flex-col gap-4 rounded-[8px] border border-v3-linha bg-v3-superficie p-5 sm:p-6 ${n ? CLASSE_CITADO : ""}`}
+      className={`flex flex-col gap-4 rounded-[14px] border border-v3-linha bg-v3-superficie p-5 sm:p-6 ${n ? CLASSE_CITADO : ""}`}
       data-cenario={c.id}
       data-citado={n ?? undefined}
     >
@@ -263,7 +219,7 @@ function CartaoAlternativo({ c }: { c: Cenario }) {
         </p>
       )}
       {principal && (
-        <div className={`rounded-[4px] px-3 py-2.5 ${COR_CENARIO[c.id].suave}`}>
+        <div className={`rounded-[10px] px-3 py-2.5 ${COR_CENARIO[c.id].suave}`}>
           <p className={`m-0 v3-rotulo ${COR_CENARIO[c.id].texto}`}>Rompe com a referência</p>
           <p className="m-0 v3-legenda text-v3-texto">
             <span className="font-medium">{principal.elemento}</span> → {principal.cenario}
@@ -280,7 +236,7 @@ function CartaoAlternativo({ c }: { c: Cenario }) {
   );
 }
 
-export function ParadaFuturos({ irPara }: { irPara: (p: Parada) => void }) {
+export function ParadaFuturos() {
   const { r } = useResultado();
   const ref = cenarioDeReferencia(r);
   const alternativos = cenariosAlternativos(r);
@@ -302,7 +258,7 @@ export function ParadaFuturos({ irPara }: { irPara: (p: Parada) => void }) {
           </TituloDeBloco>
           <ul className="m-0 grid list-none gap-4 p-0 md:grid-cols-2">
             {r.incertezas.map((i, n) => (
-              <CartaoIncerteza key={i.id} i={i} codigo={`I${n + 1}`} />
+              <CartaoIncerteza key={i.id} i={i} codigo={`I${n + 1}`} detalhada />
             ))}
           </ul>
         </section>
@@ -321,17 +277,6 @@ export function ParadaFuturos({ irPara }: { irPara: (p: Parada) => void }) {
         </section>
       )}
 
-      <button
-        type="button"
-        onClick={() => irPara("fundamentos")}
-        className="flex items-center justify-between gap-4 rounded-[8px] border border-v3-linha bg-v3-superficie px-5 py-4 text-left hover:bg-v3-recuo print:hidden"
-      >
-        <span className="flex flex-col gap-0.5">
-          <span className="v3-corpo font-semibold text-v3-texto">Quer saber por que estes futuros?</span>
-          <span className="v3-legenda text-v3-texto-2">Os fundamentos mostram o sistema, os fatores de mudança e as fontes que geram as incertezas.</span>
-        </span>
-        <ChevronRight size={20} aria-hidden="true" className="shrink-0 text-v3-texto-2" />
-      </button>
     </div>
   );
 }
@@ -354,7 +299,7 @@ function CabecaDoBloco({ etapa, titulo, resumo, serve }: { etapa: string; titulo
 function MapaEmbutido() {
   // O mapa recebe o espaço e a moldura que tinha antes; .escopo-mapa devolve os tokens antigos.
   return (
-    <div className="escopo-mapa fundo-cartografico overflow-hidden rounded-[8px] p-3 sm:p-4" data-mapa-protegido>
+    <div className="escopo-mapa fundo-cartografico overflow-hidden rounded-[14px] p-3 sm:p-4" data-mapa-protegido>
       <div className="h-[max(520px,calc(100dvh-var(--altura-topo,0px)-10rem))]">
         <Suspense fallback={<p className="text-legenda text-texto-3">Carregando o mapa…</p>}>
           <MapaGeopolitico painelProprio={false} />
@@ -366,6 +311,7 @@ function MapaEmbutido() {
 
 export function ParadaFundamentos({ inicial }: { inicial?: BlocoFundamento | null }) {
   const { r, ix } = useResultado();
+  const visao = useVisao();
   const { focar } = useChatDaAnalise();
   const [abertos, setAbertos] = useState<Set<BlocoFundamento>>(() => new Set(inicial ? [inicial] : []));
   const alternar = (b: BlocoFundamento, aberto: boolean) =>
@@ -381,12 +327,10 @@ export function ParadaFundamentos({ inicial }: { inicial?: BlocoFundamento | nul
   }, [inicial]);
   const codigos = r.incertezas.map((_, n) => `I${n + 1}`).join(" e ");
   const observados = r.linhaDoTempo.filter((e) => e.categoria === "observado").sort((a, b) => a.ano - b.ano);
-  const cartao = "rounded-[8px] border border-v3-linha bg-v3-superficie p-5 sm:p-6 scroll-mt-[calc(var(--altura-topo,0px)+1rem)]";
+  const cartao = "rounded-[14px] border border-v3-linha bg-v3-superficie p-5 sm:p-6 scroll-mt-[calc(var(--altura-topo,0px)+1rem)]";
 
   return (
     <div className="flex flex-col gap-6">
-      <TituloDeBloco apoio="Cada bloco sustenta os cenários. Fechados por padrão: abra só o que quiser conferir.">Por que chegamos aqui</TituloDeBloco>
-
       <section id="fund-contexto" className={cartao}>
         <Expansivel
           aberto={abertos.has("contexto")}
@@ -427,7 +371,7 @@ export function ParadaFundamentos({ inicial }: { inicial?: BlocoFundamento | nul
             <ul className="m-0 grid list-none gap-3 p-0 sm:grid-cols-2 lg:grid-cols-3">
               {r.atores.map((a) => (
                 <li key={a.id}>
-                  <button type="button" onClick={() => focar({ tipo: "ator", rotulo: a.nome })} className="flex h-full w-full flex-col gap-1 rounded-[4px] border border-v3-linha p-3.5 text-left hover:bg-v3-recuo">
+                  <button type="button" onClick={() => focar({ tipo: "ator", rotulo: a.nome })} className="flex h-full w-full flex-col gap-1 rounded-[10px] border border-v3-linha p-3.5 text-left hover:bg-v3-recuo">
                     <span className="v3-corpo font-semibold text-v3-texto">{a.nome}</span>
                     <span className="line-clamp-2 v3-legenda text-v3-texto-2">{a.papel}</span>
                   </button>
@@ -454,14 +398,17 @@ export function ParadaFundamentos({ inicial }: { inicial?: BlocoFundamento | nul
           }
         >
           <div className="mt-5 flex flex-col gap-6">
-            <div className="flex flex-col gap-3">
-              <h3 className="m-0 v3-rotulo text-v3-texto-3">Incertezas críticas</h3>
-              <ul className="m-0 grid list-none gap-4 p-0 md:grid-cols-2">
-                {r.incertezas.map((i, n) => (
-                  <CartaoIncerteza key={i.id} i={i} codigo={`I${n + 1}`} detalhada />
-                ))}
-              </ul>
-            </div>
+            <p className="m-0 v3-legenda text-v3-texto-2">
+              As incertezas críticas ({codigos}) que estes fatores geram estão em{" "}
+              {visao ? (
+                <button type="button" className="v3-link" onClick={() => visao.irPara("futuros")}>
+                  Futuros possíveis
+                </button>
+              ) : (
+                "Futuros possíveis"
+              )}
+              , com a pergunta, os polos e o porquê de cada uma.
+            </p>
             <div className="flex flex-col gap-3">
               <h3 className="m-0 v3-rotulo text-v3-texto-3">Variáveis estratégicas</h3>
               <ul className="m-0 grid list-none gap-4 p-0 md:grid-cols-2">

@@ -1,31 +1,33 @@
 /**
- * A visão "conversa + painel" da investigação (Paulo, 02/12/2026; spec v3 §14; Figma 07). A conversa conduz e o painel
- * mostra; os dois apontam um para o outro. Serve a três rotas:
- *   - /app/conversas/:id (depois de "Gerar análise prospectiva": progresso, P2 ou resultado, e o painel abre sozinho);
- *   - /app/investigacoes/:id (a rota antiga: o painel na parada pedida; sem conversa salva, a Iris resume a análise);
- *   - /app/investigacoes/:id/cenarios/:cenario (o painel já no cenário).
+ * A área de trabalho da investigação (direção v4, Paulo 03/12/2026; design-system-v3 §18). A ANÁLISE é a área principal
+ * e a CONVERSA a acompanha; as duas apontam uma para a outra ([n] da conversa leva ao trecho da análise; um trecho da
+ * análise vira citação na conversa). Serve a três rotas:
+ *   - /app/conversas/:id (depois de "Gerar análise prospectiva": o progresso aparece na conversa; quando a análise fica
+ *     pronta, ela aparece sozinha na área principal ou na aba Análise);
+ *   - /app/investigacoes/:id (?parada= e ?area= rolam a leitura contínua até a âncora certa);
+ *   - /app/investigacoes/:id/cenarios/:cenario (a análise já no cenário).
  *
- * Proporções (§14.3):
- *   - ≥ 1280: conversa 40% (mín. 380) · divisor de 9 px (30–55%, setas ±5, duplo clique volta a 40, largura salva) · painel;
- *   - 1024–1279: conversa fixa em 380;
- *   - 768–1023: o painel cobre a tela e a conversa é uma folha lateral (não desenhada: discreta);
- *   - < 768: o painel cobre a tela e a conversa é uma folha de baixo (recolhida, ~2/3 aberta, arrastável até 90%).
- * Com o painel aberto, a barra superior sai e o menu recolhe (LayoutDoApp); fechado, o chip "Análise · <parada>" o reabre.
+ * Proporções:
+ *   - ≥ 1024: análise à esquerda (mín. 520) · divisor (16 px de toque, 1 px visível; ←/→ ±5, Home/End, duplo clique volta
+ *     ao padrão; largura salva) · conversa à direita (25–45%, padrão 32%, mín. 320). A barra superior sai e o menu recolhe.
+ *   - < 1024 (celular e tablet): área de trabalho em tela cheia com o controle segmentado "Análise | Conversa", fixo no
+ *     topo. As duas ficam montadas (o histórico, o texto digitado e a rolagem sobrevivem à troca).
  */
+import { FileText, Loader2, MessageSquare } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent as ME, type PointerEvent as PE, type RefObject } from "react";
 import type { ResultadoDeInvestigacao } from "../../../types/investigacao";
 import type { CenarioId } from "../../../types/cenario";
 import type { Conversa } from "../../../types/conversa";
 import { useMidia } from "../../../hooks/useMidia";
-import { usePrenderFoco } from "../../../hooks/usePrenderFoco";
 import { ajustarConversa, CONVERSA, usePreferencias } from "../../../store/preferencias";
-import { definirPainel } from "../../../store/interface";
+import { definirAreaCheia, definirPainel } from "../../../store/interface";
 import { ProvedorDoResultado, useResultado } from "../investigacao/contexto";
 import { useInvestigacao } from "../investigacao/hooks/useInvestigacao";
 import { useConversas } from "../conversa/historico";
 import { ProvedorDoChat, useChatDaAnalise } from "./chatContexto";
 import { ConversaDaInvestigacao, type ModoDaConversa } from "./ConversaDaInvestigacao";
-import { PainelDaAnalise } from "./PainelDaAnalise";
+import { useEtapas } from "../conversa/motor";
+import { AnaliseEmPreparo, PainelDaAnalise } from "./PainelDaAnalise";
 import { PARADAS, type Parada } from "./prospectiva";
 import type { BlocoFundamento } from "./paradas";
 import { CtxVisao, type Alvo, type Visao } from "./visao";
@@ -81,7 +83,7 @@ export function BarraDoTrecho({ alvo }: { alvo: RefObject<HTMLElement | null> })
       role="toolbar"
       aria-label="Trecho selecionado"
       onMouseDown={parar}
-      className="fixed z-40 flex -translate-x-1/2 -translate-y-full rounded-[4px] bg-v3-primario text-v3-sobre-primario shadow-v3-elevada print:hidden"
+      className="fixed z-40 flex -translate-x-1/2 -translate-y-full rounded-[10px] bg-v3-primario text-v3-sobre-primario shadow-v3-elevada print:hidden"
       style={{ left: Math.max(120, Math.min(sel.x, window.innerWidth - 120)), top: Math.max(8, sel.y - 8) }}
     >
       <button
@@ -102,37 +104,24 @@ export function BarraDoTrecho({ alvo }: { alvo: RefObject<HTMLElement | null> })
   );
 }
 
-function chaveVisita(id: string) {
-  return `iris:visitou:${id}`;
-}
-function jaVisitou(id: string) {
-  try {
-    return localStorage.getItem(chaveVisita(id)) === "1";
-  } catch {
-    return false;
-  }
-}
-function marcarVisita(id: string) {
-  try {
-    localStorage.setItem(chaveVisita(id), "1");
-  } catch {
-    // sem armazenamento, toda visita abre em Entender
-  }
-}
-
 const AREA_PARA_BLOCO: Record<string, BlocoFundamento> = { relacoes: "sistema", timeline: "contexto", tempo: "contexto", cenarios: "contexto", evidencias: "referencias", fontes: "referencias" };
 
 // ------------------------------------------------------------------ divisor (role="separator")
 
+/**
+ * O divisor entre a análise (esquerda) e a conversa (direita). O valor é a largura da conversa em %: as setas movem o
+ * divisor para o lado da seta (← alarga a conversa, → estreita), Home/End vão ao mínimo/máximo da conversa, o duplo
+ * clique volta ao padrão e a largura fica salva. A área de toque tem 16 px; o fio visível, 1 px.
+ */
 function Divisor({ pct, container }: { pct: number; container: RefObject<HTMLDivElement | null> }) {
   const arrastando = useRef(false);
   const mover = (e: PE) => {
     if (!arrastando.current || !container.current) return;
     const caixa = container.current.getBoundingClientRect();
-    ajustarConversa(((e.clientX - caixa.left) / caixa.width) * 100, false);
+    ajustarConversa(((caixa.right - e.clientX) / caixa.width) * 100, false);
   };
   const teclado = (e: KeyboardEvent) => {
-    const novo = e.key === "ArrowLeft" ? pct - 5 : e.key === "ArrowRight" ? pct + 5 : e.key === "Home" ? CONVERSA.min : e.key === "End" ? CONVERSA.max : null;
+    const novo = e.key === "ArrowLeft" ? pct + 5 : e.key === "ArrowRight" ? pct - 5 : e.key === "Home" ? CONVERSA.min : e.key === "End" ? CONVERSA.max : null;
     if (novo === null) return;
     e.preventDefault();
     ajustarConversa(novo);
@@ -142,10 +131,12 @@ function Divisor({ pct, container }: { pct: number; container: RefObject<HTMLDiv
       role="separator"
       aria-orientation="vertical"
       aria-label="Largura da conversa"
+      aria-controls="area-conversa"
       aria-valuenow={pct}
       aria-valuemin={CONVERSA.min}
       aria-valuemax={CONVERSA.max}
       aria-valuetext={`Conversa com ${pct}% da largura`}
+      title="Arraste ou use as setas para mudar a largura da conversa. Duplo clique volta ao padrão."
       tabIndex={0}
       onKeyDown={teclado}
       onDoubleClick={() => ajustarConversa(CONVERSA.padrao)}
@@ -159,66 +150,62 @@ function Divisor({ pct, container }: { pct: number; container: RefObject<HTMLDiv
         (e.target as HTMLElement).releasePointerCapture?.(e.pointerId);
         ajustarConversa(pct);
       }}
-      className="group relative flex w-[9px] shrink-0 cursor-col-resize items-center justify-center border-x border-v3-linha bg-v3-superficie touch-none print:hidden"
+      className="v3-divisor group relative -mx-2 flex w-4 shrink-0 cursor-col-resize items-center justify-center touch-none print:hidden"
     >
-      <span aria-hidden="true" className="h-10 w-[3px] rounded-full bg-v3-linha-campo group-hover:bg-v3-texto-3" />
+      <span aria-hidden="true" className="absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-v3-linha group-hover:bg-v3-linha-campo" />
+      <span aria-hidden="true" className="relative h-9 w-1.5 rounded-full border border-v3-linha-forte bg-v3-elevada group-hover:border-v3-texto-3" />
     </div>
   );
 }
 
-// ------------------------------------------------------------------ folhas (celular e tablet)
+// ------------------------------------------------------------------ controle segmentado (celular e tablet)
 
-function FolhaDeBaixo({ aberta, aoAbrir, aoRecolher, children, recolhida }: { aberta: boolean; aoAbrir: () => void; aoRecolher: () => void; children: React.ReactNode; recolhida: React.ReactNode }) {
-  const [altura, setAltura] = useState(66);
-  const ref = usePrenderFoco<HTMLDivElement>(aberta, aoRecolher);
-  const arrasto = useRef<number | null>(null);
-  if (!aberta)
-    return (
-      <div className="fixed inset-x-0 bottom-0 z-30 rounded-t-[12px] border-t border-v3-linha bg-v3-fundo px-4 pt-1 shadow-v3-elevada print:hidden" style={{ paddingBottom: "max(0.5rem, env(safe-area-inset-bottom))" }}>
-        {recolhida}
-        <span className="sr-only">
-          <button type="button" onClick={aoAbrir}>
-            Abrir a conversa
+type Aba = "analise" | "conversa";
+
+/** "Análise | Conversa": fixo no topo da área de trabalho; setas trocam; um ponto avisa a análise que ficou pronta. */
+function ControleDaArea({ aba, aoTrocar, analisePronta, preparando, novidade }: { aba: Aba; aoTrocar: (a: Aba) => void; analisePronta: boolean; preparando: boolean; novidade: Aba | null }) {
+  const refs = useRef<(HTMLButtonElement | null)[]>([]);
+  const abas: { id: Aba; nome: string; icone: React.ReactNode; apoio?: string }[] = [
+    { id: "analise", nome: "Análise", icone: <FileText size={17} aria-hidden="true" />, apoio: preparando ? "sendo criada" : !analisePronta ? "ainda não existe" : undefined },
+    { id: "conversa", nome: "Conversa", icone: <MessageSquare size={17} aria-hidden="true" /> },
+  ];
+  const teclado = (e: KeyboardEvent, i: number) => {
+    if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) return;
+    e.preventDefault();
+    const alvo = e.key === "Home" ? 0 : e.key === "End" ? 1 : (i + 1) % 2;
+    aoTrocar(abas[alvo].id);
+    refs.current[alvo]?.focus();
+  };
+  return (
+    <div role="tablist" aria-label="Área de trabalho" className="v3-segmentado-area grid w-full grid-cols-2">
+      {abas.map((a, i) => {
+        const sel = a.id === aba;
+        return (
+          <button
+            key={a.id}
+            ref={(el) => void (refs.current[i] = el)}
+            type="button"
+            role="tab"
+            id={`aba-${a.id}`}
+            aria-selected={sel}
+            aria-controls={`area-${a.id}`}
+            tabIndex={sel ? 0 : -1}
+            onClick={() => aoTrocar(a.id)}
+            onKeyDown={(e) => teclado(e, i)}
+            className="relative flex min-h-11 items-center justify-center gap-2 rounded-[10px] px-3 v3-legenda font-semibold"
+          >
+            {a.icone}
+            {a.nome}
+            {a.apoio && <span className="sr-only">({a.apoio})</span>}
+            {a.id === "analise" && preparando && <Loader2 size={14} aria-hidden="true" className="v3-gira text-v3-acao" />}
+            {novidade === a.id && !sel && (
+              <span className="absolute top-2 right-3 size-2 rounded-full bg-v3-acao">
+                <span className="sr-only">novidade</span>
+              </span>
+            )}
           </button>
-        </span>
-      </div>
-    );
-  return (
-    <div className="fixed inset-0 z-40 print:hidden" role="dialog" aria-modal="true" aria-label="Conversa">
-      <button type="button" tabIndex={-1} aria-label="Recolher a conversa" className="v3-veu absolute inset-0 cursor-default" onClick={aoRecolher} />
-      <div
-        ref={ref}
-        className="v3-entra-baixo absolute inset-x-0 bottom-0 flex flex-col overflow-hidden rounded-t-[12px] border-t border-v3-linha bg-v3-fundo shadow-v3-elevada"
-        style={{ height: `${altura}dvh` }}
-        onPointerMove={(e) => {
-          if (arrasto.current === null) return;
-          const vh = window.innerHeight;
-          setAltura(Math.min(90, Math.max(40, ((vh - e.clientY) / vh) * 100)));
-        }}
-        onPointerUp={() => (arrasto.current = null)}
-      >
-        <div
-          aria-hidden="true"
-          className="absolute inset-x-0 top-0 z-10 h-6 cursor-row-resize touch-none"
-          onPointerDown={(e) => {
-            arrasto.current = e.clientY;
-            (e.currentTarget.parentElement as HTMLElement).setPointerCapture?.(e.pointerId);
-          }}
-        />
-        {children}
-      </div>
-    </div>
-  );
-}
-
-function FolhaLateral({ aoFechar, children }: { aoFechar: () => void; children: React.ReactNode }) {
-  const ref = usePrenderFoco<HTMLDivElement>(true, aoFechar);
-  return (
-    <div className="fixed inset-0 z-40 print:hidden" role="dialog" aria-modal="true" aria-label="Conversa">
-      <button type="button" tabIndex={-1} aria-label="Fechar a conversa" className="v3-veu absolute inset-0 cursor-default" onClick={aoFechar} />
-      <div ref={ref} className="v3-entra-esquerda absolute inset-y-0 left-0 w-[min(400px,90vw)] border-r border-v3-linha shadow-v3-elevada">
-        {children}
-      </div>
+        );
+      })}
     </div>
   );
 }
@@ -241,50 +228,72 @@ function Visao({ conversa, r, exemplo, aoVerExemplo, abrirDeInicio, paradaPedida
   abrirDeInicio: boolean;
   prontaParaAbrir: boolean;
 }) {
-  const largo = useMidia("(min-width: 1280px)");
   const desktop = useMidia("(min-width: 1024px)");
-  const tablet = useMidia("(min-width: 768px)");
   const { conversaPct } = usePreferencias();
   const blocoInicial = area ? (AREA_PARA_BLOCO[area] ?? null) : null;
-  const [parada, setParada] = useState<Parada>(() => paradaPedida ?? (blocoInicial ? "fundamentos" : cenarioInicial ? "futuros" : r && jaVisitou(r.id) ? "futuros" : "entender"));
+  const paradaInicial: Parada | null = paradaPedida ?? (blocoInicial ? "fundamentos" : cenarioInicial ? "futuros" : null);
+  const [parada, setParada] = useState<Parada>(paradaInicial ?? "entender");
+  const [rolarPara, setRolarPara] = useState<Visao["rolarPara"]>(paradaInicial && paradaInicial !== "entender" ? { parada: paradaInicial, vez: 1 } : null);
   const [cenario, setCenario] = useState<CenarioId | null>(cenarioInicial ?? null);
   const [bloco, setBloco] = useState<BlocoFundamento | null>(blocoInicial);
   const [aberto, setAberto] = useState(abrirDeInicio && !!r);
   const [expandido, setExpandido] = useState(false);
   const [destaque, setDestaque] = useState<(Alvo & { n: number }) | null>(null);
-  const [folha, setFolha] = useState(false);
+  const [aba, setAba] = useState<Aba>(abrirDeInicio && r ? "analise" : "conversa");
+  const [novidade, setNovidade] = useState<Aba | null>(null);
   const { foco } = useChatDaAnalise();
   const container = useRef<HTMLDivElement>(null);
   const [topo, setTopo] = useState(0);
   const quemAbriu = useRef<HTMLElement | null>(null);
 
+  // a análise está sendo criada (a primeira pergunta da conversa ainda roda pelo método)
+  const primeiro = conversa && conversa.canal !== "analise" ? conversa.turnos[0] : undefined;
+  const { processando } = useEtapas(primeiro?.id ?? "");
+  const preparando = !r && (processando || primeiro?.resposta.tipo === "processando");
+
+  const trocarAba = useCallback((a: Aba) => {
+    setAba(a);
+    setNovidade((n) => (n === a ? null : n));
+  }, []);
+
   useEffect(() => {
-    if (paradaPedida) setParada(paradaPedida);
+    if (!paradaPedida) return;
+    setParada(paradaPedida);
+    setRolarPara((x) => ({ parada: paradaPedida, vez: (x?.vez ?? 0) + 1 }));
   }, [paradaPedida]);
 
-  // a análise termina: o painel abre sozinho (uma vez)
+  // a análise termina: aparece sozinha na área principal (desktop) ou na aba Análise (celular), uma vez
   const jaAbriu = useRef(aberto);
   useEffect(() => {
     if (prontaParaAbrir && r && !jaAbriu.current) {
       jaAbriu.current = true;
       setAberto(true);
+      setAba("analise");
+      setNovidade(null);
     }
   }, [prontaParaAbrir, r]);
 
+  // um trecho da análise virou citação: no celular, vai para a Conversa, onde está o campo
   useEffect(() => {
-    if (aberto && r) marcarVisita(r.id);
-  }, [aberto, r]);
+    if (foco && foco.tipo !== "parada" && foco.tipo !== "cenario" && !desktop) trocarAba("conversa");
+  }, [foco, desktop, trocarAba]);
 
-  // um trecho do painel virou citação: no celular, a folha sobe para a pessoa perguntar
+  // resposta nova da Iris enquanto a pessoa lê a análise (celular): um ponto na aba Conversa
+  const ultimo = conversa?.turnos.at(-1);
+  const respostaDoUltimo = ultimo?.resposta.tipo;
+  const vistaAntes = useRef(respostaDoUltimo);
   useEffect(() => {
-    if (foco && foco.tipo !== "parada" && foco.tipo !== "cenario" && !desktop) setFolha(true);
-  }, [foco, desktop]);
+    if (vistaAntes.current === respostaDoUltimo) return;
+    vistaAntes.current = respostaDoUltimo;
+    if (respostaDoUltimo && respostaDoUltimo !== "processando" && aba === "analise" && !desktop) setNovidade("conversa");
+  }, [respostaDoUltimo, aba, desktop]);
 
   const irPara = useCallback(
     (p: Parada) => {
       setParada(p);
       setCenario(null);
       setBloco(null);
+      setRolarPara((x) => ({ parada: p, vez: (x?.vez ?? 0) + 1 }));
       aoTrocar?.(p);
     },
     [aoTrocar],
@@ -292,11 +301,11 @@ function Visao({ conversa, r, exemplo, aoVerExemplo, abrirDeInicio, paradaPedida
   const abrirPainel = useCallback(() => {
     quemAbriu.current = document.activeElement as HTMLElement | null;
     setAberto(true);
+    setAba("analise");
   }, []);
   const fecharPainel = useCallback(() => {
     setAberto(false);
     setExpandido(false);
-    setFolha(false);
     requestAnimationFrame(() => quemAbriu.current?.focus?.());
   }, []);
   const abrirCenario = useCallback(
@@ -304,6 +313,7 @@ function Visao({ conversa, r, exemplo, aoVerExemplo, abrirDeInicio, paradaPedida
       setParada("futuros");
       setCenario(id);
       if (!aberto) abrirPainel();
+      setAba("analise");
     },
     [aberto, abrirPainel],
   );
@@ -327,29 +337,34 @@ function Visao({ conversa, r, exemplo, aoVerExemplo, abrirDeInicio, paradaPedida
         }
       }
       if (!aberto) abrirPainel();
-      // celular: a análise rola até o item antes de a folha subir
-      if (!desktop) {
-        setFolha(false);
-        window.setTimeout(() => setFolha(true), 450);
-      }
+      // celular: a referência leva à aba Análise, já no item citado
+      setAba("analise");
     },
-    [r, aberto, abrirPainel, desktop],
+    [r, aberto, abrirPainel],
   );
 
   // pergunta nova apaga o destaque anterior
   const totalTurnos = conversa?.turnos.length ?? 0;
   useEffect(() => setDestaque(null), [totalTurnos]);
 
+  const dividida = desktop && ((aberto && !!r) || preparando);
   const rotuloDaParada = cenario ? `Cenário ${cenario}` : (PARADAS.find((p) => p.id === parada)?.nome ?? "Entender");
-  // barra superior: aberto esconde a barra e recolhe o menu; fechado mostra o chip "Análise · <parada>"
+  // barra superior (desktop): com a análise na tela, a barra sai e o menu recolhe; fechada, o chip "Análise · <seção>"
+  // reabre. No celular e no tablet a barra fica (menu e tema) e a área de trabalho tem o seu controle segmentado.
   useEffect(() => {
-    definirPainel(r ? { aberto, rotulo: rotuloDaParada, reabrir: abrirPainel } : null);
-  }, [r, aberto, rotuloDaParada, abrirPainel]);
+    definirPainel(desktop && (r || preparando) ? { aberto: dividida, rotulo: rotuloDaParada, reabrir: abrirPainel } : null);
+  }, [desktop, r, preparando, dividida, rotuloDaParada, abrirPainel]);
   useEffect(() => () => definirPainel(null), []);
 
-  // altura da área dividida: da posição dela até o fim da tela (a barra superior sai quando o painel abre)
+  const estreita = !desktop;
+  const comArea = dividida || estreita;
+  useEffect(() => {
+    definirAreaCheia(estreita);
+    return () => definirAreaCheia(false);
+  }, [estreita]);
+  // altura da área de trabalho: da posição dela até o fim da tela visível (o teclado virtual encolhe o dvh)
   useLayoutEffect(() => {
-    if (!aberto) return;
+    if (!comArea) return;
     const medir = () => {
       const t = Math.max(0, Math.round((container.current?.getBoundingClientRect().top ?? 0) + window.scrollY));
       setTopo((x) => (x === t ? x : t));
@@ -363,54 +378,46 @@ function Visao({ conversa, r, exemplo, aoVerExemplo, abrirDeInicio, paradaPedida
     };
   });
 
+  const marcarParada = useCallback((p: Parada) => setParada((x) => (x === p ? x : p)), []);
   const visao: Visao = useMemo(
-    () => ({ parada, cenario, bloco, irPara, abrirCenario, voltarFuturos: () => setCenario(null), destaque, destacar, painelAberto: aberto && !!r, abrirPainel, fecharPainel }),
-    [parada, cenario, bloco, irPara, abrirCenario, destaque, destacar, aberto, r, abrirPainel, fecharPainel],
+    () => ({ parada, rolarPara, marcarParada, cenario, bloco, irPara, abrirCenario, voltarFuturos: () => setCenario(null), destaque, destacar, painelAberto: r ? (estreita ? aba === "analise" : aberto) : false, abrirPainel, fecharPainel }),
+    [parada, rolarPara, marcarParada, cenario, bloco, irPara, abrirCenario, destaque, destacar, aberto, r, abrirPainel, fecharPainel, estreita, aba],
   );
 
-  const conversaEm = (modo: ModoDaConversa) => (
-    <ConversaDaInvestigacao
-      conversa={conversa}
-      r={r}
-      modo={modo}
-      exemplo={exemplo}
-      aoVerExemplo={aoVerExemplo}
-      aoAbrirFolha={() => setFolha(true)}
-      aoRecolher={() => setFolha(false)}
-    />
+  const conversaEm = (modo: ModoDaConversa) => <ConversaDaInvestigacao conversa={conversa} r={r} modo={modo} exemplo={exemplo} aoVerExemplo={aoVerExemplo} />;
+  const analise = r ? (
+    <PainelDaAnalise expandido={expandido} aoExpandir={() => setExpandido((v) => !v)} aoFechar={fecharPainel} estreito={estreita} exemplo={exemplo} />
+  ) : (
+    <AnaliseEmPreparo conversa={conversa} preparando={preparando} aoIrParaConversa={estreita ? () => trocarAba("conversa") : undefined} />
   );
 
   let corpo;
-  if (!aberto || !r) corpo = conversaEm("pagina");
-  else if (desktop) {
-    const larguraConversa = largo ? `max(380px, ${conversaPct}%)` : "380px";
+  if (estreita) {
     corpo = (
-      <div ref={container} className="flex w-full overflow-hidden print:block print:h-auto" style={{ height: `calc(100dvh - ${topo}px)` }} data-visao-dividida>
-        {!expandido && (
-          <div className="v3-transicao-largura h-full min-w-[380px] shrink-0 print:hidden" style={{ width: larguraConversa, maxWidth: "calc(100% - 569px)" }}>
-            {conversaEm("coluna")}
-          </div>
-        )}
-        {!expandido && largo && <Divisor pct={conversaPct} container={container} />}
-        {!expandido && !largo && <div aria-hidden="true" className="w-px shrink-0 bg-v3-linha" />}
-        <div className="v3-entra-direita h-full min-w-[560px] flex-1 print:min-w-0">
-          <PainelDaAnalise expandido={expandido} aoExpandir={() => setExpandido((v) => !v)} aoFechar={fecharPainel} celular={false} exemplo={exemplo} />
+      <div ref={container} className="flex w-full flex-col overflow-hidden" style={{ height: `calc(100dvh - ${topo}px)` }} data-area-de-trabalho="estreita">
+        <div className="shrink-0 border-b border-v3-linha bg-v3-fundo px-4 py-2 print:hidden" style={{ paddingLeft: "max(1rem, env(safe-area-inset-left))", paddingRight: "max(1rem, env(safe-area-inset-right))" }}>
+          <ControleDaArea aba={aba} aoTrocar={trocarAba} analisePronta={!!r} preparando={preparando} novidade={novidade} />
+        </div>
+        <div id="area-analise" role="tabpanel" aria-labelledby="aba-analise" hidden={aba !== "analise"} className="min-h-0 flex-1 print:block">
+          {analise}
+        </div>
+        <div id="area-conversa" role="tabpanel" aria-labelledby="aba-conversa" hidden={aba !== "conversa"} className="min-h-0 flex-1 print:hidden">
+          {conversaEm("aba")}
         </div>
       </div>
     );
-  } else {
+  } else if (!dividida) corpo = conversaEm("pagina");
+  else {
+    const larguraConversa = `clamp(320px, ${conversaPct}%, calc(100% - 520px))`;
     corpo = (
-      <div ref={container} className="w-full" style={{ height: `calc(100dvh - ${topo}px)` }}>
-        <div className={`h-full ${tablet ? "" : "pb-[150px]"}`}>
-          <PainelDaAnalise expandido={false} aoExpandir={() => {}} aoFechar={fecharPainel} aoAbrirConversa={() => setFolha(true)} celular={!tablet} exemplo={exemplo} />
-        </div>
-        {tablet
-          ? folha && <FolhaLateral aoFechar={() => setFolha(false)}>{conversaEm("coluna")}</FolhaLateral>
-          : (
-              <FolhaDeBaixo aberta={folha} aoAbrir={() => setFolha(true)} aoRecolher={() => setFolha(false)} recolhida={conversaEm("recolhida")}>
-                {conversaEm("folha")}
-              </FolhaDeBaixo>
-            )}
+      <div ref={container} className="flex w-full overflow-hidden print:block print:h-auto" style={{ height: `calc(100dvh - ${topo}px)` }} data-visao-dividida>
+        <div className="v3-entra h-full min-w-[520px] flex-1 print:min-w-0">{analise}</div>
+        {!expandido && <Divisor pct={conversaPct} container={container} />}
+        {!expandido && (
+          <aside id="area-conversa" aria-label="Conversa" className="v3-transicao-largura h-full shrink-0 border-l border-v3-linha bg-v3-superficie print:hidden" style={{ width: larguraConversa }}>
+            {conversaEm("coluna")}
+          </aside>
+        )}
       </div>
     );
   }

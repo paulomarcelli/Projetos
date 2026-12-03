@@ -81,7 +81,7 @@ function MiniMatriz({ r, c }: { r: ResultadoDeInvestigacao; c: Cenario }) {
               <div
                 key={`${x}${y}`}
                 title={`${i1.polos[x]} · ${i2.polos[y]}`}
-                className={`flex h-14 w-20 items-start gap-1 rounded-[4px] border p-1.5 v3-numeral ${meu ? `${COR_CENARIO[c.id].borda} ${COR_CENARIO[c.id].suave}` : "border-dashed border-v3-linha-forte"}`}
+                className={`flex h-14 w-20 items-start gap-1 rounded-[10px] border p-1.5 v3-numeral ${meu ? `${COR_CENARIO[c.id].borda} ${COR_CENARIO[c.id].suave}` : "border-dashed border-v3-linha-forte"}`}
               >
                 {ids.map((id) => (
                   <span key={id} className={COR_CENARIO[id].texto}>
@@ -165,7 +165,7 @@ function Atores({ r, c }: { r: ResultadoDeInvestigacao; c: Cenario }) {
   if (!atores.length) return <p className="m-0 v3-legenda text-v3-texto-3">A análise não indicou atores decisivos para este cenário.</p>;
   return (
     <>
-      <div className="overflow-hidden rounded-[8px] border border-v3-linha">
+      <div className="overflow-hidden rounded-[14px] border border-v3-linha">
         <div className="hidden grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_minmax(0,1.4fr)] gap-4 bg-v3-recuo px-4 py-2.5 sm:grid">
           <span className="v3-rotulo text-v3-texto-3">Ator</span>
           <span className="v3-rotulo text-v3-texto-3">Papel</span>
@@ -293,13 +293,13 @@ export function ModulosDoCenario({ id }: { id: CenarioId }) {
       </header>
 
       {referencia ? (
-        <div className={`rounded-[4px] border-l-[3px] px-4 py-3 ${COR_CENARIO[c.id].borda} ${COR_CENARIO[c.id].suave}`}>
+        <div className={`rounded-[10px] border-l-[3px] px-4 py-3 ${COR_CENARIO[c.id].borda} ${COR_CENARIO[c.id].suave}`}>
           <p className="m-0 v3-corpo font-semibold text-v3-texto">Cenário de referência · continuidade das tendências</p>
           <p className="m-0 v3-legenda text-v3-texto-2">Os cenários alternativos partem daqui e mostram o que se rompe.</p>
         </div>
       ) : (
         ref && (
-          <div className={`rounded-[4px] border-l-[3px] px-4 py-3 ${COR_CENARIO[c.id].borda} ${COR_CENARIO[c.id].suave}`}>
+          <div className={`rounded-[10px] border-l-[3px] px-4 py-3 ${COR_CENARIO[c.id].borda} ${COR_CENARIO[c.id].suave}`}>
             <p className="m-0 v3-corpo font-semibold text-v3-texto">Futuro alternativo: rompe com o cenário de referência ({ref.id} · {ref.nome})</p>
             <p className="m-0 v3-legenda text-v3-texto-2">É uma hipótese construída a partir das incertezas críticas, não uma previsão.</p>
           </div>
@@ -313,7 +313,7 @@ export function ModulosDoCenario({ id }: { id: CenarioId }) {
           <div className="flex flex-col gap-5 md:flex-row md:items-start">
             <ul className="m-0 flex flex-1 list-none flex-col gap-2 p-0">
               {origem.map((g) => (
-                <li key={g.incerteza.id} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 rounded-[4px] border border-v3-linha bg-v3-superficie px-3 py-2.5">
+                <li key={g.incerteza.id} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 rounded-[10px] border border-v3-linha bg-v3-superficie px-3 py-2.5">
                   <span className="v3-legenda text-v3-texto-2">
                     <span className="v3-numeral text-v3-acao">{g.codigo}</span> {g.incerteza.nome}
                   </span>
@@ -335,7 +335,7 @@ export function ModulosDoCenario({ id }: { id: CenarioId }) {
               ))}
             </ul>
           ) : rompe.length ? (
-            <div className="overflow-x-auto rounded-[8px] border border-v3-linha">
+            <div className="overflow-x-auto rounded-[14px] border border-v3-linha">
               <table className="w-full min-w-[34rem] border-collapse text-left">
                 <thead className="bg-v3-recuo">
                   <tr>
@@ -483,7 +483,7 @@ function ItemDeEvidencia({ a, classe }: { a: Afirmacao; classe: string }) {
   const d = visao?.destaque;
   const n = d?.tipo === "evidencia" && a.evidencias?.includes(d.id) ? d.n : null;
   return (
-    <li data-citado={n ?? undefined} className={`flex flex-col gap-1 rounded-[4px] border bg-v3-superficie p-3 ${classe} ${n ? CLASSE_CITADO : ""}`}>
+    <li data-citado={n ?? undefined} className={`flex flex-col gap-1 rounded-[10px] border bg-v3-superficie p-3 ${classe} ${n ? CLASSE_CITADO : ""}`}>
       {n && <SeloCitado n={n} />}
       <AfirmacaoComEvidencia a={a} />
     </li>

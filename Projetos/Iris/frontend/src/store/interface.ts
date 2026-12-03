@@ -19,9 +19,11 @@ interface EstadoInterface {
   rascunhoAtivo: string | null;
   /** Análise no painel (spec v3 §14): aberto esconde a barra superior e recolhe o menu; fechado mostra o chip. */
   painel: { aberto: boolean; rotulo: string; reabrir: () => void } | null;
+  /** Área de trabalho da investigação no celular e no tablet (§18.2): ocupa a tela, sem as margens da coluna. */
+  areaCheia: boolean;
 }
 
-let estado: EstadoInterface = { chatDisponivel: false, chatAberto: false, trilha: null, barraLimpa: false, rascunhoAtivo: null, painel: null };
+let estado: EstadoInterface = { chatDisponivel: false, chatAberto: false, trilha: null, barraLimpa: false, rascunhoAtivo: null, painel: null, areaCheia: false };
 const ouvintes = new Set<() => void>();
 function atualizar(p: Partial<EstadoInterface>) {
   estado = { ...estado, ...p };
@@ -53,6 +55,9 @@ export function useBarraLimpa() {
 
 export const definirRascunhoAtivo = (id: string | null) => atualizar({ rascunhoAtivo: id });
 export const definirPainel = (painel: EstadoInterface["painel"]) => atualizar({ painel });
+export const definirAreaCheia = (areaCheia: boolean) => {
+  if (estado.areaCheia !== areaCheia) atualizar({ areaCheia });
+};
 
 /** A página declara a sua trilha enquanto está montada. */
 export function useTrilha(trilha: ItemDaTrilha[] | null) {

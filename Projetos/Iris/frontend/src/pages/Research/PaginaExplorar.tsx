@@ -205,7 +205,7 @@ export function PaginaExplorar() {
         </div>
       )}
 
-      <details className="v3-expansivel rounded-[8px] border border-v3-linha bg-v3-superficie p-5">
+      <details className="v3-expansivel rounded-[14px] border border-v3-linha bg-v3-superficie p-5">
         <summary className="flex items-center justify-between gap-3">
           <span className="flex flex-col gap-0.5">
             <span className="v3-subtitulo text-v3-texto">Números do acervo</span>

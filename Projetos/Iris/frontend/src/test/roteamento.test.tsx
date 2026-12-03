@@ -62,3 +62,57 @@ describe("link de salto (pular para o conteúdo, âncoras da landing)", () => {
     expect(screen.getByRole("region", { name: "Recursos" })).toHaveFocus();
   });
 });
+
+describe("título da aba por rota (M2)", () => {
+  it("cada tela tem o seu título no formato <Tela> · Iris", async () => {
+    const { tituloDaRota } = await import("../utils/tituloDaPagina");
+    expect(tituloDaRota("/")).toBe("Iris · Análise prospectiva em Relações Internacionais");
+    expect(tituloDaRota("/entrar")).toBe("Entrar · Iris");
+    expect(tituloDaRota("/criar-conta")).toBe("Criar conta · Iris");
+    expect(tituloDaRota("/recuperar-senha")).toBe("Recuperar a senha · Iris");
+    expect(tituloDaRota("/redefinir-senha")).toBe("Redefinir a senha · Iris");
+    expect(tituloDaRota("/app")).toBe("Nova investigação · Iris");
+    expect(tituloDaRota("/app/investigacoes")).toBe("Minhas investigações · Iris");
+    expect(tituloDaRota("/app/investigacoes/x")).toBe("Investigação · Iris");
+    expect(tituloDaRota("/app/investigacoes/x/cenarios/A")).toBe("Cenário · Iris");
+    expect(tituloDaRota("/app/relacoes")).toBe("Mapa de relações · Iris");
+    expect(tituloDaRota("/app/base-cientifica")).toBe("Base de conhecimento · Iris");
+    expect(tituloDaRota("/app/configuracoes/acervo")).toBe("Gestão do acervo · Iris");
+    expect(tituloDaRota("/app/nao-existe")).toBe("Página não encontrada · Iris");
+  });
+
+  it("a página pode trocar pelo título do conteúdo (a pergunta da análise)", async () => {
+    const { TituloDaRota, useTituloDaPagina } = await import("../utils/tituloDaPagina");
+    function Analise() {
+      useTituloDaPagina("A pergunta da análise");
+      return null;
+    }
+    render(
+      <MemoryRouter initialEntries={["/app/investigacoes/x"]}>
+        <TituloDaRota />
+        <Analise />
+      </MemoryRouter>,
+    );
+    expect(document.title).toBe("A pergunta da análise · Iris");
+  });
+});
+
+describe("index.html: compartilhamento e busca (M3, B8)", () => {
+  it("tem Open Graph, cartão do X, canonical e título descritivo", async () => {
+    const fs = await import("node:fs");
+    const html = fs.readFileSync(`${process.cwd()}/index.html`, "utf8");
+    const meta = (atributo: string, nome: string) => new RegExp(`<meta ${atributo}="${nome}" content="([^"]+)"`).exec(html)?.[1];
+    expect(meta("property", "og:image")).toBe("https://paulomarcelli.github.io/Projetos/Projetos/Iris/og-iris.png");
+    expect(meta("property", "og:image:width")).toBe("1200");
+    expect(meta("property", "og:image:height")).toBe("630");
+    expect(meta("property", "og:image:alt")).toBe("Iris: entenda o presente, explore os futuros.");
+    expect(meta("property", "og:url")).toBe("https://paulomarcelli.github.io/Projetos/Projetos/Iris/");
+    expect(meta("property", "og:locale")).toBe("pt_BR");
+    expect(meta("name", "twitter:card")).toBe("summary_large_image");
+    expect(html).toContain('<link rel="canonical" href="https://paulomarcelli.github.io/Projetos/Projetos/Iris/" />');
+    expect(html).toContain("<title>Iris · Análise prospectiva em Relações Internacionais</title>");
+    expect(html).not.toContain("R.I.");
+    expect(meta("name", "description")!.length).toBeLessThanOrEqual(160);
+    expect(fs.existsSync(`${process.cwd()}/public/og-iris.png`)).toBe(true);
+  });
+});

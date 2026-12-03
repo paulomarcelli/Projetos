@@ -8,6 +8,7 @@ import { useInvestigacao } from "../../components/analysis/investigacao/hooks/us
 import { EstadoV3 } from "../../components/v3/primitivos";
 import { ROTAS } from "../../config/rotas";
 import { useTrilha } from "../../store/interface";
+import { useTituloDaPagina } from "../../utils/tituloDaPagina";
 
 function CenarioAusente({ id, pronta }: { id: string; pronta: boolean }) {
   useTrilha([{ rotulo: "Minhas investigações", para: ROTAS.investigacoes }, { rotulo: "Cenário não encontrado" }]);
@@ -28,8 +29,9 @@ function CenarioAusente({ id, pronta }: { id: string; pronta: boolean }) {
 export function PaginaCenario() {
   const { id = "", cenario = "" } = useParams();
   const estado = useInvestigacao(id);
-  if (estado.tipo === "carregando") return <EstadoV3 tipo="carregando" titulo="Abrindo o cenário" moldura={false} />;
   const c = estado.tipo === "pronto" ? estado.r.cenarios.find((x) => x.id === cenario.toUpperCase()) : undefined;
+  useTituloDaPagina(c ? `Cenário ${c.id} · ${c.nome}` : null);
+  if (estado.tipo === "carregando") return <EstadoV3 tipo="carregando" titulo="Abrindo o cenário" moldura={false} />;
   if (estado.tipo === "pronto" && c) return <ExploracaoDoCenario key={`${estado.r.id}-${c.id}`} r={estado.r} id={c.id} />;
   return <CenarioAusente id={id} pronta={estado.tipo === "pronto"} />;
 }

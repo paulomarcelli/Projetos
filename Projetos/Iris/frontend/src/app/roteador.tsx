@@ -15,6 +15,7 @@ import { PaginaExplorar } from "../pages/Research/PaginaExplorar";
 import { PaginaHistorico } from "../pages/Research/PaginaHistorico";
 import { PaginaFavoritos } from "../pages/Research/PaginaFavoritos";
 import { PaginaAjuda, PaginaMonitoramento, PaginaNoticias } from "../pages/Modulos/PaginasDosModulos";
+import { TituloDaRota } from "../utils/tituloDaPagina";
 
 const PaginaAnalise = lazy(() => import("../pages/Analysis/PaginaAnalise"));
 const PaginaCenario = lazy(() => import("../pages/Analysis/PaginaCenario"));
@@ -112,40 +113,43 @@ function Plataforma() {
 /** Todas as rotas do app: landing, telas de conta e a plataforma (/app). */
 export function Rotas() {
   return (
-    <Routes>
-      <Route
-        path={ROTAS.landing}
-        element={
-          <Suspense fallback={<Fundo />}>
-            <PaginaLanding />
-          </Suspense>
-        }
-      />
-      {/* Entrar é uma página inteira (a sign-in page tem as suas duas colunas, com a imagem). */}
-      <Route
-        path={ROTAS.entrar}
-        element={
-          <Suspense fallback={<Fundo />}>
-            <PaginaEntrar />
-          </Suspense>
-        }
-      />
-      {/* As outras telas de conta: rota-pai com a moldura comum; só o formulário troca (com transição). */}
-      <Route
-        element={
-          <Suspense fallback={<Fundo />}>
-            <LayoutConta />
-          </Suspense>
-        }
-      >
-        <Route path={ROTAS.criarConta} element={<PaginaCriarConta />} />
-        <Route path={ROTAS.recuperarSenha} element={<PaginaRecuperarSenha />} />
-        <Route path={ROTAS.redefinirSenha} element={<PaginaRedefinirSenha />} />
-      </Route>
-      <Route path="/app/*" element={<Plataforma />} />
-      <Route path="/documentos" element={<Navigate to={ROTAS.acervo} replace />} />
-      <Route path="/documentos/:id" element={<RedirecionarDocumento />} />
-      <Route path="*" element={<Navigate to={ROTAS.landing} replace />} />
-    </Routes>
+    <>
+      <TituloDaRota />
+      <Routes>
+        <Route
+          path={ROTAS.landing}
+          element={
+            <Suspense fallback={<Fundo />}>
+              <PaginaLanding />
+            </Suspense>
+          }
+        />
+        {/* Entrar é uma página inteira (a sign-in page tem as suas duas colunas, com a imagem). */}
+        <Route
+          path={ROTAS.entrar}
+          element={
+            <Suspense fallback={<Fundo />}>
+              <PaginaEntrar />
+            </Suspense>
+          }
+        />
+        {/* As outras telas de conta: rota-pai com a moldura comum; só o formulário troca (com transição). */}
+        <Route
+          element={
+            <Suspense fallback={<Fundo />}>
+              <LayoutConta />
+            </Suspense>
+          }
+        >
+          <Route path={ROTAS.criarConta} element={<PaginaCriarConta />} />
+          <Route path={ROTAS.recuperarSenha} element={<PaginaRecuperarSenha />} />
+          <Route path={ROTAS.redefinirSenha} element={<PaginaRedefinirSenha />} />
+        </Route>
+        <Route path="/app/*" element={<Plataforma />} />
+        <Route path="/documentos" element={<Navigate to={ROTAS.acervo} replace />} />
+        <Route path="/documentos/:id" element={<RedirecionarDocumento />} />
+        <Route path="*" element={<Navigate to={ROTAS.landing} replace />} />
+      </Routes>
+    </>
   );
 }

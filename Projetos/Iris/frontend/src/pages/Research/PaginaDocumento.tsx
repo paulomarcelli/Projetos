@@ -1,3 +1,4 @@
+import { useTituloDaPagina } from "../../utils/tituloDaPagina";
 import { ArrowLeft, ChevronLeft, ChevronRight, Copy, ExternalLink, RotateCw, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
@@ -302,6 +303,7 @@ export function PaginaDocumento({ gestao = false }: { gestao?: boolean }) {
   const { id = "" } = useParams();
   const voltar = gestao ? { para: ROTAS.acervo, rotulo: "Gestão do acervo" } : { para: ROTAS.base, rotulo: "Base científica" };
   const doc = useDados(() => obterDocumento(id), [id]);
+  useTituloDaPagina(doc.tipo === "ok" ? tituloDoDocumento(doc.dados).texto : null);
   const notificar = useNotificar();
 
   if (doc.tipo === "carregando") {

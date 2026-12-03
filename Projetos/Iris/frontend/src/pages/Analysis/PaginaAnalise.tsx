@@ -10,6 +10,7 @@ import { AnaliseDaInvestigacao } from "../../components/analysis/v3/AnaliseDaInv
 import { paradaDoEndereco, type Parada } from "../../components/analysis/v3/prospectiva";
 import { EstadoV3 } from "../../components/v3/primitivos";
 import { useTrilha } from "../../store/interface";
+import { useTituloDaPagina } from "../../utils/tituloDaPagina";
 
 function NaoEncontrada() {
   useTrilha([{ rotulo: "Minhas investigações", para: ROTAS.investigacoes }, { rotulo: "Investigação não encontrada" }]);
@@ -31,6 +32,7 @@ export function PaginaAnalise() {
   const { id = "" } = useParams();
   const [params, setParams] = useSearchParams();
   const estado = useInvestigacao(id);
+  useTituloDaPagina(estado.tipo === "pronto" ? estado.r.pergunta : null);
   const aoTrocar = useCallback(
     (p: Parada) =>
       setParams(

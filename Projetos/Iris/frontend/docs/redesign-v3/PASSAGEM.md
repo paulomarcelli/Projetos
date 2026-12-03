@@ -16,6 +16,23 @@ Documento para quem pegar o trabalho daqui (pessoa ou outra IA). Leia antes de m
   - definições: `/.claude/agents/` (sofia, karol, sabrina, gabriela);
   - memórias: `/agentes/memoria/`.
 
+## Atualização 03/12/2026 · direção v4 (Sofia)
+- **Spec:** `design-system-v3.md` §18 (vale sobre §7, §13, §14, §15.2 e §17 onde conflitar). **Ainda não está no Figma.**
+- **Commits locais (sem push):** `7c8527d`, `4d7310b` (análise/conversa), `87a7e2c`, `d511361` (conta, sobre o trabalho
+  da Karol), `0ab70b5` (landing), `26d1985` (capturas) e o desta documentação.
+- **Como ficou:** desktop com a análise à esquerda e a conversa à direita (divisor, `iris:conversa-v4`); celular e
+  tablet com abas Análise/Conversa (sem folha); análise em leitura contínua com âncoras (`?parada=` rola); chips enviam
+  direto; progresso em pílula + pipeline; serifa e fio vinho saíram do app; telas de conta em cartão sobre grade; landing
+  com o horizonte de centelhas.
+- **O que mudou em relação ao §14 acima:** o painel não fica mais à direita, não há paradas em abas, não há folha de
+  baixo nem folha lateral, e o aviso "Menu recolhido" saiu.
+- **Validação (03/12):** `npm run typecheck` ok, **142 testes** passando, `npm run build` e `npm run build:previa` ok;
+  capturas `capturas/v4-antes-*` e `capturas/v4-depois-*` (1440/834/390, claro e escuro), 0 erro de console.
+- **Pendências:** levar a §18 ao Figma; decidir a discrepância A/B (§18.10); landing nos tokens v3 (§17) segue por
+  fazer; teste em aparelho real (teclado virtual e safe areas) e com leitor de tela.
+- **Áreas protegidas agora:** só o mapa (`components/relations/**`, `pages/Relations/**`) e os valores de
+  `variaveis.css`. A landing foi liberada pelo Paulo.
+
 ## Regras que não mudam
 1. **Áreas protegidas** (não editar):
    - `src/components/relations/**` e `src/pages/Relations/**` (o mapa de relações);

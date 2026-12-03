@@ -859,3 +859,100 @@ Seções: fio `linha` em cima, 112 px de respiro (64 no celular), conteúdo até
 2. Implementação (Karol): landing, `LayoutConta` único, os ajustes de §16 e as tags de §17.4.
 3. Protótipo clicável e teste com leitor de tela (continua pendente desde §11).
 4. Revisão do código pronto contra este documento (Sabrina) e capturas reais da landing em 390, 768, 1280 e 1920.
+
+## 18. Direção v4: análise e conversa lado a lado, produto de IA (Sofia, 03/12/2026)
+
+> **Ainda não está no Figma.** Esta rodada foi feita direto no código (worktree `iris/v4`, branch `iris/v3-redesign`),
+> a pedido do Paulo. As decisões abaixo **valem sobre** as das §7, §13, §14, §15.2 e §17 onde houver conflito. Levar
+> para o Figma é pendência (página 11, a criar).
+
+**A ideia em uma frase:** a análise é o documento principal; a conversa é a ferramenta ao lado, e no celular as duas
+são abas de uma mesma área de trabalho.
+
+### 18.1 Desktop (≥ 1024 px): análise à esquerda, conversa à direita
+- `AnaliseDaInvestigacao.tsx`: a análise ocupa a área principal (mín. 520 px) e a conversa fica numa coluna à direita
+  (`<aside id="area-conversa">`), mais estreita, com largura salva em `iris:conversa-v4` (padrão 32%, entre 25% e 45%).
+- **Divisor** (`role="separator"`, `aria-controls="area-conversa"`): arrasta; ← aumenta a conversa 5%, → diminui;
+  Home/End vão aos limites; duplo clique volta ao padrão. Fio de 1 px com alça; foco visível.
+- Enquanto a análise está sendo criada, a área principal mostra o **pipeline do método** (§18.4) e a conversa mostra o
+  progresso. Quando a análise fica pronta, **ela aparece sozinha** (uma vez; não reabre se a pessoa fechou).
+- Referência [n] na conversa → rola a análise até o trecho e o destaca ("citado").
+- Saiu o aviso "Menu recolhido para caber a análise" (cobria o campo de pergunta). O menu recolhe em silêncio.
+
+### 18.2 Celular e tablet (< 1024 px): área de trabalho com abas
+- Sem colunas e **sem folha de baixo**. No topo, um controle segmentado fixo **Análise / Conversa** (`role="tablist"`,
+  abas `aba-analise` e `aba-conversa`, setas trocam; alvo ≥ 44 px). Os dois painéis ficam montados (`hidden`), então o
+  texto digitado, a rolagem e a seção à vista **se preservam** ao trocar.
+- Altura `100dvh` menos a barra; rodapé do campo com `env(safe-area-inset-bottom)`; o teclado virtual empurra só o
+  campo (a rolagem é da área, não da página).
+- A aba **Análise abre sozinha** quando a análise fica pronta; enquanto é criada, a aba mostra um spinner. Resposta nova
+  na Conversa acende um ponto de "novidade" na aba.
+- Referência [n] ou "Perguntar sobre esta incerteza" troca de aba sozinha (para a Análise ou para a Conversa).
+
+### 18.3 Leitura contínua (substitui as 3 paradas em abas da §7)
+- O tablist Entender / Futuros / Fundamentos **saiu**, sem outra forma de abas. A análise é uma página só, com três
+  seções numeradas: **1 · Entender: o que está em jogo**, **2 · Futuros possíveis**, **3 · Fundamentos: por que estes
+  futuros**. A barra do topo mostra a seção à vista (IntersectionObserver), em texto, não como abas.
+- `?parada=entender|futuros|fundamentos` (e `?bloco=`, `/cenarios/:id`) **rola até a âncora** `#secao-<parada>`.
+- **Sem duplicação:** as incertezas críticas aparecem só em Futuros (Entender não as repete; Fundamentos aponta para
+  Futuros com um botão). Entender = conclusão + confiança/horizonte + "O que isso muda no futuro" + alertas.
+- **Destaques:** conclusão num cartão com fio de 3 px em gradiente de `acao` (`.v3-destaque-conclusao`); incerteza
+  crítica num cartão com a pílula `≈ I1 · incerteza crítica` (atenção), os dois polos em caixas com "ou", porquê,
+  chip epistêmico e evidência; cenários e sinais como estavam (§7), com raios novos.
+
+### 18.4 Progresso da análise (`progresso.tsx`)
+Um dado só (as etapas do motor), três formas, sempre em palavras, nunca em porcentagem:
+- **Pílula "Criando a análise · <etapa>"** na conversa, com "N de 5 etapas" e a lista que abre e fecha (padrão
+  21st.dev *thinking-prompt-input*, reescrito). Texto com brilho que corre; parado com reduzir movimento.
+- **Lista de etapas** com trilho e glifos de 24 px (feita, em andamento, aguardando, falhou).
+- **Pipeline do método** na área da análise enquanto ela não existe: 5 nós ligados por fio pontilhado; um ponto corre
+  só até a etapa em andamento (padrão 21st.dev *ai-agent-pipeline*, reescrito). Esqueletos **parados** abaixo.
+- Sem análise e sem processamento: estado vazio honesto ("Esta conversa ainda não tem análise") + "Ir para a conversa".
+
+### 18.5 Conversa e campo de pergunta
+- **Sugestões (chips) enviam direto**, sem sobreposição: a mensagem aparece como da pessoa e o processamento começa.
+  No celular, os chips rolam na horizontal acima do campo. Grupo "Sugestões de perguntas", rótulo "Perguntar sobre X:".
+- **Campo** (`CaixaDePergunta`): cápsula com raio 32 (24 multilinha), sombra elevada, contorno de foco no conjunto
+  (`.v3-composer:focus-within`) e, durante o processamento, um feixe de luz que percorre a borda (`.v3-feixe`; padrão
+  21st.dev *handoff-beam*, reescrito em CSS). Enviar = seta para cima.
+- Balão da pessoa `rounded-[20px]` com canto de 6 px; a Iris continua sem balão.
+
+### 18.6 Tokens e tipografia (mudanças no escopo `.iris-v3`; `variaveis.css` intocado)
+| Token / classe | v3 | v4 | Uso |
+|---|---|---|---|
+| `--radius-v3-fino` / `padrao` / `painel` | 2 / 4 / 8 | **4 / 10 / 14** | menos "papel", mais produto |
+| `--font-editorial` | serifa | **= Inter** (`--font-interface`) | títulos sem serifa |
+| `v3-manchete` | serifa | Inter 1,75 rem (2,25 rem ≥ md), peso 650, tracking negativo | pergunta da análise |
+| `v3-titulo` / `v3-secao` / `v3-sintese` | serifa | Inter 1,5 / 1,25 / 1,25 rem | |
+| `v3-rotulo` | | 0,75 rem, peso 600, 0,06 em | rótulos em caixa alta |
+| `v3-fio` (fio vinho) | em todo título | **removido** das páginas do app | `CabecalhoEditorial` tem `fio=false` por padrão |
+| `.v3-feixe`, `.v3-brilho-texto`, `.v3-trilho`, `.v3-fio-pipeline`, `.v3-fio-ativo`, `.v3-sugestao`, `.v3-segmentado-area`, `.v3-destaque-conclusao`, `.v3-fundo-conta`, `.v3-cartao-conta`, `.v3-campo-com-icone` | — | novas | ver §18.4–18.7 |
+Todas as animações novas param com `prefers-reduced-motion` e com a preferência "Reduzir sempre".
+
+### 18.7 Telas de conta (sobre a §15 da Karol)
+- A moldura de 2 colunas (aside de 600 px) virou **cartão centrado** (440 px, raio 20, borda `linha-forte`, sombra
+  elevada, fundo translúcido) sobre uma **grade fina com pontos de luz** em CSS (`.v3-fundo-conta`, máscara radial;
+  padrão 21st.dev *login-signup*, reescrito). O grafismo "presente e três futuros" fica ao fundo (16% de opacidade, só
+  ≥ 1024 px), com a legenda "Sem dados." visível abaixo do cartão.
+- **Entrar entra na moldura comum** (antes era página própria com foto): as 4 telas trocam só o conteúdo do cartão.
+- Campos com ícone decorativo à esquerda (`icone`: Mail, Lock, User); o `<label>` continua sendo o nome.
+- Mantido da §15: nota de acesso aberto, resultado indisponível honesto, resumo único de erros, sem Google, sem
+  "Manter conectado".
+
+### 18.8 Landing
+- A landing atual (v5, azul-noite e ouro) ganhou só uma coisa: o **horizonte com centelhas** sob o título
+  (`Centelhas.tsx`: fio de luz em CSS + campo de pontos em `<canvas>`, ~1 ponto/900 px², máx. 220, para fora da tela
+  e com reduzir movimento; padrão 21st.dev *sparkles*, reescrito). O plano da §17 (landing nos tokens v3) **continua
+  pendente** e não foi feito nesta rodada.
+
+### 18.9 Referências 21st.dev (só inspiração)
+handoff-beam (isaiahbjork), ai-agent-pipeline (monolythdev), thinking-prompt-input (dhxwhy), sparkles (manuarora700),
+login-signup (lyanchouss). **Licença não confirmada** nas páginas: usados só como referência de padrão; nenhum código
+copiado, nenhum pacote instalado (framer-motion, radix etc. não foram necessários).
+
+### 18.10 Discrepância A/B (a decidir; não corrigida em silêncio)
+A regra (§6, decisão de 01/12) diz: **referência = tendencial, marcada pelo dado** (no exemplo, o **A**). Ainda dizem
+"B = referência": §0 (linha da tabela "Cenários"), §1 token `cenario-b` ("tendencial/referência") e `cenario-b-suave`
+("faixa cenário de referência"), §5 Cartão de cenário ("B · Tendencial … B diz Cenário de referência"), §7 Futuros
+("cenário de referência (B) largo") e §8 ("Cenário B (referência) + chat"). No código, `cenarioDeReferencia`
+(`prospectiva.ts`) e `useMinhasInvestigacoes.ts` usam o arquétipo "Continuidade" e só **caem no B** se ele faltar.

@@ -237,6 +237,13 @@ describe("exploração do cenário (camadas 2 e 3)", () => {
     );
   }
 
+  it("tem um h1 só, com o nome do cenário (M6)", () => {
+    cenario("A");
+    const h1 = screen.getAllByRole("heading", { level: 1 });
+    expect(h1).toHaveLength(1);
+    expect(h1[0]).toHaveTextContent(`Cenário A · ${r.cenarios.find((c) => c.id === "A")!.nome}`);
+  });
+
   it("módulos na ordem do método, com a barra de módulos; o alternativo mostra o que rompe com o tendencial", () => {
     cenario("B");
     const titulos = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent?.replace(/^\d+/, "").trim());
@@ -377,7 +384,7 @@ describe("regras portadas da análise anterior", () => {
     monta(r, { parada: "futuros" });
     for (const c of r.cenarios) {
       await u.click(screen.getAllByRole("button", { name: new RegExp(`Explorar.*cenário ${c.id}, ${c.nome}`) })[0]);
-      expect(screen.getByRole("heading", { level: 2, name: c.nome })).toHaveAttribute("data-titulo-cenario");
+      expect(screen.getByRole("heading", { level: 1, name: `Cenário ${c.id} · ${c.nome}` })).toHaveAttribute("data-titulo-cenario");
       await u.click(within(screen.getByRole("navigation", { name: "Trilha do cenário" })).getByRole("button", { name: /Futuros/ }));
     }
     // a página própria do cenário continua existindo para quem chega por endereço: /cenarios/:cenario abre a mesma visão
@@ -533,7 +540,7 @@ describe("análise no painel (spec §14)", () => {
         </ProvedorDeNotificacoes>
       </MemoryRouter>,
     );
-    expect(screen.getByRole("heading", { level: 2, name: r.cenarios.find((c) => c.id === "B")!.nome })).toHaveAttribute("data-titulo-cenario");
+    expect(screen.getByRole("heading", { level: 1, name: `Cenário B · ${r.cenarios.find((c) => c.id === "B")!.nome}` })).toHaveAttribute("data-titulo-cenario");
     expect(screen.getByRole("log", { name: "Conversa com a Iris" })).toBeInTheDocument();
     expect(screen.getByRole("textbox", { name: "Pergunta para a Iris" })).toHaveAttribute("placeholder", "Pergunte sobre o cenário B…");
   });

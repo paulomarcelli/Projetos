@@ -264,9 +264,10 @@ export function ModulosDoCenario({ id }: { id: CenarioId }) {
           </span>
           <ChipEpistemico tipo="hipotese" />
         </p>
-        <h2 tabIndex={-1} data-titulo-cenario className="m-0 v3-titulo text-v3-texto outline-none">
-          {c.nome}
-        </h2>
+        {/* h1 desta visão (M6): no lugar do cenário, o cabeçalho editorial da investigação não aparece. */}
+        <h1 tabIndex={-1} data-titulo-cenario className="m-0 v3-titulo text-v3-texto outline-none">
+          <span className="sr-only">Cenário {c.id} ·</span> {c.nome}
+        </h1>
         <p className="m-0 v3-leitura text-v3-texto-2">{c.sintese}</p>
         <p className="m-0 flex flex-wrap gap-x-4 gap-y-1">
           <Plausibilidade c={c} />

@@ -17,6 +17,7 @@ import { ajustarMenu, usePreferencias } from "../../store/preferencias";
 import { useInterface } from "../../store/interface";
 import { useNotificar } from "../../app/provedores/ProvedorDeNotificacoes";
 import { FAVICON_DA_PLATAFORMA } from "../common/Marca";
+import { LinkDeSalto } from "../common/LinkDeSalto";
 import { Cabecalho } from "./Cabecalho";
 import { ConteudoPrincipal } from "./ConteudoPrincipal";
 import { MenuLateral } from "./MenuLateral";
@@ -115,9 +116,9 @@ export function LayoutDoApp({ children }: { children: ReactNode }) {
 
   return (
     <div className="iris-v3 min-h-dvh lg:flex print:block">
-      <a href="#conteudo" className="sr-only z-[60] rounded-[4px] bg-v3-primario px-3 py-2 text-v3-sobre-primario focus:not-sr-only focus:fixed focus:top-3 focus:left-3">
+      <LinkDeSalto alvo="conteudo" className="sr-only z-[60] rounded-[4px] bg-v3-primario px-3 py-2 text-v3-sobre-primario focus:not-sr-only focus:fixed focus:top-3 focus:left-3">
         Pular para o conteúdo
-      </a>
+      </LinkDeSalto>
 
       {desktop && (
         <aside

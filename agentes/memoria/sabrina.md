@@ -88,6 +88,14 @@ aqui.
   das 8 operações.
 - **19/11/2026 · Campo de procedência declarado por quem chama não vale.** Origem, `source` e `label_source` têm que
   vir da porta (código), nunca do corpo; e comparação de origem com `casefold`.
+- **03/12/2026 · Auditoria de acessibilidade sem axe-core.** Playwright global em `/opt/node22/lib/node_modules/playwright`
+  com `executablePath: "/usr/bin/google-chrome"` (sem `playwright install`). Contraste: converter a cor pelo canvas
+  (Tailwind 4 usa `oklch`). Com fundo em gradiente, fotografar a página com o texto transparente e comparar com a
+  mediana dos pixels; o pior pixel pega borda arredondada e título com `background-clip: text` (falso 1,0). No Tab,
+  esperar uns 350 ms (rolagem suave) e não clicar na página antes, porque o clique muda o ponto de partida do foco.
+  O `aria-label` de um SVG com `role="img"` conta como nome do link.
+- **03/12/2026 · Iris publicada = prévia com `MemoryRouter`.** O GitHub Pages recebe só o `dist-previa/`: uma URL só,
+  sem rota para as telas de conta. `robots.txt` só vale na raiz do domínio (outro repositório).
 
 ## Registro de tarefas
 
@@ -100,3 +108,4 @@ Uma linha por tarefa. Resultado: **perfeito** (sem retrabalho), **com ajustes** 
 | 18/11/2026 | HELA: preparar a Fase 7 (referência do Claude Code conferida e testada, modelo de ameaças, plano de testes, teste do `claude -p` com HOME isolado) | aguardando retorno | 1 sessão | cerca de US$ 0,34 em 3 chamadas de `claude -p` de teste | Conferir antes quantos arquivos a entrega pede e o nome de cada um. |
 | 18-19/11/2026 | HELA: revisão de segurança e de código da Fase 2 (`docs/revisoes/2026-11-18-fase2.md`): 43 testes de ataque (39 defeitos), concorrência multiprocesso, desempenho com 10 mil memórias, veredito do `--trusted` | aguardando retorno | 2 sessões (o limite de uso interrompeu uma vez) | não medido | Escrever o relatório por partes, para não perder trabalho se o limite de uso cortar a sessão. |
 | 19/11/2026 | HELA: reteste dos 43 ataques (31/12, os 7 altos corrigidos) e revisão da Fase 3 (`docs/revisoes/2026-11-19-fase3.md`): 20 ataques novos, 4 altos, hook medido em 297 a 391 ms | aguardando retorno | 1 sessão | não medido | Rodar a `code-review` na Fase 3 também (desta vez ficou só a revisão manual). |
+| 03/12/2026 | Iris v3: auditoria de acessibilidade, SEO e segurança do front antes de publicar (`agentes/relatorios/sabrina/2026-12-03-iris-auditoria.md`): 19 telas, 0 crítico, 6 médios, 14 baixos, sem pagamento | aguardando retorno | 1 sessão | não medido | Testar com leitor de tela real e na largura do tablet; ter um script de auditoria pronto para reusar. |

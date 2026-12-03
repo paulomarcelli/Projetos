@@ -124,16 +124,7 @@ export function Rotas() {
             </Suspense>
           }
         />
-        {/* Entrar é uma página inteira (a sign-in page tem as suas duas colunas, com a imagem). */}
-        <Route
-          path={ROTAS.entrar}
-          element={
-            <Suspense fallback={<Fundo />}>
-              <PaginaEntrar />
-            </Suspense>
-          }
-        />
-        {/* As outras telas de conta: rota-pai com a moldura comum; só o formulário troca (com transição). */}
+        {/* As quatro telas de conta (§15.2 e §18.7): rota-pai com a moldura comum; só o cartão troca (com transição). */}
         <Route
           element={
             <Suspense fallback={<Fundo />}>
@@ -141,6 +132,7 @@ export function Rotas() {
             </Suspense>
           }
         >
+          <Route path={ROTAS.entrar} element={<PaginaEntrar />} />
           <Route path={ROTAS.criarConta} element={<PaginaCriarConta />} />
           <Route path={ROTAS.recuperarSenha} element={<PaginaRecuperarSenha />} />
           <Route path={ROTAS.redefinirSenha} element={<PaginaRedefinirSenha />} />

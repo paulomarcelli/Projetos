@@ -1,4 +1,5 @@
 import { useTituloDaPagina } from "../../utils/tituloDaPagina";
+import { LinkExterno } from "../../components/common/LinkExterno";
 import { ArrowLeft, ChevronLeft, ChevronRight, Copy, ExternalLink, RotateCw, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
@@ -356,10 +357,10 @@ export function PaginaDocumento({ gestao = false }: { gestao?: boolean }) {
             {d.doi && (
               <>
                 {" · "}
-                <a href={`https://doi.org/${d.doi}`} target="_blank" rel="noreferrer noopener" className="inline-flex items-center gap-1 font-dados text-ciano-texto hover:underline [overflow-wrap:anywhere]">
+                <LinkExterno href={`https://doi.org/${encodeURIComponent(d.doi).replace(/%2F/gi, "/")}`} className="inline-flex items-center gap-1 font-dados text-ciano-texto hover:underline [overflow-wrap:anywhere]">
                   doi:{d.doi}
                   <ExternalLink size={12} aria-hidden="true" />
-                </a>
+                </LinkExterno>
               </>
             )}
           </p>
@@ -415,9 +416,9 @@ export function PaginaDocumento({ gestao = false }: { gestao?: boolean }) {
               </Campo>
               <Campo rotulo="URL de origem" valor={d.source_url} origem={fontes.source_url}>
                 {d.source_url && (
-                  <a href={d.source_url} target="_blank" rel="noreferrer noopener" className="text-ciano-texto hover:underline">
+                  <LinkExterno href={d.source_url} className="text-ciano-texto hover:underline" semLink="[overflow-wrap:anywhere]">
                     {d.source_url}
-                  </a>
+                  </LinkExterno>
                 )}
               </Campo>
               <Campo rotulo="Idioma" valor={d.language} origem={fontes.language}>

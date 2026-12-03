@@ -2,6 +2,7 @@
  * As 3 paradas da análise (decisão do Paulo, 01/12/2026; spec v3 §7): Entender → Futuros (a principal) → Fundamentos.
  * Compreender primeiro, explorar depois, investigar quando necessário.
  */
+import { LinkExterno } from "../../common/LinkExterno";
 import { ArrowRight, ChevronRight } from "lucide-react";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { Link } from "react-router";
@@ -528,13 +529,9 @@ export function ParadaFundamentos({ inicial }: { inicial?: BlocoFundamento | nul
                 <li key={f.id} id={`fonte-${f.id}`} className="grid gap-x-4 border-t border-v3-linha py-3 sm:grid-cols-[3rem_minmax(0,1fr)]">
                   <span className="v3-dados text-v3-acao">[{ix.numero.get(f.id)}]</span>
                   <div className="flex flex-col gap-1">
-                    {f.url ? (
-                      <a href={f.url} target="_blank" rel="noreferrer" className="v3-corpo text-v3-texto hover:underline">
-                        {f.titulo}
-                      </a>
-                    ) : (
-                      <span className="v3-corpo text-v3-texto">{f.titulo}</span>
-                    )}
+                    <LinkExterno href={f.url} className="v3-corpo text-v3-texto hover:underline" semLink="v3-corpo text-v3-texto">
+                      {f.titulo}
+                    </LinkExterno>
                     <span className="v3-legenda text-v3-texto-3">
                       {[f.autor, f.veiculo, f.data, f.genero, f.natureza === "primaria" ? "fonte primária" : f.natureza === "secundaria" ? "fonte secundária" : "fonte terciária"].filter(Boolean).join(" · ")}
                     </span>

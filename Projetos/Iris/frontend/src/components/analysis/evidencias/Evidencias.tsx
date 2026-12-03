@@ -14,6 +14,7 @@
  * Rigor: afirmações cujas fontes não foram conferidas no texto, ou que só têm referência
  * demonstrativa, recebem um aviso explícito, para não se confundirem com evidência verificada.
  */
+import { LinkExterno } from "../../common/LinkExterno";
 import { ChevronDown, ExternalLink, Search } from "lucide-react";
 import { useDeferredValue, useId, useMemo, useState } from "react";
 import { Epistemico } from "../../common/Epistemico";
@@ -75,10 +76,9 @@ export function AreaDeEvidencias() {
           <ul className="m-0 grid list-none gap-2 p-0 sm:grid-cols-2">
             {principais.map((f) => (
               <li key={f.id}>
-                <a
+                <LinkExterno
                   href={f.url}
-                  target="_blank"
-                  rel="noreferrer"
+                  semLink="flex h-full flex-col gap-1.5 rounded-padrao border border-linha bg-institucional p-3"
                   className="group flex h-full flex-col gap-1.5 rounded-padrao border border-linha bg-institucional p-3 transition-colors duration-150 hover:border-linha-forte"
                 >
                   <span className="flex items-center justify-between gap-2 text-micro text-texto-3">
@@ -90,7 +90,7 @@ export function AreaDeEvidencias() {
                   <span className="text-legenda text-texto group-hover:text-ciano-texto">{f.titulo}</span>
                   <span className="mt-auto text-micro text-texto-3">sustenta {relevancia.get(f.id)} elementos</span>
                   <span className="sr-only">(abre em nova aba)</span>
-                </a>
+                </LinkExterno>
               </li>
             ))}
           </ul>

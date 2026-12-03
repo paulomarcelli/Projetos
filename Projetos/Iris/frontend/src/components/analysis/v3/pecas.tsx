@@ -2,6 +2,7 @@
  * Peças da análise v3: navegação das 3 paradas (isolada: o Paulo ainda pode trocar o segmentado pelo passo-a-passo),
  * etapas do método, painel "Como esta análise foi feita", evidência inline, confiança e horizonte, plausibilidade.
  */
+import { LinkExterno } from "../../common/LinkExterno";
 import { ChevronDown, X } from "lucide-react";
 import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import type { Afirmacao } from "../../../types/fonte";
@@ -214,13 +215,9 @@ export function VerEvidencia({ evidencias, rotulo = "Ver evidência", perguntar 
                   {fonte.trecho && <blockquote className="m-0 font-serifa text-[1.0625rem] leading-[1.65] text-v3-texto italic">“{fonte.trecho}”</blockquote>}
                   <p className="m-0 v3-legenda text-v3-texto-2">
                     <span className="v3-dados text-v3-acao">[{n}]</span>{" "}
-                    {fonte.url ? (
-                      <a href={fonte.url} target="_blank" rel="noreferrer" className="v3-link">
-                        {fonte.titulo}
-                      </a>
-                    ) : (
-                      fonte.titulo
-                    )}{" "}
+                    <LinkExterno href={fonte.url} className="v3-link" semLink="">
+                      {fonte.titulo}
+                    </LinkExterno>{" "}
                     · {fonte.veiculo} · {fonte.data}
                     {fonte.conferencia === "nao-conferido" && " · trecho não conferido"}
                     {fonte.demonstrativa && " · referência ilustrativa"}

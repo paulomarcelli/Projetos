@@ -1,4 +1,5 @@
 import { ExternalLink } from "lucide-react";
+import { LinkExterno } from "../../common/LinkExterno";
 import type { Fonte } from "../../../types/fonte";
 import { NATUREZA } from "../investigacao/painel/pecasDoPainel";
 
@@ -11,11 +12,10 @@ export function CartaoFonte({ f, n }: { f: Fonte; n?: number }) {
         <span>· {f.genero}</span>
         {f.demonstrativa && <span className="text-ambar">· Referência demonstrativa</span>}
       </div>
-      <a href={f.url} target="_blank" rel="noreferrer" className="inline-flex w-fit items-baseline gap-1.5 text-corpo text-ciano-texto hover:underline [overflow-wrap:anywhere]">
+      <LinkExterno href={f.url} semLink="text-corpo text-texto [overflow-wrap:anywhere]" className="inline-flex w-fit items-baseline gap-1.5 text-corpo text-ciano-texto hover:underline [overflow-wrap:anywhere]">
         {f.titulo}
         <ExternalLink size={12} aria-hidden="true" className="shrink-0" />
-        <span className="sr-only">(abre em nova aba)</span>
-      </a>
+      </LinkExterno>
       <p className="text-micro text-texto-3">
         {f.autor ? `${f.autor} · ` : ""}
         {f.veiculo} · {f.data}

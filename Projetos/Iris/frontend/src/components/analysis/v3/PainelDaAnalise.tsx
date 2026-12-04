@@ -55,11 +55,12 @@ function Secao({ id, numero, children }: { id: Parada; numero: number; children:
 }
 
 /**
- * Lugar reservado na barra da análise para "Exportar policy brief" (FutuRI Lab, 04/12/2026). A Karol implementa o
- * botão em outra branch e o põe aqui como filho; sem filho, o lugar não ocupa espaço (`empty:hidden`).
- * Especificação (design-system-v3 §21.4): botão quieto da barra, ícone FileDown 17 px + texto "Policy brief" a partir
- * de xl (antes disso, só o ícone, com aria-label "Exportar policy brief"), o primeiro da direita, antes de
- * "Como foi feita?". Nada de cor de ação cheia: a barra é de ferramentas, não de chamada.
+ * Lugar reservado na barra da análise para "Exportar policy brief" (FutuRI Lab, 04/12/2026). O botão da Karol
+ * (`BotaoPolicyBrief`, branch iris/v4-policy-brief) entra aqui como filho, no merge:
+ *   <SlotExportarPolicyBrief><BotaoPolicyBrief /></SlotExportarPolicyBrief>
+ * Sem filho, o lugar não ocupa espaço (`empty:hidden`). Posição: depois de "Como foi feita?" e antes do "PDF".
+ * Especificação (design-system-v3 §21.4): botão quieto da barra (como o "PDF"), ícone 17 px + texto a partir de xl
+ * (antes disso, só o ícone, com aria-label "Exportar policy brief"). Nada de cor de ação cheia.
  */
 export function SlotExportarPolicyBrief({ children }: { children?: ReactNode }) {
   return (
@@ -200,10 +201,10 @@ export function PainelDaAnalise({
           )}
           {/* o selo "exemplo" saiu da barra: a faixa da prévia (topo) e o aviso sob a pergunta já dizem isso */}
         </p>
-        <SlotExportarPolicyBrief>{exportar}</SlotExportarPolicyBrief>
         <button type="button" className="min-h-11 shrink-0 rounded-[10px] px-2.5 v3-link v3-legenda hover:bg-v3-recuo" aria-haspopup="dialog" onClick={() => setMetodo(true)}>
           Como foi feita?
         </button>
+        <SlotExportarPolicyBrief>{exportar}</SlotExportarPolicyBrief>
         <BotaoDaBarra rotulo="Imprimir ou salvar a análise em PDF" onClick={() => window.print()} texto="PDF">
           <Printer size={17} aria-hidden="true" />
         </BotaoDaBarra>

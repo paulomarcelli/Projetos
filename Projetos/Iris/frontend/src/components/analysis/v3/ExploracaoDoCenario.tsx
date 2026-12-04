@@ -285,7 +285,7 @@ export function ModulosDoCenario({ id }: { id: CenarioId }) {
           </div>
         </Modulo>
 
-        <Modulo id="rompe" titulo={referencia ? "Tendências pesadas que continuam" : ref ? `O que se rompe em relação ao tendencial (${ref.id})` : "O que se rompe: sem cenário tendencial marcado"}>
+        <Modulo id="rompe" apoio={referencia ? apoioComTipo("O que segue igual no cenário de referência.", tipoUnico(c.tendencias)) : undefined} titulo={referencia ? "Tendências pesadas que continuam" : ref ? `O que se rompe em relação ao tendencial (${ref.id})` : "O que se rompe: sem cenário tendencial marcado"}>
           {referencia ? (
             <ul className="m-0 flex list-none flex-col gap-4 p-0">
               {c.tendencias.map((t) => (

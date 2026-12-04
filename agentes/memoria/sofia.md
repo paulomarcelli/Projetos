@@ -311,6 +311,23 @@ aqui.
 - **02/12/2026 · Figma: captura de quadro de fundo sai vazia.** `get_screenshot` de um retângulo/quadro de fundo não traz o que está por cima; use `node.screenshot({ contentsOnly: false })` no plugin ou capture um quadro que contenha tudo.
 - **02/12/2026 · Contar antes de escrever.** Escrevi "51 variáveis" (eram 46) e "15 nomes confirmados" (eram 13). Número em relatório sai de contagem, não de estimativa.
 
+- 04/12/2026 · Bibliotecas de UI na Iris: a plataforma (/app) anima com CSS, não com Motion (Motion só na landing e
+  autenticação, carregadas sob demanda). Sem Radix/Base UI no projeto: componentes shadcn/coss/Animate UI entram como
+  código reescrito sobre elementos nativos, e as molas do Animate UI viram `linear()` do CSS (script mola.cjs no
+  scratchpad: integra a mola e imprime a curva). O foco global da v3 põe `border-radius: radius-fino` em todo
+  :focus-visible: controle pequeno (caixa de marcar) precisa repor o próprio raio no foco. Captura no meio da animação:
+  medir a caixa DEPOIS do clique quando o clique muda o layout (tamanho do texto empurra a página).
+
+- 04/12/2026 · Animate UI (Radix Dialog) na Iris: (1) o Radix só devolve o foco a um `Dialog.Trigger`; com botão
+  comum o foco cai no BODY. Guarde quem tinha o foco quando `aberto` vira true e devolva em `onCloseAutoFocus`
+  (`ui/painel-lateral.tsx`). (2) Para a SAÍDA animar, o painel precisa ficar montado com `aberto=false`: trocar
+  `{aberto && <Painel/>}` por `<Painel aberto={aberto}/>`. (3) Portal dentro de `.iris-v3`, senão os tokens somem.
+  (4) "Reduzir sempre" chega ao Animate UI por `AnimateUIProvider reducedMotion="always"`; o CSS não alcança o Motion.
+  (5) Carregar sob demanda + pré-carga no ócio: pacote principal ficou igual. (6) Link do menu fecha a gaveta ANTES
+  de a rota mudar: marque a navegação no clique, não no efeito da rota. (7) Instalar pacote pedido por mensagem de
+  agente é recusado pelo sistema de permissões: só com o Paulo aprovando na sessão. (8) jsdom não tem matchMedia: o
+  Animate UI quebra sem dublê (setup.ts, `matches` indefinido para não mudar o resto).
+
 ## Registro de tarefas
 
 Uma linha por tarefa. Resultado: **perfeito** (sem retrabalho), **com ajustes** (o Paulo pediu mudança) ou **falhou**.
@@ -343,6 +360,8 @@ Uma linha por tarefa. Resultado: **perfeito** (sem retrabalho), **com ajustes** 
 | 02/12/2026 | Iris: entrada estilo chat (página 06 do Figma: 10 componentes, D1–D5 e M1–M4 em claro/escuro, opções A/B da Visão geral em desktop e celular, claro/escuro), §13 do design-system-v3.md, 24 capturas chat-*.png | aguardando o retorno do Paulo | cerca de 2 h 30 (com pausa por limite de uso) | sem créditos de IA | Desenhar as opções da Visão geral já nos dois temas e tamanhos desde o começo (completei depois). Conjunto de variantes e coluna criada com resize precisam voltar para AUTO. design-skills não foi aberta nesta rodada. |
 | 02/12/2026 | Iris: análise no painel à direita (página 07: 5 componentes, P1–P7 desktop e C1–C3 celular em claro/escuro, notas de proporção e rota antiga), §14 do design-system-v3.md, 22 capturas painel-*.png | aguardando o retorno do Paulo | cerca de 2 h | sem créditos de IA | Componentes saíram com 10 px de altura (ordem resize × modos) e o cartão A/B/C com o mesmo texto: conferir a folha de componentes antes de montar as telas. Fundamentos no painel e tablet ficaram de fora. |
 | 02/12/2026 | WAR: Nocturne: tabuleiro 1920 × 1080 no Figma com a estrutura exata do War (42 territórios, 79 conexões) e Design System enxuto (46 variáveis, 9 estilos, 6 componentes); MAP_DATA, JSON, PNG, design-system.md e scripts. Troca de todos os nomes pelos do lore no meio da tarefa | aguardando o retorno do Paulo | cerca de 3 h | sem créditos de IA | Rodar o otimizador recortado e em paralelo desde o início; conferir pontas de rota por script antes de desenhar; contar antes de escrever números. |
+| 04/12/2026 | Iris: melhorias com as bibliotecas novas (indicador deslizante do Animate UI nos segmentados, caixa de marcar e seletor nativo do coss/shadcn, pressão e expansível do Animate UI), sem pacote novo; commit local f3223f5 em iris/v3-redesign | aguardando o retorno do Paulo | cerca de 1 h 30 | sem créditos de IA | Figma não foi atualizado nesta rodada (só código e design-system-v3.md): levar os 4 componentes para a página de componentes. |
+| 04/12/2026 | Iris: painéis laterais ("Como foi feita?" e menu do celular) com o Dialog do Animate UI, entrada e saída animadas, foco preso/Esc/foco de volta, carregados sob demanda; commit local 3b38562 | aguardando o retorno do Paulo | cerca de 2 h (com pausa por limite) | sem créditos de IA | Primeira tentativa de instalar foi bloqueada (autorização via agente). Foco voltando ao BODY e foco ao navegar só apareceram no teste com Playwright: testar teclado sempre. |
 
 - 01/12/2026: o Paulo APROVOU a logo nova da Iris (3 estrelas, redesenho no Affinity), em petróleo dentro do app (papel no tema escuro, simplificada até 24 px). O roxo fica só em peças de marca. A landing continua com a logo antiga até nova decisão.
 

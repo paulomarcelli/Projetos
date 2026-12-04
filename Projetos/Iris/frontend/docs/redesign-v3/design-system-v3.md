@@ -957,13 +957,13 @@ Todas as animações novas param com `prefers-reduced-motion` e com a preferênc
 
 ### 18.8 Landing (refeita em 04/12/2026; pedido do Paulo, referência 21st.dev *sparkles*)
 **A ideia em uma frase:** um título grande sobre o presente e os futuros, com o horizonte que se abre em centelhas logo
-abaixo, e a pergunta no centro; o resto da página fala a língua do app.
+abaixo, e o convite para começar; o resto da página fala a língua do app.
 - **Tokens v3 sob `.iris-v3`**, claro e escuro pelo tema (preferência do app ou sistema). Os tokens `--lp-*` (azul-noite
   e ouro) saíram de `landing.css`; `variaveis.css` não mudou. Logo nova (`MarcaDaPlataforma`).
 - **Herói** (`.lp4-palco`: no escuro, de `recuo` para `fundo` com uma luz baixa de `acao`; no claro, de `superficie`
   para `fundo`): selo → h1 "Entenda o presente. / Explore os futuros." (`.lp4-titulo`, Inter 650, até 100 px,
   "futuros." em gradiente `acao` → `cenario-b`, cor sólida com contraste forçado) → **horizonte com centelhas** →
-  texto → campo de pergunta (a mesma cápsula do app) → CTA principal **"Começar uma investigação"** (primário) e "Ver
+  texto → CTA principal **"Começar uma investigação"** (primário) e "Ver
   como funciona" (secundário) → nota do estado do projeto.
 - **Centelhas** (`Centelhas.tsx`): fio de luz em CSS (`cenario-b` largo e desfocado, `acao` fino) + pontos em
   `<canvas>` (~1/700 px², máx. 260; cores lidas dos tokens e relidas quando o tema troca; DPR ≤ 2), mascarados em
@@ -978,6 +978,10 @@ abaixo, e a pergunta no centro; o resto da página fala a língua do app.
   `LinkDeSalto` (antes, `<a href="#…">` trocava a rota no HashRouter da prévia); um h1; foco do app.
 - **SEO/OG:** sem mudança (index.html e roteador).
 - Capturas: `capturas/v4b-antes-landing-*` e `capturas/v4b-depois-landing-*` (topo e página inteira).
+- **04/12, decisão do Paulo:** a landing não tem caixa de texto. Saíram o campo de pergunta e os chips do herói e da
+  chamada final (`CampoDeConvite.tsx` apagado, com `PERGUNTAS_DIGITADAS`/`PERGUNTAS_CURTAS`); a pergunta se faz no app,
+  pelo "Começar uma investigação". `RedeIlustrativa.tsx` (sem uso) também foi apagado. Capturas sem o campo: `capturas/v4c-landing-*`; as `v4b-depois-*`
+  ainda mostram o campo.
 
 ### 18.9 Referências 21st.dev (só inspiração)
 handoff-beam (isaiahbjork), ai-agent-pipeline (monolythdev), thinking-prompt-input (dhxwhy), sparkles (manuarora700),

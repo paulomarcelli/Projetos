@@ -17,7 +17,6 @@ import { Link } from "react-router";
 import { LinkDeSalto } from "../../components/common/LinkDeSalto";
 import { MarcaDaPlataforma } from "../../components/common/Marca";
 import { Movimento } from "../../components/common/movimento";
-import { CampoDeConvite } from "../../components/landing/CampoDeConvite";
 import { Centelhas } from "../../components/landing/Centelhas";
 import { Demonstracao } from "../../components/landing/Demonstracao";
 import { Camadas, EstadoDoProjeto } from "../../components/landing/Metodo";
@@ -100,11 +99,7 @@ export function PaginaLanding() {
                 a fonte de cada afirmação.
               </m.p>
 
-              <m.div variants={ITEM} className="relative mt-7 w-full max-w-2xl">
-                <CampoDeConvite />
-              </m.div>
-
-              <m.div variants={ITEM} className="mt-6 flex w-full flex-col items-stretch justify-center gap-3 sm:w-auto sm:flex-row sm:items-center">
+              <m.div variants={ITEM} className="relative mt-8 flex w-full flex-col items-stretch justify-center gap-3 sm:w-auto sm:flex-row sm:items-center">
                 <Link to={ROTAS.inicio} className="v3-botao v3-botao-primario min-h-12 px-6">
                   Começar uma investigação
                   <ArrowRight size={18} aria-hidden="true" />
@@ -165,9 +160,6 @@ export function PaginaLanding() {
               <h2 id="t-chamada" className="m-0 lp4-secao-titulo">
                 Faça a primeira pergunta.
               </h2>
-              <div className="w-full">
-                <CampoDeConvite grande />
-              </div>
               <p className="m-0 flex w-full flex-col items-stretch justify-center gap-3 sm:w-auto sm:flex-row sm:items-center">
                 <Link to={ROTAS.inicio} className="v3-botao v3-botao-primario min-h-12 px-6">
                   Começar uma investigação

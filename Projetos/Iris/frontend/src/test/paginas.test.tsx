@@ -30,10 +30,10 @@ describe("landing", () => {
       </MemoryRouter>,
     );
 
-  it("título, campo de pergunta no centro e os dois caminhos: começar e entrar", () => {
+  it("título sem caixa de texto e os dois caminhos: começar e entrar", () => {
     landing();
     expect(screen.getByRole("heading", { level: 1 })).toHaveAccessibleName("Entenda o presente. Explore os futuros.");
-    expect(screen.getAllByLabelText(/Escreva uma pergunta/).length).toBeGreaterThan(0);
+    expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
     for (const l of screen.getAllByRole("link", { name: /Começar/ })) expect(l).toHaveAttribute("href", "/app");
     expect(screen.getAllByRole("link", { name: "Entrar" })[0]).toHaveAttribute("href", "/entrar");
   });
@@ -54,21 +54,6 @@ describe("landing", () => {
     for (const id of ["A", "B", "C"]) expect(screen.getByText(`Cenário ${id}`)).toBeInTheDocument();
     expect(screen.getAllByText("Sem probabilidade")).toHaveLength(3);
     expect(screen.queryByText(/Flávio|Bolsonaro/)).not.toBeInTheDocument();
-  });
-
-  it("a pergunta escrita vai para a plataforma; os atalhos preenchem o campo", async () => {
-    const u = userEvent.setup();
-    landing();
-    const campo = screen.getAllByLabelText(/Escreva uma pergunta/)[0];
-    await u.type(campo, "Como a OTAN pode afetar a ordem regional?");
-    expect(screen.getAllByRole("link", { name: "Investigar esta pergunta na Iris" })[0]).toHaveAttribute(
-      "href",
-      "/app?pergunta=Como%20a%20OTAN%20pode%20afetar%20a%20ordem%20regional%3F",
-    );
-    await u.click(screen.getAllByRole("button", { name: "Mercosul e UE" })[1]);
-    expect(screen.getAllByLabelText(/Escreva uma pergunta/)[1]).toHaveValue(
-      "O acordo Mercosul–União Europeia muda o peso da América do Sul na economia mundial?",
-    );
   });
 });
 

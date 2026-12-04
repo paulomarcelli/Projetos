@@ -424,14 +424,14 @@ describe("regras portadas da análise anterior", () => {
   });
 });
 
-describe("área de trabalho no desktop: análise à esquerda, conversa à direita (§18)", () => {
-  it("a análise vem antes da conversa (esquerda), com o divisor entre as duas", () => {
+describe("área de trabalho no desktop: conversa à esquerda, análise à direita (§18)", () => {
+  it("a conversa vem antes da análise (a análise fica à direita), com o divisor entre as duas", () => {
     analise();
     const area = screen.getByRole("region", { name: "Análise" });
     const conversa = screen.getByRole("complementary", { name: "Conversa" });
     const divisor = screen.getByRole("separator", { name: "Largura da conversa" });
-    expect(area.compareDocumentPosition(divisor) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(divisor.compareDocumentPosition(conversa) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(conversa.compareDocumentPosition(divisor) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(divisor.compareDocumentPosition(area) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(within(conversa).getByRole("log", { name: "Conversa com a Iris" })).toBeInTheDocument();
   });
 
@@ -476,19 +476,19 @@ describe("área de trabalho no desktop: análise à esquerda, conversa à direit
     expect(screen.getByRole("log", { name: "Conversa com a Iris" })).toBeInTheDocument();
   });
 
-  it("divisor: separator com aria-valuenow (largura da conversa); ← alarga e → estreita em 5%, limites 25–45, duplo clique volta a 32 e a largura fica salva", async () => {
+  it("divisor: separator com aria-valuenow (largura da conversa); → alarga e ← estreita em 5%, limites 25–45, duplo clique volta a 32 e a largura fica salva", async () => {
     const u = userEvent.setup();
     analise({ parada: "entender" });
     const divisor = screen.getByRole("separator", { name: "Largura da conversa" });
     expect(divisor).toHaveAttribute("aria-valuenow", "32");
     expect(divisor).toHaveAttribute("aria-controls", "area-conversa");
     divisor.focus();
-    await u.keyboard("{ArrowLeft}");
+    await u.keyboard("{ArrowRight}");
     expect(divisor).toHaveAttribute("aria-valuenow", "37");
     expect(window.localStorage.getItem("iris:conversa-v4")).toBe("37");
-    await u.keyboard("{End}{ArrowLeft}");
+    await u.keyboard("{End}{ArrowRight}");
     expect(divisor).toHaveAttribute("aria-valuenow", "45");
-    await u.keyboard("{Home}{ArrowRight}");
+    await u.keyboard("{Home}{ArrowLeft}");
     expect(divisor).toHaveAttribute("aria-valuenow", "25");
     await u.dblClick(divisor);
     expect(divisor).toHaveAttribute("aria-valuenow", "32");

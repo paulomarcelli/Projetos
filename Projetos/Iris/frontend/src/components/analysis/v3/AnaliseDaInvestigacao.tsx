@@ -8,10 +8,11 @@
  *   - /app/investigacoes/:id/cenarios/:cenario (a análise já no cenário).
  *
  * Proporções:
- *   - ≥ 1024: análise à esquerda (mín. 520) · divisor (16 px de toque, 1 px visível; ←/→ ±5, Home/End, duplo clique volta
- *     ao padrão; largura salva) · conversa à direita (25–45%, padrão 32%, mín. 320). A barra superior sai e o menu recolhe.
- *   - < 1024 (celular e tablet): área de trabalho em tela cheia com o controle segmentado "Análise | Conversa", fixo no
- *     topo. As duas ficam montadas (o histórico, o texto digitado e a rolagem sobrevivem à troca).
+ *   - ≥ 1024: conversa à esquerda (25–45%, padrão 32%, mín. 320) · divisor (16 px de toque, 1 px visível; ←/→ ±5,
+ *     Home/End, duplo clique volta ao padrão; largura salva) · análise à direita (mín. 520). A barra superior sai e o menu
+ *     recolhe. (Paulo, 04/12/2026: a análise fica na direita.)
+ *   - < 1024 (celular e tablet): área de trabalho em tela cheia com o controle segmentado "Conversa | Análise" (a análise
+ *     também à direita), fixo no topo. As duas ficam montadas (o histórico, o texto digitado e a rolagem sobrevivem à troca).
  */
 import { FileText, Loader2, MessageSquare } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent as ME, type PointerEvent as PE, type RefObject } from "react";
@@ -109,8 +110,8 @@ const AREA_PARA_BLOCO: Record<string, BlocoFundamento> = { relacoes: "sistema", 
 // ------------------------------------------------------------------ divisor (role="separator")
 
 /**
- * O divisor entre a análise (esquerda) e a conversa (direita). O valor é a largura da conversa em %: as setas movem o
- * divisor para o lado da seta (← alarga a conversa, → estreita), Home/End vão ao mínimo/máximo da conversa, o duplo
+ * O divisor entre a conversa (esquerda) e a análise (direita). O valor é a largura da conversa em %: as setas movem o
+ * divisor para o lado da seta (→ alarga a conversa, ← estreita), Home/End vão ao mínimo/máximo da conversa, o duplo
  * clique volta ao padrão e a largura fica salva. A área de toque tem 16 px; o fio visível, 1 px.
  */
 function Divisor({ pct, container }: { pct: number; container: RefObject<HTMLDivElement | null> }) {
@@ -118,10 +119,10 @@ function Divisor({ pct, container }: { pct: number; container: RefObject<HTMLDiv
   const mover = (e: PE) => {
     if (!arrastando.current || !container.current) return;
     const caixa = container.current.getBoundingClientRect();
-    ajustarConversa(((caixa.right - e.clientX) / caixa.width) * 100, false);
+    ajustarConversa(((e.clientX - caixa.left) / caixa.width) * 100, false);
   };
   const teclado = (e: KeyboardEvent) => {
-    const novo = e.key === "ArrowLeft" ? pct + 5 : e.key === "ArrowRight" ? pct - 5 : e.key === "Home" ? CONVERSA.min : e.key === "End" ? CONVERSA.max : null;
+    const novo = e.key === "ArrowRight" ? pct + 5 : e.key === "ArrowLeft" ? pct - 5 : e.key === "Home" ? CONVERSA.min : e.key === "End" ? CONVERSA.max : null;
     if (novo === null) return;
     e.preventDefault();
     ajustarConversa(novo);
@@ -162,12 +163,12 @@ function Divisor({ pct, container }: { pct: number; container: RefObject<HTMLDiv
 
 type Aba = "analise" | "conversa";
 
-/** "Análise | Conversa": fixo no topo da área de trabalho; setas trocam; um ponto avisa a análise que ficou pronta. */
+/** "Conversa | Análise" (a análise à direita, como no desktop): fixo no topo da área de trabalho; setas trocam; um ponto avisa a análise que ficou pronta. */
 function ControleDaArea({ aba, aoTrocar, analisePronta, preparando, novidade }: { aba: Aba; aoTrocar: (a: Aba) => void; analisePronta: boolean; preparando: boolean; novidade: Aba | null }) {
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
   const abas: { id: Aba; nome: string; icone: React.ReactNode; apoio?: string }[] = [
-    { id: "analise", nome: "Análise", icone: <FileText size={17} aria-hidden="true" />, apoio: preparando ? "sendo criada" : !analisePronta ? "ainda não existe" : undefined },
     { id: "conversa", nome: "Conversa", icone: <MessageSquare size={17} aria-hidden="true" /> },
+    { id: "analise", nome: "Análise", icone: <FileText size={17} aria-hidden="true" />, apoio: preparando ? "sendo criada" : !analisePronta ? "ainda não existe" : undefined },
   ];
   const teclado = (e: KeyboardEvent, i: number) => {
     if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) return;
@@ -398,11 +399,11 @@ function Visao({ conversa, r, exemplo, aoVerExemplo, abrirDeInicio, paradaPedida
         <div className="shrink-0 bg-v3-fundo px-4 pt-2 pb-1.5 print:hidden" style={{ paddingLeft: "max(1rem, env(safe-area-inset-left))", paddingRight: "max(1rem, env(safe-area-inset-right))" }}>
           <ControleDaArea aba={aba} aoTrocar={trocarAba} analisePronta={!!r} preparando={preparando} novidade={novidade} />
         </div>
-        <div id="area-analise" role="tabpanel" aria-labelledby="aba-analise" hidden={aba !== "analise"} className="min-h-0 flex-1 print:block">
-          {analise}
-        </div>
         <div id="area-conversa" role="tabpanel" aria-labelledby="aba-conversa" hidden={aba !== "conversa"} className="min-h-0 flex-1 print:hidden">
           {conversaEm("aba")}
+        </div>
+        <div id="area-analise" role="tabpanel" aria-labelledby="aba-analise" hidden={aba !== "analise"} className="min-h-0 flex-1 print:block">
+          {analise}
         </div>
       </div>
     );
@@ -411,13 +412,13 @@ function Visao({ conversa, r, exemplo, aoVerExemplo, abrirDeInicio, paradaPedida
     const larguraConversa = `clamp(320px, ${conversaPct}%, calc(100% - 520px))`;
     corpo = (
       <div ref={container} className="flex w-full overflow-hidden print:block print:h-auto" style={{ height: `calc(100dvh - ${topo}px)` }} data-visao-dividida>
-        <div className="v3-entra h-full min-w-[520px] flex-1 print:min-w-0">{analise}</div>
-        {!expandido && <Divisor pct={conversaPct} container={container} />}
         {!expandido && (
-          <aside id="area-conversa" aria-label="Conversa" className="v3-transicao-largura h-full shrink-0 border-l border-v3-linha bg-v3-superficie print:hidden" style={{ width: larguraConversa }}>
+          <aside id="area-conversa" aria-label="Conversa" className="v3-transicao-largura h-full shrink-0 border-r border-v3-linha bg-v3-superficie print:hidden" style={{ width: larguraConversa }}>
             {conversaEm("coluna")}
           </aside>
         )}
+        {!expandido && <Divisor pct={conversaPct} container={container} />}
+        <div className="v3-entra h-full min-w-[520px] flex-1 print:min-w-0">{analise}</div>
       </div>
     );
   }

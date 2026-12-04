@@ -885,10 +885,11 @@ Seções: fio `linha` em cima, 112 px de respiro (64 no celular), conteúdo até
 **A ideia em uma frase:** a análise é o documento principal; a conversa é a ferramenta ao lado, e no celular as duas
 são abas de uma mesma área de trabalho.
 
-### 18.1 Desktop (≥ 1024 px): análise à esquerda, conversa à direita
-- `AnaliseDaInvestigacao.tsx`: a análise ocupa a área principal (mín. 520 px) e a conversa fica numa coluna à direita
-  (`<aside id="area-conversa">`), mais estreita, com largura salva em `iris:conversa-v4` (padrão 32%, entre 25% e 45%).
-- **Divisor** (`role="separator"`, `aria-controls="area-conversa"`): arrasta; ← aumenta a conversa 5%, → diminui;
+### 18.1 Desktop (≥ 1024 px): conversa à esquerda, análise à direita
+- Paulo, 04/12/2026: **a análise fica na direita** (desktop e celular).
+- `AnaliseDaInvestigacao.tsx`: a análise ocupa a área principal, à direita (mín. 520 px), e a conversa fica numa coluna à
+  esquerda (`<aside id="area-conversa">`), mais estreita, com largura salva em `iris:conversa-v4` (padrão 32%, entre 25% e 45%).
+- **Divisor** (`role="separator"`, `aria-controls="area-conversa"`): arrasta; → aumenta a conversa 5%, ← diminui;
   Home/End vão aos limites; duplo clique volta ao padrão. Fio de 1 px com alça; foco visível.
 - Enquanto a análise está sendo criada, a área principal mostra o **pipeline do método** (§18.4) e a conversa mostra o
   progresso. Quando a análise fica pronta, **ela aparece sozinha** (uma vez; não reabre se a pessoa fechou).
@@ -896,7 +897,7 @@ são abas de uma mesma área de trabalho.
 - Saiu o aviso "Menu recolhido para caber a análise" (cobria o campo de pergunta). O menu recolhe em silêncio.
 
 ### 18.2 Celular e tablet (< 1024 px): área de trabalho com abas
-- Sem colunas e **sem folha de baixo**. No topo, um controle segmentado fixo **Análise / Conversa** (`role="tablist"`,
+- Sem colunas e **sem folha de baixo**. No topo, um controle segmentado fixo **Conversa / Análise** (a análise à direita) (`role="tablist"`,
   abas `aba-analise` e `aba-conversa`, setas trocam; alvo ≥ 44 px). Os dois painéis ficam montados (`hidden`), então o
   texto digitado, a rolagem e a seção à vista **se preservam** ao trocar.
 - Altura `100dvh` menos a barra; rodapé do campo com `env(safe-area-inset-bottom)`; o teclado virtual empurra só o

@@ -14,7 +14,7 @@ import { X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useLocation } from "react-router";
 import { useMidia } from "../../hooks/useMidia";
-import { usePrenderFoco } from "../../hooks/usePrenderFoco";
+import { PainelLateral, usePreCarregarPainelLateral } from "../ui/painel-lateral-preguicoso";
 import { ajustarMenu, usePreferencias } from "../../store/preferencias";
 import { useInterface } from "../../store/interface";
 import { useNotificar } from "../../app/provedores/ProvedorDeNotificacoes";
@@ -36,27 +36,33 @@ function useFaviconDaPlataforma() {
   }, []);
 }
 
-function Gaveta({ aoFechar }: { aoFechar: () => void }) {
-  const ref = usePrenderFoco<HTMLDivElement>(true, aoFechar);
+/**
+ * Menu do celular e do tablet: folha que vem da esquerda (Animate UI · Dialog com data-side, carregado sob demanda).
+ * Entra e sai animada; foco preso, Esc e toque no véu fecham, e o foco volta ao botão que abriu, a não ser que a
+ * gaveta tenha fechado por uma navegação (aí o foco vai ao conteúdo novo, como antes).
+ */
+function Gaveta({ aberta, aoFechar, aoNavegar, aoDevolverFoco }: { aberta: boolean; aoFechar: () => void; aoNavegar: () => void; aoDevolverFoco: (e: Event) => void }) {
   return (
-    <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Navegação">
-      <button type="button" tabIndex={-1} aria-label="Fechar navegação" className="v3-veu absolute inset-0 cursor-default" onClick={aoFechar} />
-      <div
-        ref={ref}
-        className="v3-entra-esquerda absolute inset-y-0 left-0 flex w-[min(304px,86vw)] flex-col border-r border-v3-linha bg-v3-superficie shadow-v3-elevada"
-        style={{ paddingTop: "env(safe-area-inset-top)" }}
+    <PainelLateral
+      aberto={aberta}
+      aoFechar={aoFechar}
+      lado="left"
+      rotulo="Navegação"
+      classeDoVeu="lg:hidden"
+      aoDevolverFoco={aoDevolverFoco}
+      className="flex w-[min(304px,86vw)] flex-col border-r border-v3-linha bg-v3-superficie shadow-v3-elevada lg:hidden"
+      style={{ paddingTop: "env(safe-area-inset-top)" }}
+    >
+      <MenuLateral aoNavegar={aoNavegar} />
+      <button
+        type="button"
+        className="absolute top-4 right-3 grid size-11 place-items-center rounded-[10px] text-v3-texto-2 hover:bg-v3-recuo"
+        aria-label="Fechar navegação"
+        onClick={aoFechar}
       >
-        <MenuLateral aoNavegar={aoFechar} />
-        <button
-          type="button"
-          className="absolute top-4 right-3 grid size-11 place-items-center rounded-[10px] text-v3-texto-2 hover:bg-v3-recuo"
-          aria-label="Fechar navegação"
-          onClick={aoFechar}
-        >
-          <X size={20} aria-hidden="true" />
-        </button>
-      </div>
-    </div>
+        <X size={20} aria-hidden="true" />
+      </button>
+    </PainelLateral>
   );
 }
 
@@ -105,10 +111,27 @@ export function LayoutDoApp({ children }: { children: ReactNode }) {
   }, []);
 
   const fecharGaveta = useCallback(() => setGaveta(false), []);
+  // Fechou por navegação: o foco fica no conteúdo novo, não volta ao botão do menu.
+  const fechouNavegando = useRef(false);
+  const devolverFocoDaGaveta = useCallback((e: Event) => {
+    if (!fechouNavegando.current) return;
+    fechouNavegando.current = false;
+    e.preventDefault();
+    principal.current?.focus({ preventScroll: true });
+  }, []);
+  // Um link do menu fecha a gaveta antes de a rota mudar: marca aqui que o fechamento veio de uma navegação.
+  const navegarPelaGaveta = useCallback(() => {
+    fechouNavegando.current = true;
+    setGaveta(false);
+  }, []);
+  usePreCarregarPainelLateral();
 
   // Ao trocar de página: fecha a gaveta e leva o foco ao conteúdo (leitores de tela).
   useEffect(() => {
-    setGaveta(false);
+    setGaveta((aberta) => {
+      if (aberta) fechouNavegando.current = true;
+      return false;
+    });
     principal.current?.focus({ preventScroll: true });
     window.scrollTo?.({ top: 0 });
   }, [local.pathname]);
@@ -132,7 +155,7 @@ export function LayoutDoApp({ children }: { children: ReactNode }) {
           </div>
         </aside>
       )}
-      {gaveta && !desktop && <Gaveta aoFechar={fecharGaveta} />}
+      {!desktop && <Gaveta aberta={gaveta} aoFechar={fecharGaveta} aoNavegar={navegarPelaGaveta} aoDevolverFoco={devolverFocoDaGaveta} />}
 
       <div className={`v3-transicao-largura flex min-w-0 flex-1 flex-col ${empurraChat ? "pr-[360px] print:pr-0" : ""}`}>
         {/* Com o painel da análise aberto, a barra superior sai: a conversa e o painel têm os seus cabeçalhos. */}

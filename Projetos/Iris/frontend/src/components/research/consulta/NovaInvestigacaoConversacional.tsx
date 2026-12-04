@@ -409,7 +409,7 @@ export function NovaInvestigacaoConversacional({ rascunhoId, perguntaInicial = "
             </button>
           </p>
         </div>
-        {metodo && <PainelMetodo aoFechar={() => setMetodo(false)} />}
+        <PainelMetodo aberto={metodo} aoFechar={() => setMetodo(false)} />
       </div>
     );
 

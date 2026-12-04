@@ -419,11 +419,13 @@ describe("regras portadas da análise anterior", () => {
     const u = userEvent.setup();
     monta(r, { parada: "futuros" });
     await u.click(screen.getAllByRole("button", { name: "Como foi feita?" })[0]);
-    const painel = screen.getByRole("dialog", { name: "Como esta análise foi feita" });
+    // o painel lateral é carregado sob demanda (Animate UI): aparece um instante depois do clique
+    const painel = await screen.findByRole("dialog", { name: "Como esta análise foi feita" });
     expect(within(painel).getAllByRole("listitem").filter((li) => /Feito|Planejado/.test(li.textContent ?? ""))).toHaveLength(6);
     for (const termo of ["Tendência pesada", "Incerteza crítica", "Fato portador de futuro", "Ruptura"]) expect(within(painel).getByText(`${termo}:`)).toBeInTheDocument();
     await u.keyboard("{Escape}");
-    expect(screen.queryByRole("dialog", { name: "Como esta análise foi feita" })).not.toBeInTheDocument();
+    // sai animado: some do DOM quando a saída termina
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Como esta análise foi feita" })).not.toBeInTheDocument(), { timeout: 3000 });
   });
 
   it("cenário: volta aos cenários e troca de cenário sem passar pela análise principal; marcos são hipóteses, nunca fatos", () => {

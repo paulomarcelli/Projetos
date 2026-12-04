@@ -8,7 +8,7 @@ import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from "rea
 import type { Afirmacao } from "../../../types/fonte";
 import type { Cenario } from "../../../types/cenario";
 import type { ResultadoDeInvestigacao } from "../../../types/investigacao";
-import { usePrenderFoco } from "../../../hooks/usePrenderFoco";
+import { PainelLateral } from "../../ui/painel-lateral-preguicoso";
 import { useResultado } from "../investigacao/contexto";
 import { ChipEpistemico } from "../../v3/primitivos";
 import { etapasDaInvestigacao, GLOSSARIO, numerosDasFontes, PARADAS, type Parada } from "./prospectiva";
@@ -118,23 +118,21 @@ export function EtapasDoMetodo({ atual }: { atual: number }) {
           Como foi feita?
         </button>
       </div>
-      {aberto && <PainelMetodo r={r} aoFechar={() => setAberto(false)} />}
+      <PainelMetodo r={r} aberto={aberto} aoFechar={() => setAberto(false)} />
     </>
   );
 }
 
 /** "Como esta análise foi feita" (20:2348): 6 etapas, o que foi feito em cada uma, estado real e glossário. */
 /** Sem `r` (entrada da pergunta): as 6 etapas com o estado real do motor (config/metodo.ts), sem investigação. */
-export function PainelMetodo({ r, aoFechar }: { r?: ResultadoDeInvestigacao; aoFechar: () => void }) {
+export function PainelMetodo({ r, aberto, aoFechar }: { r?: ResultadoDeInvestigacao; aberto: boolean; aoFechar: () => void }) {
   const etapas = r
     ? etapasDaInvestigacao(r).map((e) => ({ titulo: e.titulo, texto: e.oQue, cheio: e.feito === "feito", estado: e.feito === "feito" ? "Feito" : "Planejado" }))
     : METODO.map((m) => ({ titulo: m.titulo, texto: m.texto, cheio: m.estado === "disponivel", estado: ESTADO_ETAPA[m.estado] }));
-  const ref = usePrenderFoco<HTMLDivElement>(true, aoFechar);
   const titulo = useId();
+  // Folha que vem da direita (Animate UI · Dialog com data-side): entra e sai animada; foco preso, Esc e véu fecham.
   return (
-    <div className="fixed inset-0 z-50 print:hidden" role="dialog" aria-modal="true" aria-labelledby={titulo}>
-      <button type="button" tabIndex={-1} aria-label="Fechar" className="v3-veu absolute inset-0 cursor-default" onClick={aoFechar} />
-      <div ref={ref} className="v3-entra-direita absolute inset-y-0 right-0 flex w-[min(480px,100vw)] flex-col gap-5 overflow-y-auto bg-v3-elevada p-6 shadow-v3-elevada sm:p-8">
+    <PainelLateral aberto={aberto} aoFechar={aoFechar} lado="right" rotuloPor={titulo} className="flex w-[min(480px,100vw)] flex-col gap-5 overflow-y-auto bg-v3-elevada p-6 shadow-v3-elevada sm:p-8">
         <div className="flex items-start justify-between gap-4">
           <div className="flex flex-col gap-1">
             <p className="m-0 v3-rotulo text-v3-texto-3">Método prospectivo</p>
@@ -179,8 +177,7 @@ export function PainelMetodo({ r, aoFechar }: { r?: ResultadoDeInvestigacao; aoF
         {r && <p className="m-0 v3-legenda text-v3-texto-3">
           Versão {r.versao} · {r.metodos.filter((m) => m.aplicacao !== "nao-aplicado").length} métodos aplicados. Detalhes em Fundamentos → Referências e método.
         </p>}
-      </div>
-    </div>
+    </PainelLateral>
   );
 }
 

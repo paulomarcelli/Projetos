@@ -181,7 +181,7 @@ describe("entrada estilo chat (D1/M1)", () => {
     // vazio, enviar fica desabilitado (45% + aria-disabled)
     expect(screen.getByRole("button", { name: "Enviar" })).toHaveAttribute("aria-disabled", "true");
     await u.click(screen.getByRole("button", { name: "Como funciona?" }));
-    const painel = screen.getByRole("dialog", { name: "Como esta análise foi feita" });
+    const painel = await screen.findByRole("dialog", { name: "Como esta análise foi feita" });
     expect(within(painel).getByText("Pergunta prospectiva")).toBeInTheDocument();
     expect(within(painel).getAllByText(/^(Disponível|Próxima fase|Planejada)$/).length).toBe(6);
   });

@@ -24,3 +24,21 @@ if (!("ResizeObserver" in globalThis)) {
   }
   Object.assign(globalThis, { ResizeObserver: ResizeObserverDeTeste });
 }
+
+// O jsdom não tem matchMedia, que o Animate UI chama sem checar (painel lateral, useShouldReduceMotion). Este dublê
+// responde `matches` indefinido para qualquer consulta: quem lia `matchMedia?.(q).matches` continua vendo "falso" e o
+// useMidia continua caindo no padrão `?? true`, exatamente como antes do dublê.
+if (typeof window !== "undefined" && typeof window.matchMedia !== "function") {
+  Object.assign(window, {
+    matchMedia: (media: string) => ({
+      media,
+      matches: undefined,
+      onchange: null,
+      addEventListener() {},
+      removeEventListener() {},
+      addListener() {},
+      removeListener() {},
+      dispatchEvent: () => false,
+    }),
+  });
+}

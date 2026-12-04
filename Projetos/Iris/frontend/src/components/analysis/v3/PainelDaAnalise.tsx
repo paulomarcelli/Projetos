@@ -244,7 +244,7 @@ export function PainelDaAnalise({
       </div>
       <BarraDoTrecho alvo={corpo} />
       <PainelContextual />
-      {metodo && <PainelMetodo r={r} aoFechar={() => setMetodo(false)} />}
+      <PainelMetodo r={r} aberto={metodo} aoFechar={() => setMetodo(false)} />
     </section>
   );
 }

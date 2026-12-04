@@ -42,6 +42,9 @@ Documento para quem pegar o trabalho daqui (pessoa ou outra IA). Leia antes de m
   (agora é `.iris-v3` e usa a logo nova).
 - **Validação (04/12):** typecheck ok, **145 testes**, build e build:previa ok; capturas `capturas/v4b-*`.
 - **Commits locais:** `010deda`, `8564453`, `690bdca` e os de documentação. Sem push.
+- **Decisões do Paulo (04/12):** a landing não tem caixa de texto (`CampoDeConvite` e `RedeIlustrativa` apagados,
+  `857991a`, 144 testes); **"Começar" leva direto à plataforma (`/app`), sem conta**, por enquanto. O globo, sem uso,
+  segue no repositório até o Paulo liberar apagar.
 
 ## Regras que não mudam
 1. **Áreas protegidas** (não editar):

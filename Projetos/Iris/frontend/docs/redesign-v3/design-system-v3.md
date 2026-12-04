@@ -981,7 +981,8 @@ abaixo, e o convite para começar; o resto da página fala a língua do app.
 - **04/12, decisão do Paulo:** a landing não tem caixa de texto. Saíram o campo de pergunta e os chips do herói e da
   chamada final (`CampoDeConvite.tsx` apagado, com `PERGUNTAS_DIGITADAS`/`PERGUNTAS_CURTAS`); a pergunta se faz no app,
   pelo "Começar uma investigação". `RedeIlustrativa.tsx` (sem uso) também foi apagado. Capturas sem o campo: `capturas/v4c-landing-*`; as `v4b-depois-*`
-  ainda mostram o campo.
+  ainda mostram o campo. **"Começar" leva direto à plataforma (`/app`), sem pedir conta** (por enquanto; decisão do
+  Paulo, 04/12).
 
 ### 18.9 Referências 21st.dev (só inspiração)
 handoff-beam (isaiahbjork), ai-agent-pipeline (monolythdev), thinking-prompt-input (dhxwhy), sparkles (manuarora700),

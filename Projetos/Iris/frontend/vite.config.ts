@@ -1,5 +1,6 @@
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
+import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";
 
 // Em desenvolvimento, as chamadas à API passam pelo proxy do Vite: a interface e a API ficam
@@ -8,6 +9,8 @@ const API = process.env.API_URL ?? "http://127.0.0.1:8000";
 
 export default defineConfig(({ mode }) => ({
   plugins: [react(), tailwindcss()],
+  // "@/" aponta para src/ (convenção do shadcn: "@/components/ui", "@/lib/utils").
+  resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
   // A prévia estática é servida de uma subpasta qualquer: caminhos relativos e pasta própria.
   base: mode === "previa" ? "./" : "/",
   build: { outDir: mode === "previa" ? "dist-previa" : "dist" },

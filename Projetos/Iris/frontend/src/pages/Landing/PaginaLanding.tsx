@@ -17,7 +17,7 @@ import { Link } from "react-router";
 import { LinkDeSalto } from "../../components/common/LinkDeSalto";
 import { MarcaDaPlataforma } from "../../components/common/Marca";
 import { Movimento } from "../../components/common/movimento";
-import { Centelhas } from "../../components/landing/Centelhas";
+import { HeroiIris } from "../../components/landing/HeroiIris";
 import { Demonstracao } from "../../components/landing/Demonstracao";
 import { Camadas, EstadoDoProjeto } from "../../components/landing/Metodo";
 import { Navegacao } from "../../components/landing/Navegacao";
@@ -82,17 +82,14 @@ export function PaginaLanding() {
                 </Link>
               </m.p>
 
-              <m.h1 id="t-heroi" variants={ITEM} className="m-0 lp4-titulo">
-                <span className="block">Entenda o presente.</span>{" "}
-                <span className="block">
-                  Explore os <span className="lp4-titulo-futuros">futuros.</span>
-                </span>
-              </m.h1>
-
-              {/* o horizonte com centelhas: o presente é a linha; o que vem depois ainda é poeira de possibilidades */}
-              <m.div variants={ITEM} className="mt-3 -mb-16 flex w-full justify-center sm:mt-4 sm:-mb-28">
-                <Centelhas />
+              {/* IRIS com centelhas (21st.dev "sparkles"): a palavra é o horizonte; abaixo dela, poeira de futuros */}
+              <m.div variants={ITEM} className="flex w-full justify-center">
+                <HeroiIris />
               </m.div>
+
+              <m.p variants={ITEM} className="relative m-0 -mt-10 mb-5 lp5-lema sm:-mt-16">
+                Entenda o presente. Explore os <span className="lp4-titulo-futuros">futuros.</span>
+              </m.p>
 
               <m.p variants={ITEM} className="relative m-0 max-w-2xl text-[1.0625rem] leading-relaxed text-v3-texto-2 sm:text-[1.1875rem]">
                 Pergunte sobre uma questão internacional. A Iris explica o que está acontecendo, quem está envolvido e quais trajetórias são possíveis, com

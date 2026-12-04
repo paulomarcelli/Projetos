@@ -30,9 +30,10 @@ describe("landing", () => {
       </MemoryRouter>,
     );
 
-  it("título sem caixa de texto e os dois caminhos: começar e entrar", () => {
+  it("título IRIS com o lema, sem caixa de texto, e os dois caminhos: começar e entrar", () => {
     landing();
-    expect(screen.getByRole("heading", { level: 1 })).toHaveAccessibleName("Entenda o presente. Explore os futuros.");
+    expect(screen.getByRole("heading", { level: 1 })).toHaveAccessibleName("IRIS");
+    expect(screen.getByText(/Entenda o presente\. Explore os/)).toBeInTheDocument();
     expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
     for (const l of screen.getAllByRole("link", { name: /Começar/ })) expect(l).toHaveAttribute("href", "/app");
     expect(screen.getAllByRole("link", { name: "Entrar" })[0]).toHaveAttribute("href", "/entrar");

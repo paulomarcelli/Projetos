@@ -51,34 +51,39 @@
   color: var(--color-v3-texto);
 }
 
-/* ── horizonte com centelhas (Centelhas.tsx; 21st.dev "sparkles", reescrito em CSS + canvas) ───────────────────── */
-.lp-centelhas {
-  width: min(100%, 56rem);
-  height: clamp(96px, 14vw, 168px);
+/* ── IRIS com centelhas (HeroiIris.tsx; 21st.dev "sparkles" com tsparticles) ───────────────────────────────────── */
+.lp5-iris {
+  font-family: var(--font-interface);
+  font-weight: 700;
+  font-size: clamp(6rem, 24vw, 12rem);
+  line-height: 0.95;
+  letter-spacing: -0.02em;
+  /* branco que desce para um prata-azulado, como o demo "The Future" do mesmo componente */
+  background: linear-gradient(to bottom, var(--color-v3-texto) 30%, color-mix(in oklab, var(--color-v3-texto) 55%, var(--color-v3-acao)));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  padding-bottom: 0.06em;
 }
-.lp-centelhas-fio {
-  position: absolute;
-  top: 0;
-  left: 50%;
-  translate: -50% 0;
-  height: 1px;
-  border-radius: 999px;
+@media (forced-colors: active) {
+  .lp5-iris {
+    background: none;
+    color: CanvasText;
+  }
 }
-.lp-centelhas-fio-largo {
-  width: 80%;
-  height: 3px;
-  background: linear-gradient(90deg, transparent, var(--color-v3-cenario-b), transparent);
-  filter: blur(3px);
-  opacity: 0.9;
+/* as bordas do horizonte somem numa elipse presa ao alto (no demo, um retângulo preto com máscara por cima) */
+.lp5-horizonte {
+  mask-image: radial-gradient(350px 200px at top, #000 20%, transparent);
+  -webkit-mask-image: radial-gradient(350px 200px at top, #000 20%, transparent);
 }
-.lp-centelhas-fio-fino {
-  width: 46%;
-  background: linear-gradient(90deg, transparent, var(--color-v3-acao), transparent);
-  box-shadow: 0 0 14px 1px color-mix(in oklab, var(--color-v3-acao) 55%, transparent);
-}
-.lp-centelhas-tela {
-  mask-image: radial-gradient(ellipse 50% 100% at 50% 0%, #000 22%, transparent 85%);
-  -webkit-mask-image: radial-gradient(ellipse 50% 100% at 50% 0%, #000 22%, transparent 85%);
+.lp5-lema {
+  font-family: var(--font-interface);
+  font-weight: 560;
+  font-size: clamp(1.5rem, 3.6vw, 2.5rem);
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+  color: var(--color-v3-texto);
 }
 
 /* ── campo de pergunta: cursor do placeholder que se digita ─────────────────────────────────────────────────────── */

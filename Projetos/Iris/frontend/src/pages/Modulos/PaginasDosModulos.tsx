@@ -1,7 +1,5 @@
 /**
- * Páginas sem motor no servidor: Monitoramento (Figma 13:1119) e Ajuda e metodologia. A Central de notícias foi para
- * pages/Noticias (ligada à API da Fase 3). Nada aqui é
- * simulado. O Monitoramento diz que ainda não está ligado, mostra como cada atualização vai aparecer e lista os sinais
+ * Páginas sem motor no servidor: Monitoramento (Figma 13:1119) e Ajuda e metodologia. Nada aqui é simulado. O Monitoramento diz que ainda não está ligado, mostra como cada atualização vai aparecer e lista os sinais
  * que as análises abertas já definiram (dado real das investigações, não eventos).
  */
 import { AlertTriangle, BookOpen } from "lucide-react";

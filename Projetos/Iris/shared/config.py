@@ -92,6 +92,14 @@ class Settings(BaseSettings):
     )
     graph_extraction_enabled: bool = True
 
+    # Notícias sob demanda (daily_intelligence/sob_demanda.py): buscadas só quando uma análise é
+    # criada, sobre o tema dela. É o modo principal; a coleta contínua (worker) é opcional.
+    news_context_cache_minutes: int = Field(default=180, ge=0, le=1440)
+    news_context_candidates: int = Field(default=50, ge=5, le=250)
+    news_context_use_rss: bool = Field(
+        default=True, description="Além da GDELT, filtra os feeds RSS pelo tema."
+    )
+
     # Contra o inchaço do banco (ver docs/NOTICIAS.md, "Crescimento controlado").
     news_relevance_min: int = Field(
         default=4,

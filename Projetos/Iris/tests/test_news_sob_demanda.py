@@ -1,0 +1,201 @@
+"""Notícias sob demanda: tema → consulta → GDELT + RSS → as poucas mais aderentes. Sem rede."""
+
+from __future__ import annotations
+
+import json
+from datetime import UTC, datetime, timedelta
+from email.utils import format_datetime
+from pathlib import Path
+
+import httpx
+import pytest
+from fastapi.testclient import TestClient
+
+from backend.main import create_app
+from daily_intelligence import sob_demanda
+from daily_intelligence.sob_demanda import BuscadorDeNoticias, consulta_da_gdelt, entender
+
+FIX = Path(__file__).parent / "fixtures"
+GDELT = json.loads((FIX / "gdelt.json").read_text())
+
+
+@pytest.fixture(autouse=True)
+def sem_espera(monkeypatch):
+    monkeypatch.setattr(sob_demanda, "INTERVALO_DA_GDELT", 0.0)
+
+
+def _feed() -> bytes:
+    def item(titulo: str, descricao: str, n: int, horas: int) -> str:
+        data = format_datetime(datetime.now(UTC) - timedelta(hours=horas))
+        return (
+            f"<item><title>{titulo}</title><link>https://feed.example/{n}</link>"
+            f"<description>{descricao}</description><pubDate>{data}</pubDate></item>"
+        )
+
+    itens = "".join(
+        [
+            item(
+                "Rússia lança drones contra Kiev",
+                "Ataque atinge a capital da Ucrânia durante a madrugada.",
+                1,
+                2,
+            ),
+            item("Ucrânia pede mais defesa aérea", "Zelensky fala com aliados da OTAN.", 2, 5),
+            item("Receita de bolo de cenoura", "Com cobertura de chocolate.", 3, 1),
+            item("Rússia e Ucrânia trocam prisioneiros", "Acordo mediado pela Turquia.", 4, 400),
+            item("Mercosul e UE assinam acordo comercial", "Cúpula em Montevidéu.", 5, 3),
+        ]
+    )
+    canal = f"<channel><title>x</title>{itens}</channel>"
+    return f'<?xml version="1.0"?><rss version="2.0">{canal}</rss>'.encode()
+
+
+def _transporte(pedidos: list[str], *, gdelt_status: list[int] | None = None):
+    estados = list(gdelt_status or [])
+
+    def responder(pedido: httpx.Request) -> httpx.Response:
+        url = str(pedido.url)
+        pedidos.append(url)
+        if url.startswith("https://gdelt.example"):
+            status = estados.pop(0) if estados else 200
+            return httpx.Response(status, json=GDELT if status == 200 else None)
+        if url.startswith("https://feed.example/rss"):
+            return httpx.Response(
+                200, content=_feed(), headers={"content-type": "application/rss+xml"}
+            )
+        return httpx.Response(404)
+
+    return httpx.MockTransport(responder)
+
+
+@pytest.fixture
+def settings(make_settings):
+    return make_settings(
+        gdelt_base_url="https://gdelt.example/doc",
+        rss_feeds=["https://feed.example/rss"],
+        news_fetch_article_text=False,
+    )
+
+
+def buscador(settings, pedidos, **kw) -> BuscadorDeNoticias:
+    return BuscadorDeNoticias(settings, httpx.Client(transport=_transporte(pedidos, **kw)))
+
+
+# --- do tema para a consulta ------------------------------------------------------------------
+
+
+def test_tema_vira_entidades_e_palavras():
+    tema = entender("Guerra entre a Rússia e a Ucrânia")
+    assert tema.entidades == ("russia", "ucrania") and tema.palavras == ("guerra",)
+    assert consulta_da_gdelt(tema).startswith(
+        "(Rússia OR Russia) (Ucrânia OR Ukraine) (guerra OR war)"
+    )
+
+
+def test_tema_em_ingles_e_siglas():
+    tema = entender("NATO summit with the EU")
+    assert tema.entidades == ("otan", "ue") and tema.palavras == ("cupula",)
+    assert '"European Union"' in consulta_da_gdelt(tema)
+
+
+def test_falsos_amigos_nao_viram_entidade():
+    assert entender("Eu acho que o Brasil irá crescer").entidades == ("brasil",)  # nem UE, nem Irã
+    assert entender("un acuerdo en Chile").entidades == ("chile",)  # "un" espanhol não é a ONU
+    assert entender("sanções contra o Irã").entidades == ("ira",)
+
+
+def test_palavra_com_acento_vai_com_acento_para_a_gdelt():
+    assert "(sanções OR sanctions)" in consulta_da_gdelt(entender("sanções ao Irã"))
+
+
+def test_tema_fora_do_vocabulario_usa_as_proprias_palavras():
+    tema = entender("aquecimento global e o futuro da Amazônia")
+    assert tema.livres == ("aquecimento", "global", "Amazônia")
+    assert consulta_da_gdelt(tema).startswith("aquecimento global Amazônia")
+    assert entender("e o que?").vazio and consulta_da_gdelt(entender("e o que?")) is None
+
+
+# --- busca ------------------------------------------------------------------------------------
+
+
+def test_busca_traz_poucas_noticias_aderentes(settings):
+    pedidos: list[str] = []
+    contexto = buscador(settings, pedidos).buscar("guerra entre Rússia e Ucrânia", limite=5)
+    titulos = [n.titulo for n in contexto.noticias]
+    # do feed: só o que cita as duas partes; a receita e a notícia de 400 h atrás ficam de fora
+    assert "Rússia lança drones contra Kiev" in titulos
+    assert "Receita de bolo de cenoura" not in titulos
+    assert "Rússia e Ucrânia trocam prisioneiros" not in titulos
+    assert "Ucrânia pede mais defesa aérea" not in titulos  # não cita a Rússia
+    assert titulos[0] == "Rússia lança drones contra Kiev"  # mais aderente primeiro
+    assert len(contexto.noticias) <= 5 and contexto.falhas_de_fonte == ()
+    gdelt = next(p for p in pedidos if "gdelt" in p)
+    assert "sort=hybridrel" in gdelt and "timespan=4320min" in gdelt
+
+
+def test_limite_e_deduplicacao(settings):
+    contexto = buscador(settings, []).buscar("acordo Mercosul e União Europeia", limite=2)
+    assert len(contexto.noticias) == 2
+    urls = [n.url for n in contexto.noticias]
+    assert len(set(urls)) == 2
+
+
+def test_cache_evita_buscar_de_novo(settings):
+    pedidos: list[str] = []
+    b = buscador(settings, pedidos)
+    primeiro = b.buscar("Rússia e Ucrânia")
+    feitos = len(pedidos)
+    segundo = b.buscar("Ucrânia e Rússia")  # mesmo tema, outra ordem
+    assert segundo.do_cache and not primeiro.do_cache
+    assert len(pedidos) == feitos and segundo.noticias == primeiro.noticias
+
+
+def test_sem_cache_quando_desligado(make_settings):
+    s = make_settings(
+        gdelt_base_url="https://gdelt.example/doc",
+        rss_feeds=["https://feed.example/rss"],
+        news_fetch_article_text=False,
+        news_context_cache_minutes=0,
+    )
+    b = buscador(s, [])
+    b.buscar("Rússia e Ucrânia")
+    assert not b.buscar("Rússia e Ucrânia").do_cache
+
+
+def test_gdelt_com_limite_tenta_mais_uma_vez(settings):
+    pedidos: list[str] = []
+    contexto = buscador(settings, pedidos, gdelt_status=[429]).buscar("Mercosul")
+    assert sum("gdelt" in p for p in pedidos) == 2 and contexto.falhas_de_fonte == ()
+
+
+def test_gdelt_fora_do_ar_nao_derruba_a_busca(settings):
+    pedidos: list[str] = []
+    contexto = buscador(settings, pedidos, gdelt_status=[500]).buscar("Rússia e Ucrânia")
+    assert contexto.falhas_de_fonte == ("gdelt: GDELT indisponível (HTTPStatusError)",)
+    assert contexto.noticias  # os feeds seguraram
+    assert sum("gdelt" in p for p in pedidos) == 1  # 500 não é limite: sem nova tentativa
+
+
+def test_tema_vazio_nao_busca_nada(settings):
+    pedidos: list[str] = []
+    contexto = buscador(settings, pedidos).buscar("e o que?")
+    assert contexto.noticias == () and contexto.consulta is None and pedidos == []
+
+
+# --- API --------------------------------------------------------------------------------------
+
+
+def test_api_contexto_sem_banco_e_sem_chave(settings):
+    app = create_app(settings)
+    with TestClient(app) as cliente:
+        app.state.buscador_de_noticias = buscador(settings, [])
+        resposta = cliente.post("/news/context", json={"tema": "Guerra na Ucrânia", "limite": 3})
+        assert resposta.status_code == 200
+        dados = resposta.json()
+        assert dados["entidades"] == ["ucrania"] and dados["palavras"] == ["guerra"]
+        assert 0 < len(dados["noticias"]) <= 3
+        assert {"titulo", "veiculo", "url", "trecho", "aderencia"} <= set(dados["noticias"][0])
+        assert cliente.post(
+            "/news/context", json={"tema": "Guerra na Ucrânia", "limite": 3}
+        ).json()["do_cache"]
+        assert cliente.post("/news/context", json={"tema": "ab"}).status_code == 422

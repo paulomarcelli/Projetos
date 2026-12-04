@@ -31,7 +31,6 @@ export const ROTAS = {
   monitoramento: "/app/monitoramento",
   /** Linha do tempo de todas as investigações (nova no v3). */
   linhaDoTempo: "/app/linha-do-tempo",
-  noticias: "/app/noticias",
   ajuda: "/app/ajuda",
   favoritos: "/app/favoritos",
   configuracoes: "/app/configuracoes",

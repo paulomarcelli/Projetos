@@ -1,21 +1,36 @@
 /**
- * Cliente da Central de notícias (`/news`). Na prévia publicada não há servidor: as funções recusam
- * com o código `previa` e a tela explica isso. Nenhuma notícia é simulada.
+ * Notícias sob demanda (`POST /news/context`): buscadas só quando uma análise é criada, sobre o tema dela.
+ * Não há central de notícias nem coleta contínua. Na prévia publicada não há servidor: a função recusa com o
+ * código `previa`. Nenhuma notícia é simulada.
  */
 
 import { API_BASE, PREVIA } from "../config/env";
-import type { ListaDeNoticias, Noticia, RespostaComFontes, ResultadoDaBusca } from "../types/noticias";
+import type { ContextoDeNoticias } from "../types/noticias";
 import { ErroApi } from "./api";
 
 const SEM_CONEXAO = "Não foi possível falar com a API. Confira se o servidor está em execução e tente de novo.";
-export const MENSAGEM_PREVIA = "A prévia publicada roda sem servidor, então não recebe notícias.";
+export const MENSAGEM_PREVIA = "A prévia publicada roda sem servidor, então não busca notícias.";
 
-async function pedir<T>(caminho: string, init?: RequestInit): Promise<T> {
+export interface OpcoesDaBusca {
+  /** Quantas notícias, de 1 a 15 (padrão 8). */
+  limite?: number;
+  /** Só notícias destas últimas horas, de 1 a 720 (padrão 72). */
+  horas?: number;
+  sinal?: AbortSignal;
+}
+
+export async function buscarNoticiasDoTema(tema: string, opcoes: OpcoesDaBusca = {}): Promise<ContextoDeNoticias> {
   if (PREVIA) throw new ErroApi(0, "previa", MENSAGEM_PREVIA);
   let resposta: Response;
   try {
-    resposta = await fetch(API_BASE + caminho, { headers: { Accept: "application/json", "Content-Type": "application/json" }, ...init });
-  } catch {
+    resposta = await fetch(`${API_BASE}/news/context`, {
+      method: "POST",
+      headers: { Accept: "application/json", "Content-Type": "application/json" },
+      body: JSON.stringify({ tema, limite: opcoes.limite ?? 8, horas: opcoes.horas ?? 72 }),
+      signal: opcoes.sinal,
+    });
+  } catch (erro) {
+    if (erro instanceof DOMException && erro.name === "AbortError") throw erro;
     throw new ErroApi(0, "offline", SEM_CONEXAO);
   }
   let corpo: unknown = null;
@@ -33,38 +48,5 @@ async function pedir<T>(caminho: string, init?: RequestInit): Promise<T> {
       typeof c.detail === "string" ? c.detail : "A requisição não pôde ser concluída.",
     );
   }
-  return corpo as T;
-}
-
-export function listarNoticias(opcoes: { limite?: number; deslocamento?: number; veiculo?: string } = {}): Promise<ListaDeNoticias> {
-  const q = new URLSearchParams({ limite: String(opcoes.limite ?? 30), deslocamento: String(opcoes.deslocamento ?? 0) });
-  if (opcoes.veiculo) q.set("veiculo", opcoes.veiculo);
-  return pedir(`/news?${q}`);
-}
-
-export function pesquisarNoticias(q: string, k = 10): Promise<ResultadoDaBusca> {
-  return pedir(`/news/search?${new URLSearchParams({ q, k: String(k) })}`);
-}
-
-export function perguntarSobreNoticias(pergunta: string): Promise<RespostaComFontes> {
-  return pedir("/news/ask", { method: "POST", body: JSON.stringify({ pergunta }) });
-}
-
-/**
- * Notícias novas em tempo real (Server-Sent Events). Devolve a função que fecha a conexão.
- * O navegador reconecta sozinho; `aoMudarConexao` informa se está ligada.
- */
-export function acompanharNoticias(aoChegar: (n: Noticia) => void, aoMudarConexao?: (ligada: boolean) => void): () => void {
-  if (PREVIA || typeof EventSource === "undefined") return () => {};
-  const fonte = new EventSource(`${API_BASE}/news/stream`);
-  fonte.addEventListener("noticia", (evento) => {
-    try {
-      aoChegar(JSON.parse((evento as MessageEvent<string>).data) as Noticia);
-    } catch {
-      /* evento malformado: ignora */
-    }
-  });
-  fonte.onopen = () => aoMudarConexao?.(true);
-  fonte.onerror = () => aoMudarConexao?.(false);
-  return () => fonte.close();
+  return corpo as ContextoDeNoticias;
 }

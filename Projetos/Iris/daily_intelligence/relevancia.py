@@ -465,6 +465,14 @@ def _achados(texto: str, termos: set[str]) -> set[str]:
     return {t for t in termos if f" {_normalizar(t).strip()} " in alvo}
 
 
+def paises_em(texto: str) -> set[str]:
+    """Países e regiões citados, na forma canônica ("israelenses" → "israel")."""
+    achados = _achados(texto, PAISES | GENTILICOS.keys()) | _siglas(texto, SIGLAS_PAIS)
+    if "ira" in achados and "irã" not in texto.casefold():  # "irá" (verbo) não é o Irã
+        achados.discard("ira")
+    return {GENTILICOS.get(p, p) for p in achados}
+
+
 @dataclass(frozen=True)
 class Relevancia:
     pontos: int
@@ -480,8 +488,7 @@ def avaliar(titulo: str, resumo: str | None = None) -> Relevancia:
     for texto, multiplicador in ((titulo, 2), (resumo or "", 1)):
         termos = _achados(texto, TERMOS_RI) - sinais
         orgs = (_achados(texto, ORGANIZACOES) | _siglas(texto, SIGLAS_ORGANIZACAO)) - sinais
-        achados = _achados(texto, PAISES | GENTILICOS.keys()) | _siglas(texto, SIGLAS_PAIS)
-        paises = {GENTILICOS.get(p, p) for p in achados} - sinais
+        paises = paises_em(texto) - sinais
         pontos += multiplicador * (
             PESO_TERMO * len(termos) + PESO_ORGANIZACAO * len(orgs) + PESO_PAIS * len(paises)
         )

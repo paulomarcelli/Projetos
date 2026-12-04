@@ -76,12 +76,13 @@ def coletar(
     consulta: str,
     janela_minutos: int,
     max_registros: int,
+    ordem: str = "datedesc",
 ) -> list[NoticiaColetada]:
     parametros = {
         "query": consulta,
         "mode": "artlist",
         "format": "json",
-        "sort": "datedesc",
+        "sort": ordem,  # "hybridrel" = relevância com peso para as recentes
         "maxrecords": str(max_registros),
         # A GDELT aceita de 15 min para cima; menos que isso devolveria vazio.
         "timespan": f"{max(15, janela_minutos)}min",

@@ -29,7 +29,7 @@ export interface DestinoDoMenu {
 export const DESTINOS: DestinoDoMenu[] = [
   { id: "investigacoes", rotulo: "Minhas investigações", para: ROTAS.investigacoes, icone: Folder, tambem: ["/app/conversas", ROTAS.favoritos] },
   { id: "mapa", rotulo: "Mapa de relações", para: ROTAS.relacoes, icone: Waypoints },
-  { id: "monitoramento", rotulo: "Monitoramento", para: ROTAS.monitoramento, icone: Activity, tambem: [ROTAS.noticias] },
+  { id: "monitoramento", rotulo: "Monitoramento", para: ROTAS.monitoramento, icone: Activity },
   { id: "tempo", rotulo: "Linha do tempo", para: ROTAS.linhaDoTempo, icone: ListTree },
   { id: "base", rotulo: "Base de conhecimento", para: ROTAS.base, icone: BookText },
 ];

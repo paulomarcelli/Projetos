@@ -113,6 +113,7 @@ def test_documentacao_automatica_lista_saude_e_documentos(make_settings):
         "/news",
         "/news/ask",
         "/news/collect",
+        "/news/context",
         "/news/search",
         "/news/stats",
         "/news/stream",

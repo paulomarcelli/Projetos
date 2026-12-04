@@ -28,7 +28,6 @@ const TELAS: [RegExp, string][] = [
   [/^\/app\/base-cientifica\/[^/]+$/, "Documento"],
   [/^\/app\/monitoramento$/, "Monitoramento"],
   [/^\/app\/linha-do-tempo$/, "Linha do tempo"],
-  [/^\/app\/noticias$/, "Central de notícias"],
   [/^\/app\/ajuda$/, "Ajuda e metodologia"],
   [/^\/app\/favoritos$/, "Favoritos"],
   [/^\/app\/configuracoes$/, "Configurações"],

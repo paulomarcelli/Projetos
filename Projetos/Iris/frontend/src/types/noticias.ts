@@ -1,58 +1,27 @@
-/** Tipos da API de notícias (espelham `backend/api/routes_news.py`). */
+/** Tipos das notícias sob demanda (espelham `PedidoDeContexto` e `ContextoDeNoticias` em `backend/api/routes_news.py`). */
 
-export type EtapaStatus = "pending" | "done" | "failed" | "skipped";
-
-export interface Noticia {
-  id: string;
+export interface NoticiaDoTema {
   titulo: string;
   veiculo: string;
   url: string;
   publicada_em: string | null;
-  coletada_em: string;
   idioma: string | null;
   origem: "gdelt" | "rss";
+  /** Trecho curto (até ~1.500 caracteres); o texto integral fica no veículo, pelo link. */
   trecho: string | null;
-  indexacao: EtapaStatus;
-  grafo: EtapaStatus;
+  origem_do_trecho: "feed" | "trafilatura" | null;
+  /** Quanto do tema aparece no título e no resumo (maior = mais aderente). */
+  aderencia: number;
 }
 
-export interface ListaDeNoticias {
-  itens: Noticia[];
-  total: number;
-}
-
-export interface TrechoEncontrado {
-  chunk_id: number;
-  article_id: string;
-  texto: string;
-  titulo: string;
-  veiculo: string;
-  url: string;
-  publicada_em: string | null;
-  pontuacao: number;
-  buscas: string[];
-}
-
-export interface ResultadoDaBusca {
-  modo: "hibrida" | "lexical";
-  itens: TrechoEncontrado[];
-}
-
-export interface FonteDaResposta {
-  numero: number;
-  article_id: string;
-  titulo: string;
-  veiculo: string;
-  url: string;
-  publicada_em: string | null;
-}
-
-export interface RespostaComFontes {
-  resposta: string;
-  fontes: FonteDaResposta[];
-  citadas: number[];
-  relacoes: { origem: string; tipo: string; destino: string; evidencia: string; url: string }[];
+export interface ContextoDeNoticias {
   entidades: string[];
-  citacoes_invalidas_removidas: number;
-  modo_da_busca: "hibrida" | "lexical";
+  palavras: string[];
+  /** Consulta enviada à GDELT; `null` quando o tema não deu termos para buscar. */
+  consulta: string | null;
+  noticias: NoticiaDoTema[];
+  /** Fontes que falharam (ex.: "gdelt: GDELT indisponível"); as outras seguraram a busca. */
+  falhas_de_fonte: string[];
+  buscado_em: string;
+  do_cache: boolean;
 }

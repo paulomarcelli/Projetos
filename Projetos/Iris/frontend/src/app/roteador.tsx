@@ -15,7 +15,6 @@ import { PaginaExplorar } from "../pages/Research/PaginaExplorar";
 import { PaginaHistorico } from "../pages/Research/PaginaHistorico";
 import { PaginaFavoritos } from "../pages/Research/PaginaFavoritos";
 import { PaginaAjuda, PaginaMonitoramento } from "../pages/Modulos/PaginasDosModulos";
-import { PaginaNoticias } from "../pages/Noticias/PaginaNoticias";
 import { TituloDaRota } from "../utils/tituloDaPagina";
 
 const PaginaAnalise = lazy(() => import("../pages/Analysis/PaginaAnalise"));
@@ -98,7 +97,8 @@ function Plataforma() {
         <Route path="sinais" element={<Navigate to={ROTAS.investigacoes} replace />} />
         <Route path="monitoramento" element={<PaginaMonitoramento />} />
         <Route path="linha-do-tempo" element={<PaginaLinhaDoTempo />} />
-        <Route path="noticias" element={<PaginaNoticias />} />
+        {/* A Central de notícias saiu: as notícias são buscadas sob demanda dentro de cada análise. */}
+        <Route path="noticias" element={<Navigate to={ROTAS.investigacoes} replace />} />
         <Route path="ajuda" element={<PaginaAjuda />} />
         <Route path="favoritos" element={<PaginaFavoritos />} />
         <Route path="configuracoes" element={<PaginaConfiguracoes />} />

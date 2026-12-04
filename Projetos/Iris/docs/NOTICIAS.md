@@ -1,8 +1,45 @@
 # Notícias em tempo real, RAG e GraphRAG (Fase 3)
 
-> **Estado (04/12/2026):** coleta, deduplicação, indexação, busca híbrida, grafo com evidências,
-> comunidades, perguntas com fontes e fluxo em tempo real implementados e testados no servidor.
-> A Central de notícias do front (`/app/noticias`) está ligada à API: lista, tempo real, busca e perguntas.
+> **Estado (04/12/2026): o modo principal é sob demanda.** Decisão do Paulo: não há central de notícias.
+> As notícias são buscadas só quando uma análise é criada, sobre o tema dela (5 a 10 notícias), e entram
+> no contexto da análise junto com o RAG dos documentos. Economiza tokens, rede e banco.
+> A coleta contínua (worker, RAG das notícias e GraphRAG) continua no código como **opcional** e
+> desligada: só roda se alguém iniciar o `daily_intelligence.worker`.
+
+## Sob demanda (`POST /news/context`) — o modo principal
+
+```
+tema da análise ─► entender (código, sem LLM) ─► consulta GDELT ──┐
+"Guerra entre a      entidades: russia, ucrania   (Rússia OR Russia) ├─► pontuar (aderência ao tema
+ Rússia e a Ucrânia" palavras: guerra             (Ucrânia OR …)   │    + relevância RI + atualidade)
+                                                  feeds RSS filtrados┘  ─► deduplicar ─► as N melhores
+                                                  pelo tema                ─► trecho curto de cada uma
+                                                                           ─► cache (3 h por tema)
+```
+
+- **Sem banco e sem LLM:** custo zero de tokens na busca. A análise paga só pelos trechos que usa
+  (~8 notícias × ~400 tokens).
+- **Tema → consulta:** entidades (países, ONU, OTAN, UE, Mercosul…) viram grupos `(português OR inglês)`
+  em E; palavras do assunto com tradução conhecida (guerra, sanções, acordo…) entram com acento;
+  tema fora do vocabulário usa as próprias palavras. Siglas só em maiúsculas ("eu" e "un" são palavras),
+  e "irá" não é o Irã.
+- **Fontes:** GDELT (`sort=hybridrel`, só pt/en/es, janela `horas`) e os feeds RSS, dos quais só entra o
+  que cita **todas** as entidades do tema no título ou no resumo. Uma fonte fora do ar não derruba a busca.
+- **Limite da GDELT** (um pedido a cada 5 s por IP): trava global, e no 429 espera a vez e tenta mais uma.
+- **Cache por tema** (`NEWS_CONTEXT_CACHE_MINUTES`, padrão 180): "Rússia e Ucrânia" e "Ucrânia e
+  Rússia" são o mesmo tema. Resultado vazio não fica guardado.
+- **Pedido:** `{"tema": "...", "limite": 8, "horas": 72}` → entidades, palavras, consulta, notícias (título,
+  veículo, link, data, idioma, trecho, aderência), falhas de fonte, `do_cache`.
+- **Front:** `buscarNoticiasDoTema()` em `frontend/src/services/noticias.ts`. A tela de análise chama
+  quando o motor de análise for ligado ao servidor (hoje a conversa é demonstração).
+
+**Teste real (04/12):** "Guerra entre a Rússia e a Ucrânia" trouxe 3 notícias dos feeds (DW, BBC) em
+12 s; repetir com as palavras em outra ordem veio do cache em 0 s. A GDELT respondeu 429 neste
+ambiente (IP compartilhado, acima do limite dela) — num servidor próprio isso não deve acontecer.
+
+---
+
+# Modo opcional: coleta contínua (desligado)
 
 ## O fluxo
 
@@ -60,6 +97,7 @@ cada afirmação com [n] → citações inexistentes removidas.
 | GET | `/news/search?q=` | Busca híbrida (ou só lexical, sem chave). Resultado por trecho, com a origem de cada um. |
 | POST | `/news/ask` | Pergunta com resposta citada, fontes, relações e entidades usadas. Exige chave. |
 | POST | `/news/collect` | Uma rodada de coleta agora. |
+| POST | `/news/context` | **Sob demanda:** as poucas notícias recentes do tema de uma análise. |
 | GET | `/news/stats` | Linhas e espaço em disco de cada tabela, trechos com vetor e os limites em vigor. |
 | GET | `/graph/entities`, `/graph/entities/{id}`, `/graph/communities` | O grafo, sempre com a evidência e a matéria de cada relação. |
 
@@ -115,7 +153,7 @@ seis tabelas (sem vetores, porque não há chave aqui).
 
 ## Validação (04/12/2026)
 
-- 250 testes passando (crescimento controlado incluído) com PostgreSQL 16 + pgvector 0.6 (180 sem banco). Ruff sem apontamentos nos módulos.
+- 263 testes passando (sob demanda e crescimento controlado incluídos) com PostgreSQL 16 + pgvector 0.6 (180 sem banco). Ruff sem apontamentos nos módulos.
 - Migração conferida contra os modelos (autogenerate sem diferenças) e com descida/subida.
 - **Rodada real** contra os 6 feeds RSS: 201 matérias guardadas e indexadas (busca lexical), a
   segunda rodada reconheceu as 201 como repetidas. A GDELT não respondeu neste ambiente (rede
@@ -131,15 +169,8 @@ seis tabelas (sem vetores, porque não há chave aqui).
 - Restos de layout no trecho: o "Published" da BBC já sai; outros veículos podem ter os seus.
 - Autenticação e limite de requisições antes de expor `/news/ask` e `/news/collect` (geram custo).
 
-## Central de notícias no site (`frontend/src/pages/Noticias/PaginaNoticias.tsx`)
+## (Removida) Central de notícias no site
 
-- **Lista** das mais recentes (30 por vez, "Carregar mais"), com veículo, data, idioma, link externo seguro e o trecho.
-- **Tempo real:** `EventSource` em `/news/stream`; selo "Ao vivo"/"Reconectando…". Notícias novas não empurram a lista:
-  aparecem num botão "N notícias novas · mostrar".
-- **Busca** (`/news/search`): um resultado por matéria; avisa quando é só por palavras (servidor sem chave).
-- **Perguntar sobre as notícias** (`/news/ask`): resposta com [n] ligado à fonte (número inexistente não vira link),
-  lista de fontes e as relações do grafo usadas. Sem chave no servidor, explica e o resto continua funcionando.
-- **Estados honestos:** prévia publicada (sem servidor), servidor fora do ar (tentar de novo), sem banco, sem notícias.
-  Nada é simulado.
-- Proxy do Vite: `/news` e `/graph` vão para a API em desenvolvimento.
-- Capturas com a API real e as 201 notícias coletadas: `frontend/docs/redesign-v3/capturas/noticias-*.png`.
+A aba `/app/noticias` existiu de 04/12 até a decisão de buscar notícias só sob demanda; foi apagada
+(página, testes e capturas estão no histórico do git, commit `5e13b42`). O endereço antigo redireciona
+para as investigações.

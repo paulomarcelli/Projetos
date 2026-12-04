@@ -21,8 +21,9 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session, aliased
 
 from daily_intelligence import retencao
-from daily_intelligence.pipeline import Coletor
+from daily_intelligence.pipeline import Coletor, cliente_http
 from daily_intelligence.servicos import embeddings_ou_nada, extrator_ou_nada
+from daily_intelligence.sob_demanda import BuscadorDeNoticias
 from database.models import GraphCommunity, GraphEntity, GraphRelation, NewsArticle
 from database.session import get_session
 from graphrag import consulta as grafo_consulta
@@ -247,6 +248,73 @@ async def tempo_real(
         eventos(),
         media_type="text/event-stream",
         headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )
+
+
+class PedidoDeContexto(BaseModel):
+    tema: str = Field(
+        min_length=3, max_length=500, description="O tema da análise, em texto livre."
+    )
+    limite: int = Field(default=8, ge=1, le=15)
+    horas: int = Field(default=72, ge=1, le=720, description="Só notícias destas últimas horas.")
+
+
+class NoticiaDoTema(BaseModel):
+    titulo: str
+    veiculo: str
+    url: str
+    publicada_em: datetime | None
+    idioma: str | None
+    origem: str
+    trecho: str | None
+    origem_do_trecho: str | None
+    aderencia: int
+
+
+class ContextoDeNoticias(BaseModel):
+    entidades: list[str]
+    palavras: list[str]
+    consulta: str | None
+    noticias: list[NoticiaDoTema]
+    falhas_de_fonte: list[str]
+    buscado_em: datetime
+    do_cache: bool
+
+
+def buscador_dep(request: Request) -> BuscadorDeNoticias:
+    """Um buscador por aplicação: guarda o cache e respeita o limite de pedidos da GDELT."""
+    buscador = getattr(request.app.state, "buscador_de_noticias", None)
+    if buscador is None:
+        settings = request.app.state.settings
+        buscador = BuscadorDeNoticias(settings, cliente_http(settings))
+        request.app.state.buscador_de_noticias = buscador
+    return buscador
+
+
+@router.post(
+    "/news/context",
+    response_model=ContextoDeNoticias,
+    responses=ERROS,
+    summary="Notícias recentes sobre o tema de uma análise (sob demanda)",
+)
+def contexto_do_tema(
+    corpo: PedidoDeContexto,
+    buscador: Annotated[BuscadorDeNoticias, Depends(buscador_dep)],
+) -> ContextoDeNoticias:
+    """Busca na GDELT e nos feeds RSS só as poucas notícias do tema. Não usa banco nem LLM: é o
+    contexto recente que a análise junta com o RAG dos documentos."""
+    c = buscador.buscar(corpo.tema, limite=corpo.limite, horas=corpo.horas)
+    return ContextoDeNoticias(
+        entidades=list(c.tema.entidades),
+        palavras=list(c.tema.palavras),
+        consulta=c.consulta,
+        noticias=[
+            NoticiaDoTema(**{k: v for k, v in n.__dict__.items() if k != "pontos"})
+            for n in c.noticias
+        ],
+        falhas_de_fonte=list(c.falhas_de_fonte),
+        buscado_em=c.buscado_em,
+        do_cache=c.do_cache,
     )
 
 

@@ -142,12 +142,29 @@ function MotorIndisponivel({ conversa, aoVerExemplo }: { conversa: Conversa; aoV
 // ------------------------------------------------------------------ P3: resultado e cartões de futuro (35:130)
 
 
-function CartaoDeFuturo({ r, id }: { r: ResultadoDeInvestigacao; id: CenarioId }) {
+function CartaoDeFuturo({ r, id, compacto = false }: { r: ResultadoDeInvestigacao; id: CenarioId; compacto?: boolean }) {
   const visao = useVisao();
   const c = r.cenarios.find((x) => x.id === id)!;
   const refDoDado = cenarioDeReferencia(r);
   const ref = refDoDado?.id === id;
   const n = visao?.destaque?.tipo === "cenario" && visao.destaque.id === id ? visao.destaque.n : null;
+  // Com a análise aberta ao lado, o cartão vira uma linha (letra, nome, arquétipo): o painel já mostra o resto.
+  if (compacto)
+    return (
+      <button
+        type="button"
+        role="link"
+        onClick={() => visao?.abrirCenario(id)}
+        aria-label={`Cenário ${id}, ${c.nome}: abrir na análise`}
+        data-citado={n ?? undefined}
+        className={`flex min-h-11 w-full items-center gap-2.5 rounded-[10px] px-2 py-1.5 text-left hover:bg-v3-recuo ${n ? CLASSE_CITADO : ""}`}
+      >
+        <LetraCenario id={id} tamanho={22} />
+        <span className="min-w-0 flex-1 truncate v3-corpo font-medium text-v3-texto">{c.nome}</span>
+        <span className="shrink-0 v3-legenda text-v3-texto-3">{c.arquetipo}</span>
+        {n && <SeloCitado n={n} />}
+      </button>
+    );
   return (
     <button
       type="button"
@@ -176,13 +193,16 @@ function CartaoDeFuturo({ r, id }: { r: ResultadoDeInvestigacao; id: CenarioId }
 function Resultado({ r, prontos, demonstracao, lado, resumo }: { r: ResultadoDeInvestigacao; prontos: boolean; demonstracao: boolean; lado: boolean; resumo?: boolean }) {
   const visao = useVisao();
   const ordem = [cenarioDeReferencia(r), ...cenariosAlternativos(r)].filter(Boolean).map((c) => c!.id);
+  // FutuRI Lab (04/12/2026): com a análise à vista ao lado, a mensagem não repete o painel — fica a conclusão e uma
+  // linha por cenário. Sem o painel (celular na aba Conversa, painel fechado), a mensagem continua completa.
+  const aoLado = !!visao?.painelAberto;
   return (
     <MensagemIris ocupada={!prontos}>
       <p className="m-0 v3-rotulo text-v3-texto-3">
         {resumo ? "Resumo da análise" : "Análise pronta"} · pelo método prospectivo{demonstracao ? " · demonstração" : ""}
       </p>
       <p className="m-0 v3-leitura">{r.conclusaoPrincipal?.texto ?? r.sintese}</p>
-      {r.incertezas.length > 0 && (
+      {r.incertezas.length > 0 && !aoLado && (
         <ul aria-label="Incertezas críticas" className="m-0 flex list-none flex-col gap-1 p-0">
           {r.incertezas.map((i) => (
             <li key={i.id} className="flex flex-wrap items-baseline gap-x-2 v3-legenda text-v3-texto">
@@ -196,11 +216,19 @@ function Resultado({ r, prontos, demonstracao, lado, resumo }: { r: ResultadoDeI
         </ul>
       )}
       {prontos ? (
-        <div className={`grid gap-2.5 ${lado ? "md:grid-cols-3" : ""}`}>
-          {ordem.map((id) => (
-            <CartaoDeFuturo key={id} r={r} id={id} />
-          ))}
-        </div>
+        aoLado ? (
+          <div className="-mx-2 flex flex-col">
+            {ordem.map((id) => (
+              <CartaoDeFuturo key={id} r={r} id={id} compacto />
+            ))}
+          </div>
+        ) : (
+          <div className={`grid gap-2.5 ${lado ? "md:grid-cols-3" : ""}`}>
+            {ordem.map((id) => (
+              <CartaoDeFuturo key={id} r={r} id={id} />
+            ))}
+          </div>
+        )
       ) : (
         <p role="status" className="m-0 flex items-center gap-2 v3-legenda text-v3-texto-3">
           <Loader2 size={14} className="v3-gira" aria-hidden="true" />
@@ -221,7 +249,7 @@ function Resultado({ r, prontos, demonstracao, lado, resumo }: { r: ResultadoDeI
               Abrir análise
             </button>
           )}
-          <span className="v3-legenda text-v3-texto-3">Os cartões levam o painel até o cenário.</span>
+          {!aoLado && <span className="v3-legenda text-v3-texto-3">Os cartões levam o painel até o cenário.</span>}
         </p>
       )}
     </MensagemIris>

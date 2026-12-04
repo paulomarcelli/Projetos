@@ -79,9 +79,8 @@ def _tupla(valores) -> tuple[str, ...]:
 def _validar(valores, aceitos, nome: str) -> tuple[str, ...]:
     saida = tuple(v.casefold() for v in _tupla(valores))
     if fora := [v for v in saida if v not in aceitos]:
-        raise FiltroInvalido(
-            f"{nome} desconhecido(a): {fora[0][:40]!r}. Aceitos: {', '.join(sorted(aceitos))}."
-        )
+        lista = ", ".join(sorted(aceitos))
+        raise FiltroInvalido(f"Valor desconhecido em {nome}: {fora[0][:40]!r}. Aceitos: {lista}.")
     return saida
 
 
@@ -114,9 +113,9 @@ class Filtros:
                     f"País desconhecido: {p[:40]!r}. Use o código ISO alfa-3 (ex.: BRA, ARG)."
                 ) from None
         definir(self, "paises", tuple(dict.fromkeys(paises)))
-        definir(self, "regioes", _validar(self.regioes, REGIOES, "Região"))
-        definir(self, "temas", _validar(self.temas, TEMAS, "Tema"))
-        definir(self, "tipos", _validar(self.tipos, TIPOS, "Tipo de fonte"))
+        definir(self, "regioes", _validar(self.regioes, REGIOES, "região"))
+        definir(self, "temas", _validar(self.temas, TEMAS, "tema"))
+        definir(self, "tipos", _validar(self.tipos, TIPOS, "tipo de fonte"))
         idiomas = tuple(i.casefold().split("-")[0] for i in _tupla(self.idiomas))
         if fora := [i for i in idiomas if not re.fullmatch(r"[a-z]{2,3}", i)]:
             raise FiltroInvalido(

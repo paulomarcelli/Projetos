@@ -166,8 +166,7 @@ describe("delimitação: regras simples e explicáveis", () => {
 });
 
 describe("entrada estilo chat (D1/M1)", () => {
-  it("só a saudação, a caixa em pílula, 3 exemplos e a linha do método; sem stepper nem painel lateral", async () => {
-    const u = userEvent.setup();
+  it("só a saudação, a caixa em pílula e 3 exemplos; sem a linha do método, sem stepper nem painel lateral", async () => {
     montar("/app/nova");
     expect(screen.getByRole("heading", { level: 1, name: "Que futuro vamos investigar?" })).toBeInTheDocument();
     expect(screen.getByRole("textbox", { name: "Sua pergunta sobre o futuro" })).toBeInTheDocument();
@@ -180,10 +179,9 @@ describe("entrada estilo chat (D1/M1)", () => {
     expect(screen.queryByRole("button", { name: "Usar documento da base" })).not.toBeInTheDocument();
     // vazio, enviar fica desabilitado (45% + aria-disabled)
     expect(screen.getByRole("button", { name: "Enviar" })).toHaveAttribute("aria-disabled", "true");
-    await u.click(screen.getByRole("button", { name: "Como funciona?" }));
-    const painel = await screen.findByRole("dialog", { name: "Como esta análise foi feita" });
-    expect(within(painel).getByText("Pergunta prospectiva")).toBeInTheDocument();
-    expect(within(painel).getAllByText(/^(Disponível|Próxima fase|Planejada)$/).length).toBe(6);
+    // sem a frase do método nem o "Como funciona?" no início (pedido do Paulo, 04/12/2026)
+    expect(screen.queryByText(/da sua pergunta a 3 futuros/)).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Como funciona?" })).not.toBeInTheDocument();
   });
 
   it("Shift+Enter quebra a linha; Enter envia", async () => {

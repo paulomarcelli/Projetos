@@ -5,12 +5,11 @@
  * ao rolar. Clicar num ator, sinal ou fator (ou selecionar um trecho) põe o elemento como contexto do chat.
  */
 import { ArrowRight, ChevronDown, ChevronLeft } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useRef } from "react";
 import { Link } from "react-router";
 import { ROTAS } from "../../../config/rotas";
 import type { Cenario, CenarioId } from "../../../types/cenario";
 import type { ResultadoDeInvestigacao } from "../../../types/investigacao";
-import { reduzirMovimento } from "../../../utils/movimento";
 import { useResultado } from "../investigacao/contexto";
 import { ChipEpistemico, COR_CENARIO, LetraCenario, TituloDeBloco } from "../../v3/primitivos";
 import { AnaliseDaInvestigacao } from "./AnaliseDaInvestigacao";
@@ -31,38 +30,6 @@ import {
   sinaisDoCenario,
 } from "./prospectiva";
 
-const MODULOS = [
-  { id: "origem", nome: "Origem" },
-  { id: "rompe", nome: "O que se rompe" },
-  { id: "premissas", nome: "Premissas" },
-  { id: "gatilhos", nome: "Gatilhos" },
-  { id: "acontece", nome: "Como acontece" },
-  { id: "consequencias", nome: "Consequências" },
-  { id: "atores", nome: "Atores" },
-  { id: "indicadores", nome: "Indicadores" },
-  { id: "evidencias", nome: "Evidências" },
-] as const;
-
-function BarraDeModulos({ ativo, noPainel }: { ativo: string; noPainel: boolean }) {
-  const ir = (id: string) => {
-    const el = document.getElementById(`mod-${id}`);
-    el?.scrollIntoView?.({ behavior: reduzirMovimento() ? "auto" : "smooth", block: "start" });
-    el?.querySelector<HTMLElement>("h2")?.focus({ preventScroll: true });
-  };
-  return (
-    <nav aria-label="Módulos do cenário" className="sticky z-10 -mx-1 bg-v3-fundo px-1 py-2 print:hidden" style={{ top: noPainel ? 0 : "var(--altura-topo, 64px)" }}>
-      <ul className="m-0 flex list-none gap-2 overflow-x-auto p-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden max-md:[mask-image:linear-gradient(to_right,black_calc(100%-2rem),transparent)] md:flex-wrap md:overflow-visible">
-        {MODULOS.map((m) => (
-          <li key={m.id} className="shrink-0">
-            <button type="button" className="v3-pilula" aria-current={ativo === m.id ? "true" : undefined} onClick={() => ir(m.id)}>
-              {m.nome}
-            </button>
-          </li>
-        ))}
-      </ul>
-    </nav>
-  );
-}
 
 /** Mini-matriz das duas primeiras incertezas: onde cada cenário cai. */
 function MiniMatriz({ r, c }: { r: ResultadoDeInvestigacao; c: Cenario }) {
@@ -212,23 +179,6 @@ export function ModulosDoCenario({ id }: { id: CenarioId }) {
   const origem = geradoPor(r, c);
   const sinais = sinaisDoCenario(r, c.id);
   const corpo = useRef<HTMLDivElement>(null);
-  const [ativo, setAtivo] = useState("origem");
-  // módulo em leitura acende na barra
-  useEffect(() => {
-    if (typeof IntersectionObserver === "undefined") return;
-    const obs = new IntersectionObserver(
-      (es) => {
-        const visivel = es.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
-        if (visivel) setAtivo(visivel.target.id.replace("mod-", ""));
-      },
-      { rootMargin: "-20% 0px -60% 0px" },
-    );
-    MODULOS.forEach((m) => {
-      const el = document.getElementById(`mod-${m.id}`);
-      if (el) obs.observe(el);
-    });
-    return () => obs.disconnect();
-  }, [c.id]);
 
   const fav = c.favoraveis;
   const contra = c.contrarias;
@@ -306,7 +256,6 @@ export function ModulosDoCenario({ id }: { id: CenarioId }) {
         )
       )}
 
-      <BarraDeModulos ativo={ativo} noPainel={!!visao} />
 
       <div ref={corpo} className="flex flex-col gap-12">
         <Modulo id="origem" numero="1" titulo="De onde vem este cenário" apoio="Combinação de hipóteses sobre as incertezas críticas.">

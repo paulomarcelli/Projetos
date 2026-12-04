@@ -286,11 +286,6 @@
     0 0 0 4px color-mix(in srgb, var(--hz-ia-1) 18%, transparent),
     0 12px 48px -12px color-mix(in srgb, var(--hz-ia-2) 45%, transparent);
 }
-/* o anel de foco é o da caixa inteira (acima); o campo de dentro não desenha um segundo retângulo */
-.iris-v3 .v3-composer textarea:focus-visible,
-.iris-v3 [data-composer] textarea:focus-visible {
-  outline: none;
-}
 .iris-v3 .v3-composer[data-ocupado] {
   background:
     linear-gradient(var(--color-v3-elevada), var(--color-v3-elevada)) padding-box,
@@ -460,6 +455,13 @@
 
 } /* fim de @layer components */
 
+/* o anel de foco é o da caixa inteira; o campo de dentro não desenha um segundo retângulo. Fica fora das camadas
+   porque a regra geral `.iris-v3 :focus-visible` (v3.css) também está fora e venceria qualquer regra em camada. */
+.iris-v3 .v3-composer textarea:focus-visible,
+.iris-v3 [data-composer] textarea:focus-visible {
+  outline: none;
+}
+
 /* ------------------------------------------------------------------ moldura */
 /* menu lateral de vidro: a aurora passa por trás */
 .iris-v3 .hz-lateral {
@@ -506,6 +508,15 @@
   height: var(--hz-arco-altura, 300px);
   overflow: hidden;
   pointer-events: none;
+  /* o brilho se dissolve nas laterais e no alto, sem bordas retas de caixa */
+  -webkit-mask:
+    linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent),
+    linear-gradient(180deg, transparent, #000 40%);
+  -webkit-mask-composite: source-in;
+  mask:
+    linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent),
+    linear-gradient(180deg, transparent, #000 40%);
+  mask-composite: intersect;
 }
 .hz-arco-planeta,
 .hz-arco-planeta::after {
@@ -561,32 +572,13 @@
     radial-gradient(closest-side at 66% 62%, color-mix(in srgb, var(--hz-ia-2) 24%, transparent), transparent);
   filter: blur(30px);
 }
-.hz-arco-amanhecer {
-  position: absolute;
-  left: calc(50% - 8%);
-  top: calc(var(--hz-arco-crista, 46%) - 4px);
-  width: min(220px, 30%);
-  height: 10px;
-  transform: translateX(-50%);
-  border-radius: 999px;
-  background: var(--hz-amanhecer);
-  filter: blur(9px);
-  opacity: 0.75;
-}
-:root[data-tema="claro"] .hz-arco-amanhecer {
-  opacity: 0.5;
-}
 /* a luz nasce uma vez (Gemini: movimento com começo e fim) */
 .hz-arco-planeta,
-.hz-arco-atmosfera,
-.hz-arco-amanhecer {
+.hz-arco-atmosfera {
   animation: hz-amanhece 1400ms var(--ease-saida, cubic-bezier(0.23, 1, 0.32, 1)) both;
 }
 .hz-arco-atmosfera {
   animation-delay: 120ms;
-}
-.hz-arco-amanhecer {
-  animation-delay: 260ms;
 }
 @keyframes hz-amanhece {
   from {
@@ -634,8 +626,7 @@
   .iris-v3 .v3-esqueleto,
   .hz-estrela-viva,
   .hz-arco-planeta,
-  .hz-arco-atmosfera,
-  .hz-arco-amanhecer {
+  .hz-arco-atmosfera {
     animation: none;
   }
 }
@@ -643,8 +634,7 @@
 :root[data-movimento="reduzido"] .iris-v3 .v3-esqueleto,
 :root[data-movimento="reduzido"] .hz-estrela-viva,
 :root[data-movimento="reduzido"] .hz-arco-planeta,
-:root[data-movimento="reduzido"] .hz-arco-atmosfera,
-:root[data-movimento="reduzido"] .hz-arco-amanhecer {
+:root[data-movimento="reduzido"] .hz-arco-atmosfera {
   animation: none;
 }
 

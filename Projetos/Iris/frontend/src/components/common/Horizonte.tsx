@@ -14,7 +14,6 @@ export function ArcoDoHorizonte({ className = "" }: { className?: string }) {
     <div aria-hidden="true" className={`hz-arco ${className}`}>
       <span className="hz-arco-atmosfera" />
       <span className="hz-arco-planeta" />
-      <span className="hz-arco-amanhecer" />
     </div>
   );
 }

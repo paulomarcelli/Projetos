@@ -22,7 +22,6 @@ import { ROTAS } from "../../../config/rotas";
 import { useRascunhos, type Rascunho } from "../../../hooks/useArmazenamentoLocal";
 import { definirRascunhoAtivo, useBarraLimpa, useTrilha } from "../../../store/interface";
 import { iniciarConversa } from "../../analysis/conversa/motor";
-import { PainelMetodo } from "../../analysis/v3/pecas";
 import { EstrelaIris, MarcaDaPlataforma } from "../../common/Marca";
 import { CaixaDePergunta, type DocumentoAnexado } from "../../v3/CaixaDePergunta";
 import { ANOS_RAPIDOS, ANO_ATUAL, deduzirAno, deduzirAtores, falaDoFuturo, prazoDoAno, reformular } from "./delimitacao";
@@ -201,7 +200,6 @@ export function NovaInvestigacaoConversacional({ rascunhoId, perguntaInicial = "
   const [texto, setTexto] = useState(inicial.questao ? "" : perguntaInicial);
   const [idRascunho, setIdRascunho] = useState<string | undefined>(rascunhoId && inicial.questao ? rascunhoId : undefined);
   const [salvo, setSalvo] = useState<"" | "ok" | "falhou">(inicial.questao ? "ok" : "");
-  const [metodo, setMetodo] = useState(false);
   const [outroAno, setOutroAno] = useState(false);
   const [aviso, setAviso] = useState("");
   const [botaoVisivel, setBotaoVisivel] = useState(true);
@@ -402,14 +400,7 @@ export function NovaInvestigacaoConversacional({ rascunhoId, perguntaInicial = "
               ))}
             </div>
           </Chips>
-          <p className="m-0 v3-legenda text-v3-texto-2">
-            Método prospectivo: da sua pergunta a 3 futuros possíveis e aos sinais que os antecipam.{" "}
-            <button type="button" className="v3-link max-md:mt-2 max-md:block max-md:w-full" aria-haspopup="dialog" onClick={() => setMetodo(true)}>
-              Como funciona?
-            </button>
-          </p>
         </div>
-        <PainelMetodo aberto={metodo} aoFechar={() => setMetodo(false)} />
       </div>
     );
 

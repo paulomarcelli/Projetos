@@ -9,7 +9,7 @@
  * Os chips de sugestão ENVIAM a pergunta direto (sem editor): a mensagem enviada e o "Consultando a análise…" aparecem na
  * conversa, e o campo continua livre.
  */
-import { ArrowUpRight, CircleAlert, CirclePlus, Loader2, X } from "lucide-react";
+import { CircleAlert, CirclePlus, Loader2, X } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { useNavigate } from "react-router";
 import { PREVIA } from "../../../config/env";
@@ -29,7 +29,7 @@ import { ROTULO_FOCO, useChatDaAnalise } from "./chatContexto";
 import { cenarioDeReferencia, cenariosAlternativos, PARADAS, poloCurto } from "./prospectiva";
 import { CriandoAnalise } from "./CriandoAnalise";
 import { etapasDoProgresso, ListaDeEtapas, PilulaPensando, type EstadoEtapa } from "./progresso";
-import { alvosDaResposta, respostaCompacta, sugestoesDaParada } from "./respostaDoChat";
+import { alvosDaResposta, respostaCompacta } from "./respostaDoChat";
 import { CLASSE_CITADO, SeloCitado, useVisao, type Alvo } from "./visao";
 
 export type ModoDaConversa = "pagina" | "coluna" | "aba";
@@ -439,7 +439,6 @@ export function ConversaDaInvestigacao({
         : visao?.parada === "futuros"
           ? "Pergunte sobre os futuros…"
           : "Pergunte sobre a análise…";
-  const sugestoes = r && !processando ? sugestoesDaParada(r, visao?.parada ?? "entender", visao?.cenario ?? null) : [];
   const citacao = foco && foco.tipo !== "parada" && foco.tipo !== "cenario" ? foco : null;
 
   const caixa = (
@@ -547,21 +546,6 @@ export function ConversaDaInvestigacao({
 
   const rodape = (
     <div className="flex flex-col gap-3">
-      {sugestoes.length > 0 && (
-        <div className="flex flex-col gap-2">
-          <p className="m-0 v3-legenda text-v3-texto-3">
-            Perguntas sugeridas sobre {visao?.cenario ? `o cenário ${visao.cenario}` : (PARADAS.find((p) => p.id === visao?.parada)?.nome ?? "Entender")}
-          </p>
-          <div role="group" aria-label="Sugestões de perguntas" className={`flex gap-2 ${modo === "aba" ? "-mx-4 overflow-x-auto px-4 pb-1 [scrollbar-width:none]" : "flex-wrap"}`}>
-            {sugestoes.map((s) => (
-              <button key={s} type="button" className="v3-pilula v3-sugestao min-h-11 shrink-0" disabled={ocupada} onClick={() => enviar(s)}>
-                <ArrowUpRight size={15} aria-hidden="true" className="shrink-0 text-v3-acao" />
-                {s}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
       {caixa}
     </div>
   );

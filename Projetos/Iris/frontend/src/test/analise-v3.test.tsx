@@ -213,7 +213,8 @@ describe("um chat só: a conversa da investigação ao lado do painel", () => {
     const log = screen.getByRole("log", { name: "Conversa com a Iris" });
     // investigação sem conversa salva: a Iris abre com o resumo da análise
     expect(within(log).getByText(/Resumo da análise/)).toBeInTheDocument();
-    expect(screen.getByRole("group", { name: "Sugestões de perguntas" })).toHaveTextContent("Que sinal aparece primeiro?");
+    // sem perguntas sugeridas na conversa (pedido do Paulo, 04/12/2026)
+    expect(screen.queryByRole("group", { name: "Sugestões de perguntas" })).not.toBeInTheDocument();
     await u.type(screen.getByRole("textbox", { name: "Pergunta para a Iris" }), "Quais indicadores devemos acompanhar?{Enter}");
     expect(await within(log).findByText(/ainda não está ligada no servidor/)).toBeInTheDocument();
     expect(within(log).getByText("Contexto: Futuros")).toBeInTheDocument();
@@ -275,7 +276,8 @@ describe("exploração do cenário (camadas 2 e 3)", () => {
     const posicoes = ordem.map((t) => titulos.findIndex((x) => x?.startsWith(t)));
     expect(posicoes.every((p) => p >= 0)).toBe(true);
     expect([...posicoes].sort((a, b) => a - b)).toEqual(posicoes);
-    expect(screen.getByRole("navigation", { name: "Módulos do cenário" })).toBeInTheDocument();
+    // sem a barra de módulos (pedido do Paulo, 04/12/2026)
+    expect(screen.queryByRole("navigation", { name: "Módulos do cenário" })).not.toBeInTheDocument();
     expect(screen.getByRole("table")).toHaveTextContent(`No tendencial (${cenarioDeReferencia(r)!.id})`);
     for (const d of ["Política", "Economia", "Diplomacia", "Segurança", "Relações regionais e globais"]) expect(screen.getByText(d)).toBeInTheDocument();
     expect(screen.getByText("Sustentam")).toBeInTheDocument();
@@ -621,25 +623,6 @@ describe("celular e tablet: área de trabalho (§18.2)", () => {
       await u.click(aAnalise);
       await u.click(aConversa);
       expect(screen.getByRole("textbox", { name: "Pergunta para a Iris" })).toHaveValue("rascunho da pergunta");
-    } finally {
-      restaurar();
-    }
-  });
-
-  it("tocar numa sugestão envia direto como pergunta (sem editor): a mensagem aparece e o campo continua com o que já estava", async () => {
-    const restaurar = emCelular();
-    try {
-      const u = userEvent.setup();
-      analise({ parada: "futuros" });
-      await u.click(screen.getByRole("tab", { name: /Conversa/ }));
-      await u.type(screen.getByRole("textbox", { name: "Pergunta para a Iris" }), "outra coisa");
-      const sugestao = within(screen.getByRole("group", { name: "Sugestões de perguntas" })).getAllByRole("button")[0];
-      const texto = sugestao.textContent!.trim();
-      await u.click(sugestao);
-      const log = screen.getByRole("log", { name: "Conversa com a Iris" });
-      expect(await within(log).findByText(texto)).toBeInTheDocument();
-      expect(screen.getByRole("textbox", { name: "Pergunta para a Iris" })).toHaveValue("outra coisa");
-      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     } finally {
       restaurar();
     }

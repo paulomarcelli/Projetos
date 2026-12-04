@@ -103,6 +103,7 @@ partes. Leia o índice, escolha as partes que servem e leia o `SKILL.md` de cada
 | Crítica de uma tela | `skills/design-critique/SKILL.md` e as `critique-*` |
 | Acessibilidade | `skills/accessibility-audit/SKILL.md` |
 | Animação | `skills/animate/SKILL.md` e `skills/review-animations/SKILL.md` |
+| Componente pronto, efeito, fundo animado ou 3D (React Bits, Magic UI, shadcn/ui, Animate UI, coss, Uiverse, Animata, Motion, Three.js) | `skills/bibliotecas-ui/SKILL.md`, que aponta para as skills oficiais `shadcn`, `magic-ui`, `animate-ui` e `coss` |
 
 No Figma, carregue antes a skill `figma:figma-use` (e `figma:figma-generate-library` para design system,
 `figma:figma-generate-design` para telas). Ela evita os erros que já aconteceram: fonte não carregada, `resize` que zera o

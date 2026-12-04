@@ -1,11 +1,11 @@
 ---
 name: design-skills
-description: "Unified design toolkit (140 sub-skills, including Claude–Figma MCP design workflow, Impeccable, Direção de Arte em português and SEO para o Google) for UI/UX design, art direction for landing pages, SEO (meta tags, schema, Core Web Vitals), visual design and taste, design systems and tokens, animation and motion (web, Apple-style, React Native/Expo, Lottie), interaction-design laws (Fitts, Hick, Gestalt…), visual critique, accessibility, UX research, UX strategy, prototyping and testing, design ops, branding, banners, slides and handoff. Use for any design, UI, UX, frontend polish, animation or design-research task."
+description: "Unified design toolkit (146 sub-skills, including UI/motion/3D libraries — React Bits, Magic UI, shadcn/ui, Animate UI, coss, Motion, Three.js — including Claude–Figma MCP design workflow, Impeccable, Direção de Arte em português and SEO para o Google) for UI/UX design, art direction for landing pages, SEO (meta tags, schema, Core Web Vitals), visual design and taste, design systems and tokens, animation and motion (web, Apple-style, React Native/Expo, Lottie), interaction-design laws (Fitts, Hick, Gestalt…), visual critique, accessibility, UX research, UX strategy, prototyping and testing, design ops, branding, banners, slides and handoff. Use for any design, UI, UX, frontend polish, animation or design-research task."
 ---
 
 # Design Skills (unified)
 
-This skill bundles 140 design sub-skills from several sources. Each sub-skill lives in `skills/<name>/` inside this folder.
+This skill bundles 146 design sub-skills from several sources. Each sub-skill lives in `skills/<name>/` inside this folder.
 
 ## How to use
 
@@ -208,3 +208,12 @@ This skill bundles 140 design sub-skills from several sources. Each sub-skill li
 ## SEO (busca no Google)
 
 - **seo-google** — Especialista em SEO: pesquisa de palavras-chave, SEO on-page (title, meta description, cabeçalhos, URLs, imagens), qualidade de conteúdo (E-E-A-T), SEO técnico (schema/dados estruturados, robots.txt, sitemap, canonical), Core Web Vitals (LCP, INP, CLS), SEO mobile e local, links internos, clusters de conteúdo, featured snippets e monitoramento (Search Console, GA4, PageSpeed). Use ao otimizar páginas para a busca, auditar SEO, escrever meta tags ou planejar conteúdo para tráfego orgânico. Combina com `direcao-de-arte`/`taste-skill` (a página bonita) e `ux-writing` (o texto).
+
+## Bibliotecas de UI, motion e 3D (skills oficiais + catálogo)
+
+- **bibliotecas-ui** — Catálogo em português das 10 bibliotecas de UI, motion e 3D (React Bits, Magic UI, shadcn/ui, Animate UI, Motion Primitives, Origin UI/coss, Uiverse, Animata, Motion, Three.js): para que serve cada uma, como trazer um componente, licença e qual sub-skill oficial ler. Comece por aqui quando precisar de um componente pronto, um efeito, uma microinteração, um fundo animado ou 3D.
+- **shadcn** — Skill oficial do shadcn/ui (shadcn-ui/ui): adicionar, buscar, corrigir, estilizar e compor componentes shadcn; registros, presets, components.json, design system a partir de um DESIGN.md.
+- **magic-ui** — Skill oficial do Magic UI (magicuidesign/magicui): escolher, instalar pelo registro shadcn (`@magicui/*`), integrar e revisar componentes Magic UI em React/Next.js.
+- **animate-ui** — Skill oficial do Animate UI (imskyleen/animate-ui): animar componentes shadcn/Radix/Base UI com Motion, regras e tokens de movimento (molas, curvas, escala, blur), auditoria de animações e ícones animados.
+- **coss** — Skill oficial do coss UI, antigo Origin UI (origin-space/originui): implementar componentes coss sobre Base UI e Tailwind v4, migrar de shadcn/Radix, overlays, acessibilidade e armadilhas comuns.
+- **coss-particles** — Índice oficial dos exemplos "particles" do coss UI: padrões prontos para copiar, cada um com descrição e URL JSON de instalação.

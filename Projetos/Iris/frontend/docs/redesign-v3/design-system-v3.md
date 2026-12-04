@@ -21,7 +21,7 @@ aqui não vai para o código sem passar pela Sofia.
 | Escuro | "Noite petróleo" (#0F1B24), não preto; o botão primário vira **areia**. | Escuro desenhado, não invertido: o petróleo do claro vira fundo, a areia vira ação. |
 | Arquitetura da análise | **3 paradas: Entender → Futuros → Fundamentos.** Futuros é a principal. Sem barra de 6 abas. | Pedido do Paulo (01/12): abas pouco intuitivas; "o foco é a análise prospectiva". |
 | Método | Toda a análise segue o **método prospectivo** (`src/config/metodo.ts`) e a interface mostra isso. | Regra do Paulo (01/12). |
-| Cenários | B = **referência** (continuidade das tendências); A e C = alternativos que dizem **o que rompem**. Origem = combinação de hipóteses sobre 2 incertezas críticas. | Regra do método. |
+| Cenários | **Referência = o tendencial** (continuidade das tendências), marcado pelo dado e nunca pela letra (no exemplo do Flávio, o A); os outros = alternativos que dizem **o que rompem**. Sem tendencial marcado, nenhum é referência. Origem = combinação de hipóteses sobre 2 incertezas críticas. | Regra do método. |
 | Números | Nada de probabilidade ou porcentagem. Plausibilidade, confiança e incerteza em **palavras** (baixa, moderada, alta). | Brief + método. |
 | Cores de cenário | A musgo, B índigo-ardósia, C óxido; só em fio, letra e rótulo. | Discretas e distintas entre si e dos estados (ΔE medido, §1.3). |
 | Ouro | Fora das telas analíticas (decisão de 24/11, mantida). | Confundia com o âmbar. |
@@ -65,11 +65,11 @@ Contraste = razão WCAG 2.x **no pior caso** entre as superfícies `fundo`, `sup
 | `sobre-primario` | `#F5F4F0` | `#172B3A` | texto sobre o primário | 13,22 / 9,48 |
 | `atencao` | `#895700` | `#E3B566` | hipótese, incerteza, alerta, projeção | 5,05 / 7,46 |
 | `atencao-suave` | `#F0EADE` | `#323837` | fundo de hipótese e de alerta | `atencao` sobre ele 5,12 / 6,30 |
-| `cenario-a` | `#566A2C` | `#BACB8C` | cenário A · favorável (musgo) | 4,96 / 8,10 |
-| `cenario-a-suave` | `#EBECE3` | `#2C3B3C` | fundo de "rompe com a referência" (A), quadrante A | 5,05 / 6,68 |
-| `cenario-b` | `#4A5486` | `#B6BCE4` | cenário B · tendencial/referência (índigo-ardósia) | 5,97 / 7,62 |
-| `cenario-b-suave` | `#E9E9EC` | `#2C3948` | faixa "cenário de referência" | 5,97 / 6,33 |
-| `cenario-c` | `#8A4B34` | `#E3A189` | cenário C · adverso (óxido) | 5,52 / 6,56 |
+| `cenario-a` | `#566A2C` | `#BACB8C` | cor da letra A (musgo); não diz o papel do cenário | 4,96 / 8,10 |
+| `cenario-a-suave` | `#EBECE3` | `#2C3B3C` | fundo suave da letra A (faixa e quadrante A) | 5,05 / 6,68 |
+| `cenario-b` | `#4A5486` | `#B6BCE4` | cor da letra B (índigo-ardósia); não diz o papel do cenário | 5,97 / 7,62 |
+| `cenario-b-suave` | `#E9E9EC` | `#2C3948` | fundo suave da letra B (faixa e quadrante B) | 5,97 / 6,33 |
+| `cenario-c` | `#8A4B34` | `#E3A189` | cor da letra C (óxido); não diz o papel do cenário | 5,52 / 6,56 |
 | `cenario-c-suave` | `#F0E9E4` | `#32363C` | fundo de ruptura (C), quadrante C | 5,57 / 5,63 |
 | `sucesso` | `#276B45` | `#86CFA1` | **só** estado real do sistema (envio concluído, documento indexado) | 5,29 / 7,72 |
 | `sucesso-suave` | `#E6ECE5` | `#253C3F` | fundo de sucesso | 5,34 / 6,37 |
@@ -215,7 +215,7 @@ troca direta; o ícone de carregando não gira (vira o texto "Carregando…").
 | **Item de menu** | `2:116` | Padrão, Hover, Ativo, Recolhido, Recolhido ativo; propriedades Ícone (troca) e Rótulo | Ativo: fundo `recuo` + traço 3 px `texto` + semibold + `aria-current="page"`. Recolhido: tooltip e `aria-label`. |
 | **Sidebar** | `6:340` | Expandida (264), Recolhida (72) | 7 destinos + Configurações embaixo + prontidão real (`/health`, ponto + texto). Logo atual (recorte do símbolo quando recolhida). |
 | **Chip epistêmico** | `2:130` | Fato, Inferência, Hipótese, Incerteza | Forma + palavra (§1.2). |
-| **Cartão de cenário** | `3:80` | A · Favorável, B · Tendencial, C · Adverso | Mesma estrutura nos três; cor só no fio, letra e rótulo. B diz "Cenário de referência"; A e C dizem "Rompe com o tendencial". Plausibilidade em palavras. Chip Hipótese sempre. |
+| **Cartão de cenário** | `3:80` | Referência, Alternativo (a letra só dá a cor) | Mesma estrutura nos três; cor só no fio, letra e rótulo. O cenário que o dado marca como tendencial diz "Cenário de referência · tendencial"; os outros dizem "Alternativo · <arquétipo>" e "Rompe com a referência". Sem tendencial marcado: todos "Cenário · <arquétipo>", sem "rompe". Plausibilidade em palavras. Chip Hipótese sempre. |
 | **Cartão de variável estratégica** | `3:81` | — | Tendência (seta + palavra), influência (3 marcas + palavra), incerteza (ondas + palavra), relações (códigos clicáveis). Escalas ordinais. |
 | **Indicador de confiança e horizonte** | `3:154` | Confiança = Baixa, Moderada, Alta | 3 segmentos + palavra; horizonte em mono; "Por quê?" abre os critérios. Nunca porcentagem. Some se a análise não traz confiança. |
 | **Item de linha do tempo** | `3:222` | Fato, Hipótese, Fato expandido | Padrão aprovado em 24/11: data e "verificado em" à esquerda, título como âncora, expansão para fonte, trecho, interpretação, consequência. Hipótese: losango, tracejado, intervalo de anos, "projeção". |
@@ -244,8 +244,9 @@ evidências contrárias) → indicadores e revisão. A interface mostra isso ass
    Fundamentos cada bloco diz a sua etapa ("Etapa 3 · Sistema").
 2. **Cada cenário mostra de onde vem:** combinação de hipóteses sobre as incertezas críticas (matriz 2×2 ou eixos),
    premissas, condições/gatilhos, rupturas e pontos de inflexão na linha do tempo, evidências contrárias.
-3. **Tendencial = referência** (continuidade das tendências pesadas). **Favorável e Adverso = alternativos**, sempre com
-   "o que rompe em relação ao tendencial".
+3. **Tendencial = referência** (continuidade das tendências pesadas), marcado pelo dado, seja qual for a letra.
+   **Os outros = alternativos**, sempre com "o que rompe em relação ao tendencial". Sem tendencial marcado, nenhum é
+   referência e nenhum "rompe".
 4. **Plausibilidade, não previsão:** "Plausibilidade: moderada", "Grau de incerteza: alto". Nunca número.
 5. **Indicadores de alerta** ligados a uma incerteza/variável e a um cenário, com "reforça" ou "enfraquece".
 6. **"Como esta análise foi feita"**: painel curto e didático, aberto por "Como foi feita?" (6 etapas, o que foi feito em
@@ -260,7 +261,7 @@ Substitui as 6 abas do brief e as 5 abas de hoje (Visão, Análise, Indicadores,
 | Parada | O que tem | Peso |
 |---|---|---|
 | **1 · Entender** | A pergunta prospectiva como título; "O que está em jogo até 2030" (conclusão em termos prospectivos: tendência, incertezas que decidem o rumo, horizonte); os 3 futuros em uma linha; confiança e horizonte; 3–4 descobertas com evidência inline; alertas; botão "Ver os futuros possíveis →". Lê-se em menos de 1 minuto. | porta de entrada |
-| **2 · Futuros** (principal) | Etapas do método; "O que decide o rumo" (2 incertezas críticas com os polos); cenário de referência (B) largo, com tendências pesadas, linha do tempo resumida e sinais; alternativos (A, C) com "gerado por" (hipóteses), "rompe com a referência", linha do tempo com inflexão/ruptura e contagem de sinais "reforçam/enfraquecem"; clique abre a exploração. | **maior peso visual**; é onde "Abrir análise" leva depois da síntese |
+| **2 · Futuros** (principal) | Etapas do método; "O que decide o rumo" (2 incertezas críticas com os polos); cenário de referência (o tendencial marcado pelo dado; no exemplo, o A) largo, com tendências pesadas, linha do tempo resumida e sinais; alternativos (os outros) com "gerado por" (hipóteses), "rompe com a referência", linha do tempo com inflexão/ruptura e contagem de sinais "reforçam/enfraquecem"; clique abre a exploração. | **maior peso visual**; é onde "Abrir análise" leva depois da síntese |
 | **3 · Fundamentos** | "Por que chegamos aqui": blocos expansíveis, fechados por padrão, com linha de resumo e "Serve aos cenários: …": Sistema e atores (com o mapa atual intocado), Fatores de mudança, Indicadores, Referências e método. | sustenta a prospectiva; nada de contexto solto |
 
 - **Impactos ficam dentro de cada cenário** (módulo "Consequências por dimensão"), não numa aba.
@@ -296,7 +297,7 @@ conversas e rascunhos no navegador) ou é **estado vazio honesto**. Exemplos nos
 | **Análise · 3 Fundamentos** | `21:2720` | §7 | Paradas, blocos expansíveis, Mapa atual | resultado + documentos da base (API) |
 | Variação da navegação | `21:2890` | segmentado × passo-a-passo | Paradas | — |
 | Cenário A (alternativo) | `20:1880` | §7.1 | Etapas do método, Indicador de alerta, Chip, tabelas | resultado (`CONTRATO-ANALISE-DO-CENARIO.md`) |
-| Cenário B (referência) + chat | `11:991` | §7.1 com faixa "Cenário de referência" e chat aberto (camada 3) | Mensagem, Etapas do método | resultado + conversa (API) |
+| Cenário de referência + chat (desenhado com o B; histórico, anterior a 01/12) | `11:991` | §7.1 com faixa "Cenário de referência" e chat aberto (camada 3) | Mensagem, Etapas do método | resultado + conversa (API) |
 | Painel "Como esta análise foi feita" | `20:2348` | §6 item 6 | painel sobreposto | `src/config/metodo.ts` + etapas da investigação |
 | Monitoramento | `13:1119` | vazio honesto ("ainda não está ligado") · como cada atualização vai aparecer (acontecimento / impacto / premissa) · sinais já definidos nas análises | Estado, Indicador de alerta | **sem API**; só os sinais das análises salvas |
 | Linha do tempo | `13:1277` | filtro por investigação · Tudo/Fatos/Hipóteses · ano · marcador "Hoje" · projeções em intervalo | Item de linha do tempo, Chip | eventos das investigações salvas; sem nenhuma, vazio honesto |
@@ -395,7 +396,16 @@ Nenhuma imagem de banco. Para usar no código, a Karol pode trocar as cores fixa
 O cenário de referência é o **tendencial** (continuidade), qualquer que seja a letra. No exemplo do Flávio 2026 é o **A**, por decisão do Paulo.
 - A interface marca a referência pelo dado (o arquétipo continuidade), e não pela letra.
 - A cor continua presa à letra: A musgo, B índigo, C óxido.
-- Onde esta spec diz "B · Tendencial", leia "o tendencial, seja qual for a letra".
+- Onde esta spec dizia "B · Tendencial", agora diz a regra geral (correção de 04/12/2026, abaixo).
+
+## Correção 04/12/2026 · A/B (Paulo aprovou)
+- Texto corrigido em §0, §1 (tokens `cenario-a/b/c` e `-suave`: só a cor da letra), §5 (Cartão de cenário), §6, §7 e §8.
+  Os NOMES dos tokens não mudam.
+- Código: `cenarioDeReferencia` (`prospectiva.ts`) e `useMinhasInvestigacoes.ts` não caem mais no B nem no primeiro
+  cenário; sem tendencial marcado pelo dado, nenhum é referência e a parada Futuros diz isso ("Nenhum cenário veio
+  marcado como tendencial"). Testes em `analise-v3.test.tsx`.
+- Capturas e quadros do Figma desenhados antes de 01/12 com "B = referência" são **históricos** (lista no relatório
+  `agentes/relatorios/sofia/2026-12-04-iris-landing-ab.md`).
 
 ## 13. Entrada estilo chat (Paulo, 01–02/12/2026 · proposta, só design)
 
@@ -950,7 +960,7 @@ handoff-beam (isaiahbjork), ai-agent-pipeline (monolythdev), thinking-prompt-inp
 login-signup (lyanchouss). **Licença não confirmada** nas páginas: usados só como referência de padrão; nenhum código
 copiado, nenhum pacote instalado (framer-motion, radix etc. não foram necessários).
 
-### 18.10 Discrepância A/B (a decidir; não corrigida em silêncio)
+### 18.10 Discrepância A/B (resolvida em 04/12/2026; ver "Correção 04/12/2026 · A/B")
 A regra (§6, decisão de 01/12) diz: **referência = tendencial, marcada pelo dado** (no exemplo, o **A**). Ainda dizem
 "B = referência": §0 (linha da tabela "Cenários"), §1 token `cenario-b` ("tendencial/referência") e `cenario-b-suave`
 ("faixa cenário de referência"), §5 Cartão de cenário ("B · Tendencial … B diz Cenário de referência"), §7 Futuros

@@ -240,7 +240,7 @@ export function ParadaFuturos() {
   const { r } = useResultado();
   const ref = cenarioDeReferencia(r);
   const alternativos = cenariosAlternativos(r);
-  if (!ref)
+  if (!r.cenarios.length)
     return (
       <EstadoV3 titulo="Os futuros ainda não foram gerados" grafismo={false}>
         <Grafismo nome="cenarios" largura={240} className="mb-2" />
@@ -264,11 +264,18 @@ export function ParadaFuturos() {
         </section>
       )}
 
-      <CartaoReferencia c={ref} />
+      {ref ? (
+        <CartaoReferencia c={ref} />
+      ) : (
+        <AvisoV3 tipo="informacao" titulo="Nenhum cenário veio marcado como tendencial">
+          A análise não declarou qual futuro continua as tendências pesadas, então nenhum é tratado como referência e
+          nenhum diz o que rompe. A Iris não escolhe um pela letra.
+        </AvisoV3>
+      )}
 
       {alternativos.length > 0 && (
         <section aria-labelledby="alternativos" className="flex flex-col gap-4">
-          <TituloDeBloco id="alternativos">Futuros alternativos: o que rompe com a referência</TituloDeBloco>
+          <TituloDeBloco id="alternativos">{ref ? "Futuros alternativos: o que rompe com a referência" : "Os futuros possíveis"}</TituloDeBloco>
           <div className="grid gap-5 lg:grid-cols-2">
             {alternativos.map((c) => (
               <CartaoAlternativo key={c.id} c={c} />

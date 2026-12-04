@@ -169,9 +169,13 @@ export function sugestoesDaParada(r: ResultadoDeInvestigacao | null, parada: Par
   const c = cenario && r ? r.cenarios.find((x) => x.id === cenario) : undefined;
   if (c) return [`O que impediria ${c.nome.charAt(0).toLowerCase()}${c.nome.slice(1)}?`, `Que sinal antecipa ${c.id}?`];
   if (parada === "futuros") {
-    const ref = r ? (r.cenarios.find((x) => x.arquetipo === "Continuidade") ?? r.cenarios[0]) : undefined;
-    const outros = r ? r.cenarios.filter((x) => x.id !== ref?.id).map((x) => x.id) : ["B", "C"];
-    return [`O que separa ${ref?.id ?? "A"} de ${outros[0] ?? "B"}?`, "Que sinal aparece primeiro?", `O que tornaria ${outros.at(-1) ?? "C"} menos plausível?`];
+    // A referência vem do dado (o tendencial), nunca da letra; sem ela, compara os dois primeiros cenários.
+    const ref = r?.cenarios.find((x) => x.arquetipo === "Continuidade");
+    const ids = r ? r.cenarios.map((x) => x.id) : [];
+    const base = ref?.id ?? ids[0];
+    const outros = ids.filter((x) => x !== base);
+    if (!base || !outros.length) return ["Que sinal aparece primeiro?", "O que decide o rumo?"];
+    return [`O que separa ${base} de ${outros[0]}?`, "Que sinal aparece primeiro?", `O que tornaria ${outros.at(-1)} menos plausível?`];
   }
   if (parada === "fundamentos") return ["Que evidência contraria a referência?", "Quais interesses movem os atores?"];
   return [`O que mais pode mudar o rumo até ${r?.horizonte.fim ?? "o horizonte"}?`, "Que sinal de hoje favorece cada futuro?"];

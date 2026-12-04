@@ -13,7 +13,7 @@ import { ProvedorDeNotificacoes } from "../app/provedores/ProvedorDeNotificacoes
 import { LayoutDoApp } from "../components/layout/LayoutDoApp";
 import { AnaliseDaInvestigacao } from "../components/analysis/v3/AnaliseDaInvestigacao";
 import { ExploracaoDoCenario } from "../components/analysis/v3/ExploracaoDoCenario";
-import { cenarioDeReferencia, geradoPor, impactosPorDimensao, rompeComReferencia } from "../components/analysis/v3/prospectiva";
+import { cenarioDeReferencia, cenariosAlternativos, geradoPor, impactosPorDimensao, papelDoCenario, rompeComReferencia } from "../components/analysis/v3/prospectiva";
 import { respostaCompacta } from "../components/analysis/v3/respostaDoChat";
 import { etapasDoProgresso } from "../components/analysis/v3/ConversaDaInvestigacao";
 import { chat } from "../store/interface";
@@ -681,5 +681,45 @@ describe("estados ainda não desenhados (para a Sofia revisar)", () => {
     const { container } = analise({ area: "relacoes" });
     expect(container.querySelectorAll("#painel-conteudo section[id^='fund-']")).toHaveLength(5);
     expect(container.querySelector("#painel-conteudo [data-mapa-protegido].escopo-mapa")).not.toBeNull();
+  });
+});
+
+describe("cenário de referência pelo dado, nunca pela letra (decisão de 04/12/2026)", () => {
+  const semTendencial = { ...r, cenarios: r.cenarios.map((c) => (c.arquetipo === "Continuidade" ? { ...c, arquetipo: "Transformação" as const } : c)) };
+
+  it("no exemplo do Flávio, a referência é o A (Continuidade)", () => {
+    const ref = cenarioDeReferencia(r)!;
+    expect(ref.id).toBe("A");
+    expect(ref.arquetipo).toBe("Continuidade");
+    expect(papelDoCenario(r, ref)).toBe("Cenário de referência · tendencial");
+    expect(papelDoCenario(r, r.cenarios.find((c) => c.id === "B")!)).toMatch(/^Alternativo · /);
+  });
+
+  it("sem cenário marcado como tendencial, nenhum é referência (não cai no B nem no primeiro)", () => {
+    expect(cenarioDeReferencia(semTendencial)).toBeUndefined();
+    expect(cenariosAlternativos(semTendencial).map((c) => c.id)).toEqual(["A", "B", "C"]);
+    for (const c of semTendencial.cenarios) {
+      expect(papelDoCenario(semTendencial, c)).toMatch(/^Cenário · /);
+      expect(rompeComReferencia(semTendencial, c)).toEqual([]);
+    }
+  });
+
+  it("a análise sem tendencial diz isso com honestidade e não mostra cartão de referência", () => {
+    render(
+      <MemoryRouter initialEntries={[`/app/investigacoes/${r.id}`]}>
+        <ProvedorDeNotificacoes>
+          <LayoutDoApp>
+            <Routes>
+              <Route path="/app/investigacoes/:id" element={<AnaliseDaInvestigacao r={semTendencial} paradaPedida="futuros" />} />
+            </Routes>
+          </LayoutDoApp>
+        </ProvedorDeNotificacoes>
+      </MemoryRouter>,
+    );
+    const futuros = document.querySelector<HTMLElement>("#secao-futuros")!;
+    expect(within(futuros).getByText("Nenhum cenário veio marcado como tendencial")).toBeInTheDocument();
+    expect(within(futuros).queryByText(/Cenário de referência/)).not.toBeInTheDocument();
+    expect(within(futuros).queryByText(/Rompe com a referência/)).not.toBeInTheDocument();
+    expect(within(futuros).getByRole("heading", { name: "Os futuros possíveis" })).toBeInTheDocument();
   });
 });

@@ -145,7 +145,8 @@ const FIO_ESQUERDO: Record<CenarioId, string> = { A: "border-l-v3-cenario-a", B:
 function CartaoDeFuturo({ r, id }: { r: ResultadoDeInvestigacao; id: CenarioId }) {
   const visao = useVisao();
   const c = r.cenarios.find((x) => x.id === id)!;
-  const ref = cenarioDeReferencia(r)?.id === id;
+  const refDoDado = cenarioDeReferencia(r);
+  const ref = refDoDado?.id === id;
   const n = visao?.destaque?.tipo === "cenario" && visao.destaque.id === id ? visao.destaque.n : null;
   return (
     <button
@@ -160,13 +161,13 @@ function CartaoDeFuturo({ r, id }: { r: ResultadoDeInvestigacao; id: CenarioId }
         <span className="flex items-start gap-2">
           <LetraCenario id={id} tamanho={22} />
           <span className={`v3-rotulo ${COR_CENARIO[id].texto}`}>
-            {c.arquetipo} · {ref ? "referência" : "alternativo"}
+            {c.arquetipo} · {ref ? "referência" : refDoDado ? "alternativo" : "cenário"}
           </span>
         </span>
         {n && <SeloCitado n={n} />}
       </span>
       <span className="v3-corpo font-semibold text-v3-texto">{c.nome}</span>
-      <span className="v3-legenda text-v3-texto-2">{ref ? c.ideia : `Rompe: ${c.ideia.charAt(0).toLowerCase()}${c.ideia.slice(1)}`}</span>
+      <span className="v3-legenda text-v3-texto-2">{ref || !refDoDado ? c.ideia : `Rompe: ${c.ideia.charAt(0).toLowerCase()}${c.ideia.slice(1)}`}</span>
       {c.plausibilidade && <span className="v3-legenda font-medium text-v3-texto">Plausibilidade: {c.plausibilidade.nivel}</span>}
     </button>
   );

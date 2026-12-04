@@ -10,6 +10,7 @@
  * Quando a API de investigações existir, ela substitui o carregamento do exemplo neste arquivo.
  */
 import { useEffect, useMemo, useState } from "react";
+import { cenarioDeReferencia } from "../../../analysis/v3/prospectiva";
 import { useRascunhos } from "../../../../hooks/useArmazenamentoLocal";
 import { ROTAS } from "../../../../config/rotas";
 import { useConversas } from "../../../analysis/conversa/historico";
@@ -44,8 +45,9 @@ export function useMinhasInvestigacoes(): ItemInvestigacao[] {
     if (!carregarExemplo) return;
     let vivo = true;
     carregarExemplo().then(({ INVESTIGACAO_EXEMPLO: r }) => {
-      const ref = r.cenarios.find((c) => c.arquetipo === "Continuidade") ?? r.cenarios.find((c) => c.id === "B") ?? r.cenarios[0];
-      const futuros = [ref, ...r.cenarios.filter((c) => c !== ref)].filter(Boolean).map((c) => ({ id: c.id, nome: c.nome, referencia: c === ref }));
+      // Referência = o tendencial marcado pelo dado (§6, 04/12/2026); sem marca, nenhum é referência.
+      const ref = cenarioDeReferencia(r);
+      const futuros = [...(ref ? [ref] : []), ...r.cenarios.filter((c) => c !== ref)].map((c) => ({ id: c.id, nome: c.nome, referencia: c === ref }));
       if (vivo)
         setProcessadas([
           { id: r.id, titulo: r.pergunta, data: r.atualizadoEm, tipo: "resultado", para: ROTAS.investigacao(r.id), horizonte: r.horizonte.fim, futuros, fontes: r.fontes.length },

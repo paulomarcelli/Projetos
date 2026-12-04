@@ -2,8 +2,9 @@
  * Leitura prospectiva do resultado, pelo método de src/config/metodo.ts (spec v3 §6). Funções puras: tudo sai dos
  * campos que o resultado já tem; nada é inventado e nenhum tipo epistêmico é trocado.
  *
- * - Cenário de referência (tendencial): o que o resultado declara como "Continuidade". Sem essa marca, o B (a
- *   convenção da spec). Os outros são alternativos e dizem o que rompem em relação a ele.
+ * - Cenário de referência (tendencial): o que o resultado declara como "Continuidade", qualquer que seja a letra
+ *   (no exemplo do Flávio 2026 é o A). Regra do Paulo (04/12/2026): marcado pelo DADO, nunca pela letra. Se nenhum
+ *   cenário vier marcado, NENHUM é referência (estado honesto) e todos aparecem como cenários, sem "rompe com".
  * - Origem de cada cenário: a combinação de hipóteses (polos) sobre as incertezas críticas (`posicao`).
  * - Impactos por dimensão: as relações que mudam no cenário, agrupadas pelo tema, e as consequências regionais.
  * - Plausibilidade só em palavras e só quando o resultado traz; nunca número.
@@ -26,7 +27,7 @@ export const paradaDoEndereco = (v: string | null): Parada | null => (v === "ent
 // ------------------------------------------------------------------ cenários
 
 export function cenarioDeReferencia(r: ResultadoDeInvestigacao): Cenario | undefined {
-  return r.cenarios.find((c) => c.arquetipo === "Continuidade") ?? r.cenarios.find((c) => c.id === "B") ?? r.cenarios[0];
+  return r.cenarios.find((c) => c.arquetipo === "Continuidade");
 }
 
 export function cenariosAlternativos(r: ResultadoDeInvestigacao): Cenario[] {
@@ -40,7 +41,8 @@ export function ehReferencia(r: ResultadoDeInvestigacao, c: Cenario) {
 
 /** "Cenário de referência · tendencial" ou "Alternativo · Ruptura" (o arquétipo declarado pelo resultado). */
 export function papelDoCenario(r: ResultadoDeInvestigacao, c: Cenario) {
-  return ehReferencia(r, c) ? "Cenário de referência · tendencial" : `Alternativo · ${c.arquetipo}`;
+  if (ehReferencia(r, c)) return "Cenário de referência · tendencial";
+  return cenarioDeReferencia(r) ? `Alternativo · ${c.arquetipo}` : `Cenário · ${c.arquetipo}`;
 }
 
 /** As hipóteses que geram o cenário: o polo escolhido em cada incerteza crítica (`null` = indiferente). */

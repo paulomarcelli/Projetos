@@ -1102,3 +1102,63 @@ A, B e C mudam de tom (verde-água, violeta, coral) mas mantêm o significado e 
 - Quebra em duas linhas no celular; altura de 7 rem (7,5 no desktop).
 - Para no texto enquanto a pessoa escreve (`pausado`), fora da tela e com a aba escondida.
 - Sem animação (movimento reduzido, sem canvas, sem observadores): só o texto, com `prospectiva` em gradiente.
+
+## 21. Análise para quem escreve o policy brief (FutuRI Lab · Sofia, 04/12/2026)
+
+Público: graduação em RI (FutuRI Lab, FECAP), grupos de 4 a 5 com um docente, ciclos de 2 a 3 meses. Eles **leem para
+escrever** um policy brief (sumário executivo, contexto, contrafactuais, projeções, referências ABNT). A identidade
+continua a v4 "Noite clara": nada das cores, da serifa ou da marca do FutuRI. O ajuste é de clareza e de conteúdo.
+
+Figma: página **06 · Análise FutuRI** (`12:2`) do arquivo Iris · Horizonte, com o cartão de cenário e a barra nos
+modos Escuro (`12:3`) e Claro (`12:39`), ligados às variáveis `color-v3/*`.
+
+### 21.1 Ordem de leitura
+
+1. **Conclusão** (o único destaque: fio de ação, medida de leitura). Vira o sumário executivo.
+2. **Conjuntura e atores** (em Entender): o aviso de contexto com a fonte, os 3 acontecimentos verificados mais
+   recentes e os 5 atores mais envolvidos (os de mais relações, não "os mais importantes"), com um link para os
+   atores e o mapa em Fundamentos. Nenhum dado novo: tudo vem do resultado.
+3. **O que isso muda no futuro**: as implicações, com a fonte. Quando todas são inferências, o tipo é dito uma vez,
+   no apoio do bloco, e não em cada item.
+4. **Futuros possíveis: cenários (contrafactuais)**: o que decide o rumo (as incertezas), A (referência) e então B e C,
+   em sequência, um embaixo do outro.
+5. **Fundamentos**: contexto, sistema e atores, fatores, indicadores, referências (fontes) e método.
+
+### 21.2 Cartão de cenário (a mesma anatomia para A, B e C)
+
+| Parte | Conteúdo | Origem |
+|---|---|---|
+| Papel | letra + "Cenário de referência · tendencial" ou "Alternativo · arquétipo"; à direita, a plausibilidade **em palavras** (só se vier) | `papelDoCenario`, `plausibilidade` |
+| Nome e narrativa | h3 + a síntese do cenário | `nome`, `sintese` |
+| Por que este caminho | A: "Tendências pesadas que continuam"; B e C: "Rompe com a referência: elemento → hipótese" | `tendencias`, `rompeComReferencia` |
+| Sinais a observar | até 3 sinais que reforçam o cenário (o citado na conversa sempre entra, destacado) | `sinais[].favorece` |
+| Implicações | o impacto em uma frase + até 3 consequências por região | `impacto`, `consequencias` |
+| Rodapé | "Explorar este futuro" (abre o cenário no painel) | |
+
+Saíram do cartão: o selo de hipótese (a legenda da seção já diz "caminhos possíveis, não previsões"), a linha do
+tempo (mora no cenário aberto), a borda colorida da referência, a caixa colorida do "rompe" e as setas dos sinais.
+
+### 21.3 O que saiu (poluição visual)
+
+| Onde | Saiu | Por quê |
+|---|---|---|
+| Cabeçalho das 3 partes | número num círculo | competia com o título; a ordem já se lê na rolagem |
+| Cabeçalho da análise | pílula "Investigação prospectiva" | vira texto na linha do horizonte |
+| Barra da análise | selo "exemplo" | repetia a faixa da prévia e o aviso sob a pergunta |
+| O que isso muda | letras A/B em círculo | o texto já cita o cenário |
+| Incertezas | selo âmbar "I1 · incerteza crítica", chip de tipo, bordas dos polos | o código fica como texto quieto; os polos em fundo `recuo` |
+| Fundamentos | "Etapa N ·" em cada bloco; cinco caixas | o número da etapa não ajuda quem lê; vira lista com fios |
+| Cenário aberto | faixa das etapas do método com "Como foi feita?", traço colorido, selo de hipótese, caixa colorida do papel | o "Como foi feita?" já está na barra; o papel vira uma frase com fio neutro |
+| Conversa (com a análise ao lado) | lista de incertezas e cartões longos | o painel já mostra; fica a conclusão e uma linha por cenário. Sem o painel à vista (aba Conversa no celular), a mensagem continua completa |
+
+### 21.4 Lugar do "Exportar policy brief"
+
+`SlotExportarPolicyBrief` (`PainelDaAnalise.tsx`, `data-slot="exportar-policy-brief"`), na barra da análise, depois
+de "Como foi feita?" e antes do "PDF". Sem filho, não ocupa espaço. O botão da Karol (`BotaoPolicyBrief`) entra como
+filho no merge. Estilo: botão quieto da barra, igual ao "PDF" (ícone de 17 px, texto a partir de xl, `aria-label`
+"Exportar policy brief"); nada de cor de ação cheia.
+
+### 21.5 Vocabulário de RI (com parcimônia)
+
+"Cenários (contrafactuais)" no título de Futuros; "Conjuntura e atores" em Entender; "Referências (fontes) e método"
+em Fundamentos. O resto continua na língua da Iris.

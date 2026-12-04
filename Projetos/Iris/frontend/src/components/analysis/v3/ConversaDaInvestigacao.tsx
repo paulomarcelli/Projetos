@@ -210,7 +210,9 @@ function Resultado({ r, prontos, demonstracao, lado, resumo }: { r: ResultadoDeI
       {prontos && (
         <p className="m-0 flex flex-wrap items-center gap-x-4 gap-y-2">
           {visao?.painelAberto ? (
-            <button type="button" className="v3-botao v3-botao-secundario" aria-disabled="true">
+            // v4: o estado "já está aberta" é um rótulo quieto com a seta para o painel, não um botão desligado
+            <button type="button" className="inline-flex min-h-9 cursor-default items-center gap-1.5 rounded-full bg-v3-acao-suave px-3 v3-legenda font-medium text-v3-acao" aria-disabled="true">
+              <span aria-hidden="true" className="size-1.5 rounded-full bg-v3-acao" />
               Aberta ao lado
             </button>
           ) : (

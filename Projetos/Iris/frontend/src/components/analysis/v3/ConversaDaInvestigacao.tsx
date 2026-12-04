@@ -27,6 +27,7 @@ import { ANO_ATUAL } from "../../research/consulta/delimitacao";
 import { continuarConversa, iniciarChatDaInvestigacao, interromper, tentarDeNovo, useEtapas } from "../conversa/motor";
 import { ROTULO_FOCO, useChatDaAnalise } from "./chatContexto";
 import { cenarioDeReferencia, cenariosAlternativos, PARADAS, poloCurto } from "./prospectiva";
+import { CriandoAnalise } from "./CriandoAnalise";
 import { etapasDoProgresso, ListaDeEtapas, PilulaPensando, type EstadoEtapa } from "./progresso";
 import { alvosDaResposta, respostaCompacta, sugestoesDaParada } from "./respostaDoChat";
 import { CLASSE_CITADO, SeloCitado, useVisao, type Alvo } from "./visao";
@@ -561,6 +562,18 @@ export function ConversaDaInvestigacao({
     </div>
   );
 
+  // criando a análise (antes de qualquer outra pergunta): a tela "pensando" com o ThinkingPromptInput (CriandoAnalise)
+  const criando = !!primeiro && !daAnalise && seguintes.length === 0 && (processando || primeiro.resposta.tipo === "processando");
+  const telaCriando = primeiro && criando && <CriandoAnalise pergunta={primeiro.pergunta} etapas={etapas} aoInterromper={() => interromper(primeiro.id)} />;
+
+  if (modo === "pagina" && telaCriando)
+    return (
+      <div className="mx-auto flex h-[calc(100dvh-var(--altura-topo,64px)-5rem)] w-full max-w-[720px] flex-col pt-4" style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))" }}>
+        <h1 className="sr-only">{primeiro.pergunta}</h1>
+        {telaCriando}
+      </div>
+    );
+
   if (modo === "pagina")
     return (
       <div className="mx-auto flex min-h-[calc(100dvh-var(--altura-topo,64px)-5rem)] w-full max-w-[720px] flex-col">
@@ -583,13 +596,22 @@ export function ConversaDaInvestigacao({
           <BotaoTema />
         </div>
       )}
-      <div data-rolagem className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-5 pb-6 sm:px-5">
-        {modo === "aba" && <h2 className="sr-only">Conversa com a Iris</h2>}
-        {conteudo}
-      </div>
-      <div className={`shrink-0 px-3 pt-2 sm:px-4 ${modo === "coluna" ? "bg-v3-superficie" : "bg-v3-fundo"}`} style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))" }}>
-        {rodape}
-      </div>
+      {telaCriando ? (
+        <div className="flex min-h-0 flex-1 flex-col px-3 pt-5 sm:px-4" style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))" }}>
+          {modo === "aba" && <h2 className="sr-only">Conversa com a Iris</h2>}
+          {telaCriando}
+        </div>
+      ) : (
+        <>
+          <div data-rolagem className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-5 pb-6 sm:px-5">
+            {modo === "aba" && <h2 className="sr-only">Conversa com a Iris</h2>}
+            {conteudo}
+          </div>
+          <div className={`shrink-0 px-3 pt-2 sm:px-4 ${modo === "coluna" ? "bg-v3-superficie" : "bg-v3-fundo"}`} style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))" }}>
+            {rodape}
+          </div>
+        </>
+      )}
     </div>
   );
 }

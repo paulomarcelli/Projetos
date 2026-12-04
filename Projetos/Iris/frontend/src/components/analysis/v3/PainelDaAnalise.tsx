@@ -260,7 +260,7 @@ export function AnaliseEmPreparo({ conversa, preparando, aoIrParaConversa }: { c
               <div className="flex flex-col gap-2">
                 <p className="m-0 v3-rotulo text-v3-acao">Sendo criada</p>
                 <h2 className="m-0 v3-titulo text-v3-texto">A análise aparece aqui quando ficar pronta</h2>
-                <p className="m-0 max-w-[60ch] v3-corpo text-v3-texto-2">O progresso de cada etapa do método também está na conversa. Pode continuar perguntando enquanto ela roda.</p>
+                <p className="m-0 max-w-[60ch] v3-corpo text-v3-texto-2">O progresso de cada etapa do método também está na conversa. Quando ela ficar pronta, você pergunta sobre ela ali.</p>
                 {PREVIA && <p className="m-0 v3-legenda text-v3-texto-3">Demonstração: na prévia, o progresso é encenado com o exemplo, sem motor.</p>}
               </div>
               <PipelineDoMetodo itens={etapasDoProgresso(etapas, null, false)} />

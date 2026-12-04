@@ -1,0 +1,29 @@
+/*
+ * Ponte shadcn → Iris. Componentes copiados do shadcn / 21st.dev (src/components/ui) usam as cores semânticas do
+ * shadcn (bg-muted, text-foreground, bg-primary, border-border, ring-ring…). Aqui elas apontam para os tokens da Iris,
+ * dentro de .iris-v3, e por isso seguem o tema claro/escuro sem nenhuma cor nova. Mesmo padrão de v3.css: o valor
+ * fica no escopo, e o @theme inline só cria os utilitários.
+ */
+.iris-v3 {
+  --color-background: var(--color-v3-fundo);
+  --color-foreground: var(--color-v3-texto);
+  --color-card: var(--color-v3-superficie);
+  --color-muted: var(--color-v3-recuo);
+  --color-muted-foreground: var(--color-v3-texto-2);
+  --color-primary: var(--color-v3-primario);
+  --color-primary-foreground: var(--color-v3-sobre-primario);
+  --color-border: var(--color-v3-linha-forte);
+  --color-ring: var(--color-v3-foco);
+}
+
+@theme inline {
+  --color-background: var(--color-background);
+  --color-foreground: var(--color-foreground);
+  --color-card: var(--color-card);
+  --color-muted: var(--color-muted);
+  --color-muted-foreground: var(--color-muted-foreground);
+  --color-primary: var(--color-primary);
+  --color-primary-foreground: var(--color-primary-foreground);
+  --color-border: var(--color-border);
+  --color-ring: var(--color-ring);
+}

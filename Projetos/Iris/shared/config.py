@@ -54,8 +54,10 @@ class Settings(BaseSettings):
     max_pdf_pages: int = Field(default=2000, ge=1, le=100_000)
 
     # Embeddings (RAG). Modelo e dimensão ficam gravados com cada vetor: trocar exige reindexar.
+    # 512 dimensões (Matryoshka: o text-embedding-3 corta o vetor sem treinar de novo) ocupam um
+    # terço de 1536, com perda pequena de qualidade na busca.
     embedding_model: str = Field(default="text-embedding-3-small", min_length=1)
-    embedding_dim: int = Field(default=1536, ge=64, le=4096)
+    embedding_dim: int = Field(default=512, ge=64, le=4096)
 
     # Notícias em tempo real (daily_intelligence). Só metadados e um trecho curto de cada matéria
     # são guardados (direito autoral): o texto integral fica no veículo, pelo link.
@@ -89,6 +91,29 @@ class Settings(BaseSettings):
         description="Feeds RSS/Atom (no .env, uma lista JSON).",
     )
     graph_extraction_enabled: bool = True
+
+    # Contra o inchaço do banco (ver docs/NOTICIAS.md, "Crescimento controlado").
+    news_relevance_min: int = Field(
+        default=4,
+        ge=0,
+        le=50,
+        description="Pontos mínimos de relevância para RI (daily_intelligence/relevancia.py); "
+        "0 desliga o filtro.",
+    )
+    news_max_per_feed: int = Field(default=30, ge=1, le=500)
+    news_max_new_per_round: int = Field(default=120, ge=1, le=2000)
+    news_embedding_retention_days: int = Field(
+        default=30,
+        ge=1,
+        le=3650,
+        description="Depois disso o vetor do trecho é apagado; a matéria segue na busca lexical.",
+    )
+    news_retention_days: int = Field(
+        default=180,
+        ge=1,
+        le=3650,
+        description="Depois disso a matéria sai do banco com trechos, menções e relações.",
+    )
 
     @field_validator("database_url")
     @classmethod

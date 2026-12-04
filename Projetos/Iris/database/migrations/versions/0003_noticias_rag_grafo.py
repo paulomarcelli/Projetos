@@ -5,8 +5,8 @@ Revises: 0002
 Create Date: 2026-12-04
 
 Migração incremental: só CRIA tabelas e índices novos; não toca em `documents`.
-- `news_chunks.embedding` é `vector(1536)` (text-embedding-3-small). Outra dimensão exige uma
-  migração nova e reindexar.
+- `news_chunks.embedding` é `vector(512)` (text-embedding-3-small reduzido por Matryoshka: um
+  terço do espaço de 1536). Outra dimensão exige uma migração nova e reindexar.
 - Índice HNSW (cosseno) para a busca vetorial e GIN no `tsv` gerado para a busca lexical.
 
 Atenção: o downgrade APAGA as tabelas de notícias e do grafo com todo o conteúdo.
@@ -80,7 +80,7 @@ def upgrade() -> None:
         sa.Column("end_char", sa.Integer(), nullable=False),
         sa.Column("text_sha256", sa.String(64), nullable=False),
         sa.Column("splitter_version", sa.String(20), nullable=False),
-        sa.Column("embedding", Vector(1536), nullable=True),
+        sa.Column("embedding", Vector(512), nullable=True),
         sa.Column("embedding_model", sa.String(100), nullable=True),
         sa.Column("embedding_dim", sa.Integer(), nullable=True),
         sa.Column(

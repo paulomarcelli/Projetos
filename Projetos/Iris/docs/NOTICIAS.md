@@ -8,7 +8,7 @@
 
 ```
 GDELT DOC 2.0 (15 min) ┐
-RSS/Atom de veículos   ┴─► normalização ─► deduplicação ─► news_articles
+RSS/Atom de veículos   ┴─► normalização ─► relevância RI ─► deduplicação ─► news_articles
                             (URL canônica,  (URL única no   │  título, veículo, data, link,
                              sem HTML)       banco + MinHash │  trecho curto (≤ 1.500 caracteres)
                                              LSH no título)  ▼
@@ -35,9 +35,11 @@ cada afirmação com [n] → citações inexistentes removidas.
 |---|---|
 | `daily_intelligence/fontes/` | GDELT (`artlist`, janela desde a última coleta) e RSS/Atom (feedparser). Nunca gravam no banco. |
 | `daily_intelligence/extracao.py` | Trecho da página com trafilatura quando o feed só traz o título. |
+| `daily_intelligence/relevancia.py` | Pontua a relevância para RI (termos, organizações, países) antes de guardar. |
+| `daily_intelligence/retencao.py` | Retenção em camadas e estatísticas de espaço. |
 | `daily_intelligence/deduplicacao.py` | MinHash + LSH (datasketch) sobre trigramas do título; Jaccard ≥ 0,8 = mesma notícia. |
 | `daily_intelligence/pipeline.py` | Uma rodada: cada fonte e cada matéria falham sozinhas. |
-| `daily_intelligence/worker.py` | APScheduler: rodada a cada `NEWS_POLL_MINUTES`, depois recalcula comunidades. |
+| `daily_intelligence/worker.py` | APScheduler: rodada a cada `NEWS_POLL_MINUTES` (depois recalcula comunidades) e retenção 1×/dia. |
 | `rag/segmentacao.py` | `RecursiveCharacterTextSplitter` (800/120) com a posição de cada trecho conferida. |
 | `rag/indexacao.py` | Embeddings em lote (`OpenAIEmbeddings`), modelo e dimensão gravados com cada vetor. |
 | `rag/busca.py` | Cosseno (pgvector) + `ts_rank_cd` (E, completado por OU) fundidos por RRF (k = 60). |
@@ -58,6 +60,7 @@ cada afirmação com [n] → citações inexistentes removidas.
 | GET | `/news/search?q=` | Busca híbrida (ou só lexical, sem chave). Resultado por trecho, com a origem de cada um. |
 | POST | `/news/ask` | Pergunta com resposta citada, fontes, relações e entidades usadas. Exige chave. |
 | POST | `/news/collect` | Uma rodada de coleta agora. |
+| GET | `/news/stats` | Linhas e espaço em disco de cada tabela, trechos com vetor e os limites em vigor. |
 | GET | `/graph/entities`, `/graph/entities/{id}`, `/graph/communities` | O grafo, sempre com a evidência e a matéria de cada relação. |
 
 ## Executar
@@ -66,6 +69,7 @@ cada afirmação com [n] → citações inexistentes removidas.
 uv run alembic upgrade head                          # cria as tabelas da 0003
 uv run python -m daily_intelligence.worker --uma-vez # uma rodada
 uv run python -m daily_intelligence.worker           # contínuo (a cada NEWS_POLL_MINUTES)
+uv run python -m daily_intelligence.worker --limpar  # só a retenção
 uv run uvicorn backend.main:create_app --factory     # API
 ```
 
@@ -85,9 +89,33 @@ uv run uvicorn backend.main:create_app --factory     # API
    `PGVector` dele porque ele cria tabelas próprias, fora das migrações e sem a rastreabilidade
    trecho → matéria.
 
+## Crescimento controlado (contra o inchaço)
+
+Cinco barreiras, da mais barata para a mais cara. Todas configuráveis no `.env`.
+
+| Técnica | O que faz | Padrão |
+|---|---|---|
+| **Filtro de relevância** (`relevancia.py`) | Antes de guardar, pontua título (×2) e resumo (×1): termo de RI e organização valem 2, país vale 1; gentílicos contam o país uma vez só e siglas (UN, EU, WHO, US) só em maiúsculas. Sem rede e sem LLM. | `NEWS_RELEVANCE_MIN=4` |
+| **Teto por feed e por rodada** | Limita os itens lidos de cada feed e as matérias novas por rodada; o excedente volta na rodada seguinte (janela sobreposta). | `NEWS_MAX_PER_FEED=30`, `NEWS_MAX_NEW_PER_ROUND=120` |
+| **Deduplicação** | URL canônica única + MinHash LSH no título (já existia). | Jaccard ≥ 0,8 |
+| **Embeddings Matryoshka** | `text-embedding-3-small` reduzido para 512 dimensões: um terço do espaço e do índice HNSW de 1536, com perda pequena na busca. | `EMBEDDING_DIM=512` |
+| **Retenção em camadas** (`retencao.py`) | Até 30 dias: tudo. Até 180: o vetor sai (a matéria segue na busca lexical e no grafo). Depois: a matéria sai com trechos, menções e relações; entidades órfãs são apagadas, as contagens refeitas e as comunidades recalculadas. | `NEWS_EMBEDDING_RETENTION_DAYS=30`, `NEWS_RETENTION_DAYS=180` |
+
+**Calibração do filtro** com as 201 matérias reais da primeira rodada: com mínimo 3 passam 90; com 4,
+80; com 5, 61. Escolhemos 4: barra esporte, celebridade, comportamento e economia doméstica, e ainda
+deixa passar uma notícia com um só termo de RI no título. Ficam de fora casos limítrofes (por
+exemplo, uma reportagem da ONU sobre o HIV que só cita a Unaids): é o preço de não usar LLM nessa etapa.
+
+**Rodada real com o filtro** (04/12): 160 itens vistos, 91 fora do tema, 69 guardados; 936 KiB nas
+seis tabelas (sem vetores, porque não há chave aqui).
+
+**Ordem de grandeza** (estimativa, não medição): com 512 dimensões, cada vetor ocupa cerca de 2 KiB;
+~2 trechos por matéria e ~300 matérias relevantes por dia dão ~1,2 MiB de vetores por dia, e o teto de
+30 dias segura essa parte em ~40 MiB mais o índice.
+
 ## Validação (04/12/2026)
 
-- 235 testes passando com PostgreSQL 16 + pgvector 0.6 (180 sem banco). Ruff sem apontamentos nos módulos.
+- 250 testes passando (crescimento controlado incluído) com PostgreSQL 16 + pgvector 0.6 (180 sem banco). Ruff sem apontamentos nos módulos.
 - Migração conferida contra os modelos (autogenerate sem diferenças) e com descida/subida.
 - **Rodada real** contra os 6 feeds RSS: 201 matérias guardadas e indexadas (busca lexical), a
   segunda rodada reconheceu as 201 como repetidas. A GDELT não respondeu neste ambiente (rede
@@ -97,7 +125,8 @@ uv run uvicorn backend.main:create_app --factory     # API
 
 ## Pendências
 
-- Filtro de relevância para RI: os feeds gerais (BBC World, DW) trazem também matérias fora do tema.
+- Filtro de relevância: medir os casos limítrofes com o uso real; se ficarem caros, um classificador
+  leve (embeddings + regressão logística) treinado com as matérias que a pessoa abre ou descarta.
 - Testar com chave real e medir custo por rodada; avaliar a extração com um conjunto anotado.
 - Restos de layout no trecho: o "Published" da BBC já sai; outros veículos podem ter os seus.
 - Autenticação e limite de requisições antes de expor `/news/ask` e `/news/collect` (geram custo).

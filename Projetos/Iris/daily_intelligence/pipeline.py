@@ -1,8 +1,11 @@
-"""Uma rodada de coleta: fontes → deduplicação → banco → RAG → GraphRAG.
+"""Uma rodada de coleta: fontes → relevância → deduplicação → banco → RAG → GraphRAG.
 
 Cada etapa falha sozinha: um feed fora do ar não impede os outros; uma matéria que falha na
 extração do grafo fica `failed` e não derruba a rodada. Sem chave de LLM, as matérias entram e
 ficam pesquisáveis pela busca lexical (indexação vetorial e grafo ficam `skipped`).
+
+Contra o inchaço, nesta ordem e antes de gastar banco, rede ou LLM: limite por feed, filtro de
+relevância para RI (relevancia.py), deduplicação e um teto de matérias novas por rodada.
 """
 
 from __future__ import annotations
@@ -22,6 +25,7 @@ from daily_intelligence.deduplicacao import Deduplicador, texto_de_comparacao
 from daily_intelligence.fontes import gdelt, rss
 from daily_intelligence.fontes.gdelt import ErroDeFonte
 from daily_intelligence.modelos import NoticiaColetada
+from daily_intelligence.relevancia import avaliar
 from daily_intelligence.texto import cortar
 from daily_intelligence.urls import canonica
 from database.models import EtapaStatus, NewsArticle
@@ -42,6 +46,8 @@ class Relatorio:
     novas: int = 0
     duplicadas_url: int = 0
     duplicadas_texto: int = 0
+    fora_de_tema: int = 0
+    acima_do_teto: int = 0
     indexadas: int = 0
     relacoes_novas: int = 0
     falhas_de_fonte: list[str] = field(default_factory=list)
@@ -73,7 +79,7 @@ def coletar_fontes(
             relatorio.falhas_de_fonte.append(f"gdelt: {erro}")
     for feed in settings.rss_feeds:
         try:
-            noticias += rss.coletar(http, feed)
+            noticias += rss.coletar(http, feed)[: settings.news_max_per_feed]
         except ErroDeFonte as erro:
             relatorio.falhas_de_fonte.append(f"{rss.veiculo_do_feed(feed)}: {erro}")
     relatorio.vistas = len(noticias)
@@ -111,6 +117,9 @@ class Coletor:
     def executar(self) -> Relatorio:
         relatorio = Relatorio()
         for noticia in coletar_fontes(self.http, self.settings, relatorio):
+            if relatorio.novas >= self.settings.news_max_new_per_round:
+                relatorio.acima_do_teto += 1  # fica para a próxima rodada (janela sobreposta)
+                continue
             self._processar(noticia, relatorio)
         logger.info("Coleta: %s", relatorio)
         return relatorio
@@ -126,6 +135,10 @@ class Coletor:
         return (cortar(resumo, limite), "feed") if resumo else (None, None)
 
     def _processar(self, noticia: NoticiaColetada, relatorio: Relatorio) -> None:
+        minimo = self.settings.news_relevance_min
+        if minimo and not avaliar(noticia.titulo, noticia.resumo).passa(minimo):
+            relatorio.fora_de_tema += 1
+            return
         url = canonica(noticia.url)
         parecida = self.dedup.duplicata_de(url, texto_de_comparacao(noticia.titulo, noticia.resumo))
         if parecida == url:

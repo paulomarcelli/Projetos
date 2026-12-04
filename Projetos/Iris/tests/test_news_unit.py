@@ -182,3 +182,53 @@ def test_tira_abertura_de_layout_do_trecho():
         f"<html><body><article>{corpo}</article></body></html>", limite=2000
     )
     assert trecho and trecho.startswith("Child advocate")
+
+
+# --- relevância para RI (antes de guardar) ---------------------------------------------------
+
+from daily_intelligence.relevancia import avaliar  # noqa: E402
+
+
+@pytest.mark.parametrize(
+    "titulo",
+    [
+        "Brasil e UE retomam negociações do acordo com o Mercosul",
+        "UN warns of famine in Sudan as fighting spreads",
+        "Rússia ataca Kiev com drones durante a madrugada",
+        "Chanceler recebe embaixador da China",
+    ],
+)
+def test_relevancia_passa_noticias_de_ri(titulo):
+    assert avaliar(titulo).passa(4)
+
+
+@pytest.mark.parametrize(
+    "titulo",
+    [
+        "Por que lifting facial atrai pacientes cada vez mais jovens",
+        "Huang's Nvidia comeback sends troubling message to women, tech leaders say",
+        "7 lições de Warren Buffett, que começou a investir aos 11 e se aposentou com US$ 144 bi",
+        "Venda de ingressos da Copa do Mundo bate recorde",
+    ],
+)
+def test_relevancia_barra_noticias_fora_de_tema(titulo):
+    assert not avaliar(titulo).passa(4)
+
+
+def test_siglas_so_contam_em_maiusculas():
+    assert "who" not in avaliar("People who travel more").sinais
+    assert "who" in avaliar("WHO declares health emergency").sinais
+    assert "us" not in avaliar("Ele levou US$ 10 milhões").sinais  # moeda não é país
+    assert "estados unidos" in avaliar("US imposes tariffs").sinais
+
+
+def test_gentilicos_contam_o_pais_uma_vez_so():
+    so_pais = avaliar("Israel").pontos
+    assert avaliar("Israel e israelenses").pontos == so_pais
+    assert avaliar("ataques contra igrejas palestinas").sinais == ("palestina",)
+
+
+def test_titulo_vale_o_dobro_do_resumo():
+    assert avaliar("Sanções").pontos == 4
+    assert avaliar("Notícia", "Sanções").pontos == 2
+    assert avaliar("Sanções", "sanções de novo").pontos == 4  # o mesmo sinal não conta duas vezes

@@ -55,13 +55,13 @@ TABELAS = (
 
 
 class EmbeddingsFalsos(Embeddings):
-    """Saco de palavras com hash em 1536 dimensões, normalizado: textos com palavras em comum
+    """Saco de palavras com hash em 512 dimensões, normalizado: textos com palavras em comum
     ficam próximos no cosseno. Determinístico e sem rede."""
 
     def _vetor(self, texto: str) -> list[float]:
-        v = [0.0] * 1536
+        v = [0.0] * 512
         for palavra in re.findall(r"\w+", texto.casefold()):
-            v[int(hashlib.md5(palavra.encode()).hexdigest(), 16) % 1536] += 1.0
+            v[int(hashlib.md5(palavra.encode()).hexdigest(), 16) % 512] += 1.0
         norma = math.sqrt(sum(x * x for x in v)) or 1.0
         return [x / norma for x in v]
 
@@ -338,3 +338,93 @@ def test_banco_recusa_trecho_sem_posicao_valida(coleta, banco):
             ),
             {"a": artigo},
         )
+
+
+# --- crescimento controlado: relevância, teto, retenção e estatísticas -----------------------
+
+
+def _noticia(n: int, titulo: str):
+    from daily_intelligence.modelos import NoticiaColetada
+
+    return NoticiaColetada(
+        url=f"https://teste.example/{n}", titulo=titulo, veiculo="teste.example", origem="rss"
+    )
+
+
+def test_filtro_de_relevancia_e_teto_por_rodada(settings, fabrica, monkeypatch):
+    from daily_intelligence import pipeline
+
+    noticias = [
+        _noticia(1, "Receita de bolo de cenoura com cobertura"),
+        _noticia(2, "ONU pede cessar-fogo imediato em Gaza"),
+        _noticia(3, "OTAN reforça tropas na fronteira da Polônia"),
+        _noticia(4, "Chanceler do Brasil viaja à China para cúpula do BRICS"),
+    ]
+    monkeypatch.setattr(pipeline, "coletar_fontes", lambda *a: noticias)
+    coletor = Coletor(
+        settings.model_copy(update={"news_max_new_per_round": 2}),
+        fabrica,
+        embeddings=None,
+        extrator=None,
+        http=httpx.Client(transport=httpx.MockTransport(lambda r: httpx.Response(404))),
+    )
+    relatorio = coletor.executar()
+    assert relatorio.fora_de_tema == 1
+    assert relatorio.novas == 2 and relatorio.acima_do_teto == 1
+    with fabrica() as s:
+        titulos = set(s.scalars(select(NewsArticle.title)))
+    assert "Receita de bolo de cenoura com cobertura" not in titulos and len(titulos) == 2
+
+
+def test_retencao_em_camadas(coleta, fabrica, settings):
+    from datetime import UTC, datetime, timedelta
+
+    from daily_intelligence import retencao
+
+    with fabrica() as s:
+        artigos = s.scalars(select(NewsArticle).order_by(NewsArticle.outlet)).all()
+        assert len(artigos) == 2
+        agora = datetime.now(UTC)
+        artigos[0].collected_at = agora - timedelta(days=60)  # morna: perde o vetor
+        artigos[1].collected_at = agora - timedelta(days=400)  # fria: sai do banco
+        morna, fria = artigos[0].id, artigos[1].id
+        s.commit()
+
+        antes = retencao.estatisticas(s)
+        resultado = retencao.aplicar(s, settings, agora)
+        s.commit()
+        s.expire_all()  # a fábrica dos testes não expira no commit
+
+        assert resultado.materias_apagadas == 1 and resultado.vetores_apagados > 0
+        assert s.get(NewsArticle, fria) is None
+        trechos = s.scalars(select(NewsChunk).where(NewsChunk.article_id == morna)).all()
+        assert trechos and all(t.embedding is None and t.embedding_model is None for t in trechos)
+        # entidades sem menção nem relação saem; as que ficaram têm a contagem refeita
+        for e in s.scalars(select(GraphEntity)):
+            mencoes = s.scalar(text(f"SELECT count(*) FROM graph_mentions WHERE entity_id={e.id}"))
+            assert e.mention_count == mencoes
+            relacoes = s.scalar(
+                text(f"SELECT count(*) FROM graph_relations WHERE {e.id} IN (source_id, target_id)")
+            )
+            assert mencoes or relacoes
+
+        depois = retencao.estatisticas(s)
+        assert depois["tabelas"]["news_articles"]["linhas"] == 1
+        assert depois["trechos_com_vetor"] == 0 < antes["trechos_com_vetor"]
+
+        # a matéria morna continua achável pela busca lexical
+        titulo = s.get(NewsArticle, morna).title
+        palavra = max(re.findall(r"\w+", titulo), key=len)
+        assert busca.buscar(s, palavra, embeddings=None)
+
+        # rodar de novo não muda nada
+        assert retencao.aplicar(s, settings, agora) == retencao.ResultadoDaRetencao(0, 0, 0)
+
+
+def test_api_estatisticas(coleta, settings):
+    app = create_app(settings)
+    with TestClient(app) as cliente:
+        dados = cliente.get("/news/stats").json()
+    assert dados["tabelas"]["news_articles"]["linhas"] == 2
+    assert dados["bytes_total"] > 0 and dados["dimensao_dos_vetores"] == 512
+    assert dados["relevancia_minima"] == 4

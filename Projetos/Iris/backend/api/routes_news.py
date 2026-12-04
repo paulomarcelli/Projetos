@@ -20,6 +20,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, aliased
 
+from daily_intelligence import retencao
 from daily_intelligence.pipeline import Coletor
 from daily_intelligence.servicos import embeddings_ou_nada, extrator_ou_nada
 from database.models import GraphCommunity, GraphEntity, GraphRelation, NewsArticle
@@ -246,6 +247,35 @@ async def tempo_real(
         eventos(),
         media_type="text/event-stream",
         headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )
+
+
+class TamanhoDaTabela(BaseModel):
+    linhas: int
+    bytes: int
+
+
+class Estatisticas(BaseModel):
+    """Quanto as notícias ocupam: para acompanhar o crescimento e os limites de retenção."""
+
+    tabelas: dict[str, TamanhoDaTabela]
+    bytes_total: int
+    trechos_com_vetor: int
+    materia_mais_antiga: datetime | None
+    dimensao_dos_vetores: int
+    relevancia_minima: int
+    dias_com_vetor: int
+    dias_de_retencao: int
+
+
+@router.get("/news/stats", response_model=Estatisticas, responses=ERROS)
+def estatisticas(sessao: SessaoDep, settings: SettingsDep) -> Estatisticas:
+    return Estatisticas(
+        **retencao.estatisticas(sessao),
+        dimensao_dos_vetores=settings.embedding_dim,
+        relevancia_minima=settings.news_relevance_min,
+        dias_com_vetor=settings.news_embedding_retention_days,
+        dias_de_retencao=settings.news_retention_days,
     )
 
 

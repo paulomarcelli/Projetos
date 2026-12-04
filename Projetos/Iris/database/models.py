@@ -168,7 +168,7 @@ class DocumentPage(Base):
 
 # A coluna de vetores tem dimensão fixa no banco. Trocar de modelo de embedding com outra dimensão
 # exige uma migração nova e reindexar (decisão 2 de docs/BACKEND.md).
-DIMENSAO_DOS_VETORES = 1536
+DIMENSAO_DOS_VETORES = 512
 
 
 class EtapaStatus(StrEnum):

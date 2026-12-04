@@ -381,7 +381,6 @@ export function NovaInvestigacaoConversacional({ rascunhoId, perguntaInicial = "
             monitoramento. Ponto de integração: quando a API de monitoramento existir, ler aqui o último sinal novo das
             investigações (services/api) e mostrar uma linha com link para /app/monitoramento. Hoje não há API: nada aparece. */}
         <div className="relative isolate flex w-full max-w-[720px] flex-col items-center gap-7 text-center">
-          <span aria-hidden="true" className="hz-orbe" />
           <EstrelaIris tamanho={44} className="hz-estrela-viva" />
           <h1 className="m-0 v3-manchete text-v3-texto">
             Que <span className="hz-texto-ia">futuro</span> vamos investigar?

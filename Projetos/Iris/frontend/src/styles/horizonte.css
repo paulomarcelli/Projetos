@@ -445,38 +445,10 @@
   backdrop-filter: blur(16px);
 }
 
-/* orbe: a luz difusa atrás da pergunta inicial (Gemini: o círculo como recipiente de energia) */
-.hz-orbe {
-  position: absolute;
-  z-index: -1;
-  left: 50%;
-  top: 46%;
-  width: min(760px, 120vw);
-  aspect-ratio: 1.6;
-  transform: translate(-50%, -50%);
-  pointer-events: none;
-  background:
-    radial-gradient(closest-side at 35% 50%, color-mix(in srgb, var(--hz-ia-1) 26%, transparent), transparent),
-    radial-gradient(closest-side at 62% 45%, color-mix(in srgb, var(--hz-ia-2) 22%, transparent), transparent),
-    radial-gradient(closest-side at 55% 70%, color-mix(in srgb, var(--hz-ia-3) 12%, transparent), transparent);
-  filter: blur(36px);
-  opacity: 0.9;
-  animation: hz-respira 9s ease-in-out infinite alternate;
-}
 /* a estrela respira devagar: a IA está presente, à espera */
 .hz-estrela-viva {
   filter: drop-shadow(0 0 18px color-mix(in srgb, var(--hz-ia-2) 55%, transparent));
   animation: hz-estrela 6s ease-in-out infinite alternate;
-}
-@keyframes hz-respira {
-  from {
-    transform: translate(-50%, -50%) scale(0.94);
-    opacity: 0.75;
-  }
-  to {
-    transform: translate(-50%, -50%) scale(1.05);
-    opacity: 1;
-  }
 }
 @keyframes hz-estrela {
   from {
@@ -625,7 +597,6 @@
 @media (prefers-reduced-motion: reduce) {
   .iris-v3 .v3-composer[data-ocupado],
   .iris-v3 .v3-esqueleto,
-  .hz-orbe,
   .hz-estrela-viva,
   .hz-arco-planeta,
   .hz-arco-atmosfera,
@@ -635,7 +606,6 @@
 }
 :root[data-movimento="reduzido"] .iris-v3 .v3-composer[data-ocupado],
 :root[data-movimento="reduzido"] .iris-v3 .v3-esqueleto,
-:root[data-movimento="reduzido"] .hz-orbe,
 :root[data-movimento="reduzido"] .hz-estrela-viva,
 :root[data-movimento="reduzido"] .hz-arco-planeta,
 :root[data-movimento="reduzido"] .hz-arco-atmosfera,

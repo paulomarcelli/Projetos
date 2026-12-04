@@ -1,20 +1,22 @@
 /**
- * Landing pública da Iris (versão 5, out/2026): uma IA de relações internacionais, apresentada como as landings de
- * IA (ChatGPT, Gemini, Manus) — título curto, o campo de pergunta no centro, a interface encenada e o que ela entrega
- * — na paleta da diplomacia: azul-noite com ouro.
+ * Landing pública da Iris, direção v4 (design-system-v3 §17 revista na §18.8, 04/12/2026).
  *
- * Sequência: herói (globo de rotas diplomáticas + campo de pergunta) → temas → a Iris investigando (encenação) →
- * recursos → método → estado do projeto → chamada final. Movimento: Motion para entradas e encenação, CSS para os
- * laços curtos, canvas para o globo e para as centelhas sob o título (v4, §18.8: padrão 21st.dev "sparkles" reescrito);
- * tudo para fora da tela e respeita "reduzir movimento".
+ * A ideia em uma frase: um título grande sobre o presente e os futuros, com o horizonte que se abre em centelhas logo
+ * abaixo, e a pergunta no centro. Depois, a página fala a língua do app: Inter, cantos arredondados, tokens v3 nos dois
+ * temas (escuro por padrão; claro pelo sistema ou pela preferência), e nada de cara de jornal.
+ *
+ * Sequência: herói (selo → título → centelhas → texto → campo de pergunta → CTA) → temas → como funciona (ilustração
+ * rotulada) → recursos → método → estado real do projeto → chamada final → rodapé.
+ * Movimento: só as centelhas (canvas leve, para fora da tela) e a entrada curta do herói; tudo para com "reduzir
+ * movimento". Sem números de marketing, depoimentos, planos ou pagamento. SEO/OG ficam no index.html e no roteador.
  */
-import { ArrowRight } from "lucide-react";
-import { m, useReducedMotion, type Variants } from "motion/react";
-import { useEffect, useRef, type ReactNode } from "react";
+import { ArrowDown, ArrowRight } from "lucide-react";
+import { m, type Variants } from "motion/react";
+import type { ReactNode } from "react";
 import { Link } from "react-router";
-import { Marca } from "../../components/common/Marca";
+import { LinkDeSalto } from "../../components/common/LinkDeSalto";
+import { MarcaDaPlataforma } from "../../components/common/Marca";
 import { Movimento } from "../../components/common/movimento";
-import { ROTAS } from "../../config/rotas";
 import { CampoDeConvite } from "../../components/landing/CampoDeConvite";
 import { Centelhas } from "../../components/landing/Centelhas";
 import { Demonstracao } from "../../components/landing/Demonstracao";
@@ -22,7 +24,8 @@ import { Camadas, EstadoDoProjeto } from "../../components/landing/Metodo";
 import { Navegacao } from "../../components/landing/Navegacao";
 import { Recursos } from "../../components/landing/Recursos";
 import { TEMAS } from "../../components/landing/conteudo";
-import { Globo } from "../../components/landing/globo/Globo";
+import { MARCA } from "../../config/marca";
+import { ROTAS } from "../../config/rotas";
 import "../../components/landing/landing.css";
 
 const ANO = new Date().getFullYear();
@@ -30,135 +33,121 @@ const SAIDA = [0.23, 1, 0.32, 1] as const;
 
 const ENTRADA: Variants = {
   oculto: {},
-  visivel: { transition: { staggerChildren: 0.12, delayChildren: 0.1 } },
+  visivel: { transition: { staggerChildren: 0.08, delayChildren: 0.05 } },
 };
 const ITEM: Variants = {
-  oculto: { opacity: 0, y: 18 },
-  visivel: { opacity: 1, y: 0, transition: { duration: 0.8, ease: SAIDA } },
+  oculto: { opacity: 0, y: 12 },
+  visivel: { opacity: 1, y: 0, transition: { duration: 0.5, ease: SAIDA } },
 };
 
-/** Cabeçalho de seção que entra ao chegar na tela. */
-function Secao({ id, rotulo, titulo, texto, children }: { id: string; rotulo: string; titulo: ReactNode; texto?: string; children: ReactNode }) {
-  // Com "reduzir movimento" o cabeçalho já nasce no estado final (initial={false}), sem esperar a rolagem.
-  const reduzir = useReducedMotion();
+/** Cabeçalho de seção: rótulo, título e apoio; a seção pode ficar numa faixa de superfície. */
+function Secao({ id, rotulo, titulo, texto, faixa = false, children }: { id: string; rotulo: string; titulo: ReactNode; texto?: string; faixa?: boolean; children: ReactNode }) {
   return (
-    <section id={id} aria-labelledby={`t-${id}`} data-animada className="mx-auto w-full max-w-6xl scroll-mt-20 px-5 py-24 sm:py-32">
-      <m.header initial={reduzir ? false : "oculto"} whileInView="visivel" viewport={{ once: true, margin: "-15% 0px" }} variants={ENTRADA} className="mx-auto mb-12 flex max-w-2xl flex-col items-center gap-4 text-center sm:mb-16">
-        <m.p variants={ITEM} className="lp-chip">
-          {rotulo}
-        </m.p>
-        <m.h2 id={`t-${id}`} variants={ITEM} className="lp-titulo lp-titulo-gradiente text-[clamp(2rem,4.4vw,3.25rem)]">
-          {titulo}
-        </m.h2>
-        {texto && (
-          <m.p variants={ITEM} className="text-[1.0625rem] leading-relaxed text-[color:var(--lp-texto-2)]">
-            {texto}
-          </m.p>
-        )}
-      </m.header>
-      {children}
+    <section id={id} aria-labelledby={`t-${id}`} className={`scroll-mt-16 ${faixa ? "lp4-faixa" : ""}`}>
+      <div className="mx-auto flex w-full max-w-6xl flex-col gap-10 px-4 py-20 sm:px-6 sm:py-28">
+        <div className="flex max-w-2xl flex-col gap-3">
+          <p className="m-0 v3-rotulo text-v3-acao">{rotulo}</p>
+          <h2 id={`t-${id}`} className="m-0 lp4-secao-titulo">
+            {titulo}
+          </h2>
+          {texto && <p className="m-0 text-[1.0625rem] leading-relaxed text-v3-texto-2">{texto}</p>}
+        </div>
+        {children}
+      </div>
     </section>
   );
 }
 
-/** Pausa as animações em CSS das seções que saíram da tela (as que repintam custam mesmo invisíveis). */
-function usePausarForaDaTela(raiz: React.RefObject<HTMLElement | null>) {
-  useEffect(() => {
-    const el = raiz.current;
-    if (!el || typeof IntersectionObserver === "undefined") return;
-    const io = new IntersectionObserver((es) => es.forEach((e) => e.target.toggleAttribute("data-fora-da-tela", !e.isIntersecting)));
-    el.querySelectorAll("[data-animada]").forEach((s) => io.observe(s));
-    return () => io.disconnect();
-  }, [raiz]);
-}
-
 export function PaginaLanding() {
-  const raiz = useRef<HTMLDivElement>(null);
-  const reduzir = useReducedMotion();
-  usePausarForaDaTela(raiz);
-
   return (
     <Movimento>
-      <div ref={raiz} className="lp">
-        <a href="#conteudo" className="sr-only z-[60] rounded-full bg-[color:var(--lp-ouro)] px-4 py-2 text-[#0a1226] focus:not-sr-only focus:fixed focus:top-3 focus:left-3">
+      <div className="iris-v3 min-h-dvh bg-v3-fundo text-v3-texto">
+        <LinkDeSalto
+          alvo="conteudo"
+          className="sr-only z-[60] rounded-full bg-v3-primario px-4 py-2 text-v3-sobre-primario focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
+        >
           Pular para o conteúdo
-        </a>
+        </LinkDeSalto>
         <Navegacao />
 
         <main id="conteudo">
           {/* HERÓI */}
-          <section aria-labelledby="t-heroi" className="relative isolate overflow-hidden pt-14 pb-10 sm:pt-20">
-            <div aria-hidden="true" className="lp-ceu absolute inset-0 -z-10" />
-            <div aria-hidden="true" className="lp-grade absolute inset-0 -z-10" />
-
-            <m.div initial="oculto" animate="visivel" variants={ENTRADA} className="mx-auto flex max-w-5xl flex-col items-center gap-7 px-5 text-center">
-              <m.p variants={ITEM}>
-                <Link to={ROTAS.inicio} className="lp-chip group transition-colors duration-150 hover:text-[color:var(--lp-texto)]">
-                  <span className="lp-pulso size-1.5 rounded-full bg-[color:var(--lp-ouro)]" />
+          <section aria-labelledby="t-heroi" className="lp4-palco relative isolate -mt-16 overflow-hidden pt-24 pb-16 sm:pt-28 sm:pb-24">
+            <m.div initial="oculto" animate="visivel" variants={ENTRADA} className="mx-auto flex max-w-5xl flex-col items-center px-4 text-center sm:px-6">
+              <m.p variants={ITEM} className="m-0 mb-6">
+                <Link to={ROTAS.inicio} className="v3-pilula min-h-11 bg-v3-superficie/60 px-4 v3-legenda font-medium hover:text-v3-texto">
+                  <span aria-hidden="true" className="size-1.5 rounded-full bg-v3-acao" />
                   <span className="sm:hidden">IA para Relações Internacionais</span>
                   <span className="hidden sm:inline">Inteligência artificial para Relações Internacionais</span>
-                  <ArrowRight size={13} aria-hidden="true" className="transition-transform duration-150 group-hover:translate-x-0.5" />
+                  <ArrowRight size={14} aria-hidden="true" />
                 </Link>
               </m.p>
-              <m.h1 id="t-heroi" variants={ITEM} className="lp-titulo text-[clamp(2.6rem,7vw,5.25rem)]">
-                <span className="lp-titulo-gradiente block">Entenda o presente.</span>{" "}
+
+              <m.h1 id="t-heroi" variants={ITEM} className="m-0 lp4-titulo">
+                <span className="block">Entenda o presente.</span>{" "}
                 <span className="block">
-                  <span className="lp-titulo-gradiente">Explore os</span>{" "}
-                  <span className="lp-ouro-texto">futuros.</span>
+                  Explore os <span className="lp4-titulo-futuros">futuros.</span>
                 </span>
               </m.h1>
-              {/* v4 (§18.8): o horizonte com centelhas fecha o título e dá o respiro antes do texto. */}
-              <m.div variants={ITEM} className="-mt-3 -mb-14 flex w-full justify-center sm:-mb-20">
+
+              {/* o horizonte com centelhas: o presente é a linha; o que vem depois ainda é poeira de possibilidades */}
+              <m.div variants={ITEM} className="mt-3 -mb-16 flex w-full justify-center sm:mt-4 sm:-mb-28">
                 <Centelhas />
               </m.div>
-              <m.p variants={ITEM} className="relative max-w-2xl text-[1.125rem] leading-relaxed text-[color:var(--lp-texto-2)]">
+
+              <m.p variants={ITEM} className="relative m-0 max-w-2xl text-[1.0625rem] leading-relaxed text-v3-texto-2 sm:text-[1.1875rem]">
                 Pergunte sobre uma questão internacional. A Iris explica o que está acontecendo, quem está envolvido e quais trajetórias são possíveis, com
                 a fonte de cada afirmação.
               </m.p>
-              <m.div variants={ITEM} className="w-full max-w-2xl">
+
+              <m.div variants={ITEM} className="relative mt-7 w-full max-w-2xl">
                 <CampoDeConvite />
               </m.div>
-              <m.p variants={ITEM} className="text-[0.8125rem] text-[color:var(--lp-texto-3)]">
+
+              <m.div variants={ITEM} className="mt-6 flex w-full flex-col items-stretch justify-center gap-3 sm:w-auto sm:flex-row sm:items-center">
+                <Link to={ROTAS.inicio} className="v3-botao v3-botao-primario min-h-12 px-6">
+                  Começar uma investigação
+                  <ArrowRight size={18} aria-hidden="true" />
+                </Link>
+                <LinkDeSalto alvo="demonstracao" className="v3-botao v3-botao-secundario min-h-12 px-6">
+                  Ver como funciona
+                  <ArrowDown size={18} aria-hidden="true" />
+                </LinkDeSalto>
+              </m.div>
+
+              <m.p variants={ITEM} className="m-0 mt-6 v3-legenda text-v3-texto-3">
                 Projeto em desenvolvimento: a interface está pronta; o motor de investigação é a próxima fase.
               </m.p>
             </m.div>
-
-            {/* o planeta nascendo no horizonte, com as rotas diplomáticas acendendo */}
-            <m.div
-              aria-hidden="true"
-              initial={{ opacity: 0, y: 60 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 1.6, delay: 0.5, ease: SAIDA }}
-              className="lp-horizonte relative -mt-4 h-[clamp(300px,46vw,600px)] w-[min(1240px,190vw)]"
-              style={{ marginLeft: "50%", translate: "-50% 0" }}
-            >
-              <Globo enquadramento="horizonte" />
-            </m.div>
-
-            {/* faixa de temas */}
-            <div data-animada className="lp-faixa -mt-10 overflow-hidden" aria-label="Temas que a Iris investiga">
-              <ul className="lp-faixa-trilho m-0 flex w-max list-none gap-3 p-0">
-                {[...TEMAS, ...TEMAS].map((t, i) => (
-                  <li key={i} aria-hidden={i >= TEMAS.length || undefined} className="lp-chip whitespace-nowrap !bg-transparent !px-4 !py-1.5 !text-[0.875rem]">
-                    {t}
-                  </li>
-                ))}
-              </ul>
-            </div>
           </section>
+
+          {/* TEMAS: uma linha estática, sem letreiro que corre */}
+          <div className="border-y border-v3-linha">
+            <p className="mx-auto m-0 flex max-w-6xl flex-wrap items-center justify-center gap-x-3 gap-y-1 px-4 py-5 text-center v3-legenda text-v3-texto-2 sm:px-6">
+              <span className="sr-only">Temas que a Iris investiga: </span>
+              {TEMAS.map((t, i) => (
+                <span key={t} className="inline-flex items-center gap-3">
+                  {t}
+                  {i < TEMAS.length - 1 && (
+                    <span aria-hidden="true" className="text-v3-texto-3">
+                      ·
+                    </span>
+                  )}
+                </span>
+              ))}
+            </p>
+          </div>
 
           <Secao
             id="demonstracao"
             rotulo="Como funciona"
             titulo="Uma pergunta. Uma investigação inteira."
-            texto="A Iris lê a pergunta, reúne evidências, mapeia os atores e desenha os futuros possíveis, tudo na mesma conversa."
+            texto="A Iris lê a pergunta, reúne evidências, mapeia os atores e desenha os futuros possíveis. A análise fica de um lado; a conversa, do outro."
           >
-            <m.div initial={reduzir ? false : { opacity: 0, y: 40, scale: 0.98 }} whileInView={{ opacity: 1, y: 0, scale: 1 }} viewport={{ once: true, margin: "-10% 0px" }} transition={{ duration: 0.9, ease: SAIDA }}>
-              <Demonstracao />
-            </m.div>
+            <Demonstracao />
           </Secao>
 
-          <Secao id="recursos" rotulo="Recursos" titulo="Análise e prospectiva na mesma resposta." texto="Logo abaixo de cada análise, os cenários; depois, o mapa, a linha do tempo e as fontes para aprofundar.">
+          <Secao id="recursos" faixa rotulo="Recursos" titulo="Análise e prospectiva na mesma resposta." texto="Logo abaixo de cada análise, os cenários; depois, o mapa, a linha do tempo e as fontes para aprofundar.">
             <Recursos />
           </Secao>
 
@@ -166,51 +155,50 @@ export function PaginaLanding() {
             <Camadas />
           </Secao>
 
-          <Secao id="projeto" rotulo="Estado do projeto" titulo="O que já existe e o que vem a seguir." texto="Sem promessas: cada parte da investigação com o seu estado real.">
+          <Secao id="projeto" faixa rotulo="Estado do projeto" titulo="O que já existe e o que vem a seguir." texto="Sem promessas: cada parte da investigação com o seu estado real.">
             <EstadoDoProjeto />
           </Secao>
 
           {/* CHAMADA FINAL */}
-          <section aria-labelledby="t-chamada" className="relative isolate overflow-hidden px-5 py-28 sm:py-36">
-            <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[radial-gradient(50%_60%_at_50%_100%,rgba(245,196,81,0.12),transparent_70%),radial-gradient(60%_60%_at_50%_0%,rgba(79,125,255,0.14),transparent_70%)]" />
-            <m.div initial={reduzir ? false : "oculto"} whileInView="visivel" viewport={{ once: true, margin: "-15% 0px" }} variants={ENTRADA} className="mx-auto flex max-w-2xl flex-col items-center gap-6 text-center">
-              <m.h2 id="t-chamada" variants={ITEM} className="lp-titulo lp-titulo-gradiente text-[clamp(2.2rem,5vw,3.75rem)]">
+          <section aria-labelledby="t-chamada" className="lp4-palco relative isolate overflow-hidden px-4 py-24 sm:px-6 sm:py-32">
+            <div className="mx-auto flex max-w-2xl flex-col items-center gap-7 text-center">
+              <h2 id="t-chamada" className="m-0 lp4-secao-titulo">
                 Faça a primeira pergunta.
-              </m.h2>
-              <m.div variants={ITEM} className="w-full">
+              </h2>
+              <div className="w-full">
                 <CampoDeConvite grande />
-              </m.div>
-              <m.p variants={ITEM} className="flex flex-wrap items-center justify-center gap-3">
-                <Link to={ROTAS.inicio} className="lp-botao lp-botao-ouro">
+              </div>
+              <p className="m-0 flex w-full flex-col items-stretch justify-center gap-3 sm:w-auto sm:flex-row sm:items-center">
+                <Link to={ROTAS.inicio} className="v3-botao v3-botao-primario min-h-12 px-6">
                   Começar uma investigação
-                  <ArrowRight size={16} aria-hidden="true" />
+                  <ArrowRight size={18} aria-hidden="true" />
                 </Link>
-                <Link to={ROTAS.entrar} className="lp-botao lp-botao-linha">
+                <Link to={ROTAS.entrar} className="v3-botao v3-botao-secundario min-h-12 px-6">
                   Entrar
                 </Link>
-              </m.p>
-            </m.div>
+              </p>
+            </div>
           </section>
         </main>
 
-        <footer className="border-t border-[color:var(--lp-linha)]">
-          <div className="mx-auto flex max-w-6xl flex-col gap-6 px-5 py-10 sm:flex-row sm:items-center sm:justify-between">
+        <footer className="border-t border-v3-linha">
+          <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-10 sm:flex-row sm:items-center sm:justify-between sm:px-6">
             <div className="flex flex-col gap-2">
-              <Marca altura={22} />
-              <p className="text-[0.8125rem] text-[color:var(--lp-texto-3)]">Inteligência estratégica e prospectiva em Relações Internacionais. Projeto em desenvolvimento.</p>
+              <MarcaDaPlataforma altura={22} />
+              <p className="m-0 v3-legenda text-v3-texto-3">{MARCA.descritor}. Projeto em desenvolvimento.</p>
             </div>
-            <nav aria-label="Rodapé" className="flex flex-wrap gap-5 text-[0.875rem] text-[color:var(--lp-texto-2)]">
-              <Link to={ROTAS.inicio} className="hover:text-[color:var(--lp-texto)]">
-                Começar
-              </Link>
-              <Link to={ROTAS.entrar} className="hover:text-[color:var(--lp-texto)]">
-                Entrar
-              </Link>
-              <Link to={ROTAS.criarConta} className="hover:text-[color:var(--lp-texto)]">
-                Criar conta
-              </Link>
+            <nav aria-label="Rodapé" className="flex flex-wrap gap-1">
+              {[
+                [ROTAS.inicio, "Começar"],
+                [ROTAS.entrar, "Entrar"],
+                [ROTAS.criarConta, "Criar conta"],
+              ].map(([para, rotulo]) => (
+                <Link key={para} to={para} className="inline-flex min-h-11 items-center rounded-[10px] px-3 v3-legenda font-medium text-v3-texto-2 hover:bg-v3-recuo hover:text-v3-texto">
+                  {rotulo}
+                </Link>
+              ))}
             </nav>
-            <p className="text-[0.75rem] text-[color:var(--lp-texto-3)]">© {ANO} Iris</p>
+            <p className="m-0 v3-legenda text-v3-texto-3">© {ANO} Iris</p>
           </div>
         </footer>
       </div>

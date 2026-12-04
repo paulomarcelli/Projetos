@@ -4,7 +4,9 @@
  * <canvas> leve, mascarado em elipse para sumir nas bordas. A ideia da marca: o presente é a linha; o que vem depois
  * ainda é poeira de possibilidades.
  *
- * Custo: ~1 ponto por 900 px², no máximo 220; DPR limitado a 2; para quando sai da tela ou a aba some. Com "reduzir
+ * Cores: as dos tokens v3 (`texto-2` e `acao`, com alguns pontos em `cenario-b`), lidas do CSS e relidas quando o
+ * tema troca; servem no escuro e no claro.
+ * Custo: ~1 ponto por 700 px², no máximo 260; DPR limitado a 2; para quando sai da tela ou a aba some. Com "reduzir
  * movimento" (do sistema ou das Configurações), desenha uma vez e não anima. Decorativo: aria-hidden.
  */
 import { useReducedMotion } from "motion/react";
@@ -16,7 +18,7 @@ interface Ponto {
   r: number;
   fase: number;
   vel: number;
-  ouro: boolean;
+  cor: 0 | 1 | 2;
 }
 
 export function Centelhas({ className = "" }: { className?: string }) {
@@ -32,6 +34,11 @@ export function Centelhas({ className = "" }: { className?: string }) {
     let h = 0;
     let quadro = 0;
     let visivel = true;
+    let cores = ["#bac3c7", "#86c7de", "#b6bce4"];
+    const lerCores = () => {
+      const st = getComputedStyle(c);
+      cores = ["--color-v3-texto-2", "--color-v3-acao", "--color-v3-cenario-b"].map((v, i) => st.getPropertyValue(v).trim() || cores[i]);
+    };
     const parado = reduzir || document.documentElement.dataset.movimento === "reduzido";
 
     const medir = () => {
@@ -41,14 +48,14 @@ export function Centelhas({ className = "" }: { className?: string }) {
       c.width = Math.round(w * dpr);
       c.height = Math.round(h * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const n = Math.min(220, Math.round((w * h) / 900));
+      const n = Math.min(260, Math.round((w * h) / 700));
       pontos = Array.from({ length: n }, () => ({
         x: Math.random() * w,
         y: Math.random() * h,
         r: 0.4 + Math.random() * 0.9,
         fase: Math.random() * Math.PI * 2,
         vel: 0.6 + Math.random() * 1.6,
-        ouro: Math.random() < 0.18,
+        cor: (Math.random() < 0.2 ? 1 : Math.random() < 0.12 ? 2 : 0) as Ponto["cor"],
       }));
     };
 
@@ -59,7 +66,7 @@ export function Centelhas({ className = "" }: { className?: string }) {
         // mais denso perto da linha (topo), rarefeito embaixo
         const perto = 1 - p.y / h;
         ctx.globalAlpha = brilho * (0.25 + 0.75 * perto);
-        ctx.fillStyle = p.ouro ? "#f5c451" : "#e8edf8";
+        ctx.fillStyle = cores[p.cor];
         ctx.beginPath();
         ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
         ctx.fill();
@@ -81,8 +88,11 @@ export function Centelhas({ className = "" }: { className?: string }) {
       else if (visivel && !document.hidden) quadro = requestAnimationFrame(laco);
     };
 
+    lerCores();
     medir();
     retomar();
+    const mo = new MutationObserver(() => (lerCores(), retomar()));
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-tema"] });
     const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(() => (medir(), retomar())) : null;
     ro?.observe(c);
     const io =
@@ -97,6 +107,7 @@ export function Centelhas({ className = "" }: { className?: string }) {
     return () => {
       cancelAnimationFrame(quadro);
       ro?.disconnect();
+      mo.disconnect();
       io?.disconnect();
       document.removeEventListener("visibilitychange", retomar);
     };

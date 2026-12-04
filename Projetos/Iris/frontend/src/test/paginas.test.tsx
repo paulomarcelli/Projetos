@@ -195,15 +195,16 @@ describe("sidebar v3", () => {
     armazenamentoLocal.gravar(armazenamentoLocal.chaves.rascunhos, []);
   });
 
-  it("a plataforma recebe a classe .iris-v3; a landing não", () => {
+  // v4 (04/12/2026): o Paulo liberou a landing e pediu o redesign nos tokens v3 (§17/§18.8): ela também é .iris-v3.
+  it("a plataforma e a landing recebem a classe .iris-v3", () => {
     const { container, unmount } = em("/app/ajuda");
     expect(container.querySelector(".iris-v3")).not.toBeNull();
     unmount();
     const landing = em("/");
-    expect(landing.container.querySelector(".iris-v3")).toBeNull();
+    expect(landing.container.querySelector(".iris-v3")).not.toBeNull();
   });
 
-  it("a marca da plataforma é a logo nova (petróleo no claro); a landing continua com a marca anterior", () => {
+  it("a marca da plataforma e a da landing são a logo nova (petróleo no claro, papel no escuro)", () => {
     const { unmount } = em("/app/ajuda");
     const menu = screen.getByRole("navigation", { name: "Menu lateral" });
     const img = within(menu).getByRole("img", { name: "Iris" });
@@ -211,6 +212,6 @@ describe("sidebar v3", () => {
     expect(img.getAttribute("src")).toMatch(/lockup-(papel|petroleo)/);
     unmount();
     em("/");
-    for (const marca of screen.getAllByRole("img", { name: "Iris" })) expect(marca.tagName.toLowerCase()).toBe("svg");
+    for (const marca of screen.getAllByRole("img", { name: "Iris" })) expect(marca.getAttribute("src")).toMatch(/lockup-(papel|petroleo)/);
   });
 });

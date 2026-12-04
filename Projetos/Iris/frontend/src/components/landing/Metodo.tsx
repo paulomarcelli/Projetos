@@ -1,79 +1,73 @@
 /**
- * Método e estado do projeto. As três camadas de toda resposta (fato, inferência, hipótese), ligadas por um fio de
- * ouro que se desenha ao chegar na tela; e o roteiro real da Iris (config/metodo.ts): o que está disponível, o que
- * é a próxima fase e o que está planejado. Nenhum número de marketing.
+ * Método e estado do projeto (v4, §17/§18.8), em tokens v3.
+ * - `Camadas`: as três camadas de toda resposta com o Chip epistêmico do app (Fato, Inferência, Hipótese) e, embaixo,
+ *   o grafismo "presente e três futuros" (ilustração conceitual, sem dados; a referência é a Continuidade).
+ * - `EstadoDoProjeto`: o roteiro real da Iris (config/metodo.ts): disponível, próxima fase e planejada, com forma e
+ *   palavra (círculo cheio = disponível; tracejado = ainda não). Nenhum número de marketing.
  */
-import { m, useReducedMotion } from "motion/react";
 import { ESTADO_ETAPA, METODO } from "../../config/metodo";
+import { GrafismoFuturos } from "../v3/GrafismoFuturos";
+import { ChipEpistemico } from "../v3/primitivos";
 import { CAMADAS } from "./conteudo";
 
-const COR = { Fato: "#a9b5d4", Inferência: "#7fa2ff", Hipótese: "#f5c451" } as const;
+const TIPO = { Fato: "fato", Inferência: "inferencia", Hipótese: "hipotese" } as const;
 
 export function Camadas() {
-  const reduzir = useReducedMotion();
   return (
-    <div className="relative">
-      {/* O fio é um traço de 1 px que cresce da esquerda (scaleX). Antes era um SVG com pathLength e
-          vector-effect: non-scaling-stroke, combinação que deixava o traço partido em pedaços. */}
-      <m.span
-        aria-hidden="true"
-        className="absolute top-[22px] right-[4%] left-[4%] hidden h-px origin-left bg-[#f5c451] md:block"
-        initial={reduzir ? false : { scaleX: 0 }}
-        whileInView={{ scaleX: 1 }}
-        viewport={{ once: true, margin: "-20% 0px" }}
-        transition={{ duration: 1.6, ease: [0.77, 0, 0.175, 1] }}
-      />
-      <ol className="relative m-0 grid list-none gap-8 p-0 md:grid-cols-3">
+    <div className="flex flex-col gap-10">
+      <ol className="m-0 grid list-none gap-4 p-0 md:grid-cols-3">
         {CAMADAS.map((c, i) => (
-          <m.li
-            key={c.rotulo}
-            initial={reduzir ? false : { opacity: 0, y: 16 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, margin: "-20% 0px" }}
-            transition={{ duration: 0.6, delay: 0.35 * i, ease: [0.23, 1, 0.32, 1] }}
-            className="flex flex-col gap-3"
-          >
-            <span className="grid size-11 place-items-center rounded-full border bg-[color:var(--lp-noite)] font-mono text-[0.875rem]" style={{ color: COR[c.rotulo as keyof typeof COR], borderColor: `${COR[c.rotulo as keyof typeof COR]}66` }}>
-              {i + 1}
+          <li key={c.rotulo} className="flex flex-col gap-3 rounded-[16px] border border-v3-linha bg-v3-superficie p-5 shadow-v3-cartao sm:p-6">
+            <span className="flex items-center justify-between gap-3">
+              <ChipEpistemico tipo={TIPO[c.rotulo as keyof typeof TIPO]} />
+              <span aria-hidden="true" className="v3-dados text-v3-texto-3">
+                {String(i + 1).padStart(2, "0")}
+              </span>
             </span>
-            <p className="text-[0.75rem] tracking-[0.08em] uppercase" style={{ color: COR[c.rotulo as keyof typeof COR] }}>
-              {c.rotulo}
-            </p>
-            <h3 className="text-[1.25rem] font-medium tracking-[-0.01em] text-[color:var(--lp-texto)]">{c.titulo}</h3>
-            <p className="text-[0.9375rem] leading-relaxed text-[color:var(--lp-texto-2)]">{c.texto}</p>
-          </m.li>
+            <h3 className="m-0 v3-subtitulo text-v3-texto">{c.titulo}</h3>
+            <p className="m-0 v3-corpo text-v3-texto-2">{c.texto}</p>
+          </li>
         ))}
       </ol>
+      <figure className="m-0 flex flex-col gap-3 rounded-[16px] border border-v3-linha bg-v3-recuo/50 p-5 sm:p-8">
+        <GrafismoFuturos tamanho="landing" className="max-md:hidden" />
+        <GrafismoFuturos tamanho="landing-celular" className="md:hidden" />
+        <figcaption className="v3-legenda text-v3-texto-3">
+          Ilustração conceitual: um presente que se abre em três futuros possíveis. A referência é o que continua as
+          tendências de hoje. Sem dados.
+        </figcaption>
+      </figure>
     </div>
   );
 }
 
 export function EstadoDoProjeto() {
-  const reduzir = useReducedMotion();
   return (
     <ol className="m-0 grid list-none gap-3 p-0 sm:grid-cols-2 lg:grid-cols-3">
       {METODO.map((e, i) => {
         const disponivel = e.estado === "disponivel";
         const proxima = e.estado === "proxima";
         return (
-          <m.li
+          <li
             key={e.titulo}
-            initial={reduzir ? false : { opacity: 0, y: 12 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, margin: "-10% 0px" }}
-            transition={{ duration: 0.5, delay: 0.06 * i, ease: [0.23, 1, 0.32, 1] }}
-            className={`lp-painel flex flex-col gap-3 p-5 ${disponivel ? "!border-[color:var(--lp-ouro)]/45" : ""}`}
+            className={`flex flex-col gap-3 rounded-[16px] border bg-v3-superficie p-5 ${disponivel ? "border-v3-acao" : "border-v3-linha"} ${disponivel || proxima ? "shadow-v3-cartao" : ""}`}
           >
             <span className="flex items-center justify-between gap-3">
-              <span className="font-mono text-[0.75rem] text-[color:var(--lp-texto-3)]">{String(i + 1).padStart(2, "0")}</span>
-              <span className={`lp-chip !py-0.5 !text-[0.75rem] ${disponivel ? "!border-[color:var(--lp-ouro)]/50 !text-[color:var(--lp-ouro)]" : proxima ? "!text-[color:var(--lp-texto)]" : ""}`}>
-                {disponivel && <span className="lp-pulso size-1.5 rounded-full bg-[color:var(--lp-ouro)]" />}
+              <span aria-hidden="true" className="v3-dados text-v3-texto-3">
+                {String(i + 1).padStart(2, "0")}
+              </span>
+              <span
+                className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 v3-legenda font-medium ${
+                  disponivel ? "border-v3-acao bg-v3-acao-suave text-v3-acao" : proxima ? "border-v3-linha-forte text-v3-texto" : "border-dashed border-v3-linha-forte text-v3-texto-2"
+                }`}
+              >
+                <span aria-hidden="true" className={`size-2 rounded-full ${disponivel ? "bg-v3-acao" : "border border-dashed border-current"}`} />
                 {ESTADO_ETAPA[e.estado]}
               </span>
             </span>
-            <h3 className="text-[1.0625rem] font-medium text-[color:var(--lp-texto)]">{e.titulo}</h3>
-            <p className="text-[0.875rem] leading-relaxed text-[color:var(--lp-texto-2)]">{e.texto}</p>
-          </m.li>
+            <h3 className="m-0 v3-subtitulo text-v3-texto">{e.titulo}</h3>
+            <p className="m-0 v3-legenda text-v3-texto-2">{e.texto}</p>
+          </li>
         );
       })}
     </ol>

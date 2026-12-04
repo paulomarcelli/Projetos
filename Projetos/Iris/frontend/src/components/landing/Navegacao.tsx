@@ -1,17 +1,20 @@
 /**
- * Barra do topo da landing: marca, âncoras das seções, Entrar e Começar. Fica presa ao rolar; ganha fundo só depois
- * de sair do topo (sem desfoque de fundo: desfocar o que rola por baixo custa a cada quadro).
+ * Barra do topo da landing (v4, §18.8): logo nova, âncoras das seções, Entrar e Começar. Fica presa ao rolar e ganha
+ * fundo e fio só depois de sair do topo (sem desfoque de fundo: desfocar o que rola por baixo custa a cada quadro).
+ * As âncoras usam `LinkDeSalto`: com HashRouter (a prévia), um `<a href="#secao">` comum trocaria a rota.
+ * Alvos de 44 px em tudo o que se toca. O tema segue a preferência do app (ou o sistema).
  */
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
-import { Marca } from "../common/Marca";
+import { LinkDeSalto } from "../common/LinkDeSalto";
+import { MarcaDaPlataforma } from "../common/Marca";
 import { ROTAS } from "../../config/rotas";
 
-const ANCORAS = [
-  { href: "#demonstracao", rotulo: "Como funciona" },
-  { href: "#recursos", rotulo: "Recursos" },
-  { href: "#metodo", rotulo: "Método" },
-  { href: "#projeto", rotulo: "Projeto" },
+export const ANCORAS = [
+  { alvo: "demonstracao", rotulo: "Como funciona" },
+  { alvo: "recursos", rotulo: "Recursos" },
+  { alvo: "metodo", rotulo: "Método" },
+  { alvo: "projeto", rotulo: "Projeto" },
 ];
 
 export function Navegacao() {
@@ -25,26 +28,26 @@ export function Navegacao() {
 
   return (
     <header
-      className={`sticky top-0 z-50 transition-[background-color,border-color] duration-300 ${rolou ? "border-b border-[color:var(--lp-linha)] bg-[color:var(--lp-noite)]/92" : "border-b border-transparent"}`}
+      className={`sticky top-0 z-50 transition-[background-color,border-color] duration-200 ${rolou ? "border-b border-v3-linha bg-v3-fundo/95" : "border-b border-transparent"}`}
     >
-      <nav aria-label="Principal" className="mx-auto flex h-16 max-w-6xl items-center gap-6 px-5">
-        <Link to={ROTAS.landing} aria-label="Iris, início" className="shrink-0">
-          <Marca altura={24} />
+      <nav aria-label="Principal" className="mx-auto flex h-16 max-w-6xl items-center gap-4 px-4 sm:px-6 lg:gap-6">
+        <Link to={ROTAS.landing} aria-label="Iris, início" className="flex min-h-11 shrink-0 items-center rounded-[10px]">
+          <MarcaDaPlataforma altura={24} />
         </Link>
-        <ul className="m-0 hidden list-none gap-6 p-0 md:flex">
+        <ul className="m-0 hidden list-none gap-1 p-0 md:flex">
           {ANCORAS.map((a) => (
-            <li key={a.href}>
-              <a href={a.href} className="text-[0.875rem] text-[color:var(--lp-texto-2)] transition-colors duration-150 hover:text-[color:var(--lp-texto)]">
+            <li key={a.alvo}>
+              <LinkDeSalto alvo={a.alvo} className="inline-flex min-h-11 items-center rounded-[10px] px-3 v3-legenda font-medium text-v3-texto-2 hover:bg-v3-recuo hover:text-v3-texto">
                 {a.rotulo}
-              </a>
+              </LinkDeSalto>
             </li>
           ))}
         </ul>
-        <div className="ml-auto flex items-center gap-2">
-          <Link to={ROTAS.entrar} className="lp-botao !min-h-9 text-[color:var(--lp-texto-2)] hover:text-[color:var(--lp-texto)]">
+        <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
+          <Link to={ROTAS.entrar} className="v3-botao v3-botao-fantasma max-sm:px-3">
             Entrar
           </Link>
-          <Link to={ROTAS.inicio} className="lp-botao lp-botao-ouro !min-h-9 !px-4 !text-[0.875rem]">
+          <Link to={ROTAS.inicio} className="v3-botao v3-botao-primario max-sm:px-3.5">
             Começar
           </Link>
         </div>

@@ -24,6 +24,13 @@ dependencies = [
     "apscheduler>=3.11.3",
     "datasketch>=2.0.0",
     "networkx>=3.7",
+    "torch>=2.15.0",
+    "sentence-transformers>=6.3.0",
+    "rank-bm25>=0.2.2",
+    "spacy>=3.8.18",
+    "pt-core-news-sm",
+    "es-core-news-sm",
+    "en-core-web-sm",
 ]
 
 [dependency-groups]
@@ -54,3 +61,15 @@ extend-exclude = ["database/migrations/versions"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "SIM"]
+
+# PyTorch só para CPU (sentence-transformers): o índice padrão traz as bibliotecas CUDA (vários GB).
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }
+pt-core-news-sm = { url = "https://github.com/explosion/spacy-models/releases/download/pt_core_news_sm-3.8.0/pt_core_news_sm-3.8.0-py3-none-any.whl" }
+es-core-news-sm = { url = "https://github.com/explosion/spacy-models/releases/download/es_core_news_sm-3.8.0/es_core_news_sm-3.8.0-py3-none-any.whl" }
+en-core-web-sm = { url = "https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl" }

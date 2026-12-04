@@ -151,19 +151,13 @@ describe("leitura contínua (v4: sem barra de paradas)", () => {
 });
 
 describe("hierarquia da leitura", () => {
-  it("roteiro com as 3 partes logo abaixo da pergunta; cada parte leva até a seção", async () => {
-    const u = userEvent.setup();
-    const trocas: Parada[] = [];
+  it("sem botões das seções sob a pergunta (pedido do Paulo, 04/12/2026)", () => {
     render(
       <MemoryRouter>
-        <AnaliseDaInvestigacao r={r} paradaPedida="entender" aoTrocar={(p) => trocas.push(p)} />
+        <AnaliseDaInvestigacao r={r} paradaPedida="entender" />
       </MemoryRouter>,
     );
-    const roteiro = screen.getByRole("navigation", { name: "Roteiro da análise" });
-    const partes = within(roteiro).getAllByRole("button");
-    expect(partes.map((b) => b.textContent)).toEqual(["1EntenderO que está em jogo?", "2FuturosQue futuros são possíveis?", "3FundamentosPor que estes futuros?"]);
-    await u.click(partes[1]);
-    expect(trocas).toEqual(["futuros"]);
+    expect(screen.queryByRole("navigation", { name: "Roteiro da análise" })).not.toBeInTheDocument();
   });
 
   it("os efeitos de Entender mostram a letra do cenário a que levam", () => {

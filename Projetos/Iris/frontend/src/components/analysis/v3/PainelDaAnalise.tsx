@@ -25,12 +25,11 @@ import { PARADAS, type Parada } from "./prospectiva";
 import { useVisao } from "./visao";
 
 /** Títulos das seções da leitura contínua: o nome da antiga parada abre o título, para quem chega por ?parada=. */
-export const SECOES: Record<Parada, { titulo: string; apoio: string; pergunta: string }> = {
-  entender: { titulo: "Entender: o que está em jogo", pergunta: "O que está em jogo?", apoio: "A conclusão em menos de um minuto e o que ela muda no futuro." },
-  futuros: { titulo: "Futuros possíveis", pergunta: "Que futuros são possíveis?", apoio: "O que decide o rumo, o que acontece se as tendências continuarem e o que acontece se algo romper." },
-  fundamentos: { titulo: "Fundamentos: por que estes futuros", pergunta: "Por que estes futuros?", apoio: "Contexto, atores, fatores de mudança, sinais e fontes. Abra só o que quiser conferir." },
+export const SECOES: Record<Parada, { titulo: string; apoio: string }> = {
+  entender: { titulo: "Entender: o que está em jogo", apoio: "A conclusão em menos de um minuto e o que ela muda no futuro." },
+  futuros: { titulo: "Futuros possíveis", apoio: "O que decide o rumo, o que acontece se as tendências continuarem e o que acontece se algo romper." },
+  fundamentos: { titulo: "Fundamentos: por que estes futuros", apoio: "Contexto, atores, fatores de mudança, sinais e fontes. Abra só o que quiser conferir." },
 };
-const ORDEM_DAS_SECOES: Parada[] = ["entender", "futuros", "fundamentos"];
 
 /**
  * Hierarquia da leitura (Paulo, 04/12/2026: "intuitiva, explicativa, não poluída"):
@@ -54,38 +53,6 @@ function Secao({ id, numero, children }: { id: Parada; numero: number; children:
       </header>
       {children}
     </section>
-  );
-}
-
-/** O roteiro logo abaixo da pergunta: as 3 partes da leitura, cada uma com a pergunta que responde. Leva até a parte. */
-function RoteiroDaLeitura() {
-  const visao = useVisao();
-  return (
-    <nav aria-label="Roteiro da análise" className="print:hidden">
-      <ol className="m-0 grid list-none grid-cols-3 gap-2 p-0">
-        {ORDEM_DAS_SECOES.map((p, i) => {
-          const atual = visao?.parada === p;
-          return (
-            <li key={p}>
-              <button
-                type="button"
-                onClick={() => visao?.irPara(p)}
-                aria-current={atual ? "location" : undefined}
-                className={`flex h-full min-h-11 w-full flex-col items-center gap-1.5 rounded-[14px] border px-2 py-2.5 text-center transition-colors sm:flex-row sm:gap-3 sm:px-3.5 sm:py-3 sm:text-left ${atual ? "border-v3-linha-forte bg-v3-superficie" : "border-v3-linha hover:bg-v3-superficie"}`}
-              >
-                <span aria-hidden="true" className="hz-numero-secao hz-numero-pequeno">
-                  {i + 1}
-                </span>
-                <span className="flex min-w-0 flex-col">
-                  <span className="v3-legenda font-semibold text-v3-texto">{PARADAS.find((x) => x.id === p)?.nome}</span>
-                  <span className="v3-legenda text-v3-texto-2 max-sm:sr-only">{SECOES[p].pergunta}</span>
-                </span>
-              </button>
-            </li>
-          );
-        })}
-      </ol>
-    </nav>
   );
 }
 
@@ -261,9 +228,6 @@ export function PainelDaAnalise({
                   Recorte: {r.escopo} · {r.fontes.length} fontes · {r.natureza.toLowerCase()}
                 </p>
                 {exemplo && <p className="m-0 w-fit rounded-[10px] bg-v3-atencao-suave px-3 py-2 v3-legenda text-v3-texto">Exemplo da prévia: esta análise não responde à sua pergunta.</p>}
-                <div className="pt-3">
-                  <RoteiroDaLeitura />
-                </div>
               </header>
               <Secao id="entender" numero={1}>
                 <ParadaEntender />

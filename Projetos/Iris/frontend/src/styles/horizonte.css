@@ -412,14 +412,6 @@
   font: 600 0.95rem/1 var(--font-interface);
   font-variant-numeric: tabular-nums;
 }
-.iris-v3 .hz-numero-pequeno {
-  width: 1.75rem;
-  height: 1.75rem;
-  font-size: 0.8rem;
-  background:
-    linear-gradient(var(--color-v3-superficie), var(--color-v3-superficie)) padding-box,
-    var(--hz-ia) border-box;
-}
 /* título de cada parte: entre o h1 (manchete) e os blocos (v3-secao) */
 .iris-v3 .hz-titulo-secao {
   font-family: var(--font-interface);

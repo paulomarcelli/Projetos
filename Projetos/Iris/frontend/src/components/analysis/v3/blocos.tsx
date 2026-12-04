@@ -2,10 +2,10 @@
  * Blocos reaproveitados entre as paradas e a exploração do cenário: indicador de alerta antecipado (17:310), cartão de
  * variável estratégica (3:81), cartão de incerteza crítica e linha de marcos (linha do tempo hipotética).
  */
-import { AlertTriangle, ArrowDown, ArrowUp, Minus, TrendingDown, TrendingUp, Waves } from "lucide-react";
+import { ArrowDown, ArrowUp, Minus, TrendingDown, TrendingUp, Waves } from "lucide-react";
 import type { CenarioId, IncertezaCritica, Variavel } from "../../../types/cenario";
 import type { Sinal } from "../../../types/evento";
-import { ChipEpistemico, COR_CENARIO, MarcaCenario } from "../../v3/primitivos";
+import { ChipEpistemico, MarcaCenario } from "../../v3/primitivos";
 import { useChatDaAnalise } from "./chatContexto";
 import { VerEvidencia } from "./pecas";
 import { CLASSE_CITADO, SeloCitado, useCitado } from "./visao";
@@ -21,42 +21,42 @@ export function IndicadorDeAlerta({ s, cenario }: { s: Sinal; cenario?: CenarioI
   const enfraquece = cenario ? (s.enfraquece.includes(cenario) ? [cenario] : []) : s.enfraquece;
   const ativo = foco?.tipo === "sinal" && foco.rotulo === s.sinal;
   const n = useCitado("sinal", s.id);
+  // §22: um sinal é uma linha da lista (fio embaixo), não uma caixa com ícone de alerta; o efeito no cenário é texto.
   return (
     <li
-      className={`flex gap-3.5 rounded-[10px] border px-4 py-3 ${ativo ? "border-v3-acao bg-v3-acao-suave" : "border-v3-linha bg-v3-superficie"} ${n ? CLASSE_CITADO : ""}`}
+      className={`flex gap-3 border-b border-v3-linha py-3.5 first:border-t ${ativo ? "bg-v3-acao-suave px-3" : ""} ${n ? `${CLASSE_CITADO} px-3` : ""}`}
       data-sinal={s.id}
       data-citado={n ?? undefined}
     >
-      <AlertTriangle size={18} className="mt-0.5 shrink-0 text-v3-atencao" aria-hidden="true" />
       <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <p className="m-0 flex items-start justify-between gap-2 v3-legenda font-medium text-v3-texto">
+        <p className="m-0 flex items-start justify-between gap-2 v3-corpo font-medium text-v3-texto">
           <span>{s.sinal}</span>
           {n && <SeloCitado n={n} />}
         </p>
-        <p className="m-0 v3-legenda text-v3-texto-3">Onde verificar: {s.ondeAcompanhar}</p>
         <p className="m-0 v3-legenda text-v3-texto-2">{s.leitura}</p>
-        <div className="mt-1 flex flex-wrap items-center gap-2">
+        <p className="m-0 flex flex-wrap items-center gap-x-3 gap-y-1 v3-legenda text-v3-texto-3">
           {reforca.map((c) => (
-            <span key={`r${c}`} className="inline-flex items-center gap-1 rounded-full border border-v3-texto px-2 py-px v3-legenda font-medium text-v3-texto">
+            <span key={`r${c}`} className="inline-flex items-center gap-1 font-medium text-v3-texto">
               <ArrowUp size={13} aria-hidden="true" />
               Reforça o cenário {c}
             </span>
           ))}
           {enfraquece.map((c) => (
-            <span key={`e${c}`} className="inline-flex items-center gap-1 rounded-full border border-dashed border-v3-texto-2 px-2 py-px v3-legenda font-medium text-v3-texto-2">
+            <span key={`e${c}`} className="inline-flex items-center gap-1 font-medium text-v3-texto-2">
               <ArrowDown size={13} aria-hidden="true" />
               Enfraquece o cenário {c}
             </span>
           ))}
-          <span className="v3-dados text-v3-acao">Variável: {s.variavel}</span>
-          {s.quando && <span className="v3-dados text-v3-texto-3">· {s.quando}</span>}
-        </div>
+          <span>Variável: {s.variavel}</span>
+          {s.quando && <span>{s.quando}</span>}
+          <span>Onde verificar: {s.ondeAcompanhar}</span>
+        </p>
       </div>
       <button
         type="button"
         onClick={() => focar({ tipo: "sinal", rotulo: s.sinal, cenario })}
         aria-pressed={ativo}
-        className="h-fit shrink-0 rounded-[10px] px-2 py-1 v3-legenda text-v3-acao hover:bg-v3-recuo print:hidden"
+        className="h-fit min-h-11 shrink-0 rounded-[10px] px-2 v3-legenda text-v3-texto-3 hover:bg-v3-recuo hover:text-v3-acao print:hidden"
       >
         Perguntar
       </button>
@@ -185,34 +185,33 @@ export function CartaoIncerteza({ i, codigo, detalhada = false }: { i: Incerteza
 
 // ------------------------------------------------------------------ marcos (linha do tempo hipotética)
 
-/** Marcos hipotéticos: losango âmbar e tracejado (hipótese, não fato). `inflexao` ganha o rótulo. */
-export function LinhaDeMarcos({ marcos, cenario, compacta = false }: { marcos: Marco[]; cenario: CenarioId; compacta?: boolean }) {
+/**
+ * Marcos hipotéticos numa linha do tempo vertical e neutra (§22): fio `linha-forte`, ponto vazado em cada marco, ano
+ * em `v3-dados`. O tracejado âmbar saiu; o caráter hipotético é dito no apoio do módulo e na linha "Projeção da
+ * análise" / "Condicional" de cada marco. O ponto de inflexão ganha ponto cheio e o rótulo em texto.
+ */
+export function LinhaDeMarcos({ marcos, compacta = false }: { marcos: Marco[]; cenario?: CenarioId; compacta?: boolean }) {
   if (!marcos.length) return <p className="m-0 v3-legenda text-v3-texto-3">A análise não registrou acontecimentos para este cenário.</p>;
-  if (compacta)
-    return (
-      <ol className="m-0 grid list-none gap-4 border-t border-dashed border-v3-atencao p-0 pt-3 sm:grid-cols-3">
-        {marcos.map((m) => (
-          <li key={m.id} className="flex flex-col gap-0.5">
-            <span className="v3-dados text-v3-atencao">{m.data}</span>
-            {m.inflexao && <span className={`v3-legenda font-medium ${COR_CENARIO[cenario].texto}`}>Ponto de inflexão</span>}
-            <span className="v3-legenda text-v3-texto">{m.texto}</span>
-          </li>
-        ))}
-      </ol>
-    );
   return (
-    <ol className="m-0 grid list-none gap-4 p-0 sm:grid-cols-2 lg:grid-cols-3">
+    <ol className="m-0 flex list-none flex-col border-l border-v3-linha-forte p-0 pl-5">
       {marcos.map((m) => (
-        <li key={m.id} className={`flex flex-col gap-2 rounded-[10px] border border-dashed border-v3-atencao px-4 pt-3.5 pb-4 ${m.inflexao ? "border-[1.5px]" : ""}`}>
-          <span className="flex items-center gap-2 v3-dados text-v3-atencao">
-            <span aria-hidden="true" className="inline-block size-2 rotate-45 border-[1.5px] border-v3-atencao" />
+        <li key={m.id} className={`relative flex flex-col gap-1 ${compacta ? "pb-3" : "pb-5"} last:pb-0`}>
+          <span
+            aria-hidden="true"
+            className={`absolute top-[0.4rem] -left-[1.5625rem] size-2.5 rounded-full border-[1.5px] border-v3-texto-3 ${m.inflexao ? "bg-v3-texto-3" : "bg-v3-fundo"}`}
+          />
+          <span className="v3-dados text-v3-texto-3">
             {m.data}
+            {m.inflexao && <span className="font-medium text-v3-texto-2"> · ponto de inflexão</span>}
           </span>
-          {m.inflexao && <span className="w-fit rounded-full bg-v3-recuo px-2 py-px v3-legenda text-v3-texto">Ponto de inflexão</span>}
-          <p className="m-0 v3-corpo font-semibold text-v3-texto">{m.texto}</p>
-          {m.condicao && <p className="m-0 v3-legenda text-v3-texto-2">Condição: {m.condicao}</p>}
-          <p className="m-0 v3-legenda text-v3-texto-3">{m.categoria === "condicional" ? "Condicional" : "Projeção da análise"}</p>
-          {m.evidencias?.length ? <VerEvidencia evidencias={m.evidencias} rotulo="Justificativa" /> : null}
+          <p className={`m-0 ${compacta ? "v3-legenda" : "v3-corpo font-medium"} text-v3-texto`}>{m.texto}</p>
+          {!compacta && m.condicao && <p className="m-0 v3-legenda text-v3-texto-2">Condição: {m.condicao}</p>}
+          {!compacta && (
+            <p className="m-0 flex flex-wrap items-center gap-x-3 v3-legenda text-v3-texto-3">
+              {m.categoria === "condicional" ? "Condicional" : "Projeção da análise"}
+              {m.evidencias?.length ? <VerEvidencia evidencias={m.evidencias} rotulo="Justificativa" /> : null}
+            </p>
+          )}
         </li>
       ))}
     </ol>

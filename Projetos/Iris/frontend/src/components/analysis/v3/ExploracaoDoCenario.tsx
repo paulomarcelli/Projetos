@@ -48,7 +48,7 @@ function MiniMatriz({ r, c }: { r: ResultadoDeInvestigacao; c: Cenario }) {
               <div
                 key={`${x}${y}`}
                 title={`${i1.polos[x]} · ${i2.polos[y]}`}
-                className={`flex h-14 w-20 items-start gap-1 rounded-[10px] border p-1.5 v3-numeral ${meu ? `${COR_CENARIO[c.id].borda} ${COR_CENARIO[c.id].suave}` : "border-dashed border-v3-linha-forte"}`}
+                className={`flex h-14 w-20 items-start gap-1 rounded-[10px] border p-1.5 v3-numeral ${meu ? `${COR_CENARIO[c.id].borda} ${COR_CENARIO[c.id].suave}` : "border-transparent bg-v3-recuo"}`}
               >
                 {ids.map((id) => (
                   <span key={id} className={COR_CENARIO[id].texto}>
@@ -67,18 +67,30 @@ function MiniMatriz({ r, c }: { r: ResultadoDeInvestigacao; c: Cenario }) {
   );
 }
 
-function Modulo({ id, numero, titulo, apoio, children }: { id: string; numero: string; titulo: string; apoio?: string; children: React.ReactNode }) {
+/**
+ * Cabeçalho único de módulo (§22): título (h2, v3-secao) + uma frase de apoio; um fio separa os módulos. O número
+ * saiu, como nas partes da análise (§21): a ordem se lê na rolagem.
+ */
+function Modulo({ id, titulo, apoio, children }: { id: string; titulo: string; apoio?: string; children: React.ReactNode }) {
   return (
-    <section id={`mod-${id}`} aria-labelledby={`mod-${id}-t`} className="flex scroll-mt-[calc(var(--altura-topo,0px)+4rem)] flex-col gap-4">
-      <h2 id={`mod-${id}-t`} tabIndex={-1} className="m-0 flex items-baseline gap-2.5 v3-secao text-v3-texto outline-none">
-        <span className="v3-numeral text-v3-texto-3">{numero}</span>
-        {titulo}
-      </h2>
-      {apoio && <p className="-mt-3 m-0 v3-legenda text-v3-texto-3">{apoio}</p>}
+    <section id={`mod-${id}`} aria-labelledby={`mod-${id}-t`} className="flex scroll-mt-[calc(var(--altura-topo,0px)+4rem)] flex-col gap-4 border-t border-v3-linha pt-8">
+      <header className="flex flex-col gap-1">
+        <h2 id={`mod-${id}-t`} tabIndex={-1} className="m-0 v3-secao text-v3-texto outline-none">
+          {titulo}
+        </h2>
+        {apoio && <p className="m-0 max-w-[62ch] v3-legenda text-v3-texto-3">{apoio}</p>}
+      </header>
       {children}
     </section>
   );
 }
+
+/** O tipo comum a todas as afirmações de uma lista, ou null se variam: com tipo único, ele é dito uma vez no apoio. */
+function tipoUnico(lista: { tipo: string }[]) {
+  return lista.length > 0 && lista.every((a) => a.tipo === lista[0].tipo) ? lista[0].tipo : null;
+}
+const NOME_DO_TIPO: Record<string, string> = { fato: "fatos", inferencia: "inferências", hipotese: "hipóteses", incerteza: "incertezas", limitacao: "limitações" };
+const apoioComTipo = (base: string, t: string | null) => (t && NOME_DO_TIPO[t] ? `${base} Todas são ${NOME_DO_TIPO[t]}; cada uma leva à sua fonte.` : base);
 
 function Consequencias({ r, c }: { r: ResultadoDeInvestigacao; c: Cenario }) {
   const impactos = impactosPorDimensao(r, c);
@@ -256,14 +268,14 @@ export function ModulosDoCenario({ id }: { id: CenarioId }) {
         )}
       </div>
 
-      <div ref={corpo} className="flex flex-col gap-12">
-        <Modulo id="origem" numero="1" titulo="De onde vem este cenário" apoio="Combinação de hipóteses sobre as incertezas críticas.">
+      <div ref={corpo} className="flex flex-col gap-10">
+        <Modulo id="origem" titulo="De onde vem este cenário" apoio="Combinação de hipóteses sobre as incertezas críticas.">
           <div className="flex flex-col gap-5 md:flex-row md:items-start">
             <ul className="m-0 flex flex-1 list-none flex-col gap-2 p-0">
               {origem.map((g) => (
-                <li key={g.incerteza.id} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 rounded-[10px] border border-v3-linha bg-v3-superficie px-3 py-2.5">
+                <li key={g.incerteza.id} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-v3-linha py-2.5 first:border-t">
                   <span className="v3-legenda text-v3-texto-2">
-                    <span className="v3-numeral text-v3-acao">{g.codigo}</span> {g.incerteza.nome}
+                    <span className="v3-dados text-v3-texto-3">{g.codigo}</span> {g.incerteza.nome}
                   </span>
                   <span className="v3-legenda font-medium text-v3-texto">{g.polo ? `Hipótese: ${g.polo}` : "Indiferente neste cenário"}</span>
                 </li>
@@ -273,12 +285,12 @@ export function ModulosDoCenario({ id }: { id: CenarioId }) {
           </div>
         </Modulo>
 
-        <Modulo id="rompe" numero="2" titulo={referencia ? "Tendências pesadas que continuam" : ref ? `O que se rompe em relação ao tendencial (${ref.id})` : "O que se rompe: sem cenário tendencial marcado"}>
+        <Modulo id="rompe" titulo={referencia ? "Tendências pesadas que continuam" : ref ? `O que se rompe em relação ao tendencial (${ref.id})` : "O que se rompe: sem cenário tendencial marcado"}>
           {referencia ? (
             <ul className="m-0 flex list-none flex-col gap-4 p-0">
               {c.tendencias.map((t) => (
                 <li key={t.texto}>
-                  <AfirmacaoComEvidencia a={t} />
+                  <AfirmacaoComEvidencia a={t} semTipo={!!tipoUnico(c.tendencias)} />
                 </li>
               ))}
             </ul>
@@ -316,43 +328,47 @@ export function ModulosDoCenario({ id }: { id: CenarioId }) {
           )}
         </Modulo>
 
-        <div className="grid gap-12 lg:grid-cols-2">
-          <Modulo id="premissas" numero="3" titulo="Premissas" apoio="O que este cenário supõe verdadeiro.">
-            <ul className="m-0 flex list-none flex-col gap-4 p-0">
-              {c.premissas.map((p) => (
-                <li key={p.texto}>
-                  <AfirmacaoComEvidencia a={p} />
-                </li>
-              ))}
-            </ul>
-          </Modulo>
-          <Modulo id="gatilhos" numero="4" titulo="Condições e gatilhos" apoio="O que precisa acontecer para o cenário se abrir.">
-            <ul className="m-0 flex list-none flex-col gap-2 p-0">
-              {c.gatilhos.map((g) => (
-                <li key={g} className="flex gap-2 v3-corpo text-v3-texto">
-                  <ArrowRight size={16} className="mt-1 shrink-0 text-v3-acao" aria-hidden="true" />
-                  <span>
-                    <span className="sr-only">Gatilho: </span>
-                    {g}
-                  </span>
-                </li>
-              ))}
-              {c.condicoes.map((g) => (
-                <li key={g} className="flex gap-2 v3-corpo text-v3-texto-2">
-                  <span aria-hidden="true" className="mt-0.5 shrink-0">
-                    —
-                  </span>
-                  <span>Condição: {g}</span>
-                </li>
-              ))}
-            </ul>
-          </Modulo>
-        </div>
+        <Modulo id="premissas" titulo="Premissas" apoio={apoioComTipo("O que este cenário supõe verdadeiro.", tipoUnico(c.premissas))}>
+          <ul className="m-0 flex list-none flex-col gap-4 p-0">
+            {c.premissas.map((p) => (
+              <li key={p.texto}>
+                <AfirmacaoComEvidencia a={p} semTipo={!!tipoUnico(c.premissas)} />
+              </li>
+            ))}
+          </ul>
+        </Modulo>
+        <Modulo id="gatilhos" titulo="Condições e gatilhos" apoio="O que precisa acontecer para o cenário se abrir.">
+          <div className="grid gap-x-8 gap-y-5 md:grid-cols-2">
+            {c.gatilhos.length > 0 && (
+              <div className="flex flex-col gap-1.5">
+                <p className="m-0 v3-rotulo text-v3-texto-3">Gatilhos</p>
+                <ul className="m-0 flex list-disc flex-col gap-1 pl-4 v3-corpo text-v3-texto marker:text-v3-texto-3">
+                  {c.gatilhos.map((g) => (
+                    <li key={g}>{g}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {c.condicoes.length > 0 && (
+              <div className="flex flex-col gap-1.5">
+                <p className="m-0 v3-rotulo text-v3-texto-3">Condições</p>
+                <ul className="m-0 flex list-disc flex-col gap-1 pl-4 v3-corpo text-v3-texto marker:text-v3-texto-3">
+                  {c.condicoes.map((g) => (
+                    <li key={g}>{g}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+        </Modulo>
 
-        <Modulo id="acontece" numero="5" titulo="Como esse futuro acontece" apoio="Linha do tempo hipotética, derivada da análise. Ponto de inflexão = muda o rumo. Nada aqui é previsão.">
+        <Modulo id="acontece" titulo="Como esse futuro acontece" apoio="Linha do tempo hipotética, derivada da análise. Ponto de inflexão = muda o rumo. Nada aqui é previsão.">
           <LinhaDeMarcos marcos={marcosDoCenario(r, c)} cenario={c.id} />
           {c.mecanismos.length > 0 && (
-            <ul className="m-0 flex list-none flex-col gap-2 p-0">
+            <ul aria-label="Encadeamentos" className="m-0 flex list-none flex-col gap-2 border-t border-v3-linha p-0 pt-4">
+              {tipoUnico(c.mecanismos) && NOME_DO_TIPO[tipoUnico(c.mecanismos)!] && (
+                <li className="v3-rotulo text-v3-texto-3">Encadeamentos · {NOME_DO_TIPO[tipoUnico(c.mecanismos)!]}</li>
+              )}
               {c.mecanismos.map((m) => (
                 <li key={m.mecanismo} className="flex flex-wrap items-center gap-x-2 gap-y-1 v3-legenda text-v3-texto-2">
                   <span className="text-v3-texto">{m.condicao}</span>
@@ -360,7 +376,7 @@ export function ModulosDoCenario({ id }: { id: CenarioId }) {
                   <span>{m.mecanismo}</span>
                   <ArrowRight size={14} aria-hidden="true" />
                   <span className="font-medium text-v3-texto">{m.consequencia}</span>
-                  <ChipEpistemico tipo={m.tipo} />
+                  {!tipoUnico(c.mecanismos) && <ChipEpistemico tipo={m.tipo} />}
                   {m.evidencias?.length ? <VerEvidencia evidencias={m.evidencias} /> : null}
                 </li>
               ))}
@@ -368,17 +384,17 @@ export function ModulosDoCenario({ id }: { id: CenarioId }) {
           )}
         </Modulo>
 
-        <Modulo id="consequencias" numero="6" titulo="Consequências por dimensão" apoio="Principais primeiro; as secundárias abrem na linha. É aqui que ficam os impactos.">
+        <Modulo id="consequencias" titulo="Consequências por dimensão" apoio="Principais primeiro; as secundárias abrem na linha. É aqui que ficam os impactos.">
           <Consequencias r={r} c={c} />
         </Modulo>
 
-        <Modulo id="atores" numero="7" titulo="Atores envolvidos">
+        <Modulo id="atores" titulo="Atores envolvidos">
           <Atores r={r} c={c} />
         </Modulo>
 
-        <Modulo id="indicadores" numero="8" titulo="Indicadores de alerta antecipado" apoio="Cada sinal se liga a uma variável e diz se reforça ou enfraquece este cenário.">
+        <Modulo id="indicadores" titulo="Indicadores de alerta antecipado" apoio="Cada sinal se liga a uma variável e diz se reforça ou enfraquece este cenário.">
           {sinais.reforcam.length + sinais.enfraquecem.length ? (
-            <ul className="m-0 flex list-none flex-col gap-3 p-0">
+            <ul className="m-0 flex list-none flex-col p-0">
               {[...sinais.reforcam, ...sinais.enfraquecem.filter((s) => !sinais.reforcam.includes(s))].map((s) => (
                 <IndicadorDeAlerta key={s.id} s={s} cenario={c.id} />
               ))}
@@ -388,21 +404,21 @@ export function ModulosDoCenario({ id }: { id: CenarioId }) {
           )}
         </Modulo>
 
-        <Modulo id="evidencias" numero="9" titulo="Evidências" apoio="As contrárias ficam à vista: um cenário sem objeção não foi testado.">
+        <Modulo id="evidencias" titulo="Evidências" apoio="As contrárias ficam à vista: um cenário sem objeção não foi testado.">
           <div className="grid gap-6 md:grid-cols-2">
             <div className="flex flex-col gap-3">
-              <p className="m-0 v3-rotulo text-v3-texto-3">Sustentam</p>
-              <ul className="m-0 flex list-none flex-col gap-3 p-0">
+              <p className="m-0 v3-rotulo text-v3-texto-3">Sustentam{tipoUnico(fav) && NOME_DO_TIPO[tipoUnico(fav)!] ? ` · ${NOME_DO_TIPO[tipoUnico(fav)!]}` : ""}</p>
+              <ul className="m-0 flex list-none flex-col p-0">
                 {fav.map((a) => (
-                  <ItemDeEvidencia key={a.texto} a={a} classe="border-v3-linha" />
+                  <ItemDeEvidencia key={a.texto} a={a} semTipo={!!tipoUnico(fav)} />
                 ))}
               </ul>
             </div>
             <div className="flex flex-col gap-3">
-              <p className="m-0 v3-rotulo text-v3-texto-3">Contrariam</p>
-              <ul className="m-0 flex list-none flex-col gap-3 p-0">
+              <p className="m-0 v3-rotulo text-v3-texto-3">Contrariam{tipoUnico(contra) && NOME_DO_TIPO[tipoUnico(contra)!] ? ` · ${NOME_DO_TIPO[tipoUnico(contra)!]}` : ""}</p>
+              <ul className="m-0 flex list-none flex-col p-0">
                 {contra.map((a) => (
-                  <ItemDeEvidencia key={a.texto} a={a} classe="border-dashed border-v3-atencao" />
+                  <ItemDeEvidencia key={a.texto} a={a} semTipo={!!tipoUnico(contra)} />
                 ))}
               </ul>
             </div>
@@ -410,12 +426,11 @@ export function ModulosDoCenario({ id }: { id: CenarioId }) {
           {c.limitacoes.length > 0 && (
             <div className="flex flex-col gap-2">
               <TituloDeBloco nivel={3}>Limites deste cenário</TituloDeBloco>
-              {c.limitacoes.map((l) => (
-                <p key={l} className="m-0 flex flex-wrap items-center gap-2 v3-legenda text-v3-texto-2">
-                  <ChipEpistemico tipo="limitacao" />
-                  {l}
-                </p>
-              ))}
+              <ul className="m-0 flex list-disc flex-col gap-1 pl-4 v3-legenda text-v3-texto-2 marker:text-v3-texto-3">
+                {c.limitacoes.map((l) => (
+                  <li key={l}>{l}</li>
+                ))}
+              </ul>
             </div>
           )}
         </Modulo>
@@ -426,14 +441,14 @@ export function ModulosDoCenario({ id }: { id: CenarioId }) {
 }
 
 /** Evidência a favor ou contrária; destacada quando a conversa a cita. */
-function ItemDeEvidencia({ a, classe }: { a: Afirmacao; classe: string }) {
+function ItemDeEvidencia({ a, semTipo = false }: { a: Afirmacao; semTipo?: boolean }) {
   const visao = useVisao();
   const d = visao?.destaque;
   const n = d?.tipo === "evidencia" && a.evidencias?.includes(d.id) ? d.n : null;
   return (
-    <li data-citado={n ?? undefined} className={`flex flex-col gap-1 rounded-[10px] border bg-v3-superficie p-3 ${classe} ${n ? CLASSE_CITADO : ""}`}>
+    <li data-citado={n ?? undefined} className={`flex flex-col gap-1 rounded-[10px] border-b border-v3-linha py-3 first:border-t ${n ? `${CLASSE_CITADO} px-3` : ""}`}>
       {n && <SeloCitado n={n} />}
-      <AfirmacaoComEvidencia a={a} />
+      <AfirmacaoComEvidencia a={a} semTipo={semTipo} />
     </li>
   );
 }

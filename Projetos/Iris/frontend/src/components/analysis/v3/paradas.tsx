@@ -542,7 +542,7 @@ export function ParadaFundamentos({ inicial }: { inicial?: BlocoFundamento | nul
             />
           }
         >
-          <ul className="m-0 mt-5 flex list-none flex-col gap-3 p-0">
+          <ul className="m-0 mt-5 flex list-none flex-col p-0">
             {r.sinais.map((s) => (
               <IndicadorDeAlerta key={s.id} s={s} />
             ))}

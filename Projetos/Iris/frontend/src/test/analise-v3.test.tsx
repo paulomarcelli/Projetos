@@ -462,10 +462,15 @@ describe("regras portadas da análise anterior", () => {
     const acontece = container.querySelector("#mod-acontece")!;
     expect(acontece.querySelectorAll('[data-estatuto="fato"]')).toHaveLength(0);
     expect(acontece).toHaveTextContent(/Projeção da análise|Condicional/);
-    // premissas são hipóteses; as evidências contrárias ficam em atenção (âmbar), nunca em erro (vermelho)
-    expect(container.querySelector("#mod-premissas [data-estatuto='hipotese']")).not.toBeNull();
+    // premissas são hipóteses: com tipo único, ele é dito uma vez no apoio do módulo, não em cada item (§22)
+    const premissas = container.querySelector<HTMLElement>("#mod-premissas")!;
+    expect(premissas).toHaveTextContent("Todas são hipóteses");
+    expect(premissas.querySelectorAll("[data-estatuto]")).toHaveLength(0);
+    // as contrárias ficam à vista com o próprio rótulo, nunca em erro (vermelho) nem em caixa âmbar tracejada
     expect(container.querySelector("#mod-evidencias")!.innerHTML).not.toMatch(/v3-erro/);
-    expect(container.querySelector("#mod-evidencias .border-v3-atencao")).not.toBeNull();
+    expect(within(container.querySelector<HTMLElement>("#mod-evidencias")!).getByText(/^Contrariam/)).toBeInTheDocument();
+    // a linha do tempo é neutra: sem tracejado âmbar
+    expect(acontece.querySelector("ol")!.innerHTML).not.toMatch(/border-dashed|border-v3-atencao/);
   });
 });
 

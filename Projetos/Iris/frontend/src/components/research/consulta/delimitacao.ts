@@ -83,3 +83,65 @@ export function reformular(pergunta: string): [string, string] {
 
 /** Respostas rápidas do horizonte (spec M2): três anos e "Outro ano". */
 export const ANOS_RAPIDOS = [ANO_ATUAL + 1, ANO_ATUAL + 4, ANO_ATUAL + 9];
+
+// ------------------------------------------------------------------ horizonte (ano-alvo ou intervalo) e região
+
+/** Horizonte da delimitação: `fim` é o ano-alvo; `inicio`, quando a pessoa escolheu um intervalo (2026–2035). */
+export interface HorizonteEscolhido {
+  inicio?: number;
+  fim: number;
+}
+
+/** Quanto o início do intervalo pode ficar no passado (análise que começa num marco recente). */
+const RECUO_MAXIMO = 10;
+
+/** Lê "2030", "até 2030", "2026–2035", "2026-2035" ou "de 2027 a 2030". O fim tem de ser futuro; null se não der. */
+export function lerHorizonte(texto: string): HorizonteEscolhido | null {
+  const anos = [...texto.matchAll(/\b((?:19|20)\d\d)\b/g)].map((m) => +m[1]);
+  if (!anos.length) return null;
+  if (anos.length === 1) return anos[0] > ANO_ATUAL ? { fim: anos[0] } : null;
+  const [inicio, fim] = anos;
+  if (fim <= ANO_ATUAL || inicio > fim || inicio < ANO_ATUAL - RECUO_MAXIMO) return null;
+  return inicio === fim ? { fim } : { inicio, fim };
+}
+
+/** "2030" ou "2026–2035"; vazio quando não há horizonte. */
+export function textoDoHorizonte(d: { inicio?: number; ano?: number } | undefined): string {
+  if (!d?.ano) return "";
+  return d.inicio && d.inicio < d.ano ? `${d.inicio}–${d.ano}` : String(d.ano);
+}
+
+/** Sugestão de horizonte tirada da pergunta: um intervalo escrito nela ou, senão, o ano-limite de sempre. */
+export function deduzirHorizonte(pergunta: string): HorizonteEscolhido | null {
+  const intervalo = /\b(?:entre|de)\s+((?:19|20)\d\d)\s+(?:e|a|até)\s+(20\d\d)\b|\b((?:19|20)\d\d)\s*[–—-]\s*(20\d\d)\b/i.exec(pergunta);
+  if (intervalo) {
+    const lido = lerHorizonte(intervalo[0]);
+    if (lido) return lido;
+  }
+  const ano = deduzirAno(pergunta);
+  return ano ? { fim: ano } : null;
+}
+
+/** Regiões que a Iris reconhece na pergunta, na forma em que as anota. Só sugere: a pessoa confirma. */
+const REGIOES_CONHECIDAS: [RegExp, string][] = [
+  [/am[ée]rica do sul|sul-americ/i, "América do Sul"],
+  [/am[ée]rica latina|latino-americ/i, "América Latina"],
+  [/am[ée]rica do norte/i, "América do Norte"],
+  [/am[ée]rica central|caribe/i, "América Central e Caribe"],
+  [/\bam[ée]ricas\b|hemisf[ée]ri/i, "Américas"],
+  [/indo-pac[íi]fico/i, "Indo-Pacífico"],
+  [/[áa]sia-pac[íi]fico/i, "Ásia-Pacífico"],
+  [/sudeste asi[áa]tico/i, "Sudeste Asiático"],
+  [/oriente m[ée]dio/i, "Oriente Médio"],
+  [/[áa]frica/i, "África"],
+  [/\beuropa\b|europeu/i, "Europa"],
+  [/\b[áa]rtico\b/i, "Ártico"],
+  [/atl[âa]ntico sul/i, "Atlântico Sul"],
+  [/amaz[ôo]nia|amaz[ôo]nic/i, "Amazônia"],
+  [/sul global/i, "Sul Global"],
+];
+
+export function deduzirRegiao(pergunta: string): string | null {
+  const achadas = REGIOES_CONHECIDAS.map(([re, nome]) => ({ nome, i: pergunta.search(re) })).filter((x) => x.i >= 0);
+  return achadas.sort((a, b) => a.i - b.i)[0]?.nome ?? null;
+}

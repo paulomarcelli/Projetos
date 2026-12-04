@@ -26,7 +26,10 @@ export interface Rascunho {
   horizonteDefinido?: boolean;
   /** Entrada estilo chat: o ano-limite escolhido, o que a Iris deduziu da pergunta e o que já foi respondido. */
   ano?: number;
-  deduzidos?: ("atores" | "ano")[];
+  /** Início do intervalo, quando o horizonte é um intervalo. */
+  inicio?: number;
+  /** Sugestões tiradas da pergunta que a pessoa confirmou. */
+  deduzidos?: ("atores" | "ano" | "recorte")[];
   respondidas?: string[];
   documentos?: string[];
   criadoEm: string;

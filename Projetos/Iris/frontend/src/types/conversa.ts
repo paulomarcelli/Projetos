@@ -65,11 +65,15 @@ export interface Conversa {
 }
 
 export interface Delimitacao {
+  /** Região ou recorte espacial (Global, Brasil, América do Sul…). Opcional. */
   recorte?: string;
+  /** Atores principais, estatais e não estatais, como lista de tags. Opcional. */
   atores?: string[];
   objetivo?: string;
-  /** Ano-limite que a pessoa escolheu (o `horizonte` da conversa é o prazo em anos mais próximo dele). */
+  /** Ano-alvo, ou o fim do intervalo (o `horizonte` da conversa é o prazo em anos mais próximo dele). Opcional. */
   ano?: number;
+  /** Início do intervalo, quando o horizonte é um intervalo (2026–2035). */
+  inicio?: number;
   /** Documentos da base que a pessoa anexou à pergunta (ids de GET /documents). O servidor ainda não os usa. */
   documentos?: string[];
 }

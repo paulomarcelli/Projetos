@@ -961,7 +961,7 @@ login-signup (lyanchouss). **Licença não confirmada** nas páginas: usados só
 copiado, nenhum pacote instalado (framer-motion, radix etc. não foram necessários).
 
 ### 18.10 Discrepância A/B (resolvida em 04/12/2026; ver "Correção 04/12/2026 · A/B")
-A regra (§6, decisão de 01/12) diz: **referência = tendencial, marcada pelo dado** (no exemplo, o **A**). Ainda dizem
+A regra (§6, decisão de 01/12) diz: **referência = tendencial, marcada pelo dado** (no exemplo, o **A**). Até 03/12, diziam
 "B = referência": §0 (linha da tabela "Cenários"), §1 token `cenario-b` ("tendencial/referência") e `cenario-b-suave`
 ("faixa cenário de referência"), §5 Cartão de cenário ("B · Tendencial … B diz Cenário de referência"), §7 Futuros
 ("cenário de referência (B) largo") e §8 ("Cenário B (referência) + chat"). No código, `cenarioDeReferencia`

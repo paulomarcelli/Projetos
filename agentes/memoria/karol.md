@@ -83,6 +83,16 @@ aqui.
 - **Servidores do repositório.** A Luna usa Flask e roda fora do Pages (o Pages só serve arquivo estático); o endereço
   do servidor chega por variável.
 - **Segredos.** Só em variável de ambiente. Nunca em arquivo versionado.
+- **04/12/2026 · Reindexar não pode trocar ids.** Apagar e recriar trechos leva junto, por CASCADE, tudo o que aponta
+  para eles (menções e relações do grafo, vetores). Conciliar: o mesmo texto na mesma posição mantém o id. Conferir
+  o efeito da primeira indexação sobre dados MIGRADOS (sem hash, `pending`), não só sobre dados novos.
+- **04/12/2026 · Alembic: `op.f()` no downgrade.** Com convenção de nomes, `drop_constraint("ck_x_...")` sem `op.f()`
+  recebe o prefixo de novo e não acha a restrição. Testar ida e volta numa CÓPIA dos dados reais (checksums iguais).
+- **04/12/2026 · Postgres de teste sem superusuário.** Criar papel no cluster principal foi negado: um cluster
+  descartável próprio (`initdb` em outra porta, scram com senha) resolve sem mexer no do sistema; dados reais só por
+  `pg_dump` de leitura.
+- **04/12/2026 · Contexto ao rodar os comandos.** Script de correção com várias trocas e `assert` aplica pela metade se
+  um `assert` falha no meio: gravar só no fim, ou conferir arquivo por arquivo.
 
 ### Do que era vídeo (Remotion)
 - **17/11/2026 · E Se, Hein?** Remotion 4 + `@remotion/three`. Sem GPU, transcrição com `@remotion/install-whisper-cpp`
@@ -187,6 +197,17 @@ aqui.
 - **14/11/2026 · Eventos de execução.** `claude -p --agent <nome> --output-format stream-json --verbose` devolve cada
   ferramenta usada, o resultado, o tempo e o custo; os ganchos (`SubagentStart`, `PreToolUse`…) trazem `agent_type`.
 - **Modelos e preços mudam.** Consulte a skill `claude-api` em vez de responder de memória.
+- **04/12/2026 · BM25 em base pequena.** O IDF do Okapi (`rank_bm25`) zera ou fica negativo com 1 ou 2 documentos:
+  nada é achado. Usar o IDF do Lucene, log(1 + (N − df + 0,5)/(df + 0,5)), e testar com base de 1 e 2 trechos.
+- **04/12/2026 · Stopwords do spaCy têm conteúdo.** As listas pt/es trazem "acuerdo", "estado", "conselho": para busca,
+  lista própria tirando as palavras de conteúdo.
+- **04/12/2026 · Embeddings: medir com trecho longo.** Os modelos `paraphrase-*` cortam em 128 tokens: perfeitos com
+  frases curtas, MRR 0,15 com o fato no fim de um trecho de PDF. Conjunto com distratores difíceis e modo longo.
+- **04/12/2026 · Busca adaptativa: medir antes de confiar.** A primeira versão expandia sempre (critério impossível no
+  conjunto) e a segunda perdia o relevante (janela de rerank pequena). Rodar o avaliador de ponta a ponta a cada
+  mudança de critério; os números mostraram os dois defeitos.
+- **04/12/2026 · DeepSeek.** Modelos pelo `GET /models` + documentação oficial (não de memória); `thinking` vem ligado
+  por padrão (desligar explicitamente); chave injetada pelo proxy, no ambiente só `proxy-injected`.
 
 ## Registro de tarefas
 
@@ -207,6 +228,7 @@ Uma linha por tarefa. Resultado: **perfeito** (sem retrabalho), **com ajustes** 
 | 24/11/2026 | Iris: análise prospectiva em três camadas (visão executiva, análise estratégica A–D, indicadores, mapa e tempo intactos, aprofundamento recolhido), lacunas do contrato como estado honesto, vinho e serifada, ouro fora | a avaliar | ~2 h | sem crédito pago | Fonte Source Serif 4 depende de pacote não instalado; pedir antes de começar quando a decisão de design exige dependência nova |
 | 01/12/2026 | Iris v3 (fase 3): shell e sidebar, Visão geral, Nova investigação conversacional, análise em 3 paradas, exploração do cenário, chat contextual com o motor real, monitoramento, linha do tempo, base, configurações, logo nova em petróleo/papel no app | a avaliar | ~1 dia de sessão (com pausa de limite) | sem crédito pago | Medir as áreas protegidas com diferença de pixels desde o início, não só no fim |
 | 04/12/2026 | Iris: exportar policy brief (gerador puro, ABNT, .md, visão de impressão A4 com window.print, botão na barra da análise) + delimitação com horizonte em intervalo, região e atores como tags (sugestões só com confirmação) + vocabulário de RI no brief | a avaliar | ~3 h | sem crédito pago | Conferir o PDF gerado logo no primeiro teste: o defeito do PDF era do script (emulateMedia), não do CSS |
+| 04/12/2026 | Iris, inteligência Fases 1 e 2 (worktree iris-int, branch iris/inteligencia): base documental única (migração 0004 reversível), DeepSeek + OpenAI em shared/llm, IRIS Optimizer (cache, TokenGuard, Monitor), esquemas sem probabilidade numérica, BM25 + e5-base + RRF + rerank mmarco, filtros, adaptativa, GET /search, avaliação pt/en/es | a avaliar | ~1 dia de sessão (com troca de contexto) | 1 chamada real DeepSeek (US$ 0,000002) | Dois defeitos achados só pelos números (BM25 em base pequena; adaptativa) e um pela leitura da FK (CASCADE do grafo): rodar o avaliador e olhar as FKs logo no começo |
 
 - 01/12/2026: no exemplo da Iris (Flávio 2026), o cenário de referência/tendencial é o A (Continuidade), decisão do Paulo. A interface segue o dado (referência = continuidade), não a letra B do Figma.
 

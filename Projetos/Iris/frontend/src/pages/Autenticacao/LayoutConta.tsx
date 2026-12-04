@@ -17,8 +17,38 @@ import { Link, useLocation, useOutlet } from "react-router";
 import { MarcaDaPlataforma } from "../../components/common/Marca";
 import { CURVA_SAIDA, Movimento } from "../../components/common/movimento";
 import { ArcoDoHorizonte } from "../../components/common/Horizonte";
+import { CAMADAS } from "../../components/landing/conteudo";
+import { ChipEpistemico } from "../../components/v3/primitivos";
 import { MARCA } from "../../config/marca";
 import { ROTAS } from "../../config/rotas";
+
+const TIPO = { Fato: "fato", Inferência: "inferencia", Hipótese: "hipotese" } as const;
+
+/**
+ * v4 (Sofia, 04/12/2026): o lado da marca, só em telas largas. Diz o que a Iris faz e como ela separa o que sabe do
+ * que supõe (as três camadas da landing). O arco do horizonte mora aqui, embaixo, e nunca passa por trás do formulário.
+ */
+function LadoDaMarca() {
+  return (
+    <aside aria-label="Sobre a Iris" className="v4-conta-lado relative isolate hidden overflow-hidden lg:flex lg:flex-col">
+      <ArcoDoHorizonte className="hz-arco-conta" />
+      <p className="m-0 px-12 pt-9 v3-legenda text-v3-texto-3 xl:px-16">{MARCA.descritor}</p>
+      <div className="flex flex-col gap-10 px-12 pt-[14vh] xl:px-16">
+        <p className="m-0 max-w-[22ch] v4-conta-frase text-v3-texto">{MARCA.conceito}</p>
+        <ul className="m-0 flex max-w-md list-none flex-col gap-4 p-0">
+          {CAMADAS.map((c) => (
+            <li key={c.rotulo} className="grid grid-cols-[7.5rem_minmax(0,1fr)] items-baseline gap-4">
+              <span>
+                <ChipEpistemico tipo={TIPO[c.rotulo as keyof typeof TIPO]} />
+              </span>
+              <span className="v3-corpo text-v3-texto-2">{c.titulo}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </aside>
+  );
+}
 
 function VoltarAoSite() {
   return (
@@ -47,44 +77,41 @@ export function LayoutConta() {
 
   return (
     <Movimento>
-      <div className="iris-v3 relative isolate flex min-h-dvh flex-col bg-v3-fundo text-v3-texto">
-        <div className="v3-fundo-conta -z-10" aria-hidden="true">
-          <ArcoDoHorizonte className="hz-arco-conta" />
+      <div className="iris-v3 grid min-h-dvh bg-v3-fundo text-v3-texto lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
+        <LadoDaMarca />
+
+        <div className="relative flex min-h-dvh flex-col">
+          <header
+            className="flex h-16 items-center justify-between px-4 lg:h-20 lg:px-10"
+            style={{ paddingLeft: "max(1rem, env(safe-area-inset-left))", paddingRight: "max(1rem, env(safe-area-inset-right))" }}
+          >
+            <Link to={ROTAS.landing} aria-label="Iris, voltar ao site" className="rounded-[10px]">
+              <MarcaDaPlataforma altura={26} />
+            </Link>
+            <VoltarAoSite />
+          </header>
+
+          <main className="flex flex-1 flex-col items-center justify-center px-4 pt-2 pb-10 sm:pt-6">
+            <div ref={area} className="v4-cartao-conta w-full max-w-[420px]">
+              <AnimatePresence mode="wait" initial={false}>
+                <m.div
+                  key={local.pathname}
+                  initial={{ opacity: 0, transform: "translateY(8px)" }}
+                  animate={{ opacity: 1, transform: "translateY(0px)", transition: { duration: 0.22, ease: CURVA_SAIDA } }}
+                  exit={{ opacity: 0, transform: "translateY(-8px)", transition: { duration: 0.16, ease: CURVA_SAIDA } }}
+                >
+                  {/* Cada tela é carregada sob demanda: a espera fica dentro do cartão, sem piscar a moldura. */}
+                  <Suspense fallback={null}>{outlet}</Suspense>
+                </m.div>
+              </AnimatePresence>
+            </div>
+            <p className="m-0 mt-8 max-w-[420px] text-center v3-legenda text-v3-texto-2 lg:hidden">{MARCA.conceito}</p>
+          </main>
+
+          <footer className="px-4 pb-6 text-center v3-legenda text-v3-texto-3 lg:hidden" style={{ paddingBottom: "max(1.5rem, env(safe-area-inset-bottom))" }}>
+            {MARCA.descritor} · projeto em desenvolvimento
+          </footer>
         </div>
-
-        <header
-          className="flex h-16 items-center justify-between px-4 lg:h-20 lg:px-10"
-          style={{ paddingLeft: "max(1rem, env(safe-area-inset-left))", paddingRight: "max(1rem, env(safe-area-inset-right))" }}
-        >
-          <Link to={ROTAS.landing} aria-label="Iris, voltar ao site" className="rounded-[10px]">
-            <MarcaDaPlataforma altura={26} />
-          </Link>
-          <VoltarAoSite />
-        </header>
-
-        <main className="flex flex-1 flex-col items-center justify-center gap-6 px-4 pt-2 pb-10 sm:pt-6">
-          <div ref={area} className="v3-cartao-conta w-full max-w-[440px] rounded-[20px] border border-v3-linha-forte p-6 shadow-v3-elevada sm:p-8">
-            <AnimatePresence mode="wait" initial={false}>
-              <m.div
-                key={local.pathname}
-                initial={{ opacity: 0, transform: "translateY(8px)" }}
-                animate={{ opacity: 1, transform: "translateY(0px)", transition: { duration: 0.22, ease: CURVA_SAIDA } }}
-                exit={{ opacity: 0, transform: "translateY(-8px)", transition: { duration: 0.16, ease: CURVA_SAIDA } }}
-              >
-                {/* Cada tela é carregada sob demanda: a espera fica dentro do cartão, sem piscar a moldura. */}
-                <Suspense fallback={null}>{outlet}</Suspense>
-              </m.div>
-            </AnimatePresence>
-          </div>
-          <div className="flex max-w-[440px] flex-col gap-1 text-center v3-legenda text-v3-texto-3">
-            <p className="m-0 text-v3-texto-2">{MARCA.conceito}</p>
-            <p className="m-0 max-lg:hidden">Ao fundo, o horizonte: a curva da Terra ao amanhecer. Ilustração, sem dados.</p>
-          </div>
-        </main>
-
-        <footer className="px-4 pb-6 text-center v3-legenda text-v3-texto-3" style={{ paddingBottom: "max(1.5rem, env(safe-area-inset-bottom))" }}>
-          {MARCA.descritor} · projeto em desenvolvimento
-        </footer>
       </div>
     </Movimento>
   );

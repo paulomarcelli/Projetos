@@ -296,3 +296,20 @@
   background: var(--color-v3-fundo);
 }
 
+/* ------------------------------------------------------------------ telas de conta (LayoutConta) */
+/* desktop: à esquerda, a marca numa superfície com o arco no pé; à direita, o formulário solto na página (sem cartão,
+   sem grade de fundo). No celular, só o formulário. */
+.v4-conta-lado {
+  background: var(--color-v3-superficie);
+  border-right: 1px solid var(--color-v3-linha);
+  --hz-arco-altura: 34vh;
+}
+.v4-conta-frase {
+  font-family: var(--font-interface);
+  font-weight: 500;
+  font-size: clamp(2rem, 2.7vw, 2.75rem);
+  line-height: 1.12;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+

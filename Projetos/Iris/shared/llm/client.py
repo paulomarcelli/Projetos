@@ -141,6 +141,10 @@ def _main(argv: list[str]) -> int:
         print(f"Falhou ({type(erro).__name__}): {erro}", file=sys.stderr)
         return 1
     print(f"[{resultado.model}] {resultado.text}")
+    from optimizer.monitor import monitor_padrao
+
+    # Registro do Monitor (tokens, cache, custo estimado): nunca o texto nem a chave.
+    print("monitor:", monitor_padrao().resumo())
     return 0
 
 

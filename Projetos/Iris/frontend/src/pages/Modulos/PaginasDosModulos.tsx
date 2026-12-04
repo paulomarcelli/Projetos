@@ -1,5 +1,6 @@
 /**
- * Páginas sem motor no servidor: Monitoramento (Figma 13:1119), Central de notícias e Ajuda e metodologia. Nada aqui é
+ * Páginas sem motor no servidor: Monitoramento (Figma 13:1119) e Ajuda e metodologia. A Central de notícias foi para
+ * pages/Noticias (ligada à API da Fase 3). Nada aqui é
  * simulado. O Monitoramento diz que ainda não está ligado, mostra como cada atualização vai aparecer e lista os sinais
  * que as análises abertas já definiram (dado real das investigações, não eventos).
  */
@@ -87,26 +88,6 @@ export function PaginaMonitoramento() {
           )}
         </aside>
       </div>
-    </>
-  );
-}
-
-export function PaginaNoticias() {
-  return (
-    <>
-      <CabecalhoDePagina rotulo="Monitoramento" titulo="Central de notícias">
-        Acontecimentos recentes ligados às suas investigações, sempre com a fonte.
-      </CabecalhoDePagina>
-      <EstadoV3
-        titulo="Nenhuma notícia coletada"
-        acao={
-          <Link to={ROTAS.base} className="v3-botao v3-botao-secundario v3-botao-pequeno">
-            Abrir a base de conhecimento
-          </Link>
-        }
-      >
-        A Iris ainda não varre notícias. Quando a coleta existir, cada item terá veículo, data e link, e só entrará se a fonte puder ser verificada.
-      </EstadoV3>
     </>
   );
 }

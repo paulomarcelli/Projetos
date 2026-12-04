@@ -2,7 +2,7 @@
 
 > **Estado (04/12/2026):** coleta, deduplicação, indexação, busca híbrida, grafo com evidências,
 > comunidades, perguntas com fontes e fluxo em tempo real implementados e testados no servidor.
-> A Central de notícias do front ainda mostra o estado vazio: ligar a tela à API é o próximo passo.
+> A Central de notícias do front (`/app/noticias`) está ligada à API: lista, tempo real, busca e perguntas.
 
 ## O fluxo
 
@@ -97,8 +97,20 @@ uv run uvicorn backend.main:create_app --factory     # API
 
 ## Pendências
 
-- Ligar a Central de notícias do front à API (`/news`, `/news/stream`, `/news/search`).
 - Filtro de relevância para RI: os feeds gerais (BBC World, DW) trazem também matérias fora do tema.
 - Testar com chave real e medir custo por rodada; avaliar a extração com um conjunto anotado.
-- Algumas páginas trazem restos de layout no trecho (ex.: "Published" na BBC).
+- Restos de layout no trecho: o "Published" da BBC já sai; outros veículos podem ter os seus.
 - Autenticação e limite de requisições antes de expor `/news/ask` e `/news/collect` (geram custo).
+
+## Central de notícias no site (`frontend/src/pages/Noticias/PaginaNoticias.tsx`)
+
+- **Lista** das mais recentes (30 por vez, "Carregar mais"), com veículo, data, idioma, link externo seguro e o trecho.
+- **Tempo real:** `EventSource` em `/news/stream`; selo "Ao vivo"/"Reconectando…". Notícias novas não empurram a lista:
+  aparecem num botão "N notícias novas · mostrar".
+- **Busca** (`/news/search`): um resultado por matéria; avisa quando é só por palavras (servidor sem chave).
+- **Perguntar sobre as notícias** (`/news/ask`): resposta com [n] ligado à fonte (número inexistente não vira link),
+  lista de fontes e as relações do grafo usadas. Sem chave no servidor, explica e o resto continua funcionando.
+- **Estados honestos:** prévia publicada (sem servidor), servidor fora do ar (tentar de novo), sem banco, sem notícias.
+  Nada é simulado.
+- Proxy do Vite: `/news` e `/graph` vão para a API em desenvolvimento.
+- Capturas com a API real e as 201 notícias coletadas: `frontend/docs/redesign-v3/capturas/noticias-*.png`.

@@ -172,3 +172,13 @@ def test_cliente_http_da_coleta_monta_cabecalhos_validos(make_settings):
     assert AGENTE.isascii()
     with cliente_http(make_settings()) as http:
         assert http.headers["user-agent"] == AGENTE
+
+
+def test_tira_abertura_de_layout_do_trecho():
+    corpo = (
+        "<p>- Published " + "Child advocate says the resignation is a vindication. " * 6 + "</p>"
+    )
+    trecho = extracao.trecho_da_pagina(
+        f"<html><body><article>{corpo}</article></body></html>", limite=2000
+    )
+    assert trecho and trecho.startswith("Child advocate")

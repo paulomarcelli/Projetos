@@ -16,6 +16,8 @@ export default defineConfig(({ mode }) => ({
     proxy: {
       "^/documents(/|$|\\?)": { target: API, changeOrigin: true },
       "^/health(/|$)": { target: API, changeOrigin: true },
+      "^/news(/|$|\\?)": { target: API, changeOrigin: true },
+      "^/graph(/|$|\\?)": { target: API, changeOrigin: true },
     },
   },
   test: {

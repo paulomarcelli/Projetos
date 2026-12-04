@@ -45,6 +45,11 @@ Documento para quem pegar o trabalho daqui (pessoa ou outra IA). Leia antes de m
 - **Decisões do Paulo (04/12):** a landing não tem caixa de texto (`CampoDeConvite` e `RedeIlustrativa` apagados,
   `857991a`, 144 testes); **"Começar" leva direto à plataforma (`/app`), sem conta**, por enquanto. O globo foi apagado (04/12, ok do Paulo).
 
+## Atualização 04/12/2026 · Central de notícias ligada (Fase 3)
+- `/app/noticias` usa a API nova (`docs/NOTICIAS.md` na raiz da Iris): lista, tempo real (SSE), busca e perguntas com
+  fontes. Página em `src/pages/Noticias/PaginaNoticias.tsx`, cliente em `src/services/noticias.ts`, testes em
+  `src/test/noticias.test.tsx`. Capturas `capturas/noticias-*`.
+
 ## Regras que não mudam
 1. **Áreas protegidas** (não editar):
    - `src/components/relations/**` e `src/pages/Relations/**` (o mapa de relações);

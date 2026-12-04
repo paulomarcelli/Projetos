@@ -36,6 +36,7 @@ aqui.
 | Karol × Samsung | `Projetos/landing page Karol Sevilla x Samsung/` | Landing 3D com Three.js, GSAP e Lenis; um único celular desenhado em código que acompanha a rolagem. |
 | HELA (dashboard) | `Projetos/HELA/` | Preto profundo, esmeralda e neon tóxico, prata fria; sem azul e sem roxo. Sora, Inter e JetBrains Mono. Logo Sinapse (H com neurônio). Cérebro holográfico em casca de pontos. Design System no Figma: arquivo `g75vqhm98nU8bh2DyWrwrY` (Capa, Marca, Fundamentos, Componentes, Telas, Cérebro 3D); documento em `docs/design-system.md` + `docs/tokens.css` e `tokens.json`. |
 | WAR: Nocturne (jogo de tabuleiro) | `Projetos/War-Nocturne/` | Nocturne visto do alto: placas de terra coloridas sobre abismo de lava, lua Prometheus no canto, moldura de bronze com águia de uma cabeça e caveiras próprias. Grenze Gotisch nos títulos, Barlow Condensed nos nomes. Design System e tabuleiro 1920 × 1080 no Figma: arquivo `MjjiOsIVB2TCfczG7aSNmc` (Capa, Fundamentos, Componentes, Tabuleiro); dados em `docs/MAP_DATA.md` e `docs/mapa-nocturne.json`. |
+| 04/12/2026 | Iris · Horizonte: estudo Gemini + Galaxy AI e redesign no Figma (`VIijbz0fIKE02WetjbjexC`: estudo, fundamentos com contraste, 10 componentes, 20 telas desktop/celular escuro/claro) e implementação por cima da 1ª passada (arco do horizonte, títulos 440, rótulo sem caixa-alta, astros no lugar de 1/01, cartões em vidro, chips de tema); commit local bd918d6 em iris/v3-redesign | aguardando o retorno do Paulo | cerca de 3 h | sem créditos de IA | Carrossel e órbitas da landing ficaram só no Figma. Conferir 768/1920 e Safari. |
 
 **Referência de estilos:** a folha [Referências · Design systems](https://www.figma.com/design/tQ7hPXebEj84uV385CQ37X) (Figma `tQ7hPXebEj84uV385CQ37X`) tem cinco estilos (inspirados em Anthropic, Duolingo, Vercel, Notion e Linear), a comparação com "use quando…" e a coleção de variáveis **Tema**, com um modo por estilo. Consulte antes de propor a direção de um projeto novo. Relatório: `agentes/relatorios/sofia/2026-11-15-referencias-design-systems.md`.
 
@@ -373,3 +374,12 @@ Uma linha por tarefa. Resultado: **perfeito** (sem retrabalho), **com ajustes** 
 - 02/12/2026: o Paulo APROVOU a entrada estilo chat (pagina 06 do Figma) e a OPCAO B da Visao geral (so a entrada; blocos vao para Minhas investigacoes, Monitoramento, Base e Recentes do menu).
 
 - 02/12/2026: o Paulo APROVOU a analise no painel a direita (pagina 07 do Figma, secao 14): conversa 40% (min 380) + painel 60%, divisor 30-55%, menu recolhe sozinho; rota antiga /app/investigacoes/:id abre a mesma visao conversa+painel.
+
+- 04/12/2026 · Figma: paint ligada a variável perde a opacidade (volta a 1) dentro de instância e em quadro com modo
+  explícito. Para camadas translúcidas (aurora, atmosfera, halo) use a opacidade da CAMADA, não da pintura. Coluna
+  vertical criada com `createAutoLayout` + `resize(W,10)` fica com 10 px: volte `primaryAxisSizingMode='AUTO'`.
+- 04/12/2026 · CSS: `border-radius: 999px` num elemento de 3.000 px não faz círculo (vira pílula achatada): use 50%.
+  Elemento decorativo largo (orbe 120vw) cria rolagem lateral no celular e empurra a barra fixa para fora da tela:
+  meça `scrollWidth` e use `overflow-x: clip` no contêiner.
+- 04/12/2026 · Iris Horizonte: a "cara de jornal" vinha de rótulo em caixa-alta espaçada, numeração 1/01, faixa lateral
+  colorida e títulos 650. A assinatura nova é o arco do horizonte (uma vez por tela, nunca sob texto).

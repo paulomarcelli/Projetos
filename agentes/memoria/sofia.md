@@ -328,6 +328,21 @@ aqui.
   agente é recusado pelo sistema de permissões: só com o Paulo aprovando na sessão. (8) jsdom não tem matchMedia: o
   Animate UI quebra sem dublê (setup.ts, `matches` indefinido para não mudar o resto).
 
+- 04/12/2026 · Iris v4 "Noite clara": tokens em `src/styles/v4.css` (importado por último; redefine `--color-v3-*` fora de
+  camada e o acabamento em `@layer components`). Figma: coleção "v4 · cor" e página 05 no arquivo Horizonte
+  (`VIijbz0fIKE02WetjbjexC`). Regra: gradiente da IA só na estrela, no arco e no "pensando"; botões sólidos; superfícies
+  chapadas. Doc: design-system-v3.md §20.
+- 04/12/2026 · Foco programático: `.iris-v3 :focus-visible` (v3.css, fora de camada) desenhava anel no `<main>` que recebe
+  foco ao trocar de rota (o "retângulo azul" em volta da análise). Desligue o anel em `main` e `[tabindex="-1"]` FORA de
+  camada. Para achar, pergunte ao navegador `document.activeElement` logo depois de carregar.
+- 04/12/2026 · Canvas com texto (ParticleTitle): leia fonte, tamanho e `letterSpacing` do próprio h1 com
+  getComputedStyle (respeita a escala de texto) e quebre por palavras; no jsdom, um dublê de `getContext` que devolve null
+  no setup tira o aviso "Not implemented" e o componente cai para o texto. Separadores "·" feitos com ::before quebram mal
+  quando a lista vira duas linhas: use só espaço.
+- 04/12/2026 · Commits por tela com um CSS compartilhado: guarde o arquivo completo, grave versões parciais (cortando nos
+  comentários de seção) e faça `git commit -- <caminhos>` de cada uma, na ordem; no fim, confira com diff que o arquivo
+  voltou inteiro.
+
 ## Registro de tarefas
 
 Uma linha por tarefa. Resultado: **perfeito** (sem retrabalho), **com ajustes** (o Paulo pediu mudança) ou **falhou**.
@@ -362,6 +377,7 @@ Uma linha por tarefa. Resultado: **perfeito** (sem retrabalho), **com ajustes** 
 | 02/12/2026 | WAR: Nocturne: tabuleiro 1920 × 1080 no Figma com a estrutura exata do War (42 territórios, 79 conexões) e Design System enxuto (46 variáveis, 9 estilos, 6 componentes); MAP_DATA, JSON, PNG, design-system.md e scripts. Troca de todos os nomes pelos do lore no meio da tarefa | aguardando o retorno do Paulo | cerca de 3 h | sem créditos de IA | Rodar o otimizador recortado e em paralelo desde o início; conferir pontas de rota por script antes de desenhar; contar antes de escrever números. |
 | 04/12/2026 | Iris: melhorias com as bibliotecas novas (indicador deslizante do Animate UI nos segmentados, caixa de marcar e seletor nativo do coss/shadcn, pressão e expansível do Animate UI), sem pacote novo; commit local f3223f5 em iris/v3-redesign | aguardando o retorno do Paulo | cerca de 1 h 30 | sem créditos de IA | Figma não foi atualizado nesta rodada (só código e design-system-v3.md): levar os 4 componentes para a página de componentes. |
 | 04/12/2026 | Iris: painéis laterais ("Como foi feita?" e menu do celular) com o Dialog do Animate UI, entrada e saída animadas, foco preso/Esc/foco de volta, carregados sob demanda; commit local 3b38562 | aguardando o retorno do Paulo | cerca de 2 h (com pausa por limite) | sem créditos de IA | Primeira tentativa de instalar foi bloqueada (autorização via agente). Foco voltando ao BODY e foco ao navegar só apareceram no teste com Playwright: testar teclado sempre. |
+| 04/12/2026 | Iris v4 "Noite clara": paleta AA nova nos dois temas (v4.css), análise sem o retângulo de foco, biblioteca em colunas com resumo, login dividido, landing mais limpa e título de partículas "O que vamos explorar com prospectiva?" (pedido no meio); Figma: coleção v4 · cor + página 05; 7 commits locais em iris/v4 (e70c691…60f9be9) | aguardando o retorno do Paulo | cerca de 3 h | sem créditos de IA | Herói da landing quase igual (precisa decisão do Paulo); telas 03/04 do Figma ainda na coleção do Horizonte. |
 
 - 01/12/2026: o Paulo APROVOU a logo nova da Iris (3 estrelas, redesenho no Affinity), em petróleo dentro do app (papel no tema escuro, simplificada até 24 px). O roxo fica só em peças de marca. A landing continua com a logo antiga até nova decisão.
 

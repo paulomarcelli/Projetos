@@ -1,0 +1,235 @@
+/**
+ * Gera o conteúdo do POLICY BRIEF a partir de uma análise da Iris. Função pura: mesma análise e mesma data, mesmo
+ * brief. Regras:
+ *   - nada é inventado: o que a análise não tem vira um campo `Pendente` ("a preencher pelo grupo");
+ *   - os cenários seguem os arquétipos (continuidade, transformação, ruptura) e a LETRA do dado, como na interface;
+ *   - plausibilidade só em palavras; a `estimativa` numérica nunca entra, e justificativa com número é descartada;
+ *   - as implicações gerais são as mesmas que a análise mostra (montarDiagnostico), mais riscos e oportunidades.
+ */
+import { montarDiagnostico } from "../../components/analysis/investigacao/estrutura";
+import type { Cenario, CenarioId } from "../../types/cenario";
+import type { Sinal } from "../../types/evento";
+import type { Afirmacao } from "../../types/fonte";
+import type { ResultadoDeInvestigacao } from "../../types/investigacao";
+import { dataAbnt, referenciasAbnt } from "./abnt";
+import type { Arquetipo, CenarioDoBrief, Item, ListaOuPendente, Pendente, PolicyBrief } from "./tipos";
+
+const pendente = (dica: string): Pendente => ({ pendente: true, dica });
+const listaOu = (itens: Item[], dica: string): ListaOuPendente => (itens.length ? itens : pendente(dica));
+const limpo = (s: string | undefined) => (s ?? "").trim().replace(/\s+/g, " ");
+/** Junta frases, cada uma terminada em ponto (sem duplicar a pontuação que já existe). */
+const frases = (...partes: (string | undefined)[]) =>
+  partes
+    .map(limpo)
+    .filter(Boolean)
+    .map((p) => (/[.!?…:]$/.test(p) ? p : `${p}.`))
+    .join(" ");
+const listaEmPortugues = (xs: string[]) => (xs.length <= 1 ? xs.join("") : `${xs.slice(0, -1).join(", ")} e ${xs[xs.length - 1]}`);
+const semRepetir = <T>(xs: T[], chave: (x: T) => string) => {
+  const vistos = new Set<string>();
+  return xs.filter((x) => {
+    const k = chave(x).toLocaleLowerCase("pt-BR");
+    if (vistos.has(k)) return false;
+    vistos.add(k);
+    return true;
+  });
+};
+
+/**
+ * Número usado como probabilidade: "35% de chance", "probabilidade de 40%", "chance de 1 em 3", "plausibilidade: 0,7".
+ * Não pega fato com porcentagem ("51,79% dos votos"). Serve de guarda nos testes e na plausibilidade.
+ */
+export const PROBABILIDADE_EM_NUMERO =
+  /\d+(?:[.,]\d+)?\s*(?:%|por\s*cento)\s*(?:de\s+)?(?:chances?|probabilidades?|possibilidades?|plausibilidade)|\b(?:probabilidades?|chances?|plausibilidade|possibilidades?)\b[^.\n]{0,40}?\d/i;
+
+// ------------------------------------------------------------------ capa
+
+const DATA_LONGA = new Intl.DateTimeFormat("pt-BR", { day: "numeric", month: "long", year: "numeric" });
+const dataIso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+
+/** "policy-brief-<pergunta curta>-AAAA-MM-DD": sem acento, sem pontuação, até 50 caracteres de pergunta. */
+export function nomeDoArquivo(pergunta: string, hoje: Date): string {
+  const slug = pergunta
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+  let curto = slug;
+  if (curto.length > 50) {
+    curto = curto.slice(0, 51);
+    const corte = curto.lastIndexOf("-");
+    curto = (corte > 20 ? curto.slice(0, corte) : curto.slice(0, 50)).replace(/-+$/, "");
+  }
+  return ["policy-brief", curto || "analise", dataIso(hoje)].join("-");
+}
+
+function horizonte(r: ResultadoDeInvestigacao): string | Pendente {
+  const { inicio, fim } = r.horizonte ?? {};
+  if (!Number.isFinite(inicio) || !Number.isFinite(fim)) return pendente("horizonte temporal (ex.: 2027–2030)");
+  return inicio === fim ? String(inicio) : `${inicio}–${fim}`;
+}
+
+// ------------------------------------------------------------------ cenários
+
+const ORDEM: Arquetipo[] = ["Continuidade", "Transformação", "Ruptura"];
+const LETRA_CONVENCIONAL: Record<Arquetipo, CenarioId> = { Continuidade: "A", Transformação: "B", Ruptura: "C" };
+const DICA_CENARIO: Record<Arquetipo, string> = {
+  Continuidade: "o que acontece se as tendências atuais continuarem",
+  Transformação: "o que muda de direção, de forma gradual",
+  Ruptura: "o que rompe com o rumo atual",
+};
+
+function sinaisDoCenario(r: ResultadoDeInvestigacao, c: Cenario): Item[] {
+  const porId = new Map(r.sinais.map((s) => [s.id, s]));
+  const indicados = c.indicadores.map((id) => porId.get(id)).filter((s): s is Sinal => !!s);
+  const sinais = indicados.length ? indicados : r.sinais.filter((s) => s.favorece.includes(c.id));
+  const itens: Item[] = sinais.map((s) => ({
+    titulo: limpo(s.sinal),
+    texto: frases(s.leitura, s.ondeAcompanhar && `Onde acompanhar: ${s.ondeAcompanhar}`, s.quando && `Quando: ${s.quando}`),
+  }));
+  for (const g of c.gatilhos.map(limpo).filter(Boolean)) itens.push({ titulo: g, texto: "Gatilho apontado pela análise." });
+  return semRepetir(itens, (i) => i.titulo);
+}
+
+function implicacoesDoCenario(c: Cenario): Item[] {
+  const itens: Item[] = [];
+  if (limpo(c.impacto)) itens.push({ titulo: "Impacto principal", texto: frases(c.impacto) });
+  for (const x of c.consequencias) if (limpo(x.texto)) itens.push({ titulo: limpo(x.regiao) || "Consequência", texto: frases(x.texto) });
+  return itens;
+}
+
+const capitular = (s: string) => s.charAt(0).toLocaleUpperCase("pt-BR") + s.slice(1);
+
+/** Plausibilidade em palavras. Justificativa com qualquer algarismo sai inteira: melhor perder a frase que vazar número. */
+function plausibilidade(c: Cenario): string | Pendente {
+  const p = c.plausibilidade;
+  if (!p?.nivel || /\d/.test(p.nivel)) return pendente("plausibilidade em palavras (baixa, moderada, alta), com a justificativa do grupo; nunca em número");
+  const just = limpo(p.justificativa);
+  return frases(capitular(p.nivel), just && !/\d/.test(just) ? just : undefined);
+}
+
+function cenarios(r: ResultadoDeInvestigacao): CenarioDoBrief[] {
+  const usadas = new Set(r.cenarios.map((c) => c.id));
+  return ORDEM.map((arq) => {
+    const c = r.cenarios.find((x) => x.arquetipo === arq);
+    if (!c) {
+      const conv = LETRA_CONVENCIONAL[arq];
+      const id = !usadas.has(conv) ? conv : ((["A", "B", "C"] as CenarioId[]).find((l) => !usadas.has(l)) ?? conv);
+      usadas.add(id);
+      return {
+        id,
+        arquetipo: arq,
+        narrativa: pendente(`a análise não desenvolveu este cenário; narrativa de ${DICA_CENARIO[arq]}`),
+        sinais: pendente("sinais a observar"),
+        implicacoes: pendente("implicações do cenário"),
+        plausibilidade: pendente("plausibilidade em palavras (baixa, moderada, alta); nunca em número"),
+      };
+    }
+    const narrativa = [limpo(c.sintese) || limpo(c.ideia)].filter(Boolean);
+    return {
+      id: c.id,
+      arquetipo: arq,
+      nome: limpo(c.nome) || undefined,
+      narrativa: narrativa.length ? narrativa : pendente(`narrativa de ${DICA_CENARIO[arq]}`),
+      sinais: listaOu(sinaisDoCenario(r, c), "sinais a observar neste cenário"),
+      implicacoes: listaOu(implicacoesDoCenario(c), "implicações deste cenário"),
+      plausibilidade: plausibilidade(c),
+    };
+  });
+}
+
+// ------------------------------------------------------------------ implicações gerais
+
+const TIPO: Record<string, string> = {
+  fato: "fato",
+  evidencia: "evidência",
+  inferencia: "inferência",
+  hipotese: "hipótese",
+  incerteza: "incerteza",
+  limitacao: "limitação",
+};
+const comTipo = (titulo: string, tipo: string) => (TIPO[tipo] ? `${titulo} (${TIPO[tipo]})` : titulo);
+
+function implicacoesGerais(r: ResultadoDeInvestigacao): Item[] {
+  const temBase = r.diagnostico || r.incertezas.length || r.evidencias.length;
+  const diag: Afirmacao[] = temBase ? montarDiagnostico(r).implicacoes : [];
+  const itens: Item[] = diag.filter((a) => limpo(a.texto)).map((a) => ({ titulo: comTipo("Implicação", a.tipo), texto: frases(a.texto) }));
+  if (r.impactoGeopolitico && limpo(r.impactoGeopolitico.texto)) itens.push({ titulo: comTipo("Impacto geopolítico", r.impactoGeopolitico.tipo), texto: frases(r.impactoGeopolitico.texto) });
+  for (const x of r.riscos ?? []) if (limpo(x.texto)) itens.push({ titulo: "Risco", texto: limpo(x.texto) });
+  for (const x of r.oportunidades ?? []) if (limpo(x.texto)) itens.push({ titulo: "Oportunidade", texto: limpo(x.texto) });
+  return semRepetir(itens, (i) => `${i.titulo}|${i.texto}`);
+}
+
+// ------------------------------------------------------------------ anexo
+
+const APLICACAO: Record<string, string> = { aplicado: "aplicado", parcial: "aplicado em parte", "nao-aplicado": "não aplicado" };
+
+function anexo(r: ResultadoDeInvestigacao, hoje: Date): PolicyBrief["anexo"] {
+  return {
+    declaracao: [
+      "Esta análise foi apoiada pela Iris, plataforma de análise prospectiva com inteligência artificial. O grupo é responsável pelo texto final, pelas escolhas de recorte e pela conferência das fontes.",
+      limpo(r.origem) ? `Origem declarada pela análise: ${frases(r.origem)}` : "",
+      `Versão ${r.versao} da análise, atualizada em ${dataAbnt(r.atualizadoEm)}. Este brief foi gerado em ${DATA_LONGA.format(hoje)}.`,
+      "A Iris não atribui probabilidade aos cenários. Quando a plausibilidade aparece, ela vem em palavras.",
+    ].filter(Boolean),
+    metodos: r.metodos.map((m) => ({ titulo: `${m.nome} (${APLICACAO[m.aplicacao] ?? m.aplicacao})`, texto: frases(m.como) })),
+    limitacoes: r.limitacoes.map((l) => frases(l.texto)).filter(Boolean),
+    fontes: r.fontes.map((f) => ({
+      titulo: limpo(f.titulo),
+      veiculo: limpo(f.veiculo),
+      conferencia:
+        (f.conferencia === "conferido" ? "conferida pela Iris (trecho lido na fonte)" : "não conferida pela Iris (só o link)") + (f.demonstrativa ? "; referência ilustrativa" : ""),
+    })),
+    validacao: [
+      { pergunta: "Quais fontes o grupo abriu e conferiu por conta própria?", campo: pendente("liste as fontes conferidas e a data de acesso") },
+      { pergunta: "Que afirmações da análise o grupo validou, corrigiu ou descartou?", campo: pendente("diga o que mudou e por quê") },
+      { pergunta: "Em que etapas o grupo usou a Iris ou outra IA, e para quê?", campo: pendente("ex.: levantamento de fontes, rascunho dos cenários, revisão do texto") },
+      { pergunta: "O que o grupo acrescentou por conta própria?", campo: pendente("análises, fontes ou recomendações que não vieram da Iris") },
+    ],
+  };
+}
+
+// ------------------------------------------------------------------ o brief
+
+export function gerarPolicyBrief(r: ResultadoDeInvestigacao, opcoes: { hoje: Date }): PolicyBrief {
+  const { hoje } = opcoes;
+  const atores = semRepetir(r.atores.filter((a) => limpo(a.nome)), (a) => limpo(a.nome));
+  const dimensoes = r.dimensoes.map(limpo).filter(Boolean);
+  const sumario = [limpo(r.avisoDeContexto?.texto), limpo(r.sintese), limpo(r.conclusaoPrincipal?.texto)].filter(Boolean).slice(0, 3);
+
+  return {
+    arquivo: nomeDoArquivo(r.pergunta, hoje),
+    capa: {
+      titulo: limpo(r.pergunta),
+      tema: dimensoes.length ? listaEmPortugues(dimensoes) : pendente("tema e dimensões do recorte"),
+      regiao: limpo(r.escopo) || pendente("região ou escopo geográfico"),
+      atores: atores.length ? atores.map((a) => limpo(a.nome)).join(", ") : pendente("atores centrais do recorte"),
+      horizonte: horizonte(r),
+      natureza: limpo(r.natureza) || undefined,
+      data: DATA_LONGA.format(hoje),
+      origem: `Análise da Iris, versão ${r.versao}, atualizada em ${dataAbnt(r.atualizadoEm)}`,
+      autoria: pendente("nomes dos integrantes"),
+    },
+    sumario: sumario.length ? sumario : pendente("síntese do problema, dos cenários e do que se recomenda, em até um parágrafo"),
+    contexto: {
+      forcas: listaOu(
+        r.variaveis.filter((v) => limpo(v.nome)).map((v) => ({ titulo: limpo(v.nome), texto: frases(v.porQueImporta, v.estadoAtual?.texto && `Hoje: ${v.estadoAtual.texto}`) })),
+        "forças e tendências que moldam o problema",
+      ),
+      atores: listaOu(
+        atores.map((a) => ({ titulo: limpo(a.nome), texto: frases(a.papel) })),
+        "atores centrais e o papel de cada um",
+      ),
+      incertezas: listaOu(
+        r.incertezas.filter((i) => limpo(i.nome)).map((i) => ({ titulo: limpo(i.nome), texto: frases(i.pergunta, i.polos?.length === 2 ? `Polos: ${limpo(i.polos[0])} ou ${limpo(i.polos[1])}` : undefined) })),
+        "incertezas críticas (o que pode mudar o rumo)",
+      ),
+    },
+    cenarios: cenarios(r),
+    implicacoes: listaOu(implicacoesGerais(r), "implicações para o Brasil e para os atores do recorte"),
+    recomendacoes: pendente("recomendações do grupo: para quem, o quê e em que prazo"),
+    referencias: referenciasAbnt(r.fontes),
+    anexo: anexo(r, hoje),
+  };
+}

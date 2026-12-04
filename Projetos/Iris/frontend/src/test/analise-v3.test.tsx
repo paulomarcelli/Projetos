@@ -162,12 +162,11 @@ describe("leitura contínua (v4: sem barra de paradas)", () => {
 });
 
 describe("lugar do policy brief (FutuRI Lab)", () => {
-  it("a barra da análise reserva um lugar vazio para Exportar policy brief, sem ocupar espaço nem fingir um botão", () => {
+  it("a barra da análise traz o botão Exportar policy brief no lugar reservado, entre Como foi feita? e PDF", () => {
     analise();
     const slot = document.querySelector('[data-slot="exportar-policy-brief"]');
     expect(slot).toBeInTheDocument();
-    expect(slot).toBeEmptyDOMElement();
-    expect(screen.queryByRole("button", { name: /policy brief/i })).not.toBeInTheDocument();
+    expect(slot?.querySelector("button")).toHaveAccessibleName(/policy brief/i);
   });
 });
 

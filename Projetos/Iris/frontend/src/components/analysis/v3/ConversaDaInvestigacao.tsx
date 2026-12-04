@@ -23,7 +23,7 @@ import { MarcaDaPlataforma } from "../../common/Marca";
 import { BotaoTema } from "../../common/SeletorTema";
 import { CaixaDePergunta } from "../../v3/CaixaDePergunta";
 import { COR_CENARIO, LetraCenario } from "../../v3/primitivos";
-import { ANO_ATUAL } from "../../research/consulta/delimitacao";
+import { ANO_ATUAL, textoDoHorizonte } from "../../research/consulta/delimitacao";
 import { continuarConversa, iniciarChatDaInvestigacao, interromper, tentarDeNovo, useEtapas } from "../conversa/motor";
 import { ROTULO_FOCO, useChatDaAnalise } from "./chatContexto";
 import { cenarioDeReferencia, cenariosAlternativos, PARADAS, poloCurto } from "./prospectiva";
@@ -506,7 +506,7 @@ export function ConversaDaInvestigacao({
           <p className="m-0 flex items-center gap-3">
             <span className="shrink-0 v3-rotulo text-v3-texto-3">Delimitação</span>
             <span className="min-w-0 flex-1 truncate v3-legenda text-v3-texto">
-              {[conversa.delimitacao?.recorte, conversa.delimitacao?.ano ? `${ANO_ATUAL + 1}–${conversa.delimitacao.ano}` : conversa.horizonte ? `${ANO_ATUAL + 1}–${ANO_ATUAL + conversa.horizonte}` : null, conversa.delimitacao?.atores?.join(", ")]
+              {[conversa.delimitacao?.recorte, conversa.delimitacao?.ano ? textoDoHorizonte(conversa.delimitacao) : conversa.horizonte ? `${ANO_ATUAL + 1}–${ANO_ATUAL + conversa.horizonte}` : null, conversa.delimitacao?.atores?.join(", ")]
                 .filter(Boolean)
                 .join(" · ")}
             </span>
@@ -516,9 +516,9 @@ export function ConversaDaInvestigacao({
           </p>
           {verDelimitacao && (
             <div className="flex flex-col gap-1 v3-legenda text-v3-texto-2">
-              <span>Recorte: {conversa.delimitacao?.recorte ?? "—"}</span>
+              <span>Região: {conversa.delimitacao?.recorte ?? "—"}</span>
               <span>Atores: {conversa.delimitacao?.atores?.join(", ") || "—"}</span>
-              <span>Horizonte: {conversa.delimitacao?.ano ?? (conversa.horizonte ? ANO_ATUAL + conversa.horizonte : "—")}</span>
+              <span>Horizonte: {(conversa.delimitacao?.ano ? textoDoHorizonte(conversa.delimitacao) : null) ?? (conversa.horizonte ? ANO_ATUAL + conversa.horizonte : "—")}</span>
               <span>Objetivo: {conversa.delimitacao?.objetivo || "—"}</span>
               <button type="button" onClick={ajustarDeNovo} className="w-fit v3-link">
                 Ajustar e gerar de novo

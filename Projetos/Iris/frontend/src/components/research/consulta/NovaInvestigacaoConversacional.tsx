@@ -5,8 +5,10 @@
  *
  * - D1/M1 · entrada: saudação (h1), caixa em pílula (no celular, fixa embaixo), 3 exemplos e a linha do método com
  *   "Como funciona?" (painel do método).
- * - D2/M2 · delimitação: a pergunta vira balão; a Iris confirma o que deduziu (ano e atores, com "Corrigir") e pergunta
- *   o que falta, na ordem recorte → atores → horizonte → objetivo. Chips só na última mensagem; "Pular" nos opcionais.
+ * - D2/M2 · delimitação: a pergunta vira balão; a Iris pergunta, na ordem, região (recorte espacial) → atores principais →
+ *   horizonte (ano-alvo ou intervalo) → objetivo. Todos opcionais ("Pular"). O que a pergunta já traz (região, atores,
+ *   horizonte) vira SUGESTÃO no primeiro chip ("Usar a sugestão"): nada é aceito sem o clique do aluno (Paulo, 04/12/2026).
+ *   Chips só na última mensagem.
  * - D4 · validação: pergunta sobre o presente vira mensagem da Iris com 2 reformulações (nunca bloqueia).
  * - D3/M3 · cartão-resumo com "Editar" por linha (Enter salva, Esc cancela) e "Gerar análise prospectiva", a única ação
  *   primária; no celular ela fica presa acima do campo enquanto o botão do cartão está fora da vista.
@@ -14,7 +16,7 @@
  * `iniciarConversa` com a delimitação. As deduções são regras simples (delimitacao.ts).
  */
 import { ArcoDoHorizonte } from "../../common/Horizonte";
-import { Check, CirclePlus } from "lucide-react";
+import { CirclePlus } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
 import { PREVIA } from "../../../config/env";
@@ -25,12 +27,14 @@ import { iniciarConversa } from "../../analysis/conversa/motor";
 import { EstrelaIris, MarcaDaPlataforma } from "../../common/Marca";
 import { ParticleTitle } from "../../ui/particle-title";
 import { CaixaDePergunta, type DocumentoAnexado } from "../../v3/CaixaDePergunta";
-import { ANOS_RAPIDOS, ANO_ATUAL, deduzirAno, deduzirAtores, falaDoFuturo, prazoDoAno, reformular } from "./delimitacao";
+import { ANOS_RAPIDOS, ANO_ATUAL, deduzirAtores, deduzirHorizonte, deduzirRegiao, falaDoFuturo, lerHorizonte, prazoDoAno, reformular, textoDoHorizonte, type HorizonteEscolhido } from "./delimitacao";
 
 type Campo = "recorte" | "atores" | "horizonte" | "objetivo";
 const ORDEM: Campo[] = ["recorte", "atores", "horizonte", "objetivo"];
-const NOME: Record<Campo, string> = { recorte: "Recorte", atores: "Atores", horizonte: "Horizonte", objetivo: "Objetivo" };
-const OPCIONAL: Partial<Record<Campo, true>> = { atores: true, objetivo: true };
+const NOME: Record<Campo, string> = { recorte: "Região", atores: "Atores", horizonte: "Horizonte", objetivo: "Objetivo" };
+const OPCIONAL: Partial<Record<Campo, true>> = { recorte: true, atores: true, horizonte: true, objetivo: true };
+type Sugerido = "atores" | "ano" | "recorte";
+const SUGERIDO_DO: Partial<Record<Campo, Sugerido>> = { recorte: "recorte", atores: "atores", horizonte: "ano" };
 
 /** Exemplos da entrada: perguntas prospectivas curtas (só formulações; nenhuma afirma um fato). */
 export const EXEMPLOS_DA_ENTRADA = ["E se a China e os EUA romperem o comércio?", "O Mercosul depois das eleições de 2026", "A transição energética até 2035"];
@@ -40,16 +44,18 @@ interface Estado {
   recorte: string;
   atores: string[];
   ano: number | null;
+  /** Início do intervalo, quando o horizonte é um intervalo. */
+  inicio: number | null;
   objetivo: string;
-  /** O que veio da pergunta e só foi confirmado. */
-  deduzidos: ("atores" | "ano")[];
+  /** Sugestões da pergunta que o aluno confirmou (clicou em "Usar a sugestão"). */
+  deduzidos: Sugerido[];
   /** Campos já respondidos ou pulados, na ordem da conversa. */
   respondidas: Campo[];
   /** A pergunta é sobre o presente: a Iris sugere reformulações antes de seguir. */
   validar: boolean;
   documentos: DocumentoAnexado[];
 }
-const VAZIO: Estado = { questao: "", recorte: "", atores: [], ano: null, objetivo: "", deduzidos: [], respondidas: [], validar: false, documentos: [] };
+const VAZIO: Estado = { questao: "", recorte: "", atores: [], ano: null, inicio: null, objetivo: "", deduzidos: [], respondidas: [], validar: false, documentos: [] };
 
 function deRascunho(x: Rascunho | undefined): Estado {
   if (!x) return VAZIO;
@@ -61,6 +67,7 @@ function deRascunho(x: Rascunho | undefined): Estado {
     recorte: x.recorte ?? "",
     atores: x.atores ?? [],
     ano,
+    inicio: x.inicio ?? null,
     objetivo: x.objetivo ?? "",
     deduzidos: x.deduzidos ?? [],
     respondidas,
@@ -68,19 +75,19 @@ function deRascunho(x: Rascunho | undefined): Estado {
   };
 }
 
-/** O que falta perguntar, na ordem, pulando o que foi deduzido ou respondido. */
+/** O que falta perguntar, na ordem (sugestão da pergunta não conta como resposta). */
 function pendente(e: Estado): Campo | null {
-  return (
-    ORDEM.find((c) => {
-      if (e.respondidas.includes(c)) return false;
-      if (c === "atores" && e.deduzidos.includes("atores")) return false;
-      if (c === "horizonte" && e.deduzidos.includes("ano")) return false;
-      return true;
-    }) ?? null
-  );
+  return ORDEM.find((c) => !e.respondidas.includes(c)) ?? null;
 }
 
-const valorDe = (e: Estado, c: Campo) => (c === "atores" ? e.atores.join(" · ") : c === "horizonte" ? (e.ano ? String(e.ano) : "") : e[c]);
+const valorDe = (e: Estado, c: Campo) =>
+  c === "atores" ? e.atores.join(" · ") : c === "horizonte" ? textoDoHorizonte({ inicio: e.inicio ?? undefined, ano: e.ano ?? undefined }) : e[c];
+
+/** O que a pergunta sugere para cada campo (só sugestão: o aluno confirma). */
+function sugestoesDa(questao: string) {
+  return { recorte: deduzirRegiao(questao), atores: deduzirAtores(questao), horizonte: deduzirHorizonte(questao) };
+}
+const textoDaSugestao = (h: HorizonteEscolhido) => textoDoHorizonte({ inicio: h.inicio, ano: h.fim });
 
 // ------------------------------------------------------------------ peças da conversa
 
@@ -126,28 +133,13 @@ function Chip({ children, aoClicar, ...resto }: { children: ReactNode; aoClicar:
   );
 }
 
-/** Chat · Item deduzido (29:50): o que a Iris tirou da pergunta e só confirma. */
-function ItemDeduzido({ rotulo, valor, nota, aoCorrigir }: { rotulo: string; valor: string; nota: string; aoCorrigir: () => void }) {
-  return (
-    <div className="flex w-full max-w-[560px] items-center gap-3 rounded-[10px] border border-v3-linha bg-v3-superficie py-1 pr-1 pl-3">
-      <Check size={16} aria-hidden="true" className="shrink-0 text-v3-texto-2" />
-      <span className="w-24 shrink-0 v3-rotulo text-v3-texto-2 max-md:w-auto">{rotulo}</span>
-      <span className="min-w-0 flex-1 v3-corpo font-semibold text-v3-texto">
-        {valor} <span className="font-normal whitespace-nowrap v3-legenda text-v3-texto-3 max-md:hidden">{nota}</span>
-      </span>
-      <button type="button" onClick={aoCorrigir} className="min-h-11 shrink-0 rounded-[10px] px-3 v3-legenda font-medium text-v3-acao hover:bg-v3-recuo" aria-label={`Corrigir ${rotulo.toLowerCase()}`}>
-        Corrigir
-      </button>
-    </div>
-  );
-}
-
 // ------------------------------------------------------------------ cartão-resumo (29:137)
 
 function LinhaDoResumo({ campo, e, aoSalvar }: { campo: Campo; e: Estado; aoSalvar: (c: Campo, v: string) => void }) {
   const [editando, setEditando] = useState(false);
   const [texto, setTexto] = useState("");
-  const nota = campo === "horizonte" && e.deduzidos.includes("ano") ? "deduzido da pergunta" : campo === "atores" && e.deduzidos.includes("atores") ? "deduzidos da pergunta" : OPCIONAL[campo] ? "opcional" : "";
+  const sug = SUGERIDO_DO[campo];
+  const nota = sug && e.deduzidos.includes(sug) ? "sugerido pela pergunta" : OPCIONAL[campo] ? "opcional" : "";
   const abrir = () => {
     setTexto(campo === "atores" ? e.atores.join(", ") : valorDe(e, campo));
     setEditando(true);
@@ -175,8 +167,16 @@ function LinhaDoResumo({ campo, e, aoSalvar }: { campo: Campo; e: Estado; aoSalv
             onKeyDown={teclado}
             onBlur={() => setEditando(false)}
             className="v3-campo min-h-10 py-1.5"
-            placeholder={campo === "horizonte" ? "Um ano, como 2030" : campo === "atores" ? "Separados por vírgula" : ""}
+            placeholder={campo === "horizonte" ? "Um ano (2030) ou um intervalo (2026–2035)" : campo === "atores" ? "Estatais e não estatais, separados por vírgula" : ""}
           />
+        ) : campo === "atores" && e.atores.length ? (
+          <ul aria-label="Atores principais" className="m-0 flex list-none flex-wrap gap-1.5 p-0">
+            {e.atores.map((a) => (
+              <li key={a} className="rounded-full border border-v3-linha-forte bg-v3-recuo px-2.5 py-0.5 v3-legenda text-v3-texto">
+                {a}
+              </li>
+            ))}
+          </ul>
         ) : (
           valorDe(e, campo) || <span className="text-v3-texto-3">—</span>
         )}
@@ -208,7 +208,8 @@ export function NovaInvestigacaoConversacional({ rascunhoId, perguntaInicial = "
   const fim = useRef<HTMLDivElement>(null);
   const botaoGerar = useRef<HTMLButtonElement>(null);
   const atual = e.questao && !e.validar ? pendente(e) : null;
-  const pronta = !!e.questao && !e.validar && !!e.recorte && !!e.ano && !atual;
+  const pronta = !!e.questao && !e.validar && !atual;
+  const sugestoes = useMemo(() => sugestoesDa(e.questao), [e.questao]);
   useBarraLimpa();
   useTrilha(e.questao ? [{ rotulo: `${e.questao.length > 64 ? `${e.questao.slice(0, 64).trim()}…` : e.questao} · rascunho` }] : []);
 
@@ -241,6 +242,7 @@ export function NovaInvestigacaoConversacional({ rascunhoId, perguntaInicial = "
       horizonte: n.ano ? prazoDoAno(n.ano) : 5,
       horizonteDefinido: !!n.ano,
       ano: n.ano ?? undefined,
+      inicio: n.inicio ?? undefined,
       regioes: [],
       dimensoes: [],
       profundidade: "padrao",
@@ -277,44 +279,37 @@ export function NovaInvestigacaoConversacional({ rascunhoId, perguntaInicial = "
     const questao = q.trim().slice(0, 600);
     if (questao.length < 12) return setAviso("Escreva a pergunta com um pouco mais: quem age, o que pode mudar e até quando.");
     const presente = !falaDoFuturo(questao) && !aceitarPresente;
-    const atores = deduzirAtores(questao);
-    const ano = deduzirAno(questao);
-    mudar({
-      ...VAZIO,
-      documentos: e.documentos,
-      questao,
-      validar: presente,
-      atores: presente ? [] : atores,
-      ano: presente ? null : ano,
-      deduzidos: presente ? [] : [...(atores.length ? (["atores"] as const) : []), ...(ano ? (["ano"] as const) : [])],
-    });
+    // o que a pergunta traz vira sugestão na hora de cada campo; aqui nada é preenchido
+    mudar({ ...VAZIO, documentos: e.documentos, questao, validar: presente });
   };
 
-  const responder = (c: Campo, valor: string | string[] | number | null) => {
+  /** Resposta de um campo. `sugerido`: o aluno confirmou a sugestão tirada da pergunta. */
+  const responder = (c: Campo, valor: string | string[] | HorizonteEscolhido | null, sugerido = false) => {
     const n: Estado = { ...e, respondidas: e.respondidas.includes(c) ? e.respondidas : [...e.respondidas, c] };
     if (c === "atores") n.atores = (valor as string[]) ?? [];
-    else if (c === "horizonte") n.ano = valor as number;
-    else n[c] = (valor as string) ?? "";
+    else if (c === "horizonte") {
+      const h = valor as HorizonteEscolhido | null;
+      n.ano = h?.fim ?? null;
+      n.inicio = h?.inicio ?? null;
+    } else n[c] = (valor as string) ?? "";
+    const sug = SUGERIDO_DO[c];
+    if (sug) n.deduzidos = sugerido ? [...e.deduzidos.filter((x) => x !== sug), sug] : e.deduzidos.filter((x) => x !== sug);
     mudar(n);
   };
 
-  /** "Corrigir" um item deduzido: ele volta a ser perguntado na conversa. */
-  const corrigir = (d: "atores" | "ano") => {
-    const c: Campo = d === "ano" ? "horizonte" : "atores";
-    mudar({ ...e, deduzidos: e.deduzidos.filter((x) => x !== d), respondidas: e.respondidas.filter((x) => x !== c) });
-  };
+  const AVISO_HORIZONTE = `Escreva um ano depois de ${ANO_ATUAL}, como ${ANO_ATUAL + 4}, ou um intervalo, como ${ANO_ATUAL}–${ANO_ATUAL + 9}.`;
 
   /** "Editar" no cartão: salva na hora, sem voltar à conversa. */
   const salvarDoCartao = (c: Campo, v: string) => {
     if (c === "horizonte") {
-      const ano = /\b(20\d\d)\b/.exec(v);
-      if (!ano || +ano[1] <= ANO_ATUAL) return setAviso(`Escreva um ano depois de ${ANO_ATUAL}, como ${ANO_ATUAL + 4}.`);
-      return mudar({ ...e, ano: +ano[1], deduzidos: e.deduzidos.filter((x) => x !== "ano") });
+      if (!v.trim()) return mudar({ ...e, ano: null, inicio: null, deduzidos: e.deduzidos.filter((x) => x !== "ano") });
+      const h = lerHorizonte(v);
+      if (!h) return setAviso(AVISO_HORIZONTE);
+      return mudar({ ...e, ano: h.fim, inicio: h.inicio ?? null, deduzidos: e.deduzidos.filter((x) => x !== "ano") });
     }
     if (c === "atores")
       return mudar({ ...e, atores: v.split(",").map((x) => x.trim()).filter(Boolean), deduzidos: e.deduzidos.filter((x) => x !== "atores") });
-    if (c === "recorte" && !v.trim()) return setAviso("O recorte não pode ficar vazio.");
-    mudar({ ...e, [c]: v.trim() });
+    mudar({ ...e, [c]: v.trim(), deduzidos: c === "recorte" ? e.deduzidos.filter((x) => x !== "recorte") : e.deduzidos });
   };
 
   const enviar = () => {
@@ -329,20 +324,21 @@ export function NovaInvestigacaoConversacional({ rascunhoId, perguntaInicial = "
     }
     if (atual === "atores") return responder("atores", t.split(/,|\se\s/).map((x) => x.trim()).filter(Boolean));
     if (atual === "horizonte") {
-      const ano = /\b(20\d\d)\b/.exec(t);
-      if (!ano || +ano[1] <= ANO_ATUAL) return setAviso(`Escreva um ano depois de ${ANO_ATUAL}, como ${ANO_ATUAL + 4}, ou escolha uma opção.`);
-      return responder("horizonte", +ano[1]);
+      const h = lerHorizonte(t);
+      if (!h) return setAviso(`${AVISO_HORIZONTE} Ou escolha uma opção.`);
+      return responder("horizonte", h);
     }
     return responder(atual, t.slice(0, 200));
   };
 
   const gerar = () => {
-    if (!pronta || !e.ano) return;
-    const id = iniciarConversa(e.questao, prazoDoAno(e.ano), {
-      recorte: e.recorte,
+    if (!pronta) return;
+    const id = iniciarConversa(e.questao, e.ano ? prazoDoAno(e.ano) : undefined, {
+      recorte: e.recorte || undefined,
       atores: e.atores.length ? e.atores : undefined,
       objetivo: e.objetivo || undefined,
-      ano: e.ano,
+      ano: e.ano ?? undefined,
+      inicio: e.ano && e.inicio ? e.inicio : undefined,
       documentos: e.documentos.length ? e.documentos.map((d) => d.id) : undefined,
     });
     if (idRascunho) remover(idRascunho);
@@ -406,36 +402,57 @@ export function NovaInvestigacaoConversacional({ rascunhoId, perguntaInicial = "
     );
 
   // ================================================================== D2–D4 / M2–M3 · conversa
-  const perguntadas: Campo[] = [...e.respondidas.filter((c) => !(c === "atores" && e.deduzidos.includes("atores")) && !(c === "horizonte" && e.deduzidos.includes("ano"))), ...(atual ? [atual] : [])];
+  const perguntadas: Campo[] = [...e.respondidas, ...(atual ? [atual] : [])];
+  const temSugestao = !!(sugestoes.recorte || sugestoes.atores.length || sugestoes.horizonte);
   const textoDa = (c: Campo, primeira: boolean): string => {
     const prefixo = primeira ? "" : "Anotado. ";
-    if (c === "recorte") return `${primeira ? "Falta o recorte. " : prefixo}Por onde a análise deve olhar primeiro?`;
-    if (c === "atores") return `${prefixo}Quem deve entrar como ator principal? Países, organizações ou grupos. É opcional.`;
-    if (c === "horizonte") return `${prefixo}Até quando você quer olhar?`;
+    if (c === "recorte") return `${primeira ? "Falta o recorte espacial. " : prefixo}Qual região a análise deve olhar primeiro? É opcional.`;
+    if (c === "atores") return `${prefixo}Quem são os atores principais? Estatais e não estatais: países, organizações, empresas, movimentos. É opcional.`;
+    if (c === "horizonte") return `${prefixo}Até quando você quer olhar? Um ano-alvo ou um intervalo. É opcional.`;
     return `${prefixo}Quer dizer para que serve a análise? É opcional.`;
   };
+  /** Primeiro chip: a sugestão tirada da pergunta, que só vale com o clique. */
+  const chipDaSugestao = (rotulo: string, visivel: string, aoUsar: () => void) => (
+    <Chip key="sugestao" aria-label={`Usar a sugestão: ${rotulo}`} aoClicar={aoUsar}>
+      {visivel} <span className="font-normal text-v3-texto-3">· da pergunta</span>
+    </Chip>
+  );
+  const pular = (c: Campo) => (
+    <Chip key="pular" aoClicar={() => responder(c, c === "atores" ? [] : c === "horizonte" ? null : "")}>
+      Pular
+    </Chip>
+  );
   const chipsDa = (c: Campo) => {
-    if (c === "recorte")
+    if (c === "recorte") {
+      const sug = sugestoes.recorte;
       return (
         <Chips rotulo="Respostas rápidas: recorte">
-          {["Global", "Brasil", "América do Sul", "Região dos atores"].map((x) => (
-            <Chip key={x} aoClicar={() => responder("recorte", x)}>
-              {x}
-            </Chip>
-          ))}
+          {sug && chipDaSugestao(sug, sug, () => responder("recorte", sug, true))}
+          {["Global", "Brasil", "América do Sul", "Região dos atores"]
+            .filter((x) => x !== sug)
+            .map((x) => (
+              <Chip key={x} aoClicar={() => responder("recorte", x)}>
+                {x}
+              </Chip>
+            ))}
+          {pular("recorte")}
         </Chips>
       );
+    }
     if (c === "atores")
       return (
         <Chips rotulo="Respostas rápidas: atores">
-          <Chip aoClicar={() => responder("atores", [])}>Pular</Chip>
+          {sugestoes.atores.length > 0 && chipDaSugestao(sugestoes.atores.join(", "), sugestoes.atores.join(" · "), () => responder("atores", sugestoes.atores, true))}
+          {pular("atores")}
         </Chips>
       );
-    if (c === "horizonte")
+    if (c === "horizonte") {
+      const sug = sugestoes.horizonte;
       return (
         <Chips rotulo="Respostas rápidas: horizonte">
-          {ANOS_RAPIDOS.map((a) => (
-            <Chip key={a} aoClicar={() => responder("horizonte", a)}>
+          {sug && chipDaSugestao(textoDaSugestao(sug), textoDaSugestao(sug), () => responder("horizonte", sug, true))}
+          {ANOS_RAPIDOS.filter((a) => !(sug && !sug.inicio && sug.fim === a)).map((a) => (
+            <Chip key={a} aoClicar={() => responder("horizonte", { fim: a })}>
               {a}
             </Chip>
           ))}
@@ -445,10 +462,12 @@ export function NovaInvestigacaoConversacional({ rascunhoId, perguntaInicial = "
               campo.current?.focus();
             }}
           >
-            Outro ano
+            Outro ano ou intervalo
           </Chip>
+          {pular("horizonte")}
         </Chips>
       );
+    }
     return (
       <Chips rotulo="Respostas rápidas: objetivo">
         {["Antecipar riscos", "Apoiar uma decisão", "Preparar o monitoramento"].map((x) => (
@@ -460,14 +479,6 @@ export function NovaInvestigacaoConversacional({ rascunhoId, perguntaInicial = "
       </Chips>
     );
   };
-  const deduzidos = (
-    <>
-      {e.deduzidos.includes("ano") && e.ano && <ItemDeduzido rotulo="Horizonte" valor={String(e.ano)} nota="estava na pergunta" aoCorrigir={() => corrigir("ano")} />}
-      {e.deduzidos.includes("atores") && e.atores.length > 0 && (
-        <ItemDeduzido rotulo="Atores" valor={e.atores.join(" · ")} nota="estavam na pergunta" aoCorrigir={() => corrigir("atores")} />
-      )}
-    </>
-  );
   const reformulacoes = e.validar ? reformular(e.questao) : null;
   const placeholder = e.validar
     ? "Reescreva a pergunta…"
@@ -477,8 +488,8 @@ export function NovaInvestigacaoConversacional({ rascunhoId, perguntaInicial = "
         ? "Escreva os atores, separados por vírgula…"
         : atual === "horizonte"
           ? outroAno
-            ? `Escreva um ano, como ${ANO_ATUAL + 14}…`
-            : "Responda ou escreva um ano…"
+            ? `Um ano, como ${ANO_ATUAL + 14}, ou um intervalo, como ${ANO_ATUAL}–${ANO_ATUAL + 9}…`
+            : "Responda ou escreva um ano ou intervalo…"
           : atual === "objetivo"
             ? "Responda ou escreva outro objetivo…"
             : "Ajuste algo ou peça para gerar…";
@@ -521,14 +532,11 @@ export function NovaInvestigacaoConversacional({ rascunhoId, perguntaInicial = "
                 <ol className="m-0 flex list-none flex-col gap-7 p-0">
                   <MensagemIris>
                     {i === 0 && (
-                      <>
-                        <p className="m-0">
-                          {e.deduzidos.length
-                            ? `É uma pergunta sobre o futuro, e ${e.deduzidos.length === 2 ? "duas coisas já estão claras" : "uma coisa já está clara"} nela:`
-                            : "Boa pergunta sobre o futuro."}
-                        </p>
-                        {deduzidos}
-                      </>
+                      <p className="m-0">
+                        {temSugestao
+                          ? "Boa pergunta sobre o futuro. Separei sugestões tiradas da pergunta: confirme ou troque cada uma."
+                          : "Boa pergunta sobre o futuro."}
+                      </p>
                     )}
                     <p className="m-0">{textoDa(c, i === 0)}</p>
                     {ultima && chipsDa(c)}
@@ -542,7 +550,6 @@ export function NovaInvestigacaoConversacional({ rascunhoId, perguntaInicial = "
 
         {!e.validar && !atual && (
           <MensagemIris>
-            {perguntadas.length === 0 && deduzidos}
             <p className="m-0">Pronto. Esta é a delimitação; confira antes de gerar.</p>
             <section role="region" aria-label="Resumo da delimitação" className="flex flex-col rounded-[14px] border border-v3-linha-forte bg-v3-superficie p-5 sm:p-6">
               <p className="m-0 flex items-center justify-between gap-3">
@@ -590,7 +597,7 @@ export function NovaInvestigacaoConversacional({ rascunhoId, perguntaInicial = "
         )}
         {caixa(
           placeholder,
-          e.validar ? "Reescreva a pergunta…" : atual === "horizonte" ? "Responda ou escreva um ano…" : atual ? "Responda…" : "Ajuste algo…",
+          e.validar ? "Reescreva a pergunta…" : atual === "horizonte" ? "Um ano ou intervalo…" : atual ? "Responda…" : "Ajuste algo…",
           salvo === "falhou" ? "Não foi possível salvar o rascunho neste navegador: a conversa segue, mas some ao recarregar." : "Rascunho salvo neste navegador a cada resposta.",
         )}
       </div>

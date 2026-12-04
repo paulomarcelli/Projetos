@@ -212,21 +212,26 @@ describe("entrada estilo chat (D1/M1)", () => {
 describe("conversa de delimitação (D2–D4)", () => {
   const ANO = ANO_ATUAL + 4;
 
-  it("deduz horizonte e atores e só confirma; pergunta uma coisa por vez; chips só na última mensagem; cartão e gerar", async () => {
+  it("o que veio da pergunta é só sugestão: o aluno confirma cada campo; uma coisa por vez; chips só na última mensagem; cartão e gerar", async () => {
     const u = userEvent.setup();
     montar("/app/nova");
     await u.type(screen.getByRole("textbox", { name: "Sua pergunta sobre o futuro" }), `Como uma escalada entre China e Estados Unidos pode afetar o Brasil até ${ANO}?{Enter}`);
     const log = screen.getByRole("log", { name: "Conversa com a Iris" });
     expect(log).toHaveAttribute("aria-live", "polite");
-    expect(within(log).getByText(/duas coisas já estão claras/)).toBeInTheDocument();
-    expect(within(log).getByRole("button", { name: "Corrigir horizonte" })).toBeInTheDocument();
-    expect(within(log).getByText("China · Estados Unidos · Brasil")).toBeInTheDocument();
-    // pergunta o recorte (não pergunta o que já sabe)
-    expect(within(log).getByText(/Falta o recorte/)).toBeInTheDocument();
+    expect(within(log).getByText(/sugestões tiradas da pergunta/)).toBeInTheDocument();
+    // a região vem primeiro (nada aceito sozinho)
+    expect(within(log).getByText(/Falta o recorte espacial/)).toBeInTheDocument();
     expect(within(log).queryByText(/Até quando você quer olhar/)).not.toBeInTheDocument();
     await u.click(within(log).getByRole("button", { name: "América do Sul" }));
-    // o rascunho é salvo a cada resposta, com o que foi deduzido
-    const rascunhos = JSON.parse(window.localStorage.getItem("iris:rascunhos:v1") ?? "[]");
+    // atores: a sugestão aparece, mas nada foi gravado antes da confirmação
+    let rascunhos = JSON.parse(window.localStorage.getItem("iris:rascunhos:v1") ?? "[]");
+    expect(rascunhos[0]).toMatchObject({ recorte: "América do Sul" });
+    expect(rascunhos[0].atores).toBeUndefined();
+    expect(rascunhos[0].ano).toBeUndefined();
+    await u.click(within(log).getByRole("button", { name: "Usar a sugestão: China, Estados Unidos, Brasil" }));
+    // horizonte: a sugestão é o primeiro chip
+    await u.click(within(log).getByRole("button", { name: `Usar a sugestão: ${ANO}` }));
+    rascunhos = JSON.parse(window.localStorage.getItem("iris:rascunhos:v1") ?? "[]");
     expect(rascunhos[0]).toMatchObject({ recorte: "América do Sul", ano: ANO, atores: ["China", "Estados Unidos", "Brasil"], deduzidos: ["atores", "ano"] });
     expect(screen.getByText("Rascunho salvo neste navegador a cada resposta.")).toBeInTheDocument();
     // a pergunta respondida perde os chips; só a última tem respostas rápidas
@@ -236,7 +241,9 @@ describe("conversa de delimitação (D2–D4)", () => {
     const resumo = screen.getByRole("region", { name: "Resumo da delimitação" });
     expect(resumo).toHaveTextContent("América do Sul");
     expect(resumo).toHaveTextContent(String(ANO));
-    expect(resumo).toHaveTextContent("deduzido da pergunta");
+    expect(resumo).toHaveTextContent("sugerido pela pergunta");
+    // atores como tags
+    expect(within(within(resumo).getByRole("list", { name: "Atores principais" })).getAllByRole("listitem").map((x) => x.textContent)).toEqual(["China", "Estados Unidos", "Brasil"]);
     expect(within(resumo).getAllByRole("button", { name: /^Editar/ })).toHaveLength(4);
     await u.click(within(resumo).getByRole("button", { name: /Gerar análise prospectiva/ }));
     expect(screen.getByTestId("local")).toHaveTextContent(/^\/app\/conversas\//);
@@ -246,32 +253,66 @@ describe("conversa de delimitação (D2–D4)", () => {
     expect(salvas[0]).toMatchObject({ horizonte: prazoDoAno(ANO), delimitacao: { recorte: "América do Sul", atores: ["China", "Estados Unidos", "Brasil"], ano: ANO } });
   });
 
-  it("sem prazo na pergunta: horizonte em chips (três anos e Outro ano); Pular nos opcionais; dá para escrever", async () => {
+  it("sem prazo na pergunta: horizonte em chips; aceita intervalo escrito; Pular nos opcionais", async () => {
     const u = userEvent.setup();
     montar("/app/nova");
     await u.type(screen.getByRole("textbox", { name: "Sua pergunta sobre o futuro" }), "Que futuros são possíveis para a integração regional?{Enter}");
     await u.click(screen.getByRole("button", { name: "Global" }));
-    expect(screen.getByText(/Quem deve entrar como ator principal/)).toBeInTheDocument();
+    expect(screen.getByText(/Quem são os atores principais/)).toBeInTheDocument();
     await u.click(screen.getByRole("button", { name: "Pular" }));
     const horizonte = screen.getByRole("group", { name: "Respostas rápidas: horizonte" });
-    expect(within(horizonte).getAllByRole("button").map((b) => b.textContent)).toEqual([...[1, 4, 9].map((n) => String(ANO_ATUAL + n)), "Outro ano"]);
-    await u.click(within(horizonte).getByRole("button", { name: "Outro ano" }));
-    await u.type(screen.getByRole("textbox", { name: "Resposta: horizonte" }), `${ANO_ATUAL + 14}{Enter}`);
+    expect(within(horizonte).getAllByRole("button").map((b) => b.textContent)).toEqual([...[1, 4, 9].map((n) => String(ANO_ATUAL + n)), "Outro ano ou intervalo", "Pular"]);
+    await u.click(within(horizonte).getByRole("button", { name: "Outro ano ou intervalo" }));
+    await u.type(screen.getByRole("textbox", { name: "Resposta: horizonte" }), `${ANO_ATUAL}–${ANO_ATUAL + 9}{Enter}`);
     await u.type(screen.getByRole("textbox", { name: "Resposta: objetivo" }), "Preparar um seminário{Enter}");
     const resumo = screen.getByRole("region", { name: "Resumo da delimitação" });
-    expect(resumo).toHaveTextContent(String(ANO_ATUAL + 14));
+    expect(resumo).toHaveTextContent(`${ANO_ATUAL}–${ANO_ATUAL + 9}`);
     expect(resumo).toHaveTextContent("Preparar um seminário");
+    await u.click(within(resumo).getByRole("button", { name: /Gerar análise prospectiva/ }));
+    const salvas = JSON.parse(window.localStorage.getItem("iris:conversas:v1") ?? "[]");
+    expect(salvas[0].delimitacao).toMatchObject({ recorte: "Global", inicio: ANO_ATUAL, ano: ANO_ATUAL + 9 });
   });
 
-  it("Corrigir um item deduzido o reabre na conversa", async () => {
+  it("horizonte inválido é recusado com erro claro", async () => {
     const u = userEvent.setup();
     montar("/app/nova");
-    await u.type(screen.getByRole("textbox", { name: "Sua pergunta sobre o futuro" }), `Como o Mercosul pode mudar até ${ANO}?{Enter}`);
-    await u.click(screen.getByRole("button", { name: "Corrigir horizonte" }));
-    expect(screen.queryByRole("button", { name: "Corrigir horizonte" })).not.toBeInTheDocument();
+    await u.type(screen.getByRole("textbox", { name: "Sua pergunta sobre o futuro" }), "Que futuros são possíveis para a integração regional?{Enter}");
+    await u.click(screen.getByRole("button", { name: "Global" }));
+    await u.click(screen.getByRole("button", { name: "Pular" }));
+    await u.type(screen.getByRole("textbox", { name: "Resposta: horizonte" }), `${ANO_ATUAL + 9}–${ANO_ATUAL + 1}{Enter}`);
+    expect(screen.getByRole("alert")).toHaveTextContent(/ano depois de|intervalo/);
+    expect(screen.getByRole("group", { name: "Respostas rápidas: horizonte" })).toBeInTheDocument();
+  });
+
+  it("tudo é opcional: pulando os quatro campos, dá para gerar, e nada é inventado", async () => {
+    const u = userEvent.setup();
+    montar("/app/nova");
+    await u.type(screen.getByRole("textbox", { name: "Sua pergunta sobre o futuro" }), "Que futuros são possíveis para a integração regional?{Enter}");
+    for (let i = 0; i < 4; i++) await u.click(screen.getByRole("button", { name: "Pular" }));
+    const resumo = screen.getByRole("region", { name: "Resumo da delimitação" });
+    await u.click(within(resumo).getByRole("button", { name: /Gerar análise prospectiva/ }));
+    const salvas = JSON.parse(window.localStorage.getItem("iris:conversas:v1") ?? "[]");
+    expect(salvas[0].horizonte).toBeUndefined();
+    expect(salvas[0].delimitacao?.recorte).toBeUndefined();
+    expect(salvas[0].delimitacao?.ano).toBeUndefined();
+  });
+
+  it("a sugestão pode ser trocada: o aluno escreve outro valor", async () => {
+    const u = userEvent.setup();
+    montar("/app/nova");
+    await u.type(screen.getByRole("textbox", { name: "Sua pergunta sobre o futuro" }), `Como o Mercosul pode mudar na América do Sul até ${ANO}?{Enter}`);
+    // a região também foi sugerida pela pergunta
+    expect(screen.getByRole("button", { name: "Usar a sugestão: América do Sul" })).toBeInTheDocument();
     await u.click(screen.getByRole("button", { name: "Brasil" }));
-    // atores (Mercosul) foram deduzidos; agora a Iris pergunta o horizonte
+    await u.type(screen.getByRole("textbox", { name: "Resposta: atores" }), "Mercosul, Argentina, movimentos sociais{Enter}");
     expect(screen.getByText(/Até quando você quer olhar/)).toBeInTheDocument();
+    await u.type(screen.getByRole("textbox", { name: "Resposta: horizonte" }), `${ANO + 6}{Enter}`);
+    await u.click(screen.getByRole("button", { name: "Pular" }));
+    const resumo = screen.getByRole("region", { name: "Resumo da delimitação" });
+    expect(resumo).toHaveTextContent("Brasil");
+    expect(resumo).toHaveTextContent(String(ANO + 6));
+    expect(resumo).not.toHaveTextContent("sugerido pela pergunta");
+    expect(within(resumo).getByRole("list", { name: "Atores principais" })).toHaveTextContent("movimentos sociais");
   });
 
   it("validação: pergunta sobre o presente vira mensagem da Iris com 2 reformulações, sem erro nem bloqueio", async () => {
@@ -288,21 +329,29 @@ describe("conversa de delimitação (D2–D4)", () => {
     expect(screen.getByText(/Falta o recorte/)).toBeInTheDocument();
   });
 
-  it("Editar no cartão salva na linha (Enter) e Esc cancela", async () => {
+  it("Editar no cartão salva na linha (Enter) e Esc cancela; a região pode ficar vazia", async () => {
     const u = userEvent.setup();
     montar("/app/nova");
     await u.type(screen.getByRole("textbox", { name: "Sua pergunta sobre o futuro" }), `Como a China pode mudar a ordem regional até ${ANO}?{Enter}`);
     await u.click(screen.getByRole("button", { name: "Global" }));
-    await u.click(screen.getByRole("button", { name: "Pular" }));
+    for (let i = 0; i < 3; i++) await u.click(screen.getByRole("button", { name: "Pular" }));
     const resumo = screen.getByRole("region", { name: "Resumo da delimitação" });
-    await u.click(within(resumo).getByRole("button", { name: "Editar recorte" }));
-    const campo = within(resumo).getByRole("textbox", { name: "Recorte: novo valor" });
+    await u.click(within(resumo).getByRole("button", { name: "Editar região" }));
+    const campo = within(resumo).getByRole("textbox", { name: "Região: novo valor" });
     await u.clear(campo);
     await u.type(campo, "Ásia-Pacífico{Enter}");
     expect(resumo).toHaveTextContent("Ásia-Pacífico");
+    await u.click(within(resumo).getByRole("button", { name: "Editar horizonte" }));
+    const h = within(resumo).getByRole("textbox", { name: "Horizonte: novo valor" });
+    await u.type(h, `${ANO_ATUAL}–${ANO + 2}{Enter}`);
+    expect(resumo).toHaveTextContent(`${ANO_ATUAL}–${ANO + 2}`);
     await u.click(within(resumo).getByRole("button", { name: "Editar objetivo" }));
     await u.type(within(resumo).getByRole("textbox", { name: "Objetivo: novo valor" }), "não vale{Escape}");
     expect(resumo).not.toHaveTextContent("não vale");
+    await u.click(within(resumo).getByRole("button", { name: "Editar região" }));
+    await u.clear(within(resumo).getByRole("textbox", { name: "Região: novo valor" }));
+    await u.keyboard("{Enter}");
+    expect(resumo).not.toHaveTextContent("Ásia-Pacífico");
   });
 
   it("o rascunho entra nos Recentes do menu (marcado como rascunho e ativo); o endereço antigo retoma a conversa", async () => {
@@ -320,7 +369,8 @@ describe("conversa de delimitação (D2–D4)", () => {
     expect(screen.getByTestId("local")).toHaveTextContent(/^\/app\/nova$/);
     const log = screen.getByRole("log");
     expect(log).toHaveTextContent("Como a OTAN pode afetar a ordem regional");
-    // retoma de onde parou: o recorte já foi respondido; a próxima é o objetivo (atores e ano foram deduzidos)
-    expect(within(log).getByRole("group", { name: "Respostas rápidas: objetivo" })).toBeInTheDocument();
+    // retoma de onde parou: a região já foi respondida; a próxima são os atores, com a sugestão da pergunta
+    expect(within(log).getByRole("group", { name: "Respostas rápidas: atores" })).toBeInTheDocument();
+    expect(within(log).getByRole("button", { name: "Usar a sugestão: OTAN" })).toBeInTheDocument();
   });
 });

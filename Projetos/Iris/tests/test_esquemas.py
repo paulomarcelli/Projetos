@@ -1,0 +1,240 @@
+"""Modelos compartilhados (shared/esquemas): prospectiva, não previsão."""
+
+from __future__ import annotations
+
+import uuid
+from datetime import date
+
+import pytest
+from pydantic import ValidationError
+
+from shared.esquemas import (
+    Cenario,
+    Entidade,
+    Evidencia,
+    Fonte,
+    RelacaoEntrePaises,
+    RelacaoTemporal,
+    TipoDeAfirmacao,
+    Trecho,
+    sem_probabilidade_numerica,
+)
+
+FONTE = uuid.uuid4()
+
+
+def evidencia(**extra):
+    dados = {
+        "id": "ev-1",
+        "fonte_id": FONTE,
+        "trecho_id": 10,
+        "citacao": "O bloco retomou as negociações.",
+        "tipo_de_afirmacao": "fato_documentado",
+        "confianca": "alta",
+    }
+    return Evidencia(**(dados | extra))
+
+
+def cenario(**extra):
+    dados = {
+        "papel": "A",
+        "nome": "Continuidade negociada",
+        "narrativa": "O acordo avança devagar, com salvaguardas ambientais.",
+        "plausibilidade": {"nivel": "moderada", "justificativa": "Há sinais nos dois sentidos."},
+        "confianca_da_analise": {"nivel": "moderada", "justificativa": "Poucas fontes primárias."},
+        "qualidade_das_evidencias": {"nivel": "baixa", "justificativa": "Só notícias."},
+        "horizonte": {"inicio": 2026, "fim": 2031},
+        "evidencias": ["ev-1"],
+    }
+    return Cenario(**(dados | extra))
+
+
+def test_fonte_e_trecho_basicos():
+    f = Fonte(id=FONTE, tipo="pdf", titulo="Relatório", idioma="pt", paises=["BRA", "ARG"])
+    assert f.credibilidade == "nao_avaliada"
+    t = Trecho(id=1, fonte_id=FONTE, ordem=0, texto="abc", inicio=0, fim=3, pagina=2)
+    assert t.nivel == "original"
+
+
+def test_trecho_com_posicao_invertida_e_recusado():
+    with pytest.raises(ValidationError):
+        Trecho(id=1, fonte_id=FONTE, ordem=0, texto="abc", inicio=5, fim=3)
+
+
+def test_trecho_sintetico_exige_origem():
+    with pytest.raises(ValidationError):
+        Trecho(id=2, fonte_id=FONTE, ordem=1, texto="resumo", inicio=0, fim=6, nivel="sintetico")
+    ok = Trecho(
+        id=2,
+        fonte_id=FONTE,
+        ordem=1,
+        texto="resumo",
+        inicio=0,
+        fim=6,
+        nivel="sintetico",
+        derivado_de=[1],
+        gerador="deepseek-flash/resumo-v1",
+    )
+    assert ok.derivado_de == [1]
+
+
+def test_iso3_validado_e_normalizado():
+    assert Fonte(id=FONTE, tipo="noticia", titulo="x", paises=["bra"]).paises == ["BRA"]
+    with pytest.raises(ValidationError):
+        Fonte(id=FONTE, tipo="noticia", titulo="x", paises=["BR"])
+    with pytest.raises(ValidationError):
+        Fonte(id=FONTE, tipo="noticia", titulo="x", paises=["XYZ"])
+
+
+def test_os_cinco_tipos_de_afirmacao():
+    assert {t.value for t in TipoDeAfirmacao} == {
+        "fato_documentado",
+        "afirmacao_de_fonte",
+        "interpretacao",
+        "hipotese",
+        "inferida_pelo_sistema",
+    }
+
+
+def test_relacao_temporal_com_validade_e_origem():
+    r = RelacaoTemporal(
+        origem="Mercosul",
+        destino="União Europeia",
+        tipo="cooperacao",
+        tipo_de_afirmacao="afirmacao_de_fonte",
+        valida_de=date(2024, 1, 1),
+        valida_ate=None,
+        confianca="moderada",
+        fonte_id=FONTE,
+        data_da_afirmacao=date(2024, 3, 2),
+        evidencias=[evidencia()],
+    )
+    assert r.vigente_em(date(2025, 1, 1))
+    assert not r.vigente_em(date(2023, 1, 1))
+    with pytest.raises(ValidationError):
+        RelacaoTemporal(
+            origem="a",
+            destino="b",
+            tipo="conflito",
+            tipo_de_afirmacao="hipotese",
+            valida_de=date(2025, 1, 1),
+            valida_ate=date(2024, 1, 1),
+            confianca="baixa",
+            fonte_id=FONTE,
+        )
+
+
+def test_fato_documentado_exige_evidencia():
+    with pytest.raises(ValidationError):
+        RelacaoTemporal(
+            origem="a",
+            destino="b",
+            tipo="conflito",
+            tipo_de_afirmacao="fato_documentado",
+            confianca="alta",
+            fonte_id=FONTE,
+            evidencias=[],
+        )
+
+
+def test_entidade_com_pais():
+    e = Entidade(nome="Itamaraty", tipo="organizacao", pais="bra")
+    assert e.pais == "BRA"
+
+
+# ---------------------------------------------------------------- prospectiva, não previsão
+
+
+def test_cenario_valido():
+    c = cenario()
+    assert c.papel == "A" and c.rotulo == "continuidade"
+    assert c.plausibilidade.nivel == "moderada"
+
+
+@pytest.mark.parametrize("valor", [0.7, 70, "70%", "0,7", "alta (70%)"])
+def test_plausibilidade_numerica_recusada(valor):
+    with pytest.raises(ValidationError):
+        cenario(plausibilidade={"nivel": valor, "justificativa": "x"})
+
+
+def test_campo_de_probabilidade_recusado():
+    with pytest.raises(ValidationError):
+        cenario(probabilidade=0.4)
+
+
+@pytest.mark.parametrize(
+    "texto",
+    [
+        "Há 70% de chance de ruptura.",
+        "probabilidade de 0,3 para o acordo",
+        "a chance é de 1 em 4",
+        "There is a 60 percent likelihood of escalation.",
+        "La probabilidad es del 25 %.",
+        "p = 0.8",
+    ],
+)
+def test_narrativa_com_probabilidade_recusada(texto):
+    assert sem_probabilidade_numerica(texto) is False
+    with pytest.raises(ValidationError):
+        cenario(narrativa=texto)
+
+
+@pytest.mark.parametrize(
+    "texto",
+    [
+        "As tarifas subiram 25% em 2025.",  # número que não é probabilidade
+        "A meta da OTAN é de 5% do PIB.",
+        "É pouco provável que o acordo seja assinado antes de 2027.",
+        "Plausibilidade moderada: sinais nos dois sentidos.",
+    ],
+)
+def test_texto_com_numeros_comuns_passa(texto):
+    assert sem_probabilidade_numerica(texto) is True
+
+
+def test_horizonte_invertido_recusado():
+    with pytest.raises(ValidationError):
+        cenario(horizonte={"inicio": 2031, "fim": 2026})
+
+
+def test_justificativa_obrigatoria():
+    with pytest.raises(ValidationError):
+        cenario(confianca_da_analise={"nivel": "alta", "justificativa": " "})
+
+
+def test_relacao_entre_paises():
+    r = RelacaoEntrePaises(
+        origem="bra",
+        destino="CHN",
+        tipo="dependencia",
+        intensidade="alta",
+        direcao="origem_para_destino",
+        confianca="moderada",
+        evidencias=["ev-1"],
+        cenario="B",
+    )
+    assert r.origem == "BRA"
+    # intensidade não é plausibilidade: número é recusado nos dois
+    with pytest.raises(ValidationError):
+        RelacaoEntrePaises(
+            origem="BRA",
+            destino="CHN",
+            tipo="dependencia",
+            intensidade=0.9,
+            direcao="bidirecional",
+            confianca="alta",
+            evidencias=["ev-1"],
+            cenario="B",
+        )
+    with pytest.raises(ValidationError):
+        RelacaoEntrePaises(
+            origem="BRA",
+            destino="BRA",
+            tipo="cooperacao",
+            intensidade="baixa",
+            direcao="bidirecional",
+            confianca="alta",
+            evidencias=["ev-1"],
+            cenario="A",
+        )
+    assert "plausibilidade" not in RelacaoEntrePaises.model_fields

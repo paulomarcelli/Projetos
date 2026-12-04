@@ -22,7 +22,8 @@ DADOS = json.loads((RAIZ / "tests/fixtures/recuperacao_pt_en_es.json").read_text
 # --longo: põe o fato depois de ~150 palavras de contexto genérico (igual em todos os trechos), como
 # num trecho de PDF de ~900 caracteres em que o fato não está no começo. Mede o corte por tamanho.
 CONTEXTO_GENERICO = {
-    "pt": "Este relatório reúne a cobertura internacional da semana, com análises de especialistas, "
+    "pt": "Este relatório reúne a cobertura internacional da semana, com análises de "
+    "especialistas, "
     "dados de organismos multilaterais e declarações oficiais de governos de diferentes regiões. "
     "Os temas acompanhados incluem comércio, segurança, energia, migração e meio ambiente, além de "
     "mudanças nas alianças regionais e nas instituições de governança global. ",
@@ -30,8 +31,9 @@ CONTEXTO_GENERICO = {
     "multilateral bodies and official statements from governments in different regions. The topics "
     "followed include trade, security, energy, migration and the environment, as well as shifts in "
     "regional alliances and in global governance institutions. ",
-    "es": "Este informe reúne la cobertura internacional de la semana, con análisis de expertos, datos "
-    "de organismos multilaterales y declaraciones oficiales de gobiernos de distintas regiones. Los "
+    "es": "Este informe reúne la cobertura internacional de la semana, con análisis de expertos, "
+    "datos de organismos multilaterales y declaraciones oficiales de gobiernos de distintas "
+    "regiones. Los "
     "temas seguidos incluyen comercio, seguridad, energía, migración y medio ambiente, además de "
     "cambios en las alianzas regionales y en las instituciones de gobernanza global. ",
 }

@@ -222,7 +222,8 @@ interface Props {
   aoTrocar?: (p: Parada) => void;
 }
 
-function Visao({ conversa, r, exemplo, aoVerExemplo, abrirDeInicio, paradaPedida, area, cenarioInicial, aoTrocar, prontaParaAbrir }: Omit<Props, "resultado"> & {
+function Visao({ conversa, r, exemplo, aoVerExemplo, abrirDeInicio, paradaPedida, area, cenarioInicial, aoTrocar, prontaParaAbrir, textoGuardado }: Omit<Props, "resultado"> & {
+  textoGuardado: [string, (v: string) => void];
   r: ResultadoDeInvestigacao | null;
   exemplo: boolean;
   aoVerExemplo: () => void;
@@ -385,7 +386,7 @@ function Visao({ conversa, r, exemplo, aoVerExemplo, abrirDeInicio, paradaPedida
     [parada, rolarPara, marcarParada, cenario, bloco, irPara, abrirCenario, destaque, destacar, aberto, r, abrirPainel, fecharPainel, estreita, aba],
   );
 
-  const conversaEm = (modo: ModoDaConversa) => <ConversaDaInvestigacao conversa={conversa} r={r} modo={modo} exemplo={exemplo} aoVerExemplo={aoVerExemplo} />;
+  const conversaEm = (modo: ModoDaConversa) => <ConversaDaInvestigacao conversa={conversa} r={r} modo={modo} exemplo={exemplo} aoVerExemplo={aoVerExemplo} textoGuardado={textoGuardado} />;
   const analise = r ? (
     <PainelDaAnalise expandido={expandido} aoExpandir={() => setExpandido((v) => !v)} aoFechar={fecharPainel} estreito={estreita} exemplo={exemplo} />
   ) : (
@@ -440,6 +441,8 @@ export function VisaoDaInvestigacao({ conversa: conversaDada, resultado, paradaP
   const verExemplo = useCallback(() => {
     void import("../../../previa/investigacao-exemplo").then(({ INVESTIGACAO_EXEMPLO }) => setExemplo(INVESTIGACAO_EXEMPLO));
   }, []);
+  // fica aqui, acima da Visao (que é remontada quando o resultado chega): o texto digitado durante a criação continua no campo
+  const textoGuardado = useState("");
   const visao = (
     <Visao
       key={r?.id ?? "sem-resultado"}
@@ -453,6 +456,7 @@ export function VisaoDaInvestigacao({ conversa: conversaDada, resultado, paradaP
       area={area}
       cenarioInicial={cenarioInicial}
       aoTrocar={aoTrocar}
+      textoGuardado={textoGuardado}
     />
   );
   return <ProvedorDoChat>{r ? <ProvedorDoResultado r={r}>{visao}</ProvedorDoResultado> : visao}</ProvedorDoChat>;

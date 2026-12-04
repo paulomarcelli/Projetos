@@ -334,6 +334,7 @@ export function ConversaDaInvestigacao({
   aoVerExemplo,
   exemplo,
   campoRef,
+  textoGuardado,
 }: {
   conversa?: Conversa;
   r: ResultadoDeInvestigacao | null;
@@ -341,12 +342,15 @@ export function ConversaDaInvestigacao({
   aoVerExemplo: () => void;
   exemplo: boolean;
   campoRef?: RefObject<HTMLTextAreaElement | null>;
+  /** O texto do campo guardado fora daqui: a visão é remontada quando a análise fica pronta, e o que a pessoa digitou não pode sumir. */
+  textoGuardado?: [string, (v: string) => void];
 }) {
   const visao = useVisao();
   const navegar = useNavigate();
   const { foco, limpar } = useChatDaAnalise();
   const { salvar, rascunhos } = useRascunhos();
-  const [texto, setTexto] = useState("");
+  const local = useState("");
+  const [texto, setTexto] = textoGuardado ?? local;
   // estado não desenhado (anotar para a Sofia): a delimitação mudou num rascunho da mesma pergunta depois desta análise
   const d0 = conversa?.delimitacao;
   const rascunhoMaisNovo =

@@ -21,7 +21,6 @@ import { AfirmacaoComEvidencia, ConfiancaEHorizonte, Expansivel, Plausibilidade,
 import {
   cenarioDeReferencia,
   cenariosAlternativos,
-  contarSinais,
   descobertas,
   geradoPor,
   marcosResumidos,
@@ -210,8 +209,7 @@ function CartaoReferencia({ c }: { c: Cenario }) {
       </div>
       <LinhaDeMarcos marcos={marcosResumidos(r, c)} cenario={c.id} compacta />
       <SinaisDoCartao c={c} />
-      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-v3-linha pt-4">
-        <span className="v3-legenda text-v3-texto-3">Sinais de alerta: {contarSinais(r, c.id)}</span>
+      <div className="flex justify-end border-t border-v3-linha pt-4">
         <LinkExplorar c={c} texto="Explorar o cenário de referência" />
       </div>
     </article>
@@ -244,7 +242,8 @@ function CartaoAlternativo({ c }: { c: Cenario }) {
         </h3>
         <p className="m-0 v3-corpo text-v3-texto-2">{c.ideia}</p>
       </div>
-      {origem.length > 0 && (
+      {/* "Gerado por" só quando não há referência: com ela, o quadro "Rompe com a referência" já diz a origem. */}
+      {!principal && origem.length > 0 && (
         <p className="m-0 v3-legenda text-v3-texto-3">
           Gerado por: <span className="font-medium text-v3-texto-2">{origem.map((g) => `${g.codigo} ${poloCurto(g.polo!)}`).join(" + ")}</span>
         </p>
@@ -259,9 +258,8 @@ function CartaoAlternativo({ c }: { c: Cenario }) {
       )}
       <LinhaDeMarcos marcos={marcosResumidos(r, c)} cenario={c.id} compacta />
       <SinaisDoCartao c={c} />
-      <div className="mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-v3-linha pt-4">
-        <span className="v3-legenda text-v3-texto-3">Sinais de alerta: {contarSinais(r, c.id)}</span>
-        <LinkExplorar c={c} />
+      <div className="mt-auto flex justify-end border-t border-v3-linha pt-4">
+        <LinkExplorar c={c} texto="Explorar este futuro" />
       </div>
     </article>
   );
@@ -281,7 +279,9 @@ export function ParadaFuturos() {
   const semPlausibilidade = r.cenarios.every((c) => !c.plausibilidade);
   return (
     <div className="flex flex-col gap-12">
-      <ComoLerOsFuturos referencia={ref?.id ?? null} alternativos={alternativos.map((c) => c.id)} semPlausibilidade={semPlausibilidade} />
+      <p className="m-0 -mt-6 v3-legenda text-v3-texto-3">
+        São caminhos possíveis, não previsões.{semPlausibilidade ? " A análise não atribuiu plausibilidade a nenhum cenário." : ""}
+      </p>
 
       {r.incertezas.length > 0 && (
         <section aria-labelledby="decide-rumo" className="flex flex-col gap-4">
@@ -327,40 +327,6 @@ export function ParadaFuturos() {
   );
 }
 
-/** Como ler esta parte, em uma faixa: quem é a referência, quem são os alternativos, e que nenhum é previsão. */
-function ComoLerOsFuturos({ referencia, alternativos, semPlausibilidade }: { referencia: Cenario["id"] | null; alternativos: Cenario["id"][]; semPlausibilidade: boolean }) {
-  return (
-    <div className="flex flex-col gap-3 rounded-[14px] border border-v3-linha px-4 py-3.5 sm:px-5">
-      <p className="m-0 v3-legenda font-semibold text-v3-texto">Como ler os futuros</p>
-      <ul className="m-0 grid list-none gap-3 p-0 sm:grid-cols-2">
-        {referencia && (
-          <li className="flex items-start gap-2.5 v3-legenda text-v3-texto-2">
-            <LetraCenario id={referencia} tamanho={22} />
-            <span>
-              <span className="font-medium text-v3-texto">Referência:</span> o que acontece se as tendências de hoje continuarem.
-            </span>
-          </li>
-        )}
-        {alternativos.length > 0 && (
-          <li className="flex items-start gap-2.5 v3-legenda text-v3-texto-2">
-            <span className="flex gap-1">
-              {alternativos.map((id) => (
-                <LetraCenario key={id} id={id} tamanho={22} />
-              ))}
-            </span>
-            <span>
-              <span className="font-medium text-v3-texto">Alternativos:</span> o que acontece se uma incerteza romper com a referência.
-            </span>
-          </li>
-        )}
-      </ul>
-      <p className="m-0 v3-legenda text-v3-texto-3">
-        São caminhos possíveis, não previsões.{semPlausibilidade ? " Plausibilidade: a análise não atribuiu a nenhum cenário." : ""}
-      </p>
-    </div>
-  );
-}
-
 // ================================================================== 3 · Fundamentos
 
 export type BlocoFundamento = "contexto" | "sistema" | "fatores" | "indicadores" | "referencias";
@@ -370,9 +336,9 @@ function CabecaDoBloco({ etapa, titulo, resumo, serve }: { etapa: string; titulo
     <div className="flex flex-col gap-1">
       <span className="v3-rotulo text-v3-texto-3">{etapa}</span>
       <span className="v3-subtitulo text-v3-texto">{titulo}</span>
-      <span className="v3-legenda text-v3-texto-2">{resumo}</span>
-      <span className="mt-1 v3-legenda text-v3-texto-2">
-        <span className="font-medium text-v3-texto">Serve aos cenários:</span> {serve}
+      {/* O que o bloco tem e para que serve aos cenários, numa linha só. */}
+      <span className="v3-legenda text-v3-texto-2">
+        {resumo} <span className="text-v3-texto-3">{serve.charAt(0).toUpperCase() + serve.slice(1)}</span>
       </span>
     </div>
   );

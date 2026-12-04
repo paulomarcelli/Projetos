@@ -6,7 +6,9 @@ import { Link, useParams } from "react-router";
 import { ExploracaoDoCenario } from "../../components/analysis/v3/ExploracaoDoCenario";
 import { useInvestigacao } from "../../components/analysis/investigacao/hooks/useInvestigacao";
 import { EstadoV3 } from "../../components/v3/primitivos";
+import { PREVIA } from "../../config/env";
 import { ROTAS } from "../../config/rotas";
+import { NAO_CORRESPONDE } from "./PaginaAnalise";
 import { useTrilha } from "../../store/interface";
 import { useTituloDaPagina } from "../../utils/tituloDaPagina";
 
@@ -15,13 +17,14 @@ function CenarioAusente({ id, pronta }: { id: string; pronta: boolean }) {
   return (
     <EstadoV3
       titulo="Cenário não encontrado"
+      nivel={1}
       acao={
         <Link to={pronta ? ROTAS.parada(id, "futuros") : ROTAS.investigacoes} className="v3-botao v3-botao-secundario v3-botao-pequeno">
           {pronta ? "Voltar à investigação" : "Voltar às investigações"}
         </Link>
       }
     >
-      {pronta ? "Este endereço não corresponde a um cenário desta investigação." : "Ainda não há investigações processadas: o motor de investigação não está ligado no servidor."}
+      {pronta ? "Este endereço não corresponde a um cenário desta investigação." : PREVIA ? NAO_CORRESPONDE : "Ainda não há investigações processadas: o motor de investigação não está ligado no servidor."}
     </EstadoV3>
   );
 }

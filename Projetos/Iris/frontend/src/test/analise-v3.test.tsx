@@ -92,7 +92,6 @@ describe("leitura contínua (v4: sem barra de paradas)", () => {
   it("Futuros: como ler, incertezas críticas, cenário de referência e alternativos com o que rompem; nunca número de probabilidade", () => {
     const { container } = analise({ parada: "futuros" });
     // a legenda explica referência e alternativos, e que não são previsões (no lugar da faixa do método)
-    expect(within(secao("futuros")).getByText("Como ler os futuros")).toBeInTheDocument();
     expect(secao("futuros")).toHaveTextContent("São caminhos possíveis, não previsões.");
     expect(screen.getByRole("heading", { name: "Se as tendências continuarem" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "O que decide o rumo" })).toBeInTheDocument();
@@ -109,12 +108,11 @@ describe("leitura contínua (v4: sem barra de paradas)", () => {
     expect(alternativos).toHaveLength(r.cenarios.length - 1);
     for (const a of alternativos) {
       expect(a).toHaveTextContent("Rompe com a referência");
-      expect(a).toHaveTextContent(/Gerado por: I\d/);
-      expect(a).toHaveTextContent(/Sinais de alerta:/);
+      expect(a).not.toHaveTextContent(/Gerado por|Sinais de alerta:/);
     }
     // plausibilidade só em palavras; nenhum percentual na seção dos futuros (os % de Fundamentos são fatos com fonte)
     expect(secao("futuros")).not.toHaveTextContent(/\d+\s?%/);
-    expect(screen.getAllByText(/Plausibilidade/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/plausibilidade/i).length).toBeGreaterThan(0);
   });
 
   it("Fundamentos: blocos fechados por padrão, cada um diz a etapa do método e a que serve; ?area=relacoes abre o Sistema com o mapa protegido", async () => {
@@ -123,7 +121,7 @@ describe("leitura contínua (v4: sem barra de paradas)", () => {
     expect(blocos.length).toBe(5);
     for (const b of blocos) expect(b).not.toHaveAttribute("open");
     expect(screen.getByText("Etapa 3 · Sistema")).toBeInTheDocument();
-    expect(screen.getAllByText(/Serve aos cenários:/)).toHaveLength(5);
+    expect(screen.getByText(/^É o ponto de partida do cenário de referência/)).toBeInTheDocument();
     unmount();
 
     const outra = analise({ area: "relacoes" });

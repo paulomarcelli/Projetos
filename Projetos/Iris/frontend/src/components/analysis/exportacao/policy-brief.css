@@ -1,0 +1,324 @@
+/*
+ * POLICY BRIEF · visão de impressão (Karol, 04/12/2026). Arquivo próprio para não tocar no visual geral (v4 da Sofia).
+ * Só tokens existentes: cores --color-v3-* (na impressão, v3.css já força os valores claros sob .iris-v3), fontes
+ * --font-serifa (texto do documento, a serifada sóbria do Design System) e --font-interface (rótulos e barra), raios e
+ * sombras v3. Cores de cenário pela LETRA, como no app: A continuidade, B transformação, C ruptura.
+ * Sem animação. Impressão: A4 (regra injetada só com a visão aberta), só o documento, nada da interface.
+ */
+@layer components {
+  .pb-raiz {
+    position: fixed;
+    inset: 0;
+    z-index: 70;
+    display: flex;
+    flex-direction: column;
+    background: var(--color-v3-fundo);
+    color: var(--color-v3-texto);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  /* ---- barra de ações (fica de fora da impressão) */
+  .pb-barra {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 1rem;
+    border-bottom: 1px solid var(--color-v3-linha);
+    background: var(--color-v3-fundo);
+    font-family: var(--font-interface);
+  }
+  .pb-barra-titulo {
+    margin: 0 auto 0 0;
+    font-weight: 600;
+    font-size: 0.9375rem;
+  }
+  .pb-barra-apoio {
+    margin-left: 0.25rem;
+    font-weight: 400;
+    color: var(--color-v3-texto-3);
+  }
+  .pb-fechar {
+    display: inline-flex;
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--radius-v3-padrao);
+    color: var(--color-v3-texto-2);
+  }
+  @media (hover: hover) {
+    .pb-fechar:hover {
+      background: var(--color-v3-recuo);
+      color: var(--color-v3-texto);
+    }
+  }
+  .pb-raiz:focus {
+    outline: none;
+  }
+  .pb-raiz :focus-visible {
+    outline: 2px solid var(--color-v3-acao);
+    outline-offset: 2px;
+  }
+
+  /* ---- a folha */
+  .pb-palco {
+    padding: 1.5rem 1rem 4rem;
+  }
+  .pb-folha {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 210mm;
+    margin: 0 auto;
+    padding: 1.5rem 1.25rem 2.5rem;
+    border: 1px solid var(--color-v3-linha);
+    border-radius: var(--radius-v3-fino);
+    background: var(--color-v3-superficie);
+    box-shadow: var(--shadow-v3-elevada);
+    font-family: var(--font-serifa);
+    font-size: 1rem;
+    line-height: 1.6;
+    color: var(--color-v3-texto);
+    overflow-wrap: anywhere;
+  }
+  @media (min-width: 640px) {
+    .pb-palco {
+      padding: 2rem 1.5rem 5rem;
+    }
+    .pb-folha {
+      padding: 20mm 18mm 24mm;
+    }
+  }
+  .pb-folha p {
+    margin: 0 0 0.75rem;
+  }
+  .pb-folha h2 {
+    margin: 2.5rem 0 1rem;
+    padding-bottom: 0.375rem;
+    border-bottom: 1px solid var(--color-v3-linha-forte);
+    font-size: 1.375rem;
+    line-height: 1.3;
+    font-weight: 600;
+  }
+  .pb-folha h3 {
+    margin: 1.5rem 0 0.5rem;
+    font-size: 1.125rem;
+    line-height: 1.35;
+    font-weight: 600;
+  }
+  .pb-folha h4 {
+    margin: 1rem 0 0.375rem;
+    font-family: var(--font-interface);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--color-v3-texto-2);
+  }
+
+  /* ---- capa */
+  .pb-capa {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+  .pb-sobretitulo {
+    font-family: var(--font-interface);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-v3-texto-3);
+  }
+  .pb-folha .pb-titulo {
+    margin: 0;
+    font-size: 1.75rem;
+    line-height: 1.25;
+    font-weight: 600;
+  }
+  @media (min-width: 640px) {
+    .pb-folha .pb-titulo {
+      font-size: 2.125rem;
+    }
+  }
+  .pb-ficha {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.125rem 1.25rem;
+    margin: 0.5rem 0 0;
+    padding: 1rem 0;
+    border-top: 1px solid var(--color-v3-linha-forte);
+    border-bottom: 1px solid var(--color-v3-linha-forte);
+  }
+  @media (min-width: 640px) {
+    .pb-ficha {
+      grid-template-columns: 11rem minmax(0, 1fr);
+      gap: 0.5rem 1.25rem;
+    }
+  }
+  .pb-ficha dt {
+    font-family: var(--font-interface);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--color-v3-texto-2);
+  }
+  .pb-ficha dd {
+    margin: 0 0 0.5rem;
+  }
+  .pb-ficha dd .pb-pendente {
+    margin: 0;
+  }
+  .pb-origem {
+    font-family: var(--font-interface);
+    font-size: 0.8125rem;
+    color: var(--color-v3-texto-3);
+  }
+
+  /* ---- campos do grupo */
+  .pb-pendente {
+    box-sizing: border-box;
+    padding: 0.5rem 0.75rem;
+    border: 1px dashed var(--color-v3-linha-campo);
+    border-radius: var(--radius-v3-fino);
+    font-family: var(--font-interface);
+    font-size: 0.875rem;
+    color: var(--color-v3-texto-3);
+  }
+  .pb-pendente-rotulo {
+    font-weight: 600;
+    color: var(--color-v3-texto-2);
+  }
+  .pb-pendente-inline {
+    font-family: var(--font-interface);
+    font-size: 0.875rem;
+    color: var(--color-v3-texto-3);
+    border-bottom: 1px dashed var(--color-v3-linha-campo);
+  }
+
+  /* ---- listas, notas e referências */
+  .pb-lista {
+    margin: 0 0 0.75rem;
+    padding-left: 1.25rem;
+  }
+  .pb-lista li {
+    margin-bottom: 0.375rem;
+  }
+  .pb-nota {
+    font-family: var(--font-interface);
+    font-size: 0.8125rem;
+    color: var(--color-v3-texto-2);
+  }
+  .pb-referencias {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 0.9375rem;
+  }
+  .pb-referencias li {
+    margin-bottom: 0.75rem;
+  }
+  .pb-pergunta {
+    font-weight: 600;
+  }
+  .pb-validacao {
+    margin-bottom: 1rem;
+  }
+
+  /* ---- cenários: a cor da letra numa régua à esquerda e no rótulo */
+  .pb-cenario {
+    margin: 1.5rem 0 0;
+    padding-left: 1rem;
+    border-left: 4px solid var(--pb-cor, var(--color-v3-linha-forte));
+  }
+  .pb-cenario[data-cenario="A"] {
+    --pb-cor: var(--color-v3-cenario-a);
+  }
+  .pb-cenario[data-cenario="B"] {
+    --pb-cor: var(--color-v3-cenario-b);
+  }
+  .pb-cenario[data-cenario="C"] {
+    --pb-cor: var(--color-v3-cenario-c);
+  }
+  .pb-folha .pb-cenario h3 {
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+    margin-top: 0;
+  }
+  .pb-cenario-rotulo {
+    font-family: var(--font-interface);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--pb-cor);
+  }
+  .pb-cenario-nome {
+    font-size: 1.25rem;
+  }
+}
+
+/* ------------------------------------------------------------------ impressão: só o documento
+   A página A4 vem de um <style> que VisaoPolicyBrief.tsx põe no <head> só enquanto está aberta. */
+
+@media print {
+  html[data-policy-brief] body > :not(:has(.pb-raiz)) {
+    display: none !important;
+  }
+  html[data-policy-brief],
+  html[data-policy-brief] body,
+  html[data-policy-brief] .iris-v3 {
+    background: #fff;
+  }
+  html[data-policy-brief] .iris-v3 > :not(.pb-raiz) {
+    display: none !important;
+  }
+  html[data-policy-brief] .pb-raiz {
+    position: static;
+    display: block;
+    overflow: visible;
+    background: #fff;
+  }
+  html[data-policy-brief] .pb-barra {
+    display: none;
+  }
+  html[data-policy-brief] .pb-palco {
+    padding: 0;
+  }
+  html[data-policy-brief] .pb-folha {
+    max-width: none;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    font-size: 11pt;
+    line-height: 1.5;
+  }
+  html[data-policy-brief] .pb-capa {
+    break-after: page;
+  }
+  html[data-policy-brief] .pb-folha .pb-titulo {
+    margin-top: 30mm;
+    font-size: 24pt;
+  }
+  html[data-policy-brief] .pb-anexo {
+    break-before: page;
+  }
+  .pb-folha h2,
+  .pb-folha h3,
+  .pb-folha h4 {
+    break-after: avoid;
+  }
+  .pb-folha li,
+  .pb-pendente,
+  .pb-validacao {
+    break-inside: avoid;
+  }
+  .pb-cenario + .pb-cenario {
+    break-before: page;
+  }
+}

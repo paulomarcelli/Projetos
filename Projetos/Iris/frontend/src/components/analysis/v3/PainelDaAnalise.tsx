@@ -17,6 +17,7 @@ import { PainelContextual } from "../investigacao/PainelContextual";
 import { reduzirMovimento } from "../../../utils/movimento";
 import { useEtapas } from "../conversa/motor";
 import { BarraDoTrecho, dataCurtaDaAnalise } from "./AnaliseDaInvestigacao";
+import { BotaoPolicyBrief } from "../exportacao/BotaoPolicyBrief";
 import { ModulosDoCenario } from "./ExploracaoDoCenario";
 import { PainelMetodo } from "./pecas";
 import { ParadaEntender, ParadaFundamentos, ParadaFuturos } from "./paradas";
@@ -191,6 +192,7 @@ export function PainelDaAnalise({
         <button type="button" className="min-h-11 shrink-0 rounded-[10px] px-2.5 v3-link v3-legenda hover:bg-v3-recuo" aria-haspopup="dialog" onClick={() => setMetodo(true)}>
           Como foi feita?
         </button>
+        <BotaoPolicyBrief />
         <BotaoDaBarra rotulo="Imprimir ou salvar a análise em PDF" onClick={() => window.print()} texto="PDF">
           <Printer size={17} aria-hidden="true" />
         </BotaoDaBarra>

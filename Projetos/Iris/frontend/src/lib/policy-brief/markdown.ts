@@ -2,7 +2,6 @@
  * O policy brief em Markdown, para o grupo editar (Google Docs, Word e Obsidian abrem .md). Os campos pendentes viram
  * `_[A preencher pelo grupo: dica]_`, fáceis de achar com a busca do editor.
  */
-import { textoDaReferencia } from "./abnt";
 import { A_PREENCHER, ehPendente, type Item, type ListaOuPendente, type Pendente, type PolicyBrief } from "./tipos";
 
 /** Escapa só o que quebraria a leitura do Markdown no início da linha ou em ênfase. */

@@ -1,0 +1,129 @@
+/**
+ * Visão de impressão do POLICY BRIEF (formato das entregas do FutuRI Lab). Abre por cima da área de trabalho, em
+ * diálogo de tela cheia, com a folha A4 e três ações: Baixar .md (para o grupo editar), Imprimir ou salvar em PDF
+ * (window.print, com o nome sugerido do arquivo no document.title) e Fechar (Esc).
+ *
+ * Sem dependência nova: o PDF sai da impressão do navegador. Enquanto a visão está aberta, <html data-policy-brief>
+ * faz o CSS de impressão (policy-brief.css) esconder o resto da página e usar a página nomeada A4.
+ * O portal vai para dentro da moldura .iris-v3, onde valem os tokens (e os de impressão, sempre claros).
+ */
+import { Download, Printer, X } from "lucide-react";
+import { useEffect, useId, useMemo, useRef, type KeyboardEvent } from "react";
+import { createPortal } from "react-dom";
+import { gerarPolicyBrief } from "../../../lib/policy-brief/gerar";
+import { briefParaMarkdown } from "../../../lib/policy-brief/markdown";
+import type { ResultadoDeInvestigacao } from "../../../types/investigacao";
+import { DocumentoPolicyBrief } from "./DocumentoPolicyBrief";
+import "./policy-brief.css";
+
+const FOCAVEIS = 'button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])';
+
+export function baixarMarkdown(nome: string, texto: string) {
+  const blob = new Blob([texto], { type: "text/markdown;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `${nome}.md`;
+  a.rel = "noopener";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  // o navegador precisa do endereço até começar o download
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+export function VisaoPolicyBrief({ r, hoje, aoFechar }: { r: ResultadoDeInvestigacao; hoje?: Date; aoFechar: () => void }) {
+  const idTitulo = useId();
+  const caixa = useRef<HTMLDivElement>(null);
+  const fechar = useRef<HTMLButtonElement>(null);
+  const tituloAntes = useRef<string | null>(null);
+  const data = useMemo(() => hoje ?? new Date(), [hoje]);
+  const brief = useMemo(() => gerarPolicyBrief(r, { hoje: data }), [r, data]);
+
+  const aoFecharAtual = useRef(aoFechar);
+  aoFecharAtual.current = aoFechar;
+
+  // modo de impressão do brief + página A4 + foco inicial + título da página restaurado ao sair
+  useEffect(() => {
+    const html = document.documentElement;
+    html.setAttribute("data-policy-brief", "");
+    // @page não aceita seletor, e o Chromium ignora o tamanho de página nomeada: a regra A4 existe só enquanto a
+    // visão está aberta, para não mudar a impressão normal da análise.
+    const pagina = document.createElement("style");
+    pagina.setAttribute("data-policy-brief-pagina", "");
+    pagina.textContent = "@page { size: A4; margin: 20mm 18mm 22mm; }";
+    document.head.appendChild(pagina);
+    fechar.current?.focus();
+    const restaurar = () => {
+      if (tituloAntes.current !== null) document.title = tituloAntes.current;
+      tituloAntes.current = null;
+    };
+    // foco perdido no body (a barra some na prévia de impressão): o Esc ainda fecha
+    const escNoBody = (e: globalThis.KeyboardEvent) => {
+      if (e.key === "Escape" && (!document.activeElement || document.activeElement === document.body)) aoFecharAtual.current();
+    };
+    window.addEventListener("afterprint", restaurar);
+    document.addEventListener("keydown", escNoBody);
+    return () => {
+      html.removeAttribute("data-policy-brief");
+      pagina.remove();
+      window.removeEventListener("afterprint", restaurar);
+      document.removeEventListener("keydown", escNoBody);
+      restaurar();
+    };
+  }, []);
+
+  const imprimir = () => {
+    if (tituloAntes.current === null) tituloAntes.current = document.title;
+    document.title = brief.arquivo;
+    window.print();
+  };
+
+  const teclado = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (e.key === "Escape") {
+      // o painel da análise também fecha com Esc: o evento para aqui
+      e.preventDefault();
+      e.stopPropagation();
+      aoFechar();
+      return;
+    }
+    if (e.key !== "Tab" || !caixa.current) return;
+    const itens = [...caixa.current.querySelectorAll<HTMLElement>(FOCAVEIS)];
+    if (!itens.length) return;
+    const [primeiro, ultimo] = [itens[0], itens[itens.length - 1]];
+    if (e.shiftKey && document.activeElement === primeiro) {
+      e.preventDefault();
+      ultimo.focus();
+    } else if (!e.shiftKey && document.activeElement === ultimo) {
+      e.preventDefault();
+      primeiro.focus();
+    }
+  };
+
+  const alvo = (typeof document !== "undefined" && document.querySelector<HTMLElement>(".iris-v3")) || document.body;
+  return createPortal(
+    // tabIndex -1: um clique no texto da folha mantém o foco no diálogo (senão ele cai no body e o Esc não fecha)
+    <div ref={caixa} role="dialog" aria-modal="true" aria-labelledby={`${idTitulo}-barra`} tabIndex={-1} className="pb-raiz" onKeyDown={teclado}>
+      <div className="pb-barra">
+        <p id={`${idTitulo}-barra`} className="pb-barra-titulo">
+          Policy brief <span className="pb-barra-apoio">visão de impressão</span>
+        </p>
+        <button type="button" className="v3-botao v3-botao-secundario v3-botao-pequeno" onClick={() => baixarMarkdown(brief.arquivo, briefParaMarkdown(brief))}>
+          <Download size={16} aria-hidden="true" />
+          Baixar .md
+        </button>
+        <button type="button" className="v3-botao v3-botao-primario v3-botao-pequeno" onClick={imprimir}>
+          <Printer size={16} aria-hidden="true" />
+          Imprimir ou salvar em PDF
+        </button>
+        <button ref={fechar} type="button" className="pb-fechar" aria-label="Fechar a visão do policy brief" title="Fechar (Esc)" onClick={aoFechar}>
+          <X size={19} aria-hidden="true" />
+        </button>
+      </div>
+      <div className="pb-palco">
+        <DocumentoPolicyBrief brief={brief} idTitulo={idTitulo} />
+      </div>
+    </div>,
+    alvo,
+  );
+}

@@ -44,8 +44,10 @@ export function PaginaAcervo() {
         pesquisa consulta as fontes na Base científica; esta área é de administração.
       </CabecalhoDePagina>
 
-      <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-8">
-        <section aria-labelledby="titulo-lista" className="order-2 min-w-0 lg:order-1">
+      {/* v4: o envio vem primeiro e a tabela ganha a largura toda (com o painel ao lado, a coluna do título ficava com
+          ~200 px e cortava os nomes em duas linhas). O painel de envio só fica ao lado em telas muito largas. */}
+      <div className="grid gap-8 2xl:grid-cols-[minmax(0,1fr)_340px]">
+        <section aria-labelledby="titulo-lista" className="order-2 min-w-0 2xl:order-1">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <h2 id="titulo-lista" className="sr-only">
               Lista de documentos
@@ -103,7 +105,7 @@ export function PaginaAcervo() {
           )}
         </section>
 
-        <div className="order-1 lg:order-2">
+        <div className="order-1 2xl:order-2">
           <Secao id="titulo-envio" titulo="Enviar PDF" emPainel>
             <EnvioDeDocumento aoConcluir={() => lista.recarregar()} />
           </Secao>

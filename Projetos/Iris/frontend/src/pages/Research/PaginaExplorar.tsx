@@ -38,36 +38,67 @@ function Situacao({ s }: { s: StatusDocumento }) {
   );
 }
 
+/**
+ * Uma fonte (v4): linha de tabela no desktop — documento, ano, idioma, páginas e situação em colunas alinhadas, para a
+ * lista ser lida de cima a baixo como um acervo — e cartão empilhado no celular. Os metadados que antes eram pílulas
+ * viraram colunas de texto (menos ruído, comparação mais fácil).
+ */
 function Fonte({ d }: { d: DocumentoResumo }) {
   const { texto, ehNomeDeArquivo } = tituloDoDocumento(d);
   const quem = autores(d.authors, 3);
-  const meta = [quem, d.publication_year ? String(d.publication_year) : null].filter(Boolean).join(" · ");
-  const extras = [d.page_count ? (d.page_count === 1 ? "1 página" : `${numero(d.page_count)} páginas`) : null, d.language ? idioma(d.language) : null].filter(Boolean) as string[];
+  const paginas = d.page_count ? (d.page_count === 1 ? "1 página" : `${numero(d.page_count)} páginas`) : null;
+  const lingua = d.language ? idioma(d.language) : null;
+  const semTexto = d.text_extractable === false;
   return (
-    <li className="border-b border-v3-linha">
-      <Link to={ROTAS.fonte(d.id)} className="group grid grid-cols-[1.25rem_minmax(0,1fr)] gap-x-3 gap-y-1 py-4 hover:bg-v3-recuo/50 sm:grid-cols-[1.25rem_minmax(0,1fr)_auto] sm:px-2">
-        {d.text_extractable === false ? (
-          <FileX size={18} strokeWidth={1.75} aria-hidden="true" className="mt-0.5 text-v3-texto-3" />
-        ) : (
-          <FileText size={18} strokeWidth={1.75} aria-hidden="true" className="mt-0.5 text-v3-texto-2" />
-        )}
-        <span className="flex min-w-0 flex-col gap-1">
-          <span className={`text-v3-texto group-hover:underline [overflow-wrap:anywhere] ${ehNomeDeArquivo ? "v3-dados" : "v3-corpo font-semibold"}`}>{texto}</span>
-          <span className="v3-legenda text-v3-texto-2">{meta || (ehNomeDeArquivo ? "Sem título nem autoria identificados" : "Autoria não identificada")}</span>
-          <span className="flex flex-wrap items-center gap-2">
-            {extras.map((x) => (
-              <span key={x} className="rounded-full bg-v3-recuo px-2 py-px v3-legenda text-v3-texto-2 first-letter:uppercase">
-                {x}
-              </span>
-            ))}
-            {d.text_extractable === false && <span className="v3-legenda text-v3-atencao">sem texto extraível</span>}
+    <li className="border-b border-v3-linha last:border-b-0">
+      <Link
+        to={ROTAS.fonte(d.id)}
+        className="group grid grid-cols-[2.25rem_minmax(0,1fr)] items-start gap-x-3 gap-y-2 rounded-[10px] px-2 py-3.5 hover:bg-v3-recuo md:grid-cols-[2.25rem_minmax(0,1fr)_4rem_6.5rem_5.5rem_7rem] md:items-center md:gap-x-4"
+      >
+        <span aria-hidden="true" className={`grid size-9 place-items-center rounded-[10px] border ${semTexto ? "border-v3-atencao/40 bg-v3-atencao-suave text-v3-atencao" : "border-v3-linha bg-v3-recuo text-v3-texto-2"}`}>
+          {semTexto ? <FileX size={17} strokeWidth={1.75} /> : <FileText size={17} strokeWidth={1.75} />}
+        </span>
+        <span className="flex min-w-0 flex-col gap-0.5">
+          <span className={`text-v3-texto group-hover:text-v3-acao [overflow-wrap:anywhere] ${ehNomeDeArquivo ? "v3-dados" : "v3-corpo font-semibold"}`}>{texto}</span>
+          <span className="truncate v3-legenda text-v3-texto-2">{quem || (ehNomeDeArquivo ? "Sem título nem autoria identificados" : "Autoria não identificada")}</span>
+          {semTexto && <span className="v3-legenda text-v3-atencao">Sem texto extraível: precisa de OCR</span>}
+          {/* no celular, os metadados vêm numa linha só */}
+          <span className="flex flex-wrap gap-x-2 v3-legenda text-v3-texto-3 md:hidden">
+            {[d.publication_year ? String(d.publication_year) : null, lingua, paginas].filter(Boolean).join(" · ")}
           </span>
         </span>
-        <span className="col-start-2 sm:col-start-3">
+        <span className="hidden v3-legenda text-v3-texto-2 tabular-nums md:block">{d.publication_year ?? "—"}</span>
+        <span className="hidden v3-legenda text-v3-texto-2 first-letter:uppercase md:block">{lingua ?? "—"}</span>
+        <span className="hidden v3-legenda text-v3-texto-2 tabular-nums md:block">{d.page_count ? numero(d.page_count) : "—"}</span>
+        <span className="col-start-2 md:col-start-auto">
           <Situacao s={d.status} />
         </span>
       </Link>
     </li>
+  );
+}
+
+/** Resumo do acervo em uma linha (contagens reais da lista carregada, nunca estimadas). */
+function Resumo({ itens }: { itens: DocumentoResumo[] }) {
+  const conta = (f: (d: DocumentoResumo) => boolean) => itens.filter(f).length;
+  const partes: [string, number, string][] = [
+    ["Indexados", conta((d) => d.status === "completed"), "bg-v3-sucesso"],
+    ["Em processamento", conta((d) => d.status === "processing" || d.status === "pending"), "border border-v3-texto-3"],
+    ["Com falha", conta((d) => d.status === "failed"), "bg-v3-erro"],
+    ["Sem texto extraível", conta((d) => d.text_extractable === false), "bg-v3-atencao"],
+  ];
+  return (
+    <dl className="m-0 grid grid-cols-2 gap-px overflow-hidden rounded-[14px] border border-v3-linha bg-v3-linha sm:grid-cols-4">
+      {partes.map(([rotulo, n, ponto]) => (
+        <div key={rotulo} className="flex flex-col gap-1 bg-v3-superficie px-4 py-3">
+          <dt className="flex items-center gap-2 v3-legenda text-v3-texto-2">
+            <span aria-hidden="true" className={`inline-block size-2 rounded-full ${ponto}`} />
+            {rotulo}
+          </dt>
+          <dd className="m-0 text-[1.375rem] font-medium tracking-tight text-v3-texto tabular-nums">{numero(n)}</dd>
+        </div>
+      ))}
+    </dl>
   );
 }
 
@@ -168,8 +199,15 @@ export function PaginaExplorar() {
           As análises só citam o que estiver aqui. Envie PDFs em Configurações → Acervo.
         </EstadoV3>
       ) : (
-        <div className="grid gap-8 md:grid-cols-[13rem_minmax(0,1fr)]">
+        <div className="flex flex-col gap-8">
+        <Resumo itens={itens} />
+        <div className="grid gap-8 md:grid-cols-[12rem_minmax(0,1fr)]">
           <aside aria-label="Filtros" className="grid grid-cols-2 content-start gap-x-6 gap-y-5 md:flex md:flex-col">
+            {Object.values(marcados).some((x) => x.size > 0) && (
+              <button type="button" className="col-span-2 w-fit v3-link v3-legenda font-medium" onClick={() => setMarcados({})}>
+                Limpar filtros
+              </button>
+            )}
             {grupos.length === 0 && <p className="col-span-2 m-0 v3-legenda text-v3-texto-3">Sem filtros: os documentos ainda não têm metadados que os separem.</p>}
             {grupos.map((g) => (
               <fieldset key={g.chave} className="m-0 flex min-w-0 flex-col gap-1.5 border-0 p-0">
@@ -192,6 +230,16 @@ export function PaginaExplorar() {
               </h2>
               <span className="v3-legenda text-v3-texto-3">Mais recentes primeiro</span>
             </div>
+            {achados.length > 0 && (
+              <div aria-hidden="true" className="hidden grid-cols-[2.25rem_minmax(0,1fr)_4rem_6.5rem_5.5rem_7rem] gap-x-4 px-2 pt-3 pb-1 v3-legenda text-v3-texto-3 md:grid">
+                <span />
+                <span>Documento</span>
+                <span>Ano</span>
+                <span>Idioma</span>
+                <span>Páginas</span>
+                <span>Situação</span>
+              </div>
+            )}
             {achados.length ? (
               <ul className="m-0 list-none p-0">
                 {achados.slice(0, 50).map((d) => (
@@ -203,6 +251,7 @@ export function PaginaExplorar() {
             )}
             <p className="m-0 mt-3 v3-legenda text-v3-texto-3">Busca nos metadados. A busca no texto completo e por evidências chega com a próxima fase (RAG híbrido).</p>
           </section>
+        </div>
         </div>
       )}
 

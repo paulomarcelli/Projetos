@@ -84,7 +84,7 @@ def test_migracao_e_idempotente(engine, banco_sem_migracao):
     command.upgrade(banco_sem_migracao, "head")
     command.upgrade(banco_sem_migracao, "head")  # segunda vez: nada a fazer, sem erro
     with engine.connect() as conn:
-        assert conn.execute(text("SELECT version_num FROM alembic_version")).scalar() == "0003"
+        assert conn.execute(text("SELECT version_num FROM alembic_version")).scalar() == "0004"
 
 
 def test_modelos_e_migracoes_batem(engine, banco_sem_migracao):

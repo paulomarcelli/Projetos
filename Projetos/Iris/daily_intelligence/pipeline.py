@@ -31,7 +31,7 @@ from daily_intelligence.urls import canonica
 from database.models import EtapaStatus, NewsArticle
 from graphrag import armazenamento as grafo_bd
 from graphrag.extracao import ExtratorDeGrafo
-from rag.indexacao import indexar
+from rag.base import indexar_fonte, registrar_noticia
 from shared.config import Settings
 
 logger = logging.getLogger(__name__)
@@ -176,13 +176,15 @@ class Coletor:
             relatorio.novas += 1
             artigo = sessao.get(NewsArticle, ident)
             try:
-                trechos = indexar(
+                fonte = registrar_noticia(sessao, artigo)
+                trechos = indexar_fonte(
                     sessao,
-                    artigo,
+                    fonte,
                     self.embeddings,
                     modelo=self.settings.embedding_model,
                     dimensao=self.settings.embedding_dim,
-                )
+                ).trechos
+                artigo.index_status = fonte.index_status
                 sessao.commit()
             except Exception as erro:  # API de embeddings fora do ar, cota, dimensão errada…
                 sessao.rollback()

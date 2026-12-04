@@ -12,7 +12,18 @@ import uuid
 from collections.abc import Iterator
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, File, Form, Query, Request, Response, UploadFile, status
+from fastapi import (
+    APIRouter,
+    BackgroundTasks,
+    Depends,
+    File,
+    Form,
+    Query,
+    Request,
+    Response,
+    UploadFile,
+    status,
+)
 from pydantic import ValidationError
 from sqlalchemy.orm import Session
 
@@ -29,6 +40,7 @@ from ingestion.schemas import (
     UploadResposta,
 )
 from ingestion.storage import Armazenamento
+from rag.base import indexar_documento
 from shared.config import Settings
 
 router = APIRouter(prefix="/documents", tags=["documentos"])
@@ -83,6 +95,7 @@ def _metadados(**campos: str | None) -> MetadadosInformados:
 def upload(
     request: Request,
     response: Response,
+    tarefas: BackgroundTasks,
     sessao: SessaoDep,
     armazenamento: ArmazenamentoDep,
     file: Annotated[UploadFile, File(description="Arquivo PDF.")],
@@ -119,6 +132,15 @@ def upload(
     )
     if duplicado:
         response.status_code = status.HTTP_200_OK
+    elif documento.status == DocumentStatus.COMPLETED.value:
+        # Base única (rag/base.py): o PDF vira fonte e é indexado DEPOIS da resposta, para um PDF
+        # grande não segurar o upload. Falha na indexação fica registrada na fonte, não no upload.
+        tarefas.add_task(
+            indexar_documento,
+            request.app.state.session_factory,
+            settings_da_app(request),
+            documento.id,
+        )
     return UploadResposta.de(documento, duplicate=duplicado)
 
 

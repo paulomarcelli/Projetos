@@ -16,7 +16,7 @@ from langchain_core.embeddings import Embeddings
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from database.models import NewsArticle, NewsChunk
+from database.models import ChunkEmbedding, NewsArticle, SourceChunk
 
 K_RRF = 60
 
@@ -70,6 +70,10 @@ def _filtros(consulta, desde: datetime | None, veiculos: Sequence[str] | None):
     return consulta
 
 
+def _modelo(embeddings: Embeddings) -> str | None:
+    return getattr(embeddings, "nome", None)
+
+
 def buscar(
     sessao: Session,
     pergunta: str,
@@ -80,13 +84,13 @@ def buscar(
     desde: datetime | None = None,
     veiculos: Sequence[str] | None = None,
 ) -> list[Resultado]:
-    base = select(NewsChunk.id).join(NewsArticle, NewsArticle.id == NewsChunk.article_id)
+    base = select(SourceChunk.id).join(NewsArticle, NewsArticle.id == SourceChunk.source_id)
     listas: dict[str, list[int]] = {}
 
     def lexical(consulta_ts) -> list[int]:
         comando = _filtros(
-            base.where(NewsChunk.tsv.op("@@")(consulta_ts))
-            .order_by(func.ts_rank_cd(NewsChunk.tsv, consulta_ts).desc(), NewsChunk.id)
+            base.where(SourceChunk.tsv.op("@@")(consulta_ts))
+            .order_by(func.ts_rank_cd(SourceChunk.tsv, consulta_ts).desc(), SourceChunk.id)
             .limit(candidatos),
             desde,
             veiculos,
@@ -103,10 +107,13 @@ def buscar(
 
     if embeddings is not None:
         vetor = embeddings.embed_query(pergunta)
+        com_vetor = base.join(ChunkEmbedding, ChunkEmbedding.chunk_id == SourceChunk.id)
+        if _modelo(embeddings):
+            com_vetor = com_vetor.where(ChunkEmbedding.model == _modelo(embeddings))
         vetorial = _filtros(
-            base.where(NewsChunk.embedding.is_not(None))
-            .order_by(NewsChunk.embedding.cosine_distance(vetor), NewsChunk.id)
-            .limit(candidatos),
+            com_vetor.order_by(
+                ChunkEmbedding.embedding.cosine_distance(vetor), SourceChunk.id
+            ).limit(candidatos),
             desde,
             veiculos,
         )
@@ -117,9 +124,9 @@ def buscar(
         return []
     ids = [i for i, _, _ in fundidos]
     linhas = sessao.execute(
-        select(NewsChunk, NewsArticle)
-        .join(NewsArticle, NewsArticle.id == NewsChunk.article_id)
-        .where(NewsChunk.id.in_(ids))
+        select(SourceChunk, NewsArticle)
+        .join(NewsArticle, NewsArticle.id == SourceChunk.source_id)
+        .where(SourceChunk.id.in_(ids))
     ).all()
     por_id = {c.id: (c, a) for c, a in linhas}
     resultados = []

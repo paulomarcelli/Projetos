@@ -6,7 +6,7 @@ from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
-from database.models import GraphEntity, GraphMention, GraphRelation, NewsChunk
+from database.models import GraphEntity, GraphMention, GraphRelation, SourceChunk
 from graphrag.esquema import Extracao
 from graphrag.normalizacao import normalizar
 
@@ -39,8 +39,9 @@ def _entidade(sessao: Session, nome: str, tipo: str, descricao: str | None) -> i
     return ident
 
 
-def salvar(sessao: Session, trecho: NewsChunk, extracao: Extracao, *, extrator: str) -> int:
-    """Devolve quantas relações novas entraram."""
+def salvar(sessao: Session, trecho: SourceChunk, extracao: Extracao, *, extrator: str) -> int:
+    """Devolve quantas relações novas entraram. Por enquanto só trechos de notícia (o id da fonte é
+    o da matéria); o grafo dos PDFs e a temporalidade das relações ficam para a Fase 6."""
     ids: dict[str, int] = {}
     for e in extracao.entidades:
         ident = _entidade(sessao, e.nome, e.tipo, e.descricao)
@@ -64,7 +65,7 @@ def salvar(sessao: Session, trecho: NewsChunk, extracao: Extracao, *, extrator: 
                 kind=r.tipo,
                 evidence=r.evidencia.strip(),
                 chunk_id=trecho.id,
-                article_id=trecho.article_id,
+                article_id=trecho.source_id,
                 extractor=extrator,
             )
             .on_conflict_do_nothing(constraint="uq_graph_relations_por_trecho")

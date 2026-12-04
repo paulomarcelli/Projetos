@@ -18,12 +18,21 @@ from datetime import UTC, datetime, timedelta
 from sqlalchemy import delete, exists, func, select, text, update
 from sqlalchemy.orm import Session
 
-from database.models import GraphEntity, GraphMention, GraphRelation, NewsArticle, NewsChunk
+from database.models import (
+    ChunkEmbedding,
+    GraphEntity,
+    GraphMention,
+    GraphRelation,
+    NewsArticle,
+    SourceChunk,
+)
 from shared.config import Settings
 
 TABELAS = (
     "news_articles",
-    "news_chunks",
+    "sources",
+    "source_chunks",
+    "chunk_embeddings",
     "graph_entities",
     "graph_mentions",
     "graph_relations",
@@ -49,13 +58,20 @@ def aplicar(
     corte_vetor = agora - timedelta(days=settings.news_embedding_retention_days)
     corte_materia = agora - timedelta(days=settings.news_retention_days)
 
+    # A fonte de uma notícia tem o mesmo id da matéria (base única, migração 0004).
     antigas = select(NewsArticle.id).where(NewsArticle.collected_at < corte_vetor)
+    trechos_antigos = select(SourceChunk.id).where(SourceChunk.source_id.in_(antigas))
     vetores = sessao.execute(
-        update(NewsChunk)
-        .where(NewsChunk.article_id.in_(antigas), NewsChunk.embedding.is_not(None))
-        .values(embedding=None, embedding_model=None, embedding_dim=None)
+        delete(ChunkEmbedding)
+        .where(ChunkEmbedding.chunk_id.in_(trechos_antigos))
         .execution_options(synchronize_session=False)
     ).rowcount
+    sessao.execute(  # vetores antigos (OpenAI, 512) preservados pela migração: mesma regra
+        update(SourceChunk)
+        .where(SourceChunk.source_id.in_(antigas), SourceChunk.legacy_embedding.is_not(None))
+        .values(legacy_embedding=None, legacy_embedding_model=None, legacy_embedding_dim=None)
+        .execution_options(synchronize_session=False)
+    )
 
     materias = sessao.execute(
         delete(NewsArticle)
@@ -99,9 +115,7 @@ def estatisticas(sessao: Session) -> dict:
             text(f"SELECT count(*), pg_total_relation_size('{nome}') FROM {nome}")  # nomes fixos
         ).one()
         tabelas[nome] = {"linhas": linhas, "bytes": bytes_}
-    com_vetor = sessao.scalar(
-        select(func.count()).select_from(NewsChunk).where(NewsChunk.embedding.is_not(None))
-    )
+    com_vetor = sessao.scalar(select(func.count(func.distinct(ChunkEmbedding.chunk_id))))
     mais_antiga = sessao.scalar(select(func.min(NewsArticle.collected_at)))
     return {
         "tabelas": tabelas,

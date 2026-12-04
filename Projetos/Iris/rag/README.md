@@ -1,7 +1,18 @@
-# `rag/` · Pesquisa e recuperação documental
+# `rag/` · Base documental única e busca híbrida
 
-> **Ainda não implementado.** Esta pasta reserva o lugar do módulo na arquitetura da Iris.
+PDFs e notícias são fontes do mesmo índice. Detalhes, números da avaliação e decisões: `docs/BACKEND.md`, seção "Inteligência".
 
-**O que vai fazer:** Busca híbrida (palavras-chave e vetores com pgvector) nos trechos dos documentos ingeridos, com a página e a origem de cada trecho, para fundamentar as respostas.
+| Arquivo | O que faz |
+|---|---|
+| `base.py` | Registra PDFs e notícias como fontes (`sources`) e indexa de forma incremental: trechos originais conciliados (ids mantidos), tokens BM25, países e temas, vetores com cache por hash do texto. |
+| `segmentacao.py` | Trechos de ~800 caracteres com posição exata conferida. |
+| `tokenizacao.py` | Lemas do spaCy (pt, en, es), sem acento e sem stopwords. A pergunta é tokenizada nos três idiomas. |
+| `bm25.py` | BM25 com índice invertido em memória (IDF do Lucene), conferido contra o `rank-bm25`. |
+| `temas.py` | Temas por radicais em pt/en/es (sinal para filtros, não classificação fina). |
+| `modelos_locais.py` | Embeddings `intfloat/multilingual-e5-base` (768) e rerank `cross-encoder/mmarco-mMiniLMv2-L12-H384-v1`, locais, em CPU. |
+| `busca.py` | BM25 + vetores + RRF, filtros (período, país, região, tema, idioma, tipo, credibilidade), rerank, diversidade e recuperação adaptativa. |
+| `recuperador.py` | `BaseRetriever` da LangChain sobre a busca. |
+| `resposta.py` | Resposta citada às perguntas sobre notícias (sem contexto, não chama o modelo). |
+| `indexar.py` | `uv run python -m rag.indexar`: indexa o que estiver pendente. |
 
-**Quando:** Fase 3 do plano (ver `docs/BACKEND.md`, "Próximos passos").
+API: `GET /search` (base única, com filtros); `/news/search` e `/news/ask` (só notícias).

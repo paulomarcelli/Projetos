@@ -17,7 +17,7 @@ import { CLASSE_CITADO, SeloCitado, useVisao } from "./visao";
 import type { Afirmacao } from "../../../types/fonte";
 import { IndicadorDeAlerta, LinhaDeMarcos } from "./blocos";
 import { useChatDaAnalise } from "./chatContexto";
-import { AfirmacaoComEvidencia, EtapasDoMetodo, Plausibilidade, VerEvidencia } from "./pecas";
+import { AfirmacaoComEvidencia, Plausibilidade, VerEvidencia } from "./pecas";
 import {
   cenarioDeReferencia,
   DIMENSOES,
@@ -203,16 +203,14 @@ export function ModulosDoCenario({ id }: { id: CenarioId }) {
           {c.id} · {c.nome}
         </span>
       </nav>
-      <EtapasDoMetodo atual={5} />
-
+      {/* FutuRI Lab (04/12/2026): saíram daqui a faixa das etapas do método (o mesmo "Como foi feita?" da barra), o
+          traço colorido e o selo de hipótese; a frase sob a síntese diz o papel do cenário em palavras. */}
       <header className="flex max-w-[48rem] flex-col gap-3">
-        <span aria-hidden="true" className={`h-[3px] w-12 ${COR_CENARIO[c.id].fundo}`} />
         <p className="m-0 flex flex-wrap items-center gap-2.5">
           <LetraCenario id={c.id} />
           <span className={`v3-rotulo ${COR_CENARIO[c.id].texto}`}>
             Cenário {c.id} · {papelDoCenario(r, c)}
           </span>
-          <ChipEpistemico tipo="hipotese" />
         </p>
         {/* h1 desta visão (M6): no lugar do cenário, o cabeçalho editorial da investigação não aparece. */}
         <h1 tabIndex={-1} data-titulo-cenario className="m-0 v3-titulo text-v3-texto outline-none">
@@ -242,20 +240,21 @@ export function ModulosDoCenario({ id }: { id: CenarioId }) {
         </nav>
       </header>
 
-      {referencia ? (
-        <div className={`rounded-[10px] border-l-[3px] px-4 py-3 ${COR_CENARIO[c.id].borda} ${COR_CENARIO[c.id].suave}`}>
-          <p className="m-0 v3-corpo font-semibold text-v3-texto">Cenário de referência · continuidade das tendências</p>
-          <p className="m-0 v3-legenda text-v3-texto-2">Os cenários alternativos partem daqui e mostram o que se rompe.</p>
-        </div>
-      ) : (
-        ref && (
-          <div className={`rounded-[10px] border-l-[3px] px-4 py-3 ${COR_CENARIO[c.id].borda} ${COR_CENARIO[c.id].suave}`}>
-            <p className="m-0 v3-corpo font-semibold text-v3-texto">Futuro alternativo: rompe com o cenário de referência ({ref.id} · {ref.nome})</p>
+      <div className="flex max-w-[48rem] flex-col gap-0.5 border-l-2 border-v3-linha-forte pl-4">
+        {referencia ? (
+          <>
+            <p className="m-0 v3-corpo font-medium text-v3-texto">Cenário de referência · continuidade das tendências</p>
+            <p className="m-0 v3-legenda text-v3-texto-2">Os cenários alternativos partem daqui e mostram o que se rompe.</p>
+          </>
+        ) : ref ? (
+          <>
+            <p className="m-0 v3-corpo font-medium text-v3-texto">Futuro alternativo: rompe com o cenário de referência ({ref.id} · {ref.nome})</p>
             <p className="m-0 v3-legenda text-v3-texto-2">É uma hipótese construída a partir das incertezas críticas, não uma previsão.</p>
-          </div>
-        )
-      )}
-
+          </>
+        ) : (
+          <p className="m-0 v3-legenda text-v3-texto-2">É uma hipótese construída a partir das incertezas críticas, não uma previsão.</p>
+        )}
+      </div>
 
       <div ref={corpo} className="flex flex-col gap-12">
         <Modulo id="origem" numero="1" titulo="De onde vem este cenário" apoio="Combinação de hipóteses sobre as incertezas críticas.">

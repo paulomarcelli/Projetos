@@ -3,6 +3,7 @@ incremental, cache de vetores, nível original imutável e migração 0004 com d
 
 from __future__ import annotations
 
+import hashlib
 import os
 import uuid
 from pathlib import Path
@@ -12,18 +13,19 @@ from alembic import command
 from alembic.config import Config
 from fastapi.testclient import TestClient
 from pdfs import gerar_pdf
-from sqlalchemy import create_engine, func, select, text
+from sqlalchemy import create_engine, select, text
 from sqlalchemy.exc import DBAPIError, IntegrityError
 from sqlalchemy.orm import sessionmaker
 from test_news_db import EmbeddingsFalsos
 
 import rag.base as base
 from backend.main import create_app
-from database.models import ChunkEmbedding, Document, Source, SourceChunk
+from database.models import Document, Source, SourceChunk
 from optimizer.cache import CacheNoBanco, ChaveDeCache, hash_do_conteudo
 
 URL = os.environ.get("IRIS_TEST_DATABASE_URL")
 RAIZ = Path(__file__).resolve().parents[1]
+TEXTO = "Brasil e China\n\nAcordo."  # texto_da_materia(título, trecho), um trecho só
 
 pytestmark = [
     pytest.mark.integration,
@@ -112,19 +114,45 @@ def test_incremental_nao_refaz_trechos_nem_vetores(documento_id, fabrica):
         assert s.get(Source, documento_id).index_status == "done"
 
 
-def test_pipeline_novo_recria_trechos_e_reaproveita_vetores(documento_id, fabrica, monkeypatch):
+def test_pipeline_novo_mantem_ids_e_vetores(documento_id, fabrica, monkeypatch):
+    """Versão nova do pipeline com o mesmo texto: trechos conciliados, ids e vetores mantidos (o
+    grafo aponta para esses ids)."""
     emb = EmbeddingsFalsos()
     with fabrica() as s:
         fonte = s.get(Source, documento_id)
-        base.indexar_fonte(s, fonte, emb, modelo=emb.nome, dimensao=768)
+        ids = [
+            t.id for t in base.indexar_fonte(s, fonte, emb, modelo=emb.nome, dimensao=768).trechos
+        ]
         s.commit()
         monkeypatch.setattr(base, "VERSAO_DO_PIPELINE", "base-teste")
         r = base.indexar_fonte(s, fonte, emb, modelo=emb.nome, dimensao=768)
         s.commit()
-        # trechos recriados com o mesmo texto: vetor copiado pelo hash, o modelo não roda de novo
-        assert r.trechos_recriados and r.vetores_do_cache == 2 and r.vetores_calculados == 0
-        assert emb.textos_vetorizados == 2
-        assert s.scalar(select(func.count()).select_from(ChunkEmbedding)) == 2
+        assert r.trechos_recriados and [t.id for t in r.trechos] == ids
+        assert r.vetores_existentes == 2 and emb.textos_vetorizados == 2
+        assert s.get(Source, documento_id).pipeline_version == "base-teste"
+
+
+def test_mesmo_texto_em_outra_fonte_usa_o_vetor_do_cache(
+    documento_id, fabrica, make_settings, tmp_path
+):
+    emb = EmbeddingsFalsos()
+    with fabrica() as s:
+        base.indexar_fonte(s, s.get(Source, documento_id), emb, modelo=emb.nome, dimensao=768)
+        s.commit()
+    outro = [PAGINAS[0], ["Uma página que só este relatório tem, sobre o Paraguai."]]
+    app = create_app(make_settings(database_url=URL, storage_dir=tmp_path / "pdfs2"))
+    with TestClient(app) as c:
+        r = c.post(
+            "/documents/upload",
+            files={"file": ("outro.pdf", gerar_pdf(outro), "application/pdf")},
+            data={"title": "Outro relatório"},
+        )
+    with fabrica() as s:
+        fonte = s.get(Source, uuid.UUID(r.json()["id"]))
+        res = base.indexar_fonte(s, fonte, emb, modelo=emb.nome, dimensao=768)
+        s.commit()
+        assert res.vetores_do_cache == 1 and res.vetores_calculados == 1
+        assert emb.textos_vetorizados == 3
 
 
 def test_trecho_original_e_imutavel(documento_id, banco):
@@ -215,10 +243,15 @@ def test_migracao_0004_preserva_noticias_e_volta(banco):
                 text(
                     "INSERT INTO news_chunks (article_id, ordinal, text, start_char, end_char, "
                     "text_sha256, splitter_version, embedding, embedding_model, embedding_dim) "
-                    "VALUES (:i, 0, 'Brasil e China', 0, 14, 'h', 'rcts-1', :v, 'antigo', 512) "
-                    "RETURNING id"
+                    "VALUES (:i, 0, :t, 0, :f, :h, 'rcts-1', :v, 'antigo', 512) RETURNING id"
                 ),
-                {"i": artigo, "v": "[" + ",".join(["0.1"] * 512) + "]"},
+                {
+                    "i": artigo,
+                    "t": TEXTO,
+                    "f": len(TEXTO),
+                    "h": hashlib.sha256(TEXTO.encode()).hexdigest(),
+                    "v": "[" + ",".join(["0.1"] * 512) + "]",
+                },
             ).scalar_one()
             for nome in ("Brasil", "China"):
                 conn.execute(
@@ -259,6 +292,15 @@ def test_migracao_0004_preserva_noticias_e_volta(banco):
                 ).scalar_one()
                 == 1
             )
+
+        # A primeira indexação da notícia migrada concilia o trecho: mesmo id, grafo intacto.
+        emb = EmbeddingsFalsos()
+        with sessionmaker(bind=banco)() as s:
+            r = base.indexar_fonte(s, s.get(Source, artigo), emb, modelo=emb.nome, dimensao=768)
+            s.commit()
+            assert [t.id for t in r.trechos] == [chunk] and r.trechos[0].bm25_tokens
+        with banco.connect() as conn:
+            assert conn.execute(text("SELECT count(*) FROM graph_relations")).scalar_one() == 1
 
         command.downgrade(cfg, "0003")
         with banco.connect() as conn:

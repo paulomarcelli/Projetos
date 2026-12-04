@@ -3,7 +3,9 @@ incremental.
 
 Níveis da base (ver shared/esquemas.NivelDaBase):
 - original: trechos literais da página do PDF ou do título+trecho da matéria, com posição exata.
-  O banco impede alterá-los (gatilho da migração 0004); mudou a fonte, os trechos são recriados.
+  O banco impede alterá-los (gatilho da migração 0004). Mudou a fonte ou o pipeline, os trechos
+  são conciliados: o que tem o mesmo texto na mesma posição mantém o id (o grafo aponta para ele);
+  o resto é apagado ou inserido.
 - sintetico: reservado para textos derivados (resumo, tradução) com `derived_from` e `generator`.
 - semantico: vetores em `chunk_embeddings` (e, depois, entidades e relações do grafo).
 
@@ -154,33 +156,61 @@ def _partes_originais(sessao: Session, fonte: Source) -> list[tuple[int | None, 
 
 
 def _recriar_trechos(sessao: Session, fonte: Source, partes) -> list[SourceChunk]:
-    sessao.execute(delete(SourceChunk).where(SourceChunk.source_id == fonte.id))
-    linhas: list[SourceChunk] = []
-    ordem = 0
-    for pagina, texto in partes:
-        for t in segmentar(texto):
-            linhas.append(
-                SourceChunk(
-                    source_id=fonte.id,
-                    level="original",
-                    ordinal=ordem,
-                    page_number=pagina,
-                    text=t.texto,
-                    start_char=t.inicio,
-                    end_char=t.fim,
-                    text_sha256=t.sha256,
-                    splitter_version=VERSAO_DO_SEGMENTADOR,
-                    language=fonte.language,
-                    countries=detectar_paises(t.texto),
-                )
+    """Concilia os trechos originais com o texto atual, sem trocar ids à toa.
+
+    Trecho com o mesmo texto na mesma posição (página, início, fim) é mantido: o id não muda e as
+    menções e relações do grafo (que apontam para ele, com CASCADE) e o vetor continuam valendo. Só
+    os campos derivados (tokens, países, versões, ordem) são atualizados, o que o gatilho de
+    imutabilidade permite. Trecho que não existe mais é apagado; trecho novo é inserido.
+    """
+    antigos = {
+        (t.page_number, t.start_char, t.end_char, t.text_sha256): t
+        for t in sessao.scalars(
+            select(SourceChunk).where(
+                SourceChunk.source_id == fonte.id, SourceChunk.level == "original"
             )
-            ordem += 1
+        )
+    }
+    desejados: list[tuple[int | None, object]] = [
+        (pagina, t) for pagina, texto in partes for t in segmentar(texto)
+    ]
+    mantidos = {
+        chave: antigos[chave]
+        for chave in ((pg, t.inicio, t.fim, t.sha256) for pg, t in desejados)
+        if chave in antigos
+    }
+    sobras = [t.id for chave, t in antigos.items() if chave not in mantidos]
+    if sobras:
+        sessao.execute(delete(SourceChunk).where(SourceChunk.id.in_(sobras)))
+    # A ordem pode mudar: ordinais provisórios negativos evitam colidir com a restrição única.
+    for i, t in enumerate(mantidos.values()):
+        t.ordinal = -(i + 1)
+    sessao.flush()
+
+    linhas: list[SourceChunk] = []
+    for ordem, (pagina, t) in enumerate(desejados):
+        linha = mantidos.get((pagina, t.inicio, t.fim, t.sha256))
+        if linha is None:
+            linha = SourceChunk(
+                source_id=fonte.id,
+                level="original",
+                page_number=pagina,
+                text=t.texto,
+                start_char=t.inicio,
+                end_char=t.fim,
+                text_sha256=t.sha256,
+            )
+            sessao.add(linha)
+        linha.ordinal = ordem
+        linha.splitter_version = VERSAO_DO_SEGMENTADOR
+        linha.language = fonte.language
+        linha.countries = detectar_paises(t.texto)
+        linhas.append(linha)
     for linha, tokens in zip(
         linhas, tokenizar_documentos([(c.text, c.language) for c in linhas]), strict=True
     ):
         linha.bm25_tokens = tokens
         linha.tokenizer_version = VERSAO_DO_TOKENIZADOR
-    sessao.add_all(linhas)
     sessao.flush()
     return linhas
 

@@ -313,3 +313,10 @@
   text-wrap: balance;
 }
 
+/* ------------------------------------------------------------------ landing */
+/* títulos de seção um pouco mais leves e maiores: a hierarquia vem do tamanho, não do peso */
+.iris-v3 .lp4-secao-titulo {
+  font-weight: 560;
+  letter-spacing: -0.032em;
+}
+

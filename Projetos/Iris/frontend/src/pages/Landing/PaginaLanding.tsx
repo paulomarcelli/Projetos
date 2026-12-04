@@ -45,12 +45,16 @@ function Secao({ id, rotulo, titulo, texto, faixa = false, children }: { id: str
   return (
     <section id={id} aria-labelledby={`t-${id}`} className={`scroll-mt-16 ${faixa ? "lp4-faixa" : ""}`}>
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-10 px-4 py-20 sm:px-6 sm:py-28">
-        <div className="flex max-w-2xl flex-col gap-3">
-          <p className="m-0 v3-rotulo text-v3-acao">{rotulo}</p>
-          <h2 id={`t-${id}`} className="m-0 lp4-secao-titulo">
-            {titulo}
-          </h2>
-          {texto && <p className="m-0 text-[1.0625rem] leading-relaxed text-v3-texto-2">{texto}</p>}
+        {/* v4: título à esquerda, apoio à direita no desktop (o mesmo bloco centralizado em toda seção deixava a página
+            num ritmo só) */}
+        <div className="grid gap-4 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] md:items-end md:gap-12">
+          <div className="flex flex-col gap-3">
+            <p className="m-0 v3-rotulo text-v3-acao">{rotulo}</p>
+            <h2 id={`t-${id}`} className="m-0 lp4-secao-titulo">
+              {titulo}
+            </h2>
+          </div>
+          {texto && <p className="m-0 max-w-[46ch] text-[1.0625rem] leading-relaxed text-v3-texto-2">{texto}</p>}
         </div>
         {children}
       </div>
@@ -114,12 +118,12 @@ export function PaginaLanding() {
             </m.div>
           </section>
 
-          {/* TEMAS: chips de vidro (Galaxy AI: chips de categoria); são rótulos, não botões */}
-          <div className="px-4 py-6 sm:px-6">
+          {/* TEMAS (v4): uma linha de texto com separadores, não uma nuvem de pílulas. São rótulos, não botões. */}
+          <div className="border-y border-v3-linha px-4 py-5 sm:px-6">
             <h2 className="sr-only">Temas que a Iris investiga</h2>
-            <ul className="mx-auto m-0 flex max-w-5xl list-none flex-wrap items-center justify-center gap-2.5 p-0">
+            <ul className="mx-auto m-0 flex max-w-5xl list-none flex-wrap items-center justify-center gap-x-7 gap-y-2 p-0">
               {TEMAS.map((t) => (
-                <li key={t} className="hz-chip v3-legenda font-medium text-v3-texto-2">
+                <li key={t} className="v3-legenda font-medium text-v3-texto-2">
                   {t}
                 </li>
               ))}

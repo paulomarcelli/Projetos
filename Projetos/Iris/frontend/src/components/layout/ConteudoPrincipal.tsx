@@ -14,7 +14,7 @@ export function ConteudoPrincipal({ ref, children, cheio = false }: { ref?: Ref<
       id="conteudo"
       ref={ref}
       tabIndex={-1}
-      className="min-w-0 flex-1 bg-v3-fundo outline-none focus:outline-none focus-visible:outline-none"
+      className="min-w-0 flex-1 bg-transparent outline-none focus:outline-none focus-visible:outline-none"
       style={cheio ? undefined : { paddingLeft: "max(1rem, env(safe-area-inset-left))", paddingRight: "max(1rem, env(safe-area-inset-right))" }}
     >
       <div className={cheio ? "w-full" : "coluna-pagina mx-auto w-full pt-7 pb-16 sm:px-4 md:pt-9 lg:px-8 lg:pt-10"}>{children}</div>

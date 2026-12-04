@@ -22,7 +22,7 @@ import { useRascunhos, type Rascunho } from "../../../hooks/useArmazenamentoLoca
 import { definirRascunhoAtivo, useBarraLimpa, useTrilha } from "../../../store/interface";
 import { iniciarConversa } from "../../analysis/conversa/motor";
 import { PainelMetodo } from "../../analysis/v3/pecas";
-import { MarcaDaPlataforma } from "../../common/Marca";
+import { EstrelaIris, MarcaDaPlataforma } from "../../common/Marca";
 import { CaixaDePergunta, type DocumentoAnexado } from "../../v3/CaixaDePergunta";
 import { ANOS_RAPIDOS, ANO_ATUAL, deduzirAno, deduzirAtores, falaDoFuturo, prazoDoAno, reformular } from "./delimitacao";
 
@@ -378,8 +378,12 @@ export function NovaInvestigacaoConversacional({ rascunhoId, perguntaInicial = "
         {/* Opção B da Visão geral: uma linha de "sinal novo" acima da saudação só quando houver sinal REAL do
             monitoramento. Ponto de integração: quando a API de monitoramento existir, ler aqui o último sinal novo das
             investigações (services/api) e mostrar uma linha com link para /app/monitoramento. Hoje não há API: nada aparece. */}
-        <div className="flex w-full max-w-[720px] flex-col items-center gap-7 text-center">
-          <h1 className="m-0 v3-manchete text-v3-texto">Que futuro vamos investigar?</h1>
+        <div className="relative isolate flex w-full max-w-[720px] flex-col items-center gap-7 text-center">
+          <span aria-hidden="true" className="hz-orbe" />
+          <EstrelaIris tamanho={44} className="hz-estrela-viva" />
+          <h1 className="m-0 v3-manchete text-v3-texto">
+            Que <span className="hz-texto-ia">futuro</span> vamos investigar?
+          </h1>
           <div className="w-full max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-20 max-md:bg-v3-fundo max-md:px-4 max-md:pt-2" style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))" }}>
             {caixa("Pergunte sobre um futuro: o que pode mudar, para quem e até quando?", "Pergunte sobre um futuro…")}
             {aviso && (

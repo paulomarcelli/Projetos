@@ -1,0 +1,484 @@
+/*
+ * IRIS · HORIZONTE (04/12/2026) — a camada visual por cima da v3/v4.
+ *
+ * Pedido do Paulo: "ainda parece jornal; tem que ser lindo, elegante, Relações Internacionais, futuro", com base no
+ * guia visual do Gemini (design.google, "Illustrating the Gemini App") e na linguagem do Galaxy AI / One UI 7.
+ * O que tiramos de cada um:
+ *   Gemini   → o círculo como forma de base ("simplicidade, harmonia, conforto"); o gradiente como presença da IA, com
+ *              a ponta nítida e a cauda difusa, sempre apontando para a frente; suavidade de propósito ("quando um
+ *              sistema é difícil de abordar, o design precisa ser suave"); movimento com começo e fim, que mostra a IA
+ *              pensando em vez de escondê-la.
+ *   Galaxy AI → profundidade por camadas translúcidas (vidro com desfoque), curvas suaves, um brilho de luz que
+ *              atravessa a forma; elegância visual antes de ornamento.
+ * Tradução para a Iris: espaço profundo (a noite sobre o globo) com auroras discretas, painéis de vidro, botões e
+ * campos em pílula, o gradiente azul → violeta → rosa reservado à IA (marca, ação principal, caixa de pergunta,
+ * estados de "pensando") e números em fonte de interface, não de máquina de escrever.
+ *
+ * Regras de sempre continuam: contraste AA em todos os pares de texto, cores de cenário com o mesmo significado
+ * (A continuidade, B transformação, C ruptura), nada de animação com "reduzir movimento".
+ * NÃO altera variaveis.css nem o mapa: os tokens vivem em .iris-v3, e .escopo-mapa (v3.css) devolve os valores antigos.
+ */
+
+/* ------------------------------------------------------------------ tokens: escuro (padrão) */
+.iris-v3 {
+  /* gradiente da IA (pontas): azul Gemini, violeta, rosa */
+  --hz-ia-1: #4c8dff;
+  --hz-ia-2: #9a7bff;
+  --hz-ia-3: #f08bb4;
+  --hz-ia: linear-gradient(100deg, var(--hz-ia-1) 0%, var(--hz-ia-2) 55%, var(--hz-ia-3) 100%);
+  /* o mesmo gradiente, escurecido para levar texto branco com contraste AA (≥ 4,5:1) */
+  --hz-ia-forte: linear-gradient(100deg, #2f63e6 0%, #6a48df 55%, #a23fae 100%);
+  --hz-vidro: rgb(18 24 42 / 0.58);
+  --hz-vidro-borda: rgb(196 210 255 / 0.1);
+  --hz-vidro-brilho: inset 0 1px 0 rgb(255 255 255 / 0.05);
+  --hz-aurora-1: rgb(76 141 255 / 0.2);
+  --hz-aurora-2: rgb(154 123 255 / 0.15);
+  --hz-aurora-3: rgb(240 139 180 / 0.09);
+
+  --color-v3-fundo: #070a12;
+  --color-v3-superficie: #0e1322;
+  --color-v3-elevada: #151b2d;
+  --color-v3-recuo: #161d31;
+  --color-v3-areia: #2a3352;
+  --color-v3-linha: #1d2540;
+  --color-v3-linha-forte: #2b3557;
+  --color-v3-linha-campo: #5a6687;
+  --color-v3-texto: #eef1f9;
+  --color-v3-texto-2: #b6bfd3;
+  --color-v3-texto-3: #929db7;
+  --color-v3-acao: #8ab4ff;
+  --color-v3-acao-hover: #aac9ff;
+  --color-v3-acao-suave: #17223f;
+  --color-v3-primario: #3d6ff0;
+  --color-v3-primario-hover: #5a85f5;
+  --color-v3-sobre-primario: #ffffff;
+  --color-v3-atencao: #f3c46f;
+  --color-v3-atencao-suave: #2a2619;
+  --color-v3-cenario-a: #67d8c6;
+  --color-v3-cenario-a-suave: #10282c;
+  --color-v3-cenario-b: #ab9fff;
+  --color-v3-cenario-b-suave: #1e1c3d;
+  --color-v3-cenario-c: #ffa08a;
+  --color-v3-cenario-c-suave: #2e1d20;
+  --color-v3-sucesso: #7ddca8;
+  --color-v3-sucesso-suave: #12291f;
+  --color-v3-erro: #ff8e9a;
+  --color-v3-erro-suave: #301a22;
+  --color-v3-vinho: #c9a2ff;
+  --color-v3-foco: #8ab4ff;
+  --color-v3-veu: rgb(3 5 12 / 0.66);
+  --shadow-v3-cartao: 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 24px -16px rgb(0 0 0 / 0.6);
+  --shadow-v3-elevada: 0 1px 2px rgb(0 0 0 / 0.3), 0 24px 48px -20px rgb(0 0 0 / 0.75), 0 0 0 1px var(--hz-vidro-borda);
+
+  /* formas: o círculo manda (pílulas nos controles, cantos largos nos painéis) */
+  --radius-v3-fino: 8px;
+  --radius-v3-padrao: 999px;
+  --radius-v3-painel: 22px;
+  --radius-fino: 8px;
+  --radius-padrao: 14px;
+  --radius-painel: 22px;
+
+  /* números e coordenadas na fonte da interface (tabular): a mono dava ar de máquina de escrever */
+  --font-dados: var(--font-interface);
+
+  background-color: var(--color-v3-fundo);
+  background-image:
+    radial-gradient(60rem 40rem at 85% -10%, var(--hz-aurora-1), transparent 60%),
+    radial-gradient(50rem 36rem at -10% 20%, var(--hz-aurora-2), transparent 60%),
+    radial-gradient(40rem 30rem at 50% 115%, var(--hz-aurora-3), transparent 65%);
+  background-attachment: fixed;
+}
+
+/* ------------------------------------------------------------------ tokens: claro (céu de manhã, não papel) */
+:root[data-tema="claro"] .iris-v3 {
+  --hz-ia-1: #3a72f5;
+  --hz-ia-2: #7d5cf0;
+  --hz-ia-3: #e0699d;
+  --hz-vidro: rgb(255 255 255 / 0.7);
+  --hz-vidro-borda: rgb(40 60 120 / 0.1);
+  --hz-vidro-brilho: inset 0 1px 0 rgb(255 255 255 / 0.9);
+  --hz-aurora-1: rgb(58 114 245 / 0.12);
+  --hz-aurora-2: rgb(125 92 240 / 0.09);
+  --hz-aurora-3: rgb(224 105 157 / 0.06);
+
+  --color-v3-fundo: #f5f7fc;
+  --color-v3-superficie: #ffffff;
+  --color-v3-elevada: #ffffff;
+  --color-v3-recuo: #eceff8;
+  --color-v3-areia: #d9dfef;
+  --color-v3-linha: #e2e6f2;
+  --color-v3-linha-forte: #cbd2e5;
+  --color-v3-linha-campo: #7a86a3;
+  --color-v3-texto: #0e1427;
+  --color-v3-texto-2: #39445f;
+  --color-v3-texto-3: #5a6580;
+  --color-v3-acao: #2f5bea;
+  --color-v3-acao-hover: #2147c4;
+  --color-v3-acao-suave: #e9eefe;
+  --color-v3-primario: #2f5bea;
+  --color-v3-primario-hover: #2147c4;
+  --color-v3-sobre-primario: #ffffff;
+  --color-v3-atencao: #8a5600;
+  --color-v3-atencao-suave: #fbf1de;
+  --color-v3-cenario-a: #0d7466;
+  --color-v3-cenario-a-suave: #e2f4f0;
+  --color-v3-cenario-b: #5642d4;
+  --color-v3-cenario-b-suave: #ecebfd;
+  --color-v3-cenario-c: #b0432a;
+  --color-v3-cenario-c-suave: #fcebe6;
+  --color-v3-sucesso: #1d7547;
+  --color-v3-sucesso-suave: #e3f3ea;
+  --color-v3-erro: #bd2537;
+  --color-v3-erro-suave: #fce8ea;
+  --color-v3-vinho: #7a3fbd;
+  --color-v3-foco: #2f5bea;
+  --color-v3-veu: rgb(14 20 39 / 0.36);
+  --shadow-v3-cartao: 0 1px 2px rgb(20 30 70 / 0.05), 0 8px 24px -16px rgb(20 30 70 / 0.18);
+  --shadow-v3-elevada: 0 1px 2px rgb(20 30 70 / 0.06), 0 24px 48px -20px rgb(20 30 70 / 0.25), 0 0 0 1px var(--hz-vidro-borda);
+}
+
+/* superfícies de página que pintavam fundo chapado deixam a aurora aparecer */
+.iris-v3 .fundo-cartografico:not(.escopo-mapa):not(.escopo-mapa *) {
+  background: transparent;
+}
+
+@layer components {
+/* ------------------------------------------------------------------ tipografia: mais leve e mais aberta */
+.iris-v3 .v3-manchete,
+.iris-v3 .v3-titulo,
+.iris-v3 .v3-secao {
+  font-weight: 560;
+  letter-spacing: -0.03em;
+}
+.iris-v3 .v3-secao {
+  letter-spacing: -0.02em;
+}
+.iris-v3 .v3-sintese {
+  font-weight: 400;
+  letter-spacing: -0.012em;
+}
+.iris-v3 .v3-rotulo {
+  font-weight: 600;
+  letter-spacing: 0.08em;
+}
+.iris-v3 .v3-numeral,
+.iris-v3 .v3-dados {
+  font-family: var(--font-interface);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+}
+
+/* marca: o nome em texto, com a estrela em gradiente (Marca.tsx) */
+.hz-marca {
+  font-family: var(--font-interface);
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  color: var(--color-v3-texto, #eef1f9);
+}
+
+/* ------------------------------------------------------------------ vidro (Galaxy AI: profundidade por camadas) */
+.iris-v3 .v3-cartao,
+.hz-vidro {
+  background: var(--hz-vidro);
+  border: 1px solid var(--hz-vidro-borda);
+  border-radius: var(--radius-v3-painel);
+  box-shadow: var(--hz-vidro-brilho), var(--shadow-v3-cartao);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  backdrop-filter: blur(18px) saturate(150%);
+}
+
+/* ------------------------------------------------------------------ botões em pílula; o primário leva a IA */
+.iris-v3 .v3-botao {
+  border-radius: 999px;
+  padding: 0 22px;
+  transition:
+    background-color 160ms,
+    border-color 160ms,
+    color 160ms,
+    box-shadow 240ms var(--ease-saida),
+    transform 160ms var(--ease-saida);
+}
+.iris-v3 .v3-botao-primario,
+.iris-v3 .botao-primario:not(.escopo-mapa *) {
+  background: var(--hz-ia-forte);
+  color: #fff;
+  border-color: transparent;
+  box-shadow: 0 8px 24px -12px color-mix(in srgb, var(--hz-ia-2) 70%, transparent);
+}
+.iris-v3 .v3-botao-secundario,
+.iris-v3 .botao-secundario:not(.escopo-mapa *) {
+  background: var(--hz-vidro);
+  border-color: var(--hz-vidro-borda);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+.iris-v3 .botao:not(.escopo-mapa *) {
+  border-radius: 999px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .iris-v3 .v3-botao-primario:not(:disabled):not([aria-disabled="true"]):hover,
+  .iris-v3 .botao-primario:hover:not(:disabled):not(.escopo-mapa *) {
+    background: var(--hz-ia-forte);
+    box-shadow: 0 10px 32px -10px color-mix(in srgb, var(--hz-ia-2) 90%, transparent);
+    transform: translateY(-1px);
+  }
+  .iris-v3 .v3-botao-secundario:not(:disabled):hover {
+    background: var(--color-v3-recuo);
+    border-color: var(--color-v3-linha-forte);
+  }
+}
+
+/* pílulas e sugestões: vidro, com a borda acendendo no gradiente ao passar o cursor */
+.iris-v3 .v3-pilula,
+.iris-v3 .v3-sugestao {
+  border-radius: 999px;
+  background: var(--hz-vidro);
+  border-color: var(--hz-vidro-borda);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+@media (hover: hover) and (pointer: fine) {
+  .iris-v3 .v3-sugestao:hover {
+    border-color: transparent;
+    background:
+      linear-gradient(var(--color-v3-elevada), var(--color-v3-elevada)) padding-box,
+      var(--hz-ia) border-box;
+  }
+}
+
+/* campos */
+.iris-v3 .v3-campo,
+.iris-v3 .campo:not(.escopo-mapa *) {
+  border-radius: 14px;
+  background: var(--hz-vidro);
+  border-color: var(--hz-vidro-borda);
+}
+
+/* ------------------------------------------------------------------ a caixa de pergunta (o coração da Iris) */
+/* Em repouso, vidro; em foco, a borda vira o gradiente da IA com um halo; pensando, a luz gira (Gemini: a IA aparece
+   no gradiente; Galaxy AI: a luz que atravessa a forma). */
+.iris-v3 .v3-composer {
+  border-color: transparent !important;
+  background:
+    linear-gradient(var(--color-v3-elevada), var(--color-v3-elevada)) padding-box,
+    linear-gradient(100deg, var(--color-v3-linha-forte), var(--color-v3-linha-forte)) border-box;
+  box-shadow: var(--shadow-v3-elevada);
+  transition: box-shadow 320ms var(--ease-saida);
+}
+.iris-v3 .v3-composer:focus-within {
+  outline: none;
+  background:
+    linear-gradient(var(--color-v3-elevada), var(--color-v3-elevada)) padding-box,
+    var(--hz-ia) border-box;
+  box-shadow:
+    var(--shadow-v3-elevada),
+    0 0 0 4px color-mix(in srgb, var(--hz-ia-1) 18%, transparent),
+    0 12px 48px -12px color-mix(in srgb, var(--hz-ia-2) 45%, transparent);
+}
+.iris-v3 .v3-composer[data-ocupado] {
+  background:
+    linear-gradient(var(--color-v3-elevada), var(--color-v3-elevada)) padding-box,
+    conic-gradient(from var(--hz-giro, 0deg), var(--hz-ia-1), var(--hz-ia-2), var(--hz-ia-3), var(--hz-ia-1)) border-box;
+  animation: hz-giro 3.2s linear infinite;
+}
+.iris-v3 .hz-enviar {
+  background: var(--hz-ia-forte);
+  color: #fff;
+  box-shadow: 0 6px 18px -8px color-mix(in srgb, var(--hz-ia-2) 80%, transparent);
+}
+.iris-v3 .v3-feixe {
+  background: linear-gradient(90deg, transparent, var(--hz-ia-1) 30%, var(--hz-ia-2) 50%, var(--hz-ia-3) 70%, transparent);
+  height: 3px;
+  filter: blur(1.5px);
+}
+
+/* texto que pensa: o brilho passa no gradiente da IA */
+.iris-v3 .v3-brilho-texto {
+  background: linear-gradient(
+    90deg,
+    var(--color-v3-texto-2) 0%,
+    var(--color-v3-texto-2) 35%,
+    var(--hz-ia-1) 45%,
+    var(--hz-ia-2) 50%,
+    var(--hz-ia-3) 55%,
+    var(--color-v3-texto-2) 65%,
+    var(--color-v3-texto-2) 100%
+  );
+  background-size: 250% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+.iris-v3 .v3-fio-ativo {
+  border-top-color: var(--hz-ia-2);
+}
+.iris-v3 .v3-fio-ativo::after {
+  background: var(--hz-ia);
+  box-shadow: 0 0 10px var(--hz-ia-2);
+}
+
+/* a conclusão principal: a luz da IA entra pela borda de cima, nítida na ponta e difusa na cauda */
+.iris-v3 .v3-destaque-conclusao {
+  background: var(--hz-vidro);
+  border-color: var(--hz-vidro-borda) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  backdrop-filter: blur(18px) saturate(150%);
+}
+.iris-v3 .v3-destaque-conclusao::before {
+  height: 2px;
+  background: linear-gradient(90deg, var(--hz-ia-1), var(--hz-ia-2) 40%, color-mix(in srgb, var(--hz-ia-3) 30%, transparent) 75%, transparent);
+}
+.iris-v3 .v3-destaque-conclusao::after {
+  content: "";
+  position: absolute;
+  inset: -40% 40% auto -10%;
+  height: 120%;
+  pointer-events: none;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--hz-ia-1) 14%, transparent), transparent);
+}
+
+/* segmentados: trilho de vidro, item ativo em pílula elevada */
+.iris-v3 .v3-segmentado,
+.iris-v3 .v3-segmentado-area {
+  border-radius: 999px;
+}
+.iris-v3 .v3-segmentado > button,
+.iris-v3 .v3-segmentado-area > button {
+  border-radius: 999px;
+}
+
+/* esqueleto: o brilho da IA passando */
+.iris-v3 .v3-esqueleto {
+  background: linear-gradient(
+    100deg,
+    var(--color-v3-recuo) 30%,
+    color-mix(in srgb, var(--hz-ia-2) 16%, var(--color-v3-recuo)) 50%,
+    var(--color-v3-recuo) 70%
+  );
+  background-size: 300% 100%;
+  animation: hz-varre 1.8s ease-in-out infinite;
+}
+
+} /* fim de @layer components */
+
+/* ------------------------------------------------------------------ moldura */
+/* menu lateral de vidro: a aurora passa por trás */
+.iris-v3 .hz-lateral {
+  background: color-mix(in srgb, var(--color-v3-superficie) 62%, transparent);
+  -webkit-backdrop-filter: blur(22px) saturate(140%);
+  backdrop-filter: blur(22px) saturate(140%);
+}
+/* barra do topo: vidro fino (some o corte chapado entre a barra e a página) */
+.iris-v3 .hz-topo {
+  background: color-mix(in srgb, var(--color-v3-fundo) 55%, transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  backdrop-filter: blur(18px) saturate(140%);
+}
+/* a página "Nova" (e a moldura da conversa no celular) não pinta fundo chapado */
+.iris-v3 .max-md\:bg-v3-fundo {
+  background: color-mix(in srgb, var(--color-v3-fundo) 82%, transparent);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+}
+
+/* orbe: a luz difusa atrás da pergunta inicial (Gemini: o círculo como recipiente de energia) */
+.hz-orbe {
+  position: absolute;
+  z-index: -1;
+  left: 50%;
+  top: 46%;
+  width: min(760px, 120vw);
+  aspect-ratio: 1.6;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  background:
+    radial-gradient(closest-side at 35% 50%, color-mix(in srgb, var(--hz-ia-1) 26%, transparent), transparent),
+    radial-gradient(closest-side at 62% 45%, color-mix(in srgb, var(--hz-ia-2) 22%, transparent), transparent),
+    radial-gradient(closest-side at 55% 70%, color-mix(in srgb, var(--hz-ia-3) 12%, transparent), transparent);
+  filter: blur(36px);
+  opacity: 0.9;
+  animation: hz-respira 9s ease-in-out infinite alternate;
+}
+/* a estrela respira devagar: a IA está presente, à espera */
+.hz-estrela-viva {
+  filter: drop-shadow(0 0 18px color-mix(in srgb, var(--hz-ia-2) 55%, transparent));
+  animation: hz-estrela 6s ease-in-out infinite alternate;
+}
+@keyframes hz-respira {
+  from {
+    transform: translate(-50%, -50%) scale(0.94);
+    opacity: 0.75;
+  }
+  to {
+    transform: translate(-50%, -50%) scale(1.05);
+    opacity: 1;
+  }
+}
+@keyframes hz-estrela {
+  from {
+    transform: rotate(-6deg) scale(0.96);
+  }
+  to {
+    transform: rotate(6deg) scale(1.04);
+  }
+}
+
+/* ------------------------------------------------------------------ utilitários Horizonte */
+/* texto com o gradiente da IA (títulos de destaque, nunca texto corrido) */
+.hz-texto-ia {
+  background: var(--hz-ia);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+@media (forced-colors: active) {
+  .hz-texto-ia {
+    background: none;
+    color: CanvasText;
+  }
+}
+
+@property --hz-giro {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+@keyframes hz-giro {
+  to {
+    --hz-giro: 360deg;
+  }
+}
+@keyframes hz-varre {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .iris-v3 .v3-composer[data-ocupado],
+  .iris-v3 .v3-esqueleto,
+  .hz-orbe,
+  .hz-estrela-viva {
+    animation: none;
+  }
+}
+:root[data-movimento="reduzido"] .iris-v3 .v3-composer[data-ocupado],
+:root[data-movimento="reduzido"] .iris-v3 .v3-esqueleto {
+  animation: none;
+}
+
+/* impressão: sem vidro, sem aurora */
+@media print {
+  .iris-v3 {
+    background-image: none;
+  }
+  .iris-v3 .v3-cartao,
+  .hz-vidro,
+  .iris-v3 .v3-destaque-conclusao {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: #fff;
+  }
+}

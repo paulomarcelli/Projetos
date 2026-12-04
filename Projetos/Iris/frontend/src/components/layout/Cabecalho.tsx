@@ -77,7 +77,7 @@ export function Cabecalho({ ref, desktop, gavetaAberta, aoAbrirGaveta }: Props) 
   return (
     <header
       ref={ref}
-      className={`sticky top-0 z-30 flex h-16 items-center gap-3 border-b bg-v3-fundo print:hidden max-md:h-14 ${barraLimpa ? "border-transparent" : "border-v3-linha"}`}
+      className={`hz-topo sticky top-0 z-30 flex h-16 items-center gap-3 border-b print:hidden max-md:h-14 ${barraLimpa ? "border-transparent" : "border-v3-linha"}`}
       style={{ paddingLeft: "max(1rem, env(safe-area-inset-left))", paddingRight: "max(1rem, env(safe-area-inset-right))" }}
     >
       {!desktop && (

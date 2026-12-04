@@ -127,7 +127,7 @@ export function CaixaDePergunta({
           type="submit"
           aria-label="Enviar"
           aria-disabled={vazio}
-          className={`grid size-11 shrink-0 place-items-center rounded-full bg-v3-primario text-v3-sobre-primario transition-opacity ${vazio ? "opacity-45" : ""}`}
+          className={`grid size-11 shrink-0 place-items-center rounded-full transition-[background,color,box-shadow] ${vazio ? "bg-v3-recuo text-v3-texto-3" : "hz-enviar"}`}
         >
           <ArrowUp size={20} strokeWidth={2.25} aria-hidden="true" />
         </button>

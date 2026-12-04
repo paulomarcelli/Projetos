@@ -189,14 +189,14 @@ describe("sidebar v3", () => {
     expect(landing.container.querySelector(".iris-v3")).not.toBeNull();
   });
 
-  it("a marca da plataforma e a da landing são a logo nova (petróleo no claro, papel no escuro)", () => {
+  it("a marca da plataforma e a da landing são a estrela em gradiente com o nome em texto (Horizonte)", () => {
     const { unmount } = em("/app/ajuda");
     const menu = screen.getByRole("navigation", { name: "Menu lateral" });
-    const img = within(menu).getByRole("img", { name: "Iris" });
-    expect(img.tagName).toBe("IMG");
-    expect(img.getAttribute("src")).toMatch(/lockup-(papel|petroleo)/);
+    const marca = within(menu).getByRole("img", { name: "Iris" });
+    expect(marca.querySelector("svg linearGradient")).not.toBeNull();
+    expect(marca.textContent).toBe("Iris");
     unmount();
     em("/");
-    for (const marca of screen.getAllByRole("img", { name: "Iris" })) expect(marca.getAttribute("src")).toMatch(/lockup-(papel|petroleo)/);
+    for (const m of screen.getAllByRole("img", { name: "Iris" })) expect(m.querySelector("svg")).not.toBeNull();
   });
 });

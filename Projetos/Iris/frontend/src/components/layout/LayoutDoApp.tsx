@@ -124,7 +124,7 @@ export function LayoutDoApp({ children }: { children: ReactNode }) {
 
       {desktop && (
         <aside
-          className={`v3-transicao-largura shrink-0 self-stretch border-r border-v3-linha bg-v3-superficie print:hidden ${recolhido ? "w-[72px]" : "w-[264px]"}`}
+          className={`v3-transicao-largura hz-lateral shrink-0 self-stretch border-r border-v3-linha print:hidden ${recolhido ? "w-[72px]" : "w-[264px]"}`}
           data-recolhido={recolhido || undefined}
         >
           <div className="sticky top-0 h-dvh">

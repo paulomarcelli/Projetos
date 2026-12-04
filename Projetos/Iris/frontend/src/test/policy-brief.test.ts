@@ -225,7 +225,7 @@ describe("briefParaMarkdown", () => {
   const md = briefParaMarkdown(gerarPolicyBrief(INVESTIGACAO_EXEMPLO, { hoje: HOJE }));
 
   it("tem as seções do formato, na ordem", () => {
-    const ordem = ["# ", "## Sumário executivo", "## Contexto e recorte", "## Cenários", "## Implicações e recomendações", "## Fundamentos e referências", "## Anexo: uso de IA e fontes"];
+    const ordem = ["# ", "## Sumário executivo", "## Análise de conjuntura", "## Atores", "## Contrafactuais (cenários)", "## Implicações e recomendações", "## Fundamentos e referências", "## Anexo: uso de IA e fontes"];
     const pos = ordem.map((t) => md.indexOf(t));
     expect(pos.every((p) => p >= 0)).toBe(true);
     expect([...pos].sort((x, y) => x - y)).toEqual(pos);
@@ -236,5 +236,67 @@ describe("briefParaMarkdown", () => {
     expect(md).toContain("### Cenário C · Ruptura: Crise institucional");
     expect(md).toMatch(/\*\*Poder360\*\*, 13 jan\. 2026\. Disponível em: /);
     expect(md).toContain("**Autoria:** _[A preencher pelo grupo: nomes dos integrantes]_");
+  });
+});
+
+describe("delimitação do grupo (horizonte, região, atores principais)", () => {
+  const delimitacao = { recorte: "América do Sul", atores: ["Brasil", "Movimentos sociais"], inicio: 2026, ano: 2035 };
+
+  it("vai para a capa", () => {
+    const b = gerarPolicyBrief(INVESTIGACAO_EXEMPLO, { hoje: HOJE, delimitacao });
+    expect(b.capa.regiao).toBe("América do Sul");
+    expect(b.capa.atores).toBe("Brasil, Movimentos sociais");
+    expect(b.capa.horizonte).toBe("2026–2035");
+  });
+
+  it("vai para a análise de conjuntura, como recorte definido pelo grupo", () => {
+    const r = gerarPolicyBrief(INVESTIGACAO_EXEMPLO, { hoje: HOJE, delimitacao }).contexto.recorte;
+    expect(r).toEqual({ regiao: "América do Sul", horizonte: "2026–2035", atores: "Brasil, Movimentos sociais" });
+  });
+
+  it("campo vazio na delimitação sai como a preencher pelo grupo; a capa usa o que a análise tem", () => {
+    const b = gerarPolicyBrief(INVESTIGACAO_EXEMPLO, { hoje: HOJE, delimitacao: { recorte: "Brasil" } });
+    expect(b.contexto.recorte.regiao).toBe("Brasil");
+    expect(ehPendente(b.contexto.recorte.horizonte)).toBe(true);
+    expect(ehPendente(b.contexto.recorte.atores)).toBe(true);
+    expect(b.capa.horizonte).toBe("2027–2030");
+    const sem = gerarPolicyBrief(INVESTIGACAO_EXEMPLO, { hoje: HOJE });
+    expect(Object.values(sem.contexto.recorte).every(ehPendente)).toBe(true);
+  });
+
+  it("sem delimitação nem dado na análise: a capa também fica para o grupo", () => {
+    const b = gerarPolicyBrief(analiseVazia(), { hoje: HOJE, delimitacao: {} });
+    expect(ehPendente(b.capa.regiao)).toBe(true);
+    expect(ehPendente(b.capa.atores)).toBe(true);
+  });
+
+  it("o markdown traz o recorte do grupo na análise de conjuntura", () => {
+    const md = briefParaMarkdown(gerarPolicyBrief(INVESTIGACAO_EXEMPLO, { hoje: HOJE, delimitacao: { recorte: "Brasil" } }));
+    expect(md).toMatch(/## Análise de conjuntura\n\n### Recorte definido pelo grupo\n\n- \*\*Região ou recorte espacial:\*\* Brasil\n- \*\*Horizonte temporal:\*\* _\[A preencher pelo grupo/);
+  });
+});
+
+describe("Em parceria com… (desligado por padrão)", () => {
+  it("não aparece sem o texto", () => {
+    const b = gerarPolicyBrief(INVESTIGACAO_EXEMPLO, { hoje: HOJE });
+    expect(b.capa.parceria).toBeUndefined();
+    expect(briefParaMarkdown(b)).not.toMatch(/parceria/i);
+  });
+  it("com o texto, entra na capa, só como texto", () => {
+    const b = gerarPolicyBrief(INVESTIGACAO_EXEMPLO, { hoje: HOJE, parceria: "  Laboratório Exemplo  " });
+    expect(b.capa.parceria).toBe("Laboratório Exemplo");
+    expect(briefParaMarkdown(b)).toContain("**Em parceria com:** Laboratório Exemplo");
+    expect(gerarPolicyBrief(INVESTIGACAO_EXEMPLO, { hoje: HOJE, parceria: "   " }).capa.parceria).toBeUndefined();
+  });
+});
+
+describe("vocabulário de RI no documento", () => {
+  it("seções com os nomes do brief", () => {
+    const md = briefParaMarkdown(gerarPolicyBrief(INVESTIGACAO_EXEMPLO, { hoje: HOJE }));
+    expect(md).toContain("## Contrafactuais (cenários)");
+    expect(md).toContain("## Análise de conjuntura");
+    expect(md).toContain("## Atores");
+    expect(md).not.toContain("## Contexto e recorte");
+    expect(md).not.toContain("## Cenários (contrafactuais)");
   });
 });

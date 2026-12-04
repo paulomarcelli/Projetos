@@ -25,6 +25,7 @@ export function briefParaMarkdown(b: PolicyBrief): string {
       `**Horizonte temporal:** ${campo(c.horizonte)}`,
       `**Data:** ${md(c.data)}`,
       `**Autoria:** ${vazio(c.autoria)}`,
+      c.parceria ? `**Em parceria com:** ${md(c.parceria)}` : "",
       `_${md(c.origem)}._`,
     ]
       .filter(Boolean)
@@ -35,17 +36,23 @@ export function briefParaMarkdown(b: PolicyBrief): string {
 
   partes.push(
     [
-      "## Contexto e recorte",
+      "## Análise de conjuntura",
+      "### Recorte definido pelo grupo",
+      [
+        `- **Região ou recorte espacial:** ${campo(b.contexto.recorte.regiao)}`,
+        `- **Horizonte temporal:** ${campo(b.contexto.recorte.horizonte)}`,
+        `- **Atores principais:** ${campo(b.contexto.recorte.atores)}`,
+      ].join("\n"),
       "### Forças e tendências",
       itens(b.contexto.forcas),
-      "### Atores",
-      itens(b.contexto.atores),
       "### Incertezas críticas",
       itens(b.contexto.incertezas),
     ].join("\n\n"),
   );
 
-  const cen = ["## Cenários (contrafactuais)", "_A: continuidade · B: transformação · C: ruptura. A plausibilidade vai em palavras, nunca em número._"];
+  partes.push(`## Atores\n\n${itens(b.contexto.atores)}`);
+
+  const cen = ["## Contrafactuais (cenários)", "_A: continuidade · B: transformação · C: ruptura. A plausibilidade vai em palavras, nunca em número._"];
   for (const x of b.cenarios) {
     cen.push(`### Cenário ${x.id} · ${x.arquetipo}${x.nome ? `: ${md(x.nome)}` : ""}`);
     cen.push(`**Narrativa**\n\n${paragrafos(x.narrativa)}`);

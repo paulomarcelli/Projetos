@@ -4,13 +4,17 @@
  *   - nada é inventado: o que a análise não tem vira um campo `Pendente` ("a preencher pelo grupo");
  *   - os cenários seguem os arquétipos (continuidade, transformação, ruptura) e a LETRA do dado, como na interface;
  *   - plausibilidade só em palavras; a `estimativa` numérica nunca entra, e justificativa com número é descartada;
- *   - as implicações gerais são as mesmas que a análise mostra (montarDiagnostico), mais riscos e oportunidades.
+ *   - as implicações gerais são as mesmas que a análise mostra (montarDiagnostico), mais riscos e oportunidades;
+ *   - a delimitação do grupo (região, horizonte, atores principais) manda na capa; sem ela, a capa usa o que a análise
+ *     tem. Na análise de conjuntura, o recorte do grupo aparece como está: campo vazio fica "a preencher pelo grupo".
  */
 import { montarDiagnostico } from "../../components/analysis/investigacao/estrutura";
 import type { Cenario, CenarioId } from "../../types/cenario";
 import type { Sinal } from "../../types/evento";
 import type { Afirmacao } from "../../types/fonte";
 import type { ResultadoDeInvestigacao } from "../../types/investigacao";
+import type { Delimitacao } from "../../types/conversa";
+import { textoDoHorizonte } from "../../components/research/consulta/delimitacao";
 import { dataAbnt, referenciasAbnt } from "./abnt";
 import type { Arquetipo, CenarioDoBrief, Item, ListaOuPendente, Pendente, PolicyBrief } from "./tipos";
 
@@ -192,8 +196,22 @@ function anexo(r: ResultadoDeInvestigacao, hoje: Date): PolicyBrief["anexo"] {
 
 // ------------------------------------------------------------------ o brief
 
-export function gerarPolicyBrief(r: ResultadoDeInvestigacao, opcoes: { hoje: Date }): PolicyBrief {
-  const { hoje } = opcoes;
+export interface OpcoesDoBrief {
+  hoje: Date;
+  /** A delimitação feita na Nova investigação (região, horizonte, atores principais), quando houver. */
+  delimitacao?: Delimitacao;
+  /** Texto opcional "Em parceria com…" na capa. Desligado por padrão. */
+  parceria?: string;
+}
+
+export function gerarPolicyBrief(r: ResultadoDeInvestigacao, opcoes: OpcoesDoBrief): PolicyBrief {
+  const { hoje, delimitacao: d } = opcoes;
+  const grupo = {
+    regiao: limpo(d?.recorte),
+    horizonte: textoDoHorizonte(d),
+    atores: semRepetir((d?.atores ?? []).map(limpo).filter(Boolean), (x) => x).join(", "),
+  };
+  const parceria = limpo(opcoes.parceria);
   const atores = semRepetir(r.atores.filter((a) => limpo(a.nome)), (a) => limpo(a.nome));
   const dimensoes = r.dimensoes.map(limpo).filter(Boolean);
   const sumario = [limpo(r.avisoDeContexto?.texto), limpo(r.sintese), limpo(r.conclusaoPrincipal?.texto)].filter(Boolean).slice(0, 3);
@@ -203,16 +221,22 @@ export function gerarPolicyBrief(r: ResultadoDeInvestigacao, opcoes: { hoje: Dat
     capa: {
       titulo: limpo(r.pergunta),
       tema: dimensoes.length ? listaEmPortugues(dimensoes) : pendente("tema e dimensões do recorte"),
-      regiao: limpo(r.escopo) || pendente("região ou escopo geográfico"),
-      atores: atores.length ? atores.map((a) => limpo(a.nome)).join(", ") : pendente("atores centrais do recorte"),
-      horizonte: horizonte(r),
+      regiao: grupo.regiao || limpo(r.escopo) || pendente("região ou recorte espacial"),
+      atores: grupo.atores || (atores.length ? atores.map((a) => limpo(a.nome)).join(", ") : pendente("atores principais, estatais e não estatais")),
+      horizonte: grupo.horizonte || horizonte(r),
       natureza: limpo(r.natureza) || undefined,
       data: DATA_LONGA.format(hoje),
       origem: `Análise da Iris, versão ${r.versao}, atualizada em ${dataAbnt(r.atualizadoEm)}`,
       autoria: pendente("nomes dos integrantes"),
+      ...(parceria ? { parceria } : {}),
     },
     sumario: sumario.length ? sumario : pendente("síntese do problema, dos cenários e do que se recomenda, em até um parágrafo"),
     contexto: {
+      recorte: {
+        regiao: grupo.regiao || pendente("região ou recorte espacial escolhido pelo grupo"),
+        horizonte: grupo.horizonte || pendente("horizonte temporal: um ano-alvo (2030) ou um intervalo (2026–2035)"),
+        atores: grupo.atores || pendente("atores principais, estatais e não estatais"),
+      },
       forcas: listaOu(
         r.variaveis.filter((v) => limpo(v.nome)).map((v) => ({ titulo: limpo(v.nome), texto: frases(v.porQueImporta, v.estadoAtual?.texto && `Hoje: ${v.estadoAtual.texto}`) })),
         "forças e tendências que moldam o problema",

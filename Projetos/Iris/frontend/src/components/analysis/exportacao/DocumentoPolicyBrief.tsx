@@ -63,6 +63,12 @@ export function DocumentoPolicyBrief({ brief: b, idTitulo }: { brief: PolicyBrie
           <dd>
             <CampoDoGrupo p={c.autoria} linhas={3} />
           </dd>
+          {c.parceria && (
+            <>
+              <dt>Em parceria com</dt>
+              <dd>{c.parceria}</dd>
+            </>
+          )}
         </dl>
         <p className="pb-origem">{c.origem}.</p>
       </header>
@@ -72,18 +78,30 @@ export function DocumentoPolicyBrief({ brief: b, idTitulo }: { brief: PolicyBrie
         <Paragrafos x={b.sumario} linhas={5} />
       </section>
 
-      <section className="pb-secao" aria-labelledby="pb-contexto">
-        <h2 id="pb-contexto">Contexto e recorte</h2>
+      <section className="pb-secao" aria-labelledby="pb-conjuntura">
+        <h2 id="pb-conjuntura">Análise de conjuntura</h2>
+        <h3>Recorte definido pelo grupo</h3>
+        <dl className="pb-ficha pb-ficha-recorte">
+          <dt>Região ou recorte espacial</dt>
+          <dd>{valor(b.contexto.recorte.regiao)}</dd>
+          <dt>Horizonte temporal</dt>
+          <dd>{valor(b.contexto.recorte.horizonte)}</dd>
+          <dt>Atores principais</dt>
+          <dd>{valor(b.contexto.recorte.atores)}</dd>
+        </dl>
         <h3>Forças e tendências</h3>
         <Lista l={b.contexto.forcas} />
-        <h3>Atores</h3>
-        <Lista l={b.contexto.atores} />
         <h3>Incertezas críticas</h3>
         <Lista l={b.contexto.incertezas} />
       </section>
 
+      <section className="pb-secao" aria-labelledby="pb-atores">
+        <h2 id="pb-atores">Atores</h2>
+        <Lista l={b.contexto.atores} />
+      </section>
+
       <section className="pb-secao" aria-labelledby="pb-cenarios">
-        <h2 id="pb-cenarios">Cenários (contrafactuais)</h2>
+        <h2 id="pb-cenarios">Contrafactuais (cenários)</h2>
         <p className="pb-nota">A: continuidade · B: transformação · C: ruptura. A plausibilidade vai em palavras, nunca em número.</p>
         {b.cenarios.map((x) => (
           <section key={x.arquetipo} className="pb-cenario" data-cenario={x.id} aria-labelledby={`pb-cenario-${x.id}`}>

@@ -52,9 +52,13 @@ export interface PolicyBrief {
     /** "Análise da Iris, versão 2, atualizada em 27 out. 2026". */
     origem: string;
     autoria: Pendente;
+    /** "Em parceria com…": só texto, desligado por padrão (sem logo nem cor de outra instituição). */
+    parceria?: string;
   };
   sumario: string[] | Pendente;
   contexto: {
+    /** O recorte que o grupo definiu na delimitação; campo vazio fica para o grupo. */
+    recorte: { regiao: string | Pendente; horizonte: string | Pendente; atores: string | Pendente };
     forcas: ListaOuPendente;
     atores: ListaOuPendente;
     incertezas: ListaOuPendente;

@@ -8,13 +8,20 @@
  * O portal vai para dentro da moldura .iris-v3, onde valem os tokens (e os de impressão, sempre claros).
  */
 import { Download, Printer, X } from "lucide-react";
-import { useEffect, useId, useMemo, useRef, type KeyboardEvent } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { createPortal } from "react-dom";
 import { gerarPolicyBrief } from "../../../lib/policy-brief/gerar";
 import { briefParaMarkdown } from "../../../lib/policy-brief/markdown";
 import type { ResultadoDeInvestigacao } from "../../../types/investigacao";
+import type { Delimitacao } from "../../../types/conversa";
 import { DocumentoPolicyBrief } from "./DocumentoPolicyBrief";
 import "./policy-brief.css";
+
+/**
+ * "Em parceria com…" na capa: preparado, mas DESLIGADO (pedido do Paulo, 04/12/2026). A Iris mantém a própria
+ * identidade: só texto, sem logo nem cor de outra instituição. Para ligar, troque para true.
+ */
+export const PERMITIR_PARCERIA = false;
 
 const FOCAVEIS = 'button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])';
 
@@ -32,13 +39,26 @@ export function baixarMarkdown(nome: string, texto: string) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export function VisaoPolicyBrief({ r, hoje, aoFechar }: { r: ResultadoDeInvestigacao; hoje?: Date; aoFechar: () => void }) {
+export function VisaoPolicyBrief({
+  r,
+  hoje,
+  delimitacao,
+  permitirParceria = PERMITIR_PARCERIA,
+  aoFechar,
+}: {
+  r: ResultadoDeInvestigacao;
+  hoje?: Date;
+  delimitacao?: Delimitacao;
+  permitirParceria?: boolean;
+  aoFechar: () => void;
+}) {
+  const [parceria, setParceria] = useState("");
   const idTitulo = useId();
   const caixa = useRef<HTMLDivElement>(null);
   const fechar = useRef<HTMLButtonElement>(null);
   const tituloAntes = useRef<string | null>(null);
   const data = useMemo(() => hoje ?? new Date(), [hoje]);
-  const brief = useMemo(() => gerarPolicyBrief(r, { hoje: data }), [r, data]);
+  const brief = useMemo(() => gerarPolicyBrief(r, { hoje: data, delimitacao, parceria: permitirParceria ? parceria : undefined }), [r, data, delimitacao, parceria, permitirParceria]);
 
   const aoFecharAtual = useRef(aoFechar);
   aoFecharAtual.current = aoFechar;
@@ -108,6 +128,12 @@ export function VisaoPolicyBrief({ r, hoje, aoFechar }: { r: ResultadoDeInvestig
         <p id={`${idTitulo}-barra`} className="pb-barra-titulo">
           Policy brief <span className="pb-barra-apoio">visão de impressão</span>
         </p>
+        {permitirParceria && (
+          <label className="pb-parceria">
+            <span>Em parceria com</span>
+            <input className="v3-campo min-h-10 py-1.5" value={parceria} maxLength={120} onChange={(x) => setParceria(x.target.value)} placeholder="Opcional" />
+          </label>
+        )}
         <button type="button" className="v3-botao v3-botao-secundario v3-botao-pequeno" onClick={() => baixarMarkdown(brief.arquivo, briefParaMarkdown(brief))}>
           <Download size={16} aria-hidden="true" />
           Baixar .md

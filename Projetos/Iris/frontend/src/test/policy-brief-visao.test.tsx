@@ -10,6 +10,9 @@ import { ProvedorDeNotificacoes } from "../app/provedores/ProvedorDeNotificacoes
 import { LayoutDoApp } from "../components/layout/LayoutDoApp";
 import { AnaliseDaInvestigacao } from "../components/analysis/v3/AnaliseDaInvestigacao";
 import { VisaoPolicyBrief } from "../components/analysis/exportacao/VisaoPolicyBrief";
+import { BotaoPolicyBrief } from "../components/analysis/exportacao/BotaoPolicyBrief";
+import { ProvedorDoResultado } from "../components/analysis/investigacao/contexto";
+import { armazenamentoLocal } from "../hooks/useArmazenamentoLocal";
 import { PROBABILIDADE_EM_NUMERO } from "../lib/policy-brief/gerar";
 import { INVESTIGACAO_EXEMPLO as r } from "../previa/investigacao-exemplo";
 
@@ -17,6 +20,7 @@ const HOJE = new Date(2026, 11, 4, 10, 0);
 
 afterEach(() => {
   vi.restoreAllMocks();
+  armazenamentoLocal.gravar(armazenamentoLocal.chaves.conversas, []);
   document.title = "";
 });
 
@@ -29,7 +33,7 @@ describe("VisaoPolicyBrief", () => {
   it("mostra o documento com as seções do formato e os três cenários", () => {
     const { dialogo } = visao();
     expect(within(dialogo).getByRole("heading", { level: 1, name: r.pergunta })).toBeInTheDocument();
-    for (const t of ["Sumário executivo", "Contexto e recorte", "Cenários (contrafactuais)", "Implicações e recomendações", "Fundamentos e referências", "Anexo: uso de IA e fontes"])
+    for (const t of ["Sumário executivo", "Análise de conjuntura", "Atores", "Contrafactuais (cenários)", "Implicações e recomendações", "Fundamentos e referências", "Anexo: uso de IA e fontes"])
       expect(within(dialogo).getByRole("heading", { level: 2, name: t })).toBeInTheDocument();
     for (const t of ["Cenário A · Continuidade", "Cenário B · Transformação", "Cenário C · Ruptura"]) expect(within(dialogo).getByRole("heading", { level: 3, name: new RegExp(t) })).toBeInTheDocument();
   });
@@ -139,5 +143,68 @@ describe("botão na barra da análise", () => {
     expect(document.documentElement).not.toHaveAttribute("data-policy-brief");
     expect(screen.getAllByRole("region", { name: "Análise" }).length).toBeGreaterThan(0);
     expect(document.activeElement).toBe(botoes[0]);
+  });
+});
+
+describe("delimitação da conversa no brief", () => {
+  const conversa = (investigacaoId: string, demonstracao = false) => ({
+    id: "c-brief",
+    titulo: r.pergunta,
+    criadaEm: "2026-12-01T10:00:00Z",
+    atualizadaEm: "2026-12-01T10:00:00Z",
+    investigacaoId,
+    delimitacao: { recorte: "Cone Sul", atores: ["Brasil", "Sindicatos"], inicio: 2026, ano: 2035 },
+    turnos: [{ id: "t1", pergunta: r.pergunta, criadoEm: "2026-12-01T10:00:00Z", resposta: { tipo: "analise", investigacaoId, versao: 1, cenarios: "prontos", demonstracao } }],
+  });
+  function abrir(id: string, demonstracao = false) {
+    armazenamentoLocal.gravar(armazenamentoLocal.chaves.conversas, [conversa(id, demonstracao)] as never);
+    render(
+      <MemoryRouter initialEntries={["/app/conversas/c-brief"]}>
+        <Routes>
+          <Route
+            path="/app/conversas/:id"
+            element={
+              <ProvedorDoResultado r={r}>
+                <BotaoPolicyBrief />
+              </ProvedorDoResultado>
+            }
+          />
+        </Routes>
+      </MemoryRouter>,
+    );
+  }
+
+  it("a análise da própria conversa leva o recorte do aluno para a capa e a análise de conjuntura", async () => {
+    abrir(r.id);
+    await userEvent.click(screen.getByRole("button", { name: "Exportar policy brief" }));
+    const dialogo = screen.getByRole("dialog", { name: /policy brief/i });
+    expect(within(dialogo).getAllByText("Cone Sul").length).toBe(2);
+    expect(within(dialogo).getAllByText("2026–2035").length).toBe(2);
+    expect(within(dialogo).getAllByText("Brasil, Sindicatos").length).toBe(2);
+  });
+
+  it("análise de outra investigação (ex.: o exemplo aberto da conversa) não recebe o recorte do aluno", async () => {
+    abrir("outra-investigacao");
+    await userEvent.click(screen.getByRole("button", { name: "Exportar policy brief" }));
+    const dialogo = screen.getByRole("dialog", { name: /policy brief/i });
+    expect(within(dialogo).queryByText("Cone Sul")).not.toBeInTheDocument();
+  });
+
+  it("ligada, a parceria entra na capa só como texto", async () => {
+    render(<VisaoPolicyBrief r={r} hoje={HOJE} permitirParceria aoFechar={() => {}} />);
+    await userEvent.type(screen.getByRole("textbox", { name: /Em parceria com/ }), "Laboratório Exemplo");
+    expect(document.querySelector(".pb-capa")).toHaveTextContent("Em parceria comLaboratório Exemplo");
+  });
+
+  it("análise de demonstração (prévia) não recebe o recorte do aluno: ela não responde à pergunta dele", async () => {
+    abrir(r.id, true);
+    await userEvent.click(screen.getByRole("button", { name: "Exportar policy brief" }));
+    expect(within(screen.getByRole("dialog", { name: /policy brief/i })).queryByText("Cone Sul")).not.toBeInTheDocument();
+  });
+
+  it("o campo Em parceria com… fica desligado por padrão", () => {
+    visao();
+    expect(screen.queryByRole("textbox", { name: /parceria/i })).not.toBeInTheDocument();
+    expect(screen.queryByText(/Em parceria com/)).not.toBeInTheDocument();
   });
 });

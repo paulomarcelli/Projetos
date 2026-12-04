@@ -1,14 +1,22 @@
 /**
  * "Exportar policy brief" na barra da análise (ao lado de Imprimir/PDF). Abre a visão de impressão; ao fechar, o foco
- * volta ao botão.
+ * volta ao botão. Na rota da conversa, a delimitação do aluno (região, horizonte, atores) vai junto, mas só quando a
+ * análise é a da própria conversa e não é demonstração: o exemplo da prévia não responde à pergunta do aluno, e juntar
+ * os dois seria misturar o recorte de um com o conteúdo de outro.
  */
 import { FileDown } from "lucide-react";
 import { useRef, useState } from "react";
+import { useLocation } from "react-router";
+import { useConversa } from "../conversa/historico";
 import { useResultado } from "../investigacao/contexto";
 import { VisaoPolicyBrief } from "./VisaoPolicyBrief";
 
 export function BotaoPolicyBrief() {
   const { r } = useResultado();
+  const { pathname } = useLocation();
+  const conversa = useConversa(/\/app\/conversas\/([^/]+)/.exec(pathname)?.[1]);
+  const demonstracao = conversa?.turnos.some((x) => (x.resposta.tipo === "analise" || x.resposta.tipo === "complemento") && x.resposta.demonstracao) ?? false;
+  const delimitacao = conversa?.investigacaoId === r.id && !demonstracao ? conversa.delimitacao : undefined;
   const [aberto, setAberto] = useState(false);
   const botao = useRef<HTMLButtonElement>(null);
   return (
@@ -28,6 +36,7 @@ export function BotaoPolicyBrief() {
       {aberto && (
         <VisaoPolicyBrief
           r={r}
+          delimitacao={delimitacao}
           aoFechar={() => {
             setAberto(false);
             botao.current?.focus();

@@ -42,6 +42,13 @@
     font-weight: 400;
     color: var(--color-v3-texto-3);
   }
+  .pb-parceria {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.8125rem;
+    color: var(--color-v3-texto-2);
+  }
   .pb-fechar {
     display: inline-flex;
     min-width: 2.75rem;

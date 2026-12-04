@@ -67,6 +67,16 @@ aqui.
 - **01/12/2026 · Dado manda no rótulo.** No exemplo da Iris o cenário "Continuidade" é o A, não o B da spec: a
   interface segue o dado (referência = continuidade) e a pendência vai para a Sofia/Paulo.
 
+- **04/12/2026 · PDF pelo navegador (Iris, policy brief).** O Chromium ignora o `size` de `@page` com nome: a regra
+  `@page { size: A4 }` vai num `<style>` injetado só enquanto a visão de impressão está aberta (não muda a impressão
+  normal). No Playwright, `emulateMedia({ media: "screen" })` continua valendo no `page.pdf()`: volte com
+  `media: null` antes, senão o PDF sai com o CSS de tela (todas as páginas iguais).
+- **04/12/2026 · Diálogo e Esc.** Clicar em texto não focável dentro de um diálogo leva o foco ao `body` e o Esc deixa
+  de chegar: diálogo com `tabIndex={-1}` e Esc também no `document` quando o foco está no `body`. Portal do React
+  propaga eventos sintéticos para os pais do React (o painel da análise fechava junto): `stopPropagation` no diálogo.
+- **04/12/2026 · Exportar sem misturar.** Dado do aluno (delimitação) só entra no documento quando a análise é da
+  própria conversa e não é demonstração; o exemplo da prévia não responde à pergunta dele.
+
 ### Do que era back-end e dados
 - **14/11/2026 · Gravação segura.** No Escritório, cada arquivo de dados é gravado em um temporário e renomeado, para
   não corromper se o processo cair no meio.
@@ -196,6 +206,7 @@ Uma linha por tarefa. Resultado: **perfeito** (sem retrabalho), **com ajustes** 
 | 19 a 21/11/2026 | Primeiro vídeo no estilo realista ("Última pessoa"): 7 planos no Blender por código, camadas 2D da v2, conferência com antes e depois, acabamento da Sofia, graphify, render com GPU em duas filas | com ajustes (o Paulo pediu Sofia e personagem depois da folha) | ~2 dias de sessão (render de 84 min) | sem crédito pago | Chamar a Sofia para o acabamento 3D antes da primeira folha, não depois; testar o vídeo do Blender dentro do Remotion num trecho curto antes do render longo |
 | 24/11/2026 | Iris: análise prospectiva em três camadas (visão executiva, análise estratégica A–D, indicadores, mapa e tempo intactos, aprofundamento recolhido), lacunas do contrato como estado honesto, vinho e serifada, ouro fora | a avaliar | ~2 h | sem crédito pago | Fonte Source Serif 4 depende de pacote não instalado; pedir antes de começar quando a decisão de design exige dependência nova |
 | 01/12/2026 | Iris v3 (fase 3): shell e sidebar, Visão geral, Nova investigação conversacional, análise em 3 paradas, exploração do cenário, chat contextual com o motor real, monitoramento, linha do tempo, base, configurações, logo nova em petróleo/papel no app | a avaliar | ~1 dia de sessão (com pausa de limite) | sem crédito pago | Medir as áreas protegidas com diferença de pixels desde o início, não só no fim |
+| 04/12/2026 | Iris: exportar policy brief (gerador puro, ABNT, .md, visão de impressão A4 com window.print, botão na barra da análise) + delimitação com horizonte em intervalo, região e atores como tags (sugestões só com confirmação) + vocabulário de RI no brief | a avaliar | ~3 h | sem crédito pago | Conferir o PDF gerado logo no primeiro teste: o defeito do PDF era do script (emulateMedia), não do CSS |
 
 - 01/12/2026: no exemplo da Iris (Flávio 2026), o cenário de referência/tendencial é o A (Continuidade), decisão do Paulo. A interface segue o dado (referência = continuidade), não a letra B do Figma.
 

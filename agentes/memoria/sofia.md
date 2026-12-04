@@ -342,6 +342,11 @@ aqui.
 - 04/12/2026 · Commits por tela com um CSS compartilhado: guarde o arquivo completo, grave versões parciais (cortando nos
   comentários de seção) e faça `git commit -- <caminhos>` de cada uma, na ordem; no fim, confira com diff que o arquivo
   voltou inteiro.
+- 04/12/2026 · Iris FutuRI Lab (RI que lê para escrever um policy brief): a análise segue a ordem do brief (conclusão →
+  conjuntura e atores → cenários com a MESMA anatomia → fundamentos). Cenários comparáveis = mesma estrutura em
+  sequência, não cartões diferentes lado a lado. Tipo epistêmico igual em todos os itens: diga uma vez no apoio do
+  bloco. Selo "exemplo", círculo numerado e "Etapa N" não explicam nada a quem escreve. Lugar para botão de outra
+  branch: componente-slot com `empty:hidden`, na posição exata que a outra branch usa (olhe o diff dela antes).
 
 ## Registro de tarefas
 
@@ -378,6 +383,7 @@ Uma linha por tarefa. Resultado: **perfeito** (sem retrabalho), **com ajustes** 
 | 04/12/2026 | Iris: melhorias com as bibliotecas novas (indicador deslizante do Animate UI nos segmentados, caixa de marcar e seletor nativo do coss/shadcn, pressão e expansível do Animate UI), sem pacote novo; commit local f3223f5 em iris/v3-redesign | aguardando o retorno do Paulo | cerca de 1 h 30 | sem créditos de IA | Figma não foi atualizado nesta rodada (só código e design-system-v3.md): levar os 4 componentes para a página de componentes. |
 | 04/12/2026 | Iris: painéis laterais ("Como foi feita?" e menu do celular) com o Dialog do Animate UI, entrada e saída animadas, foco preso/Esc/foco de volta, carregados sob demanda; commit local 3b38562 | aguardando o retorno do Paulo | cerca de 2 h (com pausa por limite) | sem créditos de IA | Primeira tentativa de instalar foi bloqueada (autorização via agente). Foco voltando ao BODY e foco ao navegar só apareceram no teste com Playwright: testar teclado sempre. |
 | 04/12/2026 | Iris v4 "Noite clara": paleta AA nova nos dois temas (v4.css), análise sem o retângulo de foco, biblioteca em colunas com resumo, login dividido, landing mais limpa e título de partículas "O que vamos explorar com prospectiva?" (pedido no meio); Figma: coleção v4 · cor + página 05; 7 commits locais em iris/v4 (e70c691…60f9be9) | aguardando o retorno do Paulo | cerca de 3 h | sem créditos de IA | Herói da landing quase igual (precisa decisão do Paulo); telas 03/04 do Figma ainda na coleção do Horizonte. |
+| 04/12/2026 | Iris · análise para o FutuRI Lab (RI): menos poluição, ordem do policy brief, conjuntura e atores, cenários com anatomia igual (narrativa, sinais, implicações), "cenários (contrafactuais)", lugar do Exportar policy brief; Figma página 06; 5 commits locais (d4510a7…dc81230) | aguardando o retorno do Paulo | cerca de 1 h 30 | sem créditos de IA | Módulos do cenário aberto ainda carregados de selos; ABNT depende de dados que o resultado não traz. |
 
 - 01/12/2026: o Paulo APROVOU a logo nova da Iris (3 estrelas, redesenho no Affinity), em petróleo dentro do app (papel no tema escuro, simplificada até 24 px). O roxo fica só em peças de marca. A landing continua com a logo antiga até nova decisão.
 

@@ -42,3 +42,9 @@ if (typeof window !== "undefined" && typeof window.matchMedia !== "function") {
     }),
   });
 }
+
+// O jsdom não desenha em canvas: getContext devolve null depois de imprimir "Not implemented". O dublê devolve o
+// mesmo null, sem o aviso. O ParticleTitle (components/ui/particle-title) cai para o texto quando não há contexto.
+if (typeof HTMLCanvasElement !== "undefined") {
+  HTMLCanvasElement.prototype.getContext = (() => null) as unknown as HTMLCanvasElement["getContext"];
+}

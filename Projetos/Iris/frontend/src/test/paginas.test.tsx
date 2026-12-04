@@ -72,14 +72,14 @@ function em(caminho: string) {
 describe("rotas", () => {
   it("opção B: /app é só a entrada (a mesma tela de /app/nova), sem os blocos da Visão geral antiga", () => {
     const { unmount } = em("/app");
-    expect(screen.getByRole("heading", { level: 1, name: "Que futuro vamos investigar?" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "O que vamos explorar com prospectiva?" })).toBeInTheDocument();
     expect(screen.getByRole("textbox", { name: "Sua pergunta sobre o futuro" })).toBeInTheDocument();
     for (const bloco of ["Em andamento", "Atividade recente", "Ainda não há acompanhamento ligado"]) expect(screen.queryByText(new RegExp(bloco))).not.toBeInTheDocument();
     // sem API de monitoramento, nenhuma linha de "sinal novo" acima da saudação
     expect(screen.queryByText(/sinal novo/i)).not.toBeInTheDocument();
     unmount();
     em("/app/nova");
-    expect(screen.getByRole("heading", { level: 1, name: "Que futuro vamos investigar?" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "O que vamos explorar com prospectiva?" })).toBeInTheDocument();
   });
 
   it("opção B: Em andamento virou um filtro de Minhas investigações, aberto por ?filtro=andamento", () => {

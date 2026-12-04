@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Epistemico } from "../components/common/Epistemico";
+import { ParticleTitle } from "../components/ui/particle-title";
 import { ProvedorDeNotificacoes } from "../app/provedores/ProvedorDeNotificacoes";
 import { AlternarTema, SeletorTamanhoTexto, SeletorTema, SeletorTemaSegmentado } from "../components/common/SeletorTema";
 import { PainelBase } from "../components/research/base-cientifica/PainelBase";
@@ -137,5 +138,20 @@ describe("tamanho do texto", () => {
     expect(document.documentElement.dataset.texto).toBe("ampliada");
     await u.click(screen.getByRole("radio", { name: /Padrão/ }));
     expect(document.documentElement.dataset.texto).toBeUndefined();
+  });
+});
+
+describe("ParticleTitle (título de partículas, v4)", () => {
+  it("sem canvas (jsdom), mostra o h1 de verdade com a palavra de destaque, e nenhum canvas", () => {
+    const { container } = render(<ParticleTitle text="O que vamos explorar com prospectiva?" destaque="prospectiva" />);
+    const h1 = screen.getByRole("heading", { level: 1, name: "O que vamos explorar com prospectiva?" });
+    expect(h1).not.toHaveClass("sr-only");
+    expect(h1.querySelector(".hz-texto-ia")).toHaveTextContent("prospectiva");
+    expect(container.querySelector("canvas")).toBeNull();
+  });
+
+  it("aceita outro elemento de título (as)", () => {
+    render(<ParticleTitle as="h2" text="Título" />);
+    expect(screen.getByRole("heading", { level: 2, name: "Título" })).toBeInTheDocument();
   });
 });

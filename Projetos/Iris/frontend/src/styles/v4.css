@@ -320,3 +320,13 @@
   letter-spacing: -0.032em;
 }
 
+/* ------------------------------------------------------------------ título de partículas (ui/particle-title.tsx) */
+/* a altura do texto (até duas linhas) + uma faixa curta para a poeira; nunca empurra a caixa de pergunta para baixo */
+.v4-titulo-particulas {
+  height: 7rem;
+}
+@media (min-width: 768px) {
+  .v4-titulo-particulas {
+    height: 7.5rem;
+  }
+}

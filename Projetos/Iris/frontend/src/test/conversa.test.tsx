@@ -168,7 +168,7 @@ describe("delimitação: regras simples e explicáveis", () => {
 describe("entrada estilo chat (D1/M1)", () => {
   it("só a saudação, a caixa em pílula e 3 exemplos; sem a linha do método, sem stepper nem painel lateral", async () => {
     montar("/app/nova");
-    expect(screen.getByRole("heading", { level: 1, name: "Que futuro vamos investigar?" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "O que vamos explorar com prospectiva?" })).toBeInTheDocument();
     expect(screen.getByRole("textbox", { name: "Sua pergunta sobre o futuro" })).toBeInTheDocument();
     expect(within(screen.getByRole("group", { name: "Exemplos de perguntas sobre o futuro" })).getAllByRole("button")).toHaveLength(3);
     expect(screen.queryByText(/Etapa 1 de 5/)).not.toBeInTheDocument();

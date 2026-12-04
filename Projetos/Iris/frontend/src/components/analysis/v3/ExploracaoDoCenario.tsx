@@ -51,7 +51,7 @@ function BarraDeModulos({ ativo, noPainel }: { ativo: string; noPainel: boolean 
   };
   return (
     <nav aria-label="Módulos do cenário" className="sticky z-10 -mx-1 bg-v3-fundo px-1 py-2 print:hidden" style={{ top: noPainel ? 0 : "var(--altura-topo, 64px)" }}>
-      <ul className="m-0 flex list-none gap-2 overflow-x-auto p-0 pb-1 [scrollbar-width:thin]">
+      <ul className="m-0 flex list-none gap-2 overflow-x-auto p-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden max-md:[mask-image:linear-gradient(to_right,black_calc(100%-2rem),transparent)] md:flex-wrap md:overflow-visible">
         {MODULOS.map((m) => (
           <li key={m.id} className="shrink-0">
             <button type="button" className="v3-pilula" aria-current={ativo === m.id ? "true" : undefined} onClick={() => ir(m.id)}>

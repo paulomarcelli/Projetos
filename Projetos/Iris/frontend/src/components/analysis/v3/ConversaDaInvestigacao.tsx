@@ -550,7 +550,7 @@ export function ConversaDaInvestigacao({
       {sugestoes.length > 0 && (
         <div className="flex flex-col gap-2">
           <p className="m-0 v3-legenda text-v3-texto-3">
-            Perguntar sobre {visao?.cenario ? `o cenário ${visao.cenario}` : (PARADAS.find((p) => p.id === visao?.parada)?.nome ?? "Entender").toLowerCase()}:
+            Perguntas sugeridas sobre {visao?.cenario ? `o cenário ${visao.cenario}` : (PARADAS.find((p) => p.id === visao?.parada)?.nome ?? "Entender")}
           </p>
           <div role="group" aria-label="Sugestões de perguntas" className={`flex gap-2 ${modo === "aba" ? "-mx-4 overflow-x-auto px-4 pb-1 [scrollbar-width:none]" : "flex-wrap"}`}>
             {sugestoes.map((s) => (

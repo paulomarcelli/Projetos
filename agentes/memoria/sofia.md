@@ -311,6 +311,13 @@ aqui.
 - **03/12/2026 · 21st.dev sem MCP.** Capturar a página de referência no scratchpad (nunca no repo), entender o padrão e
   reescrever em CSS/canvas com os tokens; licença não confirmada = só inspiração.
 
+- **04/12/2026 · Referência de cenário.** Só pelo dado (arquétipo "Continuidade"); nunca reserva por letra nem "o
+  primeiro". Sem marca, nenhum é referência e a tela diz isso. Tokens de cenário são só a cor da letra.
+- **04/12/2026 · Canvas decorativo com tema.** Ler as cores dos tokens com getComputedStyle e reler quando muda
+  `data-tema` (MutationObserver); pausar com IntersectionObserver e `visibilitychange`; um quadro parado com reduzir
+  movimento.
+- **04/12/2026 · Âncoras na prévia (HashRouter).** Use `LinkDeSalto`, nunca `<a href="#secao">`: troca a rota.
+
 ## Registro de tarefas
 
 Uma linha por tarefa. Resultado: **perfeito** (sem retrabalho), **com ajustes** (o Paulo pediu mudança) ou **falhou**.
@@ -387,3 +394,4 @@ Uma linha por tarefa. Resultado: **perfeito** (sem retrabalho), **com ajustes** 
   (`detachInstance`) e ajuste. `get_screenshot` com `maxDimension` = largura do nó exporta em 1× (serviu para o OG).
   Linha HORIZONTAL com texto longo vaza: use VERTICAL ou `layoutWrap = 'WRAP'`.
 | 03/12/2026 | Iris v4: análise à esquerda e conversa à direita, abas no celular, leitura contínua, progresso em pílula e pipeline, composer com feixe, conta em cartão sobre grade (sobre a §15 da Karol), centelhas na landing, §18, passagem, capturas v4-antes/depois | aguardando o retorno do Paulo | cerca de 6 h (com dois reinícios) | sem créditos de IA | Figma não usado (pendência); conferir em aparelho real; decidir A/B |
+| 04/12/2026 | Iris: correção A/B (referência só pelo dado, código, testes e docs) e landing refeita nos tokens v3 com o horizonte de centelhas (21st.dev sparkles), capturas v4b | aguardando o retorno do Paulo | cerca de 3 h | sem créditos de IA | Figma não usado; conferir as centelhas em movimento num aparelho real |

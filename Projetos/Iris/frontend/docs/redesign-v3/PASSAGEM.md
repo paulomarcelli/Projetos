@@ -33,6 +33,16 @@ Documento para quem pegar o trabalho daqui (pessoa ou outra IA). Leia antes de m
 - **Áreas protegidas agora:** só o mapa (`components/relations/**`, `pages/Relations/**`) e os valores de
   `variaveis.css`. A landing foi liberada pelo Paulo.
 
+## Atualização 04/12/2026 · A/B e landing (Sofia)
+- **A/B resolvido:** a referência é o tendencial marcado pelo dado (arquétipo "Continuidade"), nunca a letra. Sem
+  tendencial marcado, nenhum é referência e Futuros diz isso. Código: `prospectiva.ts`, `useMinhasInvestigacoes.ts`,
+  `respostaDoChat.ts`, `paradas.tsx`, `ConversaDaInvestigacao.tsx`, `ExploracaoDoCenario.tsx`; testes em
+  `analise-v3.test.tsx`. Docs corrigidas com a nota "Correção 04/12/2026 · A/B" no `design-system-v3.md`.
+- **Landing refeita** nos tokens v3 (claro e escuro) com o horizonte de centelhas (§18.8). Testes de landing atualizados
+  (agora é `.iris-v3` e usa a logo nova).
+- **Validação (04/12):** typecheck ok, **145 testes**, build e build:previa ok; capturas `capturas/v4b-*`.
+- **Commits locais:** `010deda`, `8564453`, `690bdca` e os de documentação. Sem push.
+
 ## Regras que não mudam
 1. **Áreas protegidas** (não editar):
    - `src/components/relations/**` e `src/pages/Relations/**` (o mapa de relações);

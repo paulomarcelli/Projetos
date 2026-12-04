@@ -865,8 +865,14 @@ Seções: fio `linha` em cima, 112 px de respiro (64 no celular), conteúdo até
 
 ### 17.5 O que falta
 
-1. Decisão do Paulo sobre a landing v3 e sobre o "Começar" ir direto para a plataforma (sem conta).
-2. Implementação (Karol): landing, `LayoutConta` único, os ajustes de §16 e as tags de §17.4.
+> **Atualização 04/12/2026:** a landing nos tokens v3 foi implementada pela Sofia, com a direção do 21st.dev *sparkles*
+> pedida pelo Paulo. O que mudou em relação a §17.1–17.3 está em §18.8 (o globo e a encenação saíram; o herói ganhou
+> o horizonte com centelhas, única animação contínua, que para fora da tela e com "reduzir movimento").
+
+1. ~~Decisão do Paulo sobre a landing v3~~ (decidida em 04/12). Continua aberto: o "Começar" ir direto para a
+   plataforma (sem conta).
+2. Implementação: landing feita (04/12, §18.8) e `LayoutConta` único feito (03/12, §18.7). Faltam os ajustes de §16 que
+   a Karol não fez e conferir as tags de §17.4.
 3. Protótipo clicável e teste com leitor de tela (continua pendente desde §11).
 4. Revisão do código pronto contra este documento (Sabrina) e capturas reais da landing em 390, 768, 1280 e 1920.
 
@@ -949,11 +955,29 @@ Todas as animações novas param com `prefers-reduced-motion` e com a preferênc
 - Mantido da §15: nota de acesso aberto, resultado indisponível honesto, resumo único de erros, sem Google, sem
   "Manter conectado".
 
-### 18.8 Landing
-- A landing atual (v5, azul-noite e ouro) ganhou só uma coisa: o **horizonte com centelhas** sob o título
-  (`Centelhas.tsx`: fio de luz em CSS + campo de pontos em `<canvas>`, ~1 ponto/900 px², máx. 220, para fora da tela
-  e com reduzir movimento; padrão 21st.dev *sparkles*, reescrito). O plano da §17 (landing nos tokens v3) **continua
-  pendente** e não foi feito nesta rodada.
+### 18.8 Landing (refeita em 04/12/2026; pedido do Paulo, referência 21st.dev *sparkles*)
+**A ideia em uma frase:** um título grande sobre o presente e os futuros, com o horizonte que se abre em centelhas logo
+abaixo, e a pergunta no centro; o resto da página fala a língua do app.
+- **Tokens v3 sob `.iris-v3`**, claro e escuro pelo tema (preferência do app ou sistema). Os tokens `--lp-*` (azul-noite
+  e ouro) saíram de `landing.css`; `variaveis.css` não mudou. Logo nova (`MarcaDaPlataforma`).
+- **Herói** (`.lp4-palco`: no escuro, de `recuo` para `fundo` com uma luz baixa de `acao`; no claro, de `superficie`
+  para `fundo`): selo → h1 "Entenda o presente. / Explore os futuros." (`.lp4-titulo`, Inter 650, até 100 px,
+  "futuros." em gradiente `acao` → `cenario-b`, cor sólida com contraste forçado) → **horizonte com centelhas** →
+  texto → campo de pergunta (a mesma cápsula do app) → CTA principal **"Começar uma investigação"** (primário) e "Ver
+  como funciona" (secundário) → nota do estado do projeto.
+- **Centelhas** (`Centelhas.tsx`): fio de luz em CSS (`cenario-b` largo e desfocado, `acao` fino) + pontos em
+  `<canvas>` (~1/700 px², máx. 260; cores lidas dos tokens e relidas quando o tema troca; DPR ≤ 2), mascarados em
+  elipse. Para fora da tela e com a aba oculta; com reduzir movimento, um quadro parado. Única animação contínua.
+- **Seções** com cabeçalho único (rótulo `acao`, h2 `.lp4-secao-titulo`, apoio), alternando fundo e faixa
+  `superficie`: temas (linha estática) → Como funciona (janela PARADA, rotulada "Ilustração da interface" e "Dados de
+  exemplo… Não é uma análise real.", com a referência = Continuidade) → Recursos (5 cartões de 16 px, SVG parado em
+  tokens) → Método (Chip epistêmico do app + grafismo "presente e três futuros" com legenda "Sem dados.") → Estado do
+  projeto (forma + palavra, de `config/metodo.ts`) → chamada final → rodapé.
+- **Saíram:** o globo em canvas, a encenação em laço, o letreiro de temas, os brilhos/pulsos em CSS e o ouro.
+- **Acessibilidade:** alvos ≥ 44 px (âncoras, botões, chips, links do rodapé); âncoras e "Pular para o conteúdo" com
+  `LinkDeSalto` (antes, `<a href="#…">` trocava a rota no HashRouter da prévia); um h1; foco do app.
+- **SEO/OG:** sem mudança (index.html e roteador).
+- Capturas: `capturas/v4b-antes-landing-*` e `capturas/v4b-depois-landing-*` (topo e página inteira).
 
 ### 18.9 Referências 21st.dev (só inspiração)
 handoff-beam (isaiahbjork), ai-agent-pipeline (monolythdev), thinking-prompt-input (dhxwhy), sparkles (manuarora700),

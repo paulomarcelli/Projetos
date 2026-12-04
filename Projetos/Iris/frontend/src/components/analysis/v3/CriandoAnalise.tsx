@@ -32,7 +32,8 @@ export function passosDaCriacao(etapas: Etapa[]): ThinkingStep[] {
     .map((x) => ({ id: x.titulo, text: `${x.titulo}: ${x.achado}`, status: x.estado === "feita" ? "complete" : "active" }));
 }
 
-export function CriandoAnalise({ pergunta, etapas, aoInterromper }: { pergunta: string; etapas: Etapa[]; aoInterromper: () => void }) {
+/** `texto` vem da conversa: o que a pessoa digita enquanto a análise é criada continua no campo quando ela fica pronta. */
+export function CriandoAnalise({ pergunta, etapas, aoInterromper, texto, aoMudarTexto }: { pergunta: string; etapas: Etapa[]; aoInterromper: () => void; texto?: string; aoMudarTexto?: (v: string) => void }) {
   const [inicio] = useState(() => Date.now());
   const [segundos, setSegundos] = useState(0);
   useEffect(() => {
@@ -49,6 +50,8 @@ export function CriandoAnalise({ pergunta, etapas, aoInterromper }: { pergunta: 
         steps={passosDaCriacao(etapas)}
         elapsedSeconds={segundos}
         onStop={aoInterromper}
+        value={texto}
+        onValueChange={aoMudarTexto}
         showThinkToggle={false}
         labels={ROTULOS_DA_IRIS}
         placeholder="Pergunte sobre um futuro…"

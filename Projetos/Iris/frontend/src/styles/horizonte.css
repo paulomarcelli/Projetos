@@ -286,6 +286,11 @@
     0 0 0 4px color-mix(in srgb, var(--hz-ia-1) 18%, transparent),
     0 12px 48px -12px color-mix(in srgb, var(--hz-ia-2) 45%, transparent);
 }
+/* o anel de foco é o da caixa inteira (acima); o campo de dentro não desenha um segundo retângulo */
+.iris-v3 .v3-composer textarea:focus-visible,
+.iris-v3 [data-composer] textarea:focus-visible {
+  outline: none;
+}
 .iris-v3 .v3-composer[data-ocupado] {
   background:
     linear-gradient(var(--color-v3-elevada), var(--color-v3-elevada)) padding-box,

@@ -157,9 +157,9 @@ export function PaginaLinhaDoTempo() {
       ) : (
         <div className="flex flex-col gap-8">
           <div className="flex flex-wrap items-center gap-3">
-            <label className="flex items-center gap-2 v3-legenda text-v3-texto-2">
+            <label className="flex w-full max-w-[30rem] items-center gap-2 v3-legenda text-v3-texto-2 sm:w-auto">
               <span className="sr-only">Investigação</span>
-              <select value={r.id} onChange={(e) => setEscolhida(e.target.value)} className="v3-campo w-auto max-w-[30rem] py-2">
+              <select value={r.id} onChange={(e) => setEscolhida(e.target.value)} className="v3-campo w-full max-w-full truncate py-2 sm:w-auto">
                 {resultados.map((x) => (
                   <option key={x.id} value={x.id}>
                     Investigação: {rotuloCurto(x)}

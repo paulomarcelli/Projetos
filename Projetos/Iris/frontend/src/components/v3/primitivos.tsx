@@ -167,9 +167,12 @@ export function EstadoV3({
   acao,
   grafismo = true,
   moldura = true,
+  nivel,
 }: {
   tipo?: "vazio" | "carregando" | "erro";
   titulo: string;
+  /** Quando o estado é a página inteira (404), o título vira o h1 dela. */
+  nivel?: 1;
   children?: ReactNode;
   acao?: ReactNode;
   grafismo?: boolean;
@@ -189,7 +192,7 @@ export function EstadoV3({
         </span>
       )}
       {tipo === "erro" && <AlertTriangle size={18} className="text-v3-erro" aria-hidden="true" />}
-      <p className="m-0 v3-subtitulo text-v3-texto">{titulo}</p>
+      {nivel === 1 ? <h1 className="m-0 v3-subtitulo text-v3-texto">{titulo}</h1> : <p className="m-0 v3-subtitulo text-v3-texto">{titulo}</p>}
       {children && <div className="max-w-[60ch] v3-corpo text-v3-texto-2">{children}</div>}
       {acao && <div className="pt-1">{acao}</div>}
     </div>

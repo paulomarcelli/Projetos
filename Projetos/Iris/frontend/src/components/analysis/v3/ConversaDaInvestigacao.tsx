@@ -564,7 +564,7 @@ export function ConversaDaInvestigacao({
 
   // criando a análise (antes de qualquer outra pergunta): a tela "pensando" com o ThinkingPromptInput (CriandoAnalise)
   const criando = !!primeiro && !daAnalise && seguintes.length === 0 && (processando || primeiro.resposta.tipo === "processando");
-  const telaCriando = primeiro && criando && <CriandoAnalise pergunta={primeiro.pergunta} etapas={etapas} aoInterromper={() => interromper(primeiro.id)} />;
+  const telaCriando = primeiro && criando && <CriandoAnalise pergunta={primeiro.pergunta} etapas={etapas} aoInterromper={() => interromper(primeiro.id)} texto={texto} aoMudarTexto={setTexto} />;
 
   if (modo === "pagina" && telaCriando)
     return (

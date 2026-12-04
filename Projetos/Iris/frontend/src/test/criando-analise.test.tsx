@@ -36,3 +36,14 @@ describe("Criando a análise (ThinkingPromptInput)", () => {
     expect(aoEnviar).toHaveBeenCalledWith("Olá", { think: true });
   });
 });
+
+describe("Criando a análise: o texto digitado não se perde", () => {
+  it("o campo é controlado pela conversa (valor e mudança vêm de fora)", async () => {
+    const mudar = vi.fn();
+    render(<CriandoAnalise pergunta="P?" etapas={["pergunta"]} aoInterromper={() => {}} texto="já digitado" aoMudarTexto={mudar} />);
+    const campo = screen.getByRole("textbox");
+    expect(campo).toHaveValue("já digitado");
+    await userEvent.type(campo, "!");
+    expect(mudar).toHaveBeenLastCalledWith("já digitado!");
+  });
+});

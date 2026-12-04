@@ -37,9 +37,10 @@ function NaoEncontrado() {
   return (
     <EstadoV3
       titulo="Esta página não existe"
+      nivel={1}
       acao={
         <Link to={ROTAS.inicio} className="v3-botao v3-botao-secundario v3-botao-pequeno">
-          Voltar à visão geral
+          Voltar ao início
         </Link>
       }
     >

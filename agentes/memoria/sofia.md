@@ -347,6 +347,9 @@ aqui.
   sequência, não cartões diferentes lado a lado. Tipo epistêmico igual em todos os itens: diga uma vez no apoio do
   bloco. Selo "exemplo", círculo numerado e "Etapa N" não explicam nada a quem escreve. Lugar para botão de outra
   branch: componente-slot com `empty:hidden`, na posição exata que a outra branch usa (olhe o diff dela antes).
+- 04/12/2026 · Iris módulos do cenário: "tipo dito uma vez" só quando TODOS os itens têm o mesmo tipo; com tipos
+  misturados o selo fica no item (é informação). Ao trocar a coleção de variáveis no Figma, procure texto com a mesma
+  variável do fundo do pai (pílulas ficam ilegíveis) e confira que sobrou 0 ligação à coleção antiga.
 
 ## Registro de tarefas
 
@@ -384,6 +387,7 @@ Uma linha por tarefa. Resultado: **perfeito** (sem retrabalho), **com ajustes** 
 | 04/12/2026 | Iris: painéis laterais ("Como foi feita?" e menu do celular) com o Dialog do Animate UI, entrada e saída animadas, foco preso/Esc/foco de volta, carregados sob demanda; commit local 3b38562 | aguardando o retorno do Paulo | cerca de 2 h (com pausa por limite) | sem créditos de IA | Primeira tentativa de instalar foi bloqueada (autorização via agente). Foco voltando ao BODY e foco ao navegar só apareceram no teste com Playwright: testar teclado sempre. |
 | 04/12/2026 | Iris v4 "Noite clara": paleta AA nova nos dois temas (v4.css), análise sem o retângulo de foco, biblioteca em colunas com resumo, login dividido, landing mais limpa e título de partículas "O que vamos explorar com prospectiva?" (pedido no meio); Figma: coleção v4 · cor + página 05; 7 commits locais em iris/v4 (e70c691…60f9be9) | aguardando o retorno do Paulo | cerca de 3 h | sem créditos de IA | Herói da landing quase igual (precisa decisão do Paulo); telas 03/04 do Figma ainda na coleção do Horizonte. |
 | 04/12/2026 | Iris · análise para o FutuRI Lab (RI): menos poluição, ordem do policy brief, conjuntura e atores, cenários com anatomia igual (narrativa, sinais, implicações), "cenários (contrafactuais)", lugar do Exportar policy brief; Figma página 06; 5 commits locais (d4510a7…dc81230) | aguardando o retorno do Paulo | cerca de 1 h 30 | sem créditos de IA | Módulos do cenário aberto ainda carregados de selos; ABNT depende de dados que o resultado não traz. |
+| 04/12/2026 | Iris pendências v4: 9 módulos do cenário limpos (cabeçalho único, tipo uma vez, linha do tempo neutra), Figma 03/04 na v4 · cor + login dividido e biblioteca em colunas, legado do acervo migrado; 4 commits locais (1af93cf…0fc5314) | aguardando o retorno do Paulo | cerca de 1 h 30 | sem créditos de IA | Telas 03/04 do Figma ainda na composição antiga; celular do login e da biblioteca não desenhado. |
 
 - 01/12/2026: o Paulo APROVOU a logo nova da Iris (3 estrelas, redesenho no Affinity), em petróleo dentro do app (papel no tema escuro, simplificada até 24 px). O roxo fica só em peças de marca. A landing continua com a logo antiga até nova decisão.
 

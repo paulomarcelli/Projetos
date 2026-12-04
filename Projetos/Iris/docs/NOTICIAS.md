@@ -163,6 +163,16 @@ seis tabelas (sem vetores, porque não há chave aqui).
 
 ## Pendências
 
+- **Quando o motor de análise for ligado (combinado com o Paulo, 04/12):**
+  1. **Registro das notícias usadas:** guardar, ligadas a cada análise, as notícias que ela recebeu
+     (título, veículo, link, data, trecho, aderência). Sem embeddings: poucas linhas por análise. Permite
+     reabrir a análise e ver em que notícias ela se baseou, mesmo que o link saia do ar.
+  2. **Medidor de custo:** gravar o `usage_metadata` de cada chamada (tokens de entrada, de saída e
+     em cache, por etapa) e o custo calculado com a tabela de preços do `.env`; mostrar o custo real
+     de cada análise. Estimativa antes da medição: ~US$ 0,01 (GPT-5 nano) a ~US$ 0,04 (GPT-5 mini)
+     por análise completa com 5 perguntas na conversa.
+  3. Montar o pedido com a parte fixa no início (método, documentos, notícias) para aproveitar o
+     cache de prompt.
 - Filtro de relevância: medir os casos limítrofes com o uso real; se ficarem caros, um classificador
   leve (embeddings + regressão logística) treinado com as matérias que a pessoa abre ou descarta.
 - Testar com chave real e medir custo por rodada; avaliar a extração com um conjunto anotado.

@@ -1162,3 +1162,38 @@ filho no merge. Estilo: botão quieto da barra, igual ao "PDF" (ícone de 17 px,
 
 "Cenários (contrafactuais)" no título de Futuros; "Conjuntura e atores" em Entender; "Referências (fontes) e método"
 em Fundamentos. O resto continua na língua da Iris.
+
+## 22. Cenário aberto, Figma e legado (Sofia, 04/12/2026)
+
+### 22.1 Os 9 módulos do cenário aberto (a regra do §21)
+
+- **Cabeçalho único de módulo:** um h2 (`v3-secao`), uma frase de apoio (`v3-legenda texto-3`, até 62ch) e um fio
+  `linha` em cima de cada módulo. Sem número. Premissas e Condições, antes lado a lado, ficam numa coluna como os
+  demais. A barra de módulos e as perguntas sugeridas continuam proibidas.
+- **Tipo dito uma vez:** quando todas as afirmações de um módulo têm o mesmo tipo (premissas, tendências, evidências,
+  encadeamentos), o apoio ou o rótulo diz "Todas são hipóteses" (ou fatos, inferências) e o selo sai dos itens. Com
+  tipos misturados, o selo fica em cada item.
+- **Linha do tempo neutra** (`LinhaDeMarcos`): fio vertical `linha-forte`, ponto vazado por marco (cheio no ponto de
+  inflexão), ano em `v3-dados texto-3`. Saíram as caixas tracejadas em âmbar; cada marco ainda diz "Projeção da
+  análise" ou "Condicional".
+- **Sinais** (`IndicadorDeAlerta`, também em Fundamentos): linha de lista com fio, sem caixa nem ícone de alerta; o
+  efeito ("Reforça o cenário B") é texto com seta; variável, período e onde verificar numa linha `texto-3`.
+- **Evidências e limites:** listas com fio; as contrárias se distinguem pelo rótulo "Contrariam", não por caixa âmbar.
+- **Mini-matriz:** células vazias em `recuo`, sem tracejado; a do cenário na cor dele.
+
+### 22.2 Figma
+
+- Páginas **03 · Telas desktop** e **04 · Telas celular**: as 969 ligações de cor saíram de "Horizonte · cor" e foram
+  para **v4 · cor** (cada quadro com o modo Escuro ou Claro). Mapa: fundo/base → fundo; fundo/superficie e
+  vidro/preenchimento → superficie; vidro/borda → linha; linha/forte → linha-forte; texto/principal, secundario,
+  terciario → texto, texto-2, texto-3; acao/link → acao; acao/suave e ia/amanhecer → acao-suave; ia/1-azul →
+  primario; ia/2-violeta → acao; ia/3-rosa → vinho; estado/atencao → atencao; cenários → cenario-a/b/c. As pílulas
+  "Exemplo" e "Rascunho" ganharam fundo a 16% (o texto sumia). As composições dessas páginas ainda são as do Horizonte.
+- Página **05 · v4 Noite clara**: novos quadros **v4 · Entrar (dividido)** e **v4 · Base de conhecimento (colunas)**,
+  1440 × 900, Escuro e Claro (`14:2`, `14:45`, `14:150`, `14:193`).
+
+### 22.3 Legado migrado
+
+`EnvioDeDocumento.tsx` e `ListaDeDocumentos.tsx` não usam mais `botao`, `campo`, `numeros`, `ciano`, `grafite`,
+`abismo`, `rounded-padrao`, `text-corpo/legenda/micro` nem `Esqueleto`: usam `v3-botao`, `v3-campo`, `v3-dados`,
+`v3-corpo`, `v3-legenda`, `v3-link`, `v3-esqueleto`, `v3-entra` e os tokens `v3-*`. O favorito tem alvo de 44 px.

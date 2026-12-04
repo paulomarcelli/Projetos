@@ -13,6 +13,7 @@
  * Lógica real: rascunho a cada resposta (useRascunhos), `?pergunta=` (entra na caixa sem enviar), `?rascunho=` (retoma),
  * `iniciarConversa` com a delimitação. As deduções são regras simples (delimitacao.ts).
  */
+import { ArcoDoHorizonte } from "../../common/Horizonte";
 import { Check, CirclePlus } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
@@ -374,7 +375,8 @@ export function NovaInvestigacaoConversacional({ rascunhoId, perguntaInicial = "
   // ================================================================== D1 / M1 · entrada
   if (!e.questao)
     return (
-      <div className="flex min-h-[calc(100dvh-var(--altura-topo,64px)-6rem)] flex-col items-center justify-center pb-28 md:pb-10">
+      <div className="relative isolate flex min-h-[calc(100dvh-var(--altura-topo,64px)-6rem)] max-md:overflow-x-clip flex-col items-center justify-center pb-28 md:pb-10">
+        <ArcoDoHorizonte className="hz-arco-inicio" />
         {/* Opção B da Visão geral: uma linha de "sinal novo" acima da saudação só quando houver sinal REAL do
             monitoramento. Ponto de integração: quando a API de monitoramento existir, ler aqui o último sinal novo das
             investigações (services/api) e mostrar uma linha com link para /app/monitoramento. Hoje não há API: nada aparece. */}

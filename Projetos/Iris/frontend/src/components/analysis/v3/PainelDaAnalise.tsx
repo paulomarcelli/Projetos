@@ -37,12 +37,10 @@ function Secao({ id, numero, children }: { id: Parada; numero: number; children:
     <section id={`secao-${id}`} aria-labelledby={`titulo-${id}`} data-parada={id} className="scroll-mt-4">
       <header className="mb-6 flex flex-col gap-1.5">
         <h2 id={`titulo-${id}`} className="m-0 flex items-center gap-3 v3-titulo text-v3-texto">
-          <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-full bg-v3-recuo v3-numeral text-v3-texto-2">
-            {numero}
-          </span>
+          <span aria-hidden="true" className="hz-astro" data-numero={numero} />
           {s.titulo}
         </h2>
-        <p className="m-0 pl-11 v3-legenda text-v3-texto-3">{s.apoio}</p>
+        <p className="m-0 pl-6 v3-legenda text-v3-texto-3">{s.apoio}</p>
       </header>
       {children}
     </section>

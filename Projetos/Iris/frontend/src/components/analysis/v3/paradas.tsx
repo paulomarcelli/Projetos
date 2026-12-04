@@ -63,9 +63,9 @@ export function ParadaEntender() {
             O que isso muda no futuro
           </h3>
           <ol className="m-0 flex list-none flex-col gap-3 p-0">
-            {achados.map((a, i) => (
-              <li key={a.texto} className="rounded-[14px] border border-v3-linha bg-v3-superficie p-4 sm:p-5">
-                <AfirmacaoComEvidencia a={a} numero={String(i + 1).padStart(2, "0")} />
+            {achados.map((a) => (
+              <li key={a.texto} className="hz-cartao-futuro p-4 sm:p-5">
+                <AfirmacaoComEvidencia a={a} />
               </li>
             ))}
           </ol>

@@ -16,20 +16,18 @@ export function Camadas() {
   return (
     <div className="flex flex-col gap-10">
       <ol className="m-0 grid list-none gap-4 p-0 md:grid-cols-3">
-        {CAMADAS.map((c, i) => (
-          <li key={c.rotulo} className="flex flex-col gap-3 rounded-[16px] border border-v3-linha bg-v3-superficie p-5 shadow-v3-cartao sm:p-6">
+        {CAMADAS.map((c) => (
+          <li key={c.rotulo} className="hz-cartao-futuro flex flex-col gap-3 p-5 sm:p-6">
             <span className="flex items-center justify-between gap-3">
               <ChipEpistemico tipo={TIPO[c.rotulo as keyof typeof TIPO]} />
-              <span aria-hidden="true" className="v3-dados text-v3-texto-3">
-                {String(i + 1).padStart(2, "0")}
-              </span>
+              <span aria-hidden="true" className="hz-astro" />
             </span>
             <h3 className="m-0 v3-subtitulo text-v3-texto">{c.titulo}</h3>
             <p className="m-0 v3-corpo text-v3-texto-2">{c.texto}</p>
           </li>
         ))}
       </ol>
-      <figure className="m-0 flex flex-col gap-3 rounded-[16px] border border-v3-linha bg-v3-recuo/50 p-5 sm:p-8">
+      <figure className="hz-cartao-futuro m-0 flex flex-col gap-3 p-5 sm:p-8">
         <GrafismoFuturos tamanho="landing" className="max-md:hidden" />
         <GrafismoFuturos tamanho="landing-celular" className="md:hidden" />
         <figcaption className="v3-legenda text-v3-texto-3">
@@ -44,18 +42,15 @@ export function Camadas() {
 export function EstadoDoProjeto() {
   return (
     <ol className="m-0 grid list-none gap-3 p-0 sm:grid-cols-2 lg:grid-cols-3">
-      {METODO.map((e, i) => {
+      {METODO.map((e) => {
         const disponivel = e.estado === "disponivel";
         const proxima = e.estado === "proxima";
         return (
           <li
             key={e.titulo}
-            className={`flex flex-col gap-3 rounded-[16px] border bg-v3-superficie p-5 ${disponivel ? "border-v3-acao" : "border-v3-linha"} ${disponivel || proxima ? "shadow-v3-cartao" : ""}`}
+            className={`hz-cartao-futuro flex flex-col gap-3 p-5 ${disponivel ? "!border-v3-acao" : ""}`}
           >
             <span className="flex items-center justify-between gap-3">
-              <span aria-hidden="true" className="v3-dados text-v3-texto-3">
-                {String(i + 1).padStart(2, "0")}
-              </span>
               <span
                 className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 v3-legenda font-medium ${
                   disponivel ? "border-v3-acao bg-v3-acao-suave text-v3-acao" : proxima ? "border-v3-linha-forte text-v3-texto" : "border-dashed border-v3-linha-forte text-v3-texto-2"

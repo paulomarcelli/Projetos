@@ -14,6 +14,7 @@ import { ArrowDown, ArrowRight } from "lucide-react";
 import { m, type Variants } from "motion/react";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
+import { ArcoDoHorizonte } from "../../components/common/Horizonte";
 import { LinkDeSalto } from "../../components/common/LinkDeSalto";
 import { MarcaDaPlataforma } from "../../components/common/Marca";
 import { Movimento } from "../../components/common/movimento";
@@ -113,21 +114,16 @@ export function PaginaLanding() {
             </m.div>
           </section>
 
-          {/* TEMAS: uma linha estática, sem letreiro que corre */}
-          <div className="border-y border-v3-linha">
-            <p className="mx-auto m-0 flex max-w-6xl flex-wrap items-center justify-center gap-x-3 gap-y-1 px-4 py-5 text-center v3-legenda text-v3-texto-2 sm:px-6">
-              <span className="sr-only">Temas que a Iris investiga: </span>
-              {TEMAS.map((t, i) => (
-                <span key={t} className="inline-flex items-center gap-3">
+          {/* TEMAS: chips de vidro (Galaxy AI: chips de categoria); são rótulos, não botões */}
+          <div className="px-4 py-6 sm:px-6">
+            <h2 className="sr-only">Temas que a Iris investiga</h2>
+            <ul className="mx-auto m-0 flex max-w-5xl list-none flex-wrap items-center justify-center gap-2.5 p-0">
+              {TEMAS.map((t) => (
+                <li key={t} className="hz-chip v3-legenda font-medium text-v3-texto-2">
                   {t}
-                  {i < TEMAS.length - 1 && (
-                    <span aria-hidden="true" className="text-v3-texto-3">
-                      ·
-                    </span>
-                  )}
-                </span>
+                </li>
               ))}
-            </p>
+            </ul>
           </div>
 
           <Secao
@@ -153,6 +149,7 @@ export function PaginaLanding() {
 
           {/* CHAMADA FINAL */}
           <section aria-labelledby="t-chamada" className="lp4-palco relative isolate overflow-hidden px-4 py-24 sm:px-6 sm:py-32">
+            <ArcoDoHorizonte className="hz-arco-chamada" />
             <div className="mx-auto flex max-w-2xl flex-col items-center gap-7 text-center">
               <h2 id="t-chamada" className="m-0 lp4-secao-titulo">
                 Faça a primeira pergunta.

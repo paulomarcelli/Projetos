@@ -16,7 +16,7 @@ import { Suspense, useEffect, useRef } from "react";
 import { Link, useLocation, useOutlet } from "react-router";
 import { MarcaDaPlataforma } from "../../components/common/Marca";
 import { CURVA_SAIDA, Movimento } from "../../components/common/movimento";
-import { GrafismoFuturos } from "../../components/v3/GrafismoFuturos";
+import { ArcoDoHorizonte } from "../../components/common/Horizonte";
 import { MARCA } from "../../config/marca";
 import { ROTAS } from "../../config/rotas";
 
@@ -49,7 +49,7 @@ export function LayoutConta() {
     <Movimento>
       <div className="iris-v3 relative isolate flex min-h-dvh flex-col bg-v3-fundo text-v3-texto">
         <div className="v3-fundo-conta -z-10" aria-hidden="true">
-          <GrafismoFuturos tamanho="landing" className="absolute top-1/2 left-1/2 w-[min(1200px,120vw)] -translate-x-1/2 -translate-y-1/2 opacity-[0.16] max-lg:hidden" />
+          <ArcoDoHorizonte className="hz-arco-conta" />
         </div>
 
         <header
@@ -78,7 +78,7 @@ export function LayoutConta() {
           </div>
           <div className="flex max-w-[440px] flex-col gap-1 text-center v3-legenda text-v3-texto-3">
             <p className="m-0 text-v3-texto-2">{MARCA.conceito}</p>
-            <p className="m-0 max-lg:hidden">Ao fundo, ilustração conceitual: um presente que se abre em três futuros possíveis. Sem dados.</p>
+            <p className="m-0 max-lg:hidden">Ao fundo, o horizonte: a curva da Terra ao amanhecer. Ilustração, sem dados.</p>
           </div>
         </main>
 

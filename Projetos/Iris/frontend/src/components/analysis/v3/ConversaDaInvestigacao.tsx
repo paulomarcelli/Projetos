@@ -140,7 +140,6 @@ function MotorIndisponivel({ conversa, aoVerExemplo }: { conversa: Conversa; aoV
 
 // ------------------------------------------------------------------ P3: resultado e cartões de futuro (35:130)
 
-const FIO_ESQUERDO: Record<CenarioId, string> = { A: "border-l-v3-cenario-a", B: "border-l-v3-cenario-b", C: "border-l-v3-cenario-c" };
 
 function CartaoDeFuturo({ r, id }: { r: ResultadoDeInvestigacao; id: CenarioId }) {
   const visao = useVisao();
@@ -155,7 +154,7 @@ function CartaoDeFuturo({ r, id }: { r: ResultadoDeInvestigacao; id: CenarioId }
       onClick={() => visao?.abrirCenario(id)}
       aria-label={`Cenário ${id}, ${c.nome}: abrir na análise`}
       data-citado={n ?? undefined}
-      className={`flex h-full flex-col gap-1.5 rounded-[14px] border border-v3-linha-forte border-l-[3px] bg-v3-superficie p-4 text-left shadow-v3-cartao hover:bg-v3-recuo ${FIO_ESQUERDO[id]} ${n ? CLASSE_CITADO : ""}`}
+      className={`hz-cartao-futuro flex h-full flex-col gap-1.5 p-4 text-left ${n ? CLASSE_CITADO : ""}`}
     >
       <span className="flex items-start justify-between gap-2">
         <span className="flex items-start gap-2">

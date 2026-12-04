@@ -26,8 +26,8 @@ export function LinhaDeInvestigacao({ item, aoRemover }: { item: ItemInvestigaca
     item.emAndamento ? "processando agora" : `atualizada ${quando(item.data)}`,
   ].filter(Boolean);
   return (
-    <li className="flex items-start gap-2 border-b border-v3-linha">
-      <Link to={item.para} className="group flex min-w-0 flex-1 items-start gap-4 py-4 hover:bg-v3-recuo/60 sm:px-2">
+    <li className="hz-cartao-futuro mb-3 flex items-start gap-2">
+      <Link to={item.para} className="group flex min-w-0 flex-1 items-start gap-4 rounded-[inherit] px-4 py-4 sm:px-5">
         <Icone size={20} strokeWidth={1.75} aria-hidden="true" className="mt-0.5 shrink-0 text-v3-texto-2" />
         <span className="flex min-w-0 flex-1 flex-col gap-1">
           <span className="v3-corpo font-semibold text-v3-texto [overflow-wrap:anywhere] group-hover:underline">{item.titulo}</span>

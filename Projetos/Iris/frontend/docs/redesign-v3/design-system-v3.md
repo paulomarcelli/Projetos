@@ -995,3 +995,11 @@ A regra (§6, decisão de 01/12) diz: **referência = tendencial, marcada pelo d
 ("faixa cenário de referência"), §5 Cartão de cenário ("B · Tendencial … B diz Cenário de referência"), §7 Futuros
 ("cenário de referência (B) largo") e §8 ("Cenário B (referência) + chat"). No código, `cenarioDeReferencia`
 (`prospectiva.ts`) e `useMinhasInvestigacoes.ts` usam o arquétipo "Continuidade" e só **caem no B** se ele faltar.
+
+## 19. Horizonte (Sofia, 04/12/2026)
+
+A camada visual atual é a Horizonte: espaço profundo com aurora, vidro, pílulas, o gradiente reservado à IA e o **arco do
+horizonte** como assinatura (uma vez por tela). Figma: https://www.figma.com/design/VIijbz0fIKE02WetjbjexC (estudo,
+fundamentos com contraste, componentes e telas desktop/celular em escuro e claro). Tokens em `src/styles/horizonte.css`;
+decisões, contraste e capturas em `docs/redesign-v3/horizonte-sofia.md`. Regras novas: rótulo sem caixa-alta, títulos em
+peso 440, sem numeração 1/01 (no lugar, o astro `.hz-astro`), cartões em vidro (`.hz-cartao-futuro`) sem faixa lateral.

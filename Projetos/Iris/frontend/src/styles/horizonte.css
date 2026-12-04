@@ -26,6 +26,8 @@
   --hz-ia-2: #9a7bff;
   --hz-ia-3: #f08bb4;
   --hz-ia: linear-gradient(100deg, var(--hz-ia-1) 0%, var(--hz-ia-2) 55%, var(--hz-ia-3) 100%);
+  /* a ponta de luz do arco do horizonte (Galaxy AI: o amarelo-pálido do amanhecer); só decorativo */
+  --hz-amanhecer: #ffe3a3;
   /* o mesmo gradiente, escurecido para levar texto branco com contraste AA (≥ 4,5:1) */
   --hz-ia-forte: linear-gradient(100deg, #2f63e6 0%, #6a48df 55%, #a23fae 100%);
   --hz-vidro: rgb(18 24 42 / 0.58);
@@ -93,7 +95,8 @@
 :root[data-tema="claro"] .iris-v3 {
   --hz-ia-1: #3a72f5;
   --hz-ia-2: #7d5cf0;
-  --hz-ia-3: #e0699d;
+  --hz-ia-3: #c2427f; /* Sofia 04/12: era #e0699d (2,9:1); agora 4,5:1 no fundo claro, vale para texto grande em gradiente */
+  --hz-amanhecer: #f2b84b;
   --hz-vidro: rgb(255 255 255 / 0.7);
   --hz-vidro-borda: rgb(40 60 120 / 0.1);
   --hz-vidro-brilho: inset 0 1px 0 rgb(255 255 255 / 0.9);
@@ -143,23 +146,31 @@
 }
 
 @layer components {
-/* ------------------------------------------------------------------ tipografia: mais leve e mais aberta */
+/* ------------------------------------------------------------------ tipografia (Sofia, 04/12): leve, aberta, sem cara de jornal */
+/* Títulos em peso 440 e fechados (Figma: Exibição/Pergunta e Título/Página, Inter Regular, -3% / -2%). O peso 650
+   da v3 lia como manchete; a leveza é o que o Gemini e o One UI fazem nos títulos grandes. */
 .iris-v3 .v3-manchete,
-.iris-v3 .v3-titulo,
-.iris-v3 .v3-secao {
-  font-weight: 560;
+.iris-v3 .v3-titulo {
+  font-weight: 440;
   letter-spacing: -0.03em;
 }
 .iris-v3 .v3-secao {
+  font-weight: 500;
   letter-spacing: -0.02em;
+}
+.iris-v3 .v3-subtitulo {
+  font-weight: 500;
 }
 .iris-v3 .v3-sintese {
   font-weight: 400;
   letter-spacing: -0.012em;
 }
+/* rótulos: sem caixa-alta espaçada (o "chapéu" de editorial). Só a inicial maiúscula, num tamanho legível. */
 .iris-v3 .v3-rotulo {
+  font-size: calc(0.8125rem * var(--escala-texto));
   font-weight: 600;
-  letter-spacing: 0.08em;
+  letter-spacing: 0;
+  text-transform: none;
 }
 .iris-v3 .v3-numeral,
 .iris-v3 .v3-dados {
@@ -358,6 +369,60 @@
   animation: hz-varre 1.8s ease-in-out infinite;
 }
 
+/* astro: o círculo que marca uma seção ou um cenário (substitui a numeração 1 / 01 e a faixa lateral colorida) */
+.hz-astro {
+  display: inline-block;
+  flex-shrink: 0;
+  width: 12px;
+  height: 12px;
+  border-radius: 999px;
+  background: var(--hz-ia);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--hz-ia-2) 70%, transparent);
+}
+.hz-astro[data-cenario="A"] {
+  background: var(--color-v3-cenario-a);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--color-v3-cenario-a) 75%, transparent);
+}
+.hz-astro[data-cenario="B"] {
+  background: var(--color-v3-cenario-b);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--color-v3-cenario-b) 75%, transparent);
+}
+.hz-astro[data-cenario="C"] {
+  background: var(--color-v3-cenario-c);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--color-v3-cenario-c) 75%, transparent);
+}
+/* cartão de futuro: vidro; a cor do cenário mora no astro e no rótulo */
+.iris-v3 .hz-cartao-futuro {
+  border-radius: var(--radius-v3-painel);
+  background: var(--hz-vidro);
+  border: 1px solid var(--hz-vidro-borda);
+  box-shadow: var(--hz-vidro-brilho), var(--shadow-v3-cartao);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  backdrop-filter: blur(18px) saturate(150%);
+  transition:
+    border-color 160ms,
+    background-color 160ms,
+    transform 160ms var(--ease-saida);
+}
+@media (hover: hover) and (pointer: fine) {
+  .iris-v3 .hz-cartao-futuro:hover {
+    background: color-mix(in srgb, var(--color-v3-elevada) 80%, transparent);
+    border-color: var(--color-v3-linha-forte);
+  }
+}
+/* chips de tema (landing): vidro em pílula, sem ação (são rótulos) */
+.hz-chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: var(--hz-vidro);
+  border: 1px solid var(--hz-vidro-borda);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+
 } /* fim de @layer components */
 
 /* ------------------------------------------------------------------ moldura */
@@ -422,6 +487,107 @@
   }
 }
 
+/* ------------------------------------------------------------------ o arco do horizonte (Horizonte.tsx) */
+/* A curva da Terra vista de órbita: o planeta (lado da noite, na cor do fundo), uma borda de luz com a ponta clara à
+   esquerda e a cauda difusa à direita, um brilho desfocado por cima e a atmosfera azul-violeta acima da crista. O
+   círculo é 2,6× a largura do contêiner: só a calota de cima aparece. Os pontos do gradiente ficam entre 30% e 72%
+   da largura do círculo, que é a janela visível. */
+.hz-arco {
+  position: absolute;
+  inset: auto 0 0 0;
+  z-index: -1;
+  height: var(--hz-arco-altura, 300px);
+  overflow: hidden;
+  pointer-events: none;
+}
+.hz-arco-planeta,
+.hz-arco-planeta::after {
+  position: absolute;
+  left: 50%;
+  top: var(--hz-arco-crista, 46%);
+  width: max(260%, 1800px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  transform: translateX(-50%);
+}
+.hz-arco-planeta {
+  border: 1.5px solid transparent;
+  background:
+    linear-gradient(var(--color-v3-fundo), var(--color-v3-fundo)) padding-box,
+    linear-gradient(
+        90deg,
+        transparent 30%,
+        var(--hz-amanhecer) 40%,
+        var(--hz-ia-1) 46%,
+        var(--hz-ia-2) 56%,
+        color-mix(in srgb, var(--hz-ia-3) 45%, transparent) 64%,
+        transparent 72%
+      )
+      border-box;
+}
+.hz-arco-planeta::after {
+  content: "";
+  top: -4px;
+  left: 50%;
+  width: 100%;
+  border: 8px solid transparent;
+  background: linear-gradient(90deg, transparent 32%, var(--hz-amanhecer) 40%, var(--hz-ia-1) 46%, var(--hz-ia-2) 56%, transparent 70%) border-box;
+  -webkit-mask:
+    linear-gradient(#000 0 0) padding-box exclude,
+    linear-gradient(#000 0 0);
+  mask:
+    linear-gradient(#000 0 0) padding-box exclude,
+    linear-gradient(#000 0 0);
+  filter: blur(12px);
+  opacity: 0.5;
+}
+.hz-arco-atmosfera {
+  position: absolute;
+  left: 50%;
+  top: calc(var(--hz-arco-crista, 46%) - 120px);
+  width: min(1500px, 140%);
+  height: 260px;
+  transform: translateX(-50%);
+  border-radius: 999px;
+  background:
+    radial-gradient(closest-side at 42% 60%, color-mix(in srgb, var(--hz-ia-1) 30%, transparent), transparent),
+    radial-gradient(closest-side at 66% 62%, color-mix(in srgb, var(--hz-ia-2) 24%, transparent), transparent);
+  filter: blur(30px);
+}
+.hz-arco-amanhecer {
+  position: absolute;
+  left: calc(50% - 8%);
+  top: calc(var(--hz-arco-crista, 46%) - 4px);
+  width: min(220px, 30%);
+  height: 10px;
+  transform: translateX(-50%);
+  border-radius: 999px;
+  background: var(--hz-amanhecer);
+  filter: blur(9px);
+  opacity: 0.75;
+}
+:root[data-tema="claro"] .hz-arco-amanhecer {
+  opacity: 0.5;
+}
+/* a luz nasce uma vez (Gemini: movimento com começo e fim) */
+.hz-arco-planeta,
+.hz-arco-atmosfera,
+.hz-arco-amanhecer {
+  animation: hz-amanhece 1400ms var(--ease-saida, cubic-bezier(0.23, 1, 0.32, 1)) both;
+}
+.hz-arco-atmosfera {
+  animation-delay: 120ms;
+}
+.hz-arco-amanhecer {
+  animation-delay: 260ms;
+}
+@keyframes hz-amanhece {
+  from {
+    opacity: 0;
+    translate: 0 18px;
+  }
+}
+
 /* ------------------------------------------------------------------ utilitários Horizonte */
 /* texto com o gradiente da IA (títulos de destaque, nunca texto corrido) */
 .hz-texto-ia {
@@ -460,12 +626,20 @@
   .iris-v3 .v3-composer[data-ocupado],
   .iris-v3 .v3-esqueleto,
   .hz-orbe,
-  .hz-estrela-viva {
+  .hz-estrela-viva,
+  .hz-arco-planeta,
+  .hz-arco-atmosfera,
+  .hz-arco-amanhecer {
     animation: none;
   }
 }
 :root[data-movimento="reduzido"] .iris-v3 .v3-composer[data-ocupado],
-:root[data-movimento="reduzido"] .iris-v3 .v3-esqueleto {
+:root[data-movimento="reduzido"] .iris-v3 .v3-esqueleto,
+:root[data-movimento="reduzido"] .hz-orbe,
+:root[data-movimento="reduzido"] .hz-estrela-viva,
+:root[data-movimento="reduzido"] .hz-arco-planeta,
+:root[data-movimento="reduzido"] .hz-arco-atmosfera,
+:root[data-movimento="reduzido"] .hz-arco-amanhecer {
   animation: none;
 }
 
@@ -474,6 +648,9 @@
   .iris-v3 {
     background-image: none;
   }
+  .hz-arco {
+    display: none;
+  }
   .iris-v3 .v3-cartao,
   .hz-vidro,
   .iris-v3 .v3-destaque-conclusao {
@@ -481,4 +658,30 @@
     backdrop-filter: none;
     background: #fff;
   }
+}
+
+/* onde o arco aparece (uma vez por tela) */
+.hz-arco-inicio {
+  --hz-arco-altura: 240px;
+  --hz-arco-crista: 52%;
+  inset-inline: 0;
+}
+@media (min-width: 768px) {
+  .hz-arco-inicio {
+    inset-inline: -48px;
+  }
+}
+.hz-arco-conta {
+  --hz-arco-altura: 36vh;
+  --hz-arco-crista: 78%;
+}
+.hz-arco-chamada {
+  --hz-arco-altura: 72%;
+  --hz-arco-crista: 70%;
+}
+
+/* landing: títulos de seção leves como no app (Figma: Título/Seção, Inter 400, -2,5%) */
+.iris-v3 .lp4-secao-titulo {
+  font-weight: 440;
+  letter-spacing: -0.03em;
 }

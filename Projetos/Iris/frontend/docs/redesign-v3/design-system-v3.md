@@ -1020,3 +1020,85 @@ tem (CSS, tokens v3, lucide-react). Ainda não está no Figma: falta levar os qu
 
 Regras: um efeito por tela continua valendo (o arco do horizonte); estas são respostas a um gesto, não enfeite. Sem cor
 nova. Tudo respeita `prefers-reduced-motion` e a preferência "Reduzir sempre".
+
+## 20. v4 · Noite clara (Sofia, 04/12/2026)
+
+Pedido do Paulo: "melhore o design da Iris, a landing page, as análises, a biblioteca de arquivos, o login; vamos para a
+v4, melhore cores e etc". **A ideia:** a noite fica, mas a cor só aparece quando significa alguma coisa.
+
+- **Figma:** arquivo Horizonte, página **05 · v4 Noite clara** (https://www.figma.com/design/VIijbz0fIKE02WetjbjexC?node-id=11-25)
+  e a coleção de variáveis **v4 · cor** (22 variáveis `color-v3/*`, modos Escuro e Claro). As telas das páginas 03 e 04
+  ainda usam a coleção do Horizonte (pendência).
+- **Código:** `src/styles/v4.css`, importado por último em `globais.css`. Redefine os valores de `--color-v3-*` (fora de
+  camada) e o acabamento dos componentes (em `@layer components`). Não toca em `variaveis.css` nem no mapa.
+
+### 20.1 Tokens de cor (CSS = Figma)
+
+| Token | Escuro | Claro | Uso | Contraste (pior superfície) |
+|---|---|---|---|---|
+| `--color-v3-fundo` | #0b0e14 | #f5f6f8 | Fundo da página | — |
+| `--color-v3-superficie` | #11151d | #ffffff | Cartões, painéis, menu lateral | — |
+| `--color-v3-elevada` | #171c26 | #ffffff | Caixa de pergunta, menus | — |
+| `--color-v3-recuo` | #151a23 | #eef0f3 | Hover, trilhos, chips | — |
+| `--color-v3-linha` | #1f2530 | #e4e7ec | Fio de 1 px | — |
+| `--color-v3-linha-forte` | #2d3441 | #ccd2db | Borda de cartão, botão secundário | — |
+| `--color-v3-linha-campo` | #5f6a7d | #7b8494 | Borda de campo | 3,35 / 3,49 (≥ 3:1) |
+| `--color-v3-texto` | #eceef3 | #0e131c | Texto principal | 14,7 / 16,3 |
+| `--color-v3-texto-2` | #b4bccb | #3a4352 | Apoio | 8,9 / 8,7 |
+| `--color-v3-texto-3` | #8f99ab | #596272 | Auxiliar | 5,9 / 5,4 |
+| `--color-v3-acao` | #8fb5ff | #2856d8 | Links e ação | 8,3 / 5,4 |
+| `--color-v3-acao-suave` | #182235 | #e8eefc | Fundo de selo de ação | ação sobre ela: 7,8 / 5,3 |
+| `--color-v3-primario` | #3563e6 | #2856d8 | Botão primário, texto branco | branco: 5,2 / 6,2 |
+| `--color-v3-primario-hover` | #2c58d6 | #1d44b5 | Hover do primário | branco: 6,0 / 8,3 |
+| `--color-v3-atencao` | #f0c36d | #8a5700 | Hipótese, incerteza | 10,4 / 5,3 |
+| `--color-v3-cenario-a` | #5ed1bd | #0b6e60 | **A · continuidade** | 9,2 / 5,4 |
+| `--color-v3-cenario-b` | #ada2ff | #5440cc | **B · transformação** | 7,6 / 6,2 |
+| `--color-v3-cenario-c` | #ff9f87 | #ad3f26 | **C · ruptura** | 8,6 / 5,2 |
+| `--color-v3-sucesso` | #7bd8a4 | #1d7547 | Estado real: ok | 9,9 / 5,0 |
+| `--color-v3-erro` | #ff8f98 | #bb2335 | Estado real: falha | 7,8 / 5,4 |
+| `--color-v3-vinho` | #c78bb5 | #7a2e5c | Assinatura (volta ao valor decidido em 24/11) | 6,3 / 7,8 |
+| `--color-v3-foco` | #8fb5ff | #2856d8 | Anel de foco | — |
+
+Medido com a fórmula WCAG 2.x sobre fundo, superfície, elevada e recuo; a coluna mostra o pior dos quatro. Os cenários
+A, B e C mudam de tom (verde-água, violeta, coral) mas mantêm o significado e a letra; não dependem só da cor.
+
+### 20.2 Regras de uso
+
+1. **Uma cor de ação, sólida.** Botões primários, o botão de enviar e os links usam `primario`/`acao`. Nada de gradiente
+   em botão.
+2. **O gradiente da IA (`--hz-ia-1/2/3`) só em três lugares:** a estrela da marca, o arco do horizonte e o estado
+   "a Iris está pensando" (borda que gira, texto que brilha). E na palavra de destaque do título inicial quando não há
+   animação.
+3. **Superfícies chapadas.** Cartão = `superficie` + fio `linha` + sombra curta. Sem vidro desfocado nos cartões, sem
+   aurora no fundo do app; o palco da landing guarda uma luz baixa (`--v4-luz-palco`).
+4. **Um destaque animado por tela.** Início: o título de partículas (a estrela parou de "respirar"). Análise: só o
+   "pensando". Landing: as centelhas do IRIS. Tudo para com `prefers-reduced-motion` e "Reduzir sempre".
+5. **Foco:** anel de 2 px `foco` só para o teclado. Alvos de foco programático (`main`, `[tabindex="-1"]`) não desenham
+   anel (antes um retângulo azul cercava a análise inteira ao abrir).
+6. **Campo:** borda `linha-campo` (3:1). A caixa de pergunta em foco tem uma borda só, na cor de ação, com halo colado.
+7. **Medida de leitura:** a conclusão fica em `--v4-leitura` (68ch).
+
+### 20.3 O que mudou em cada tela
+
+| Tela | Mudança |
+|---|---|
+| Todas (/app) | Paleta v4, superfícies chapadas, menu lateral chapado, botões sólidos, borda de campo com contraste, sem anel no `main`. |
+| Análise | Número da parte neutro (sem gradiente); conclusão com fio sólido de ação e medida de leitura; "Aberta ao lado" virou um selo quieto (antes, botão apagado que parecia quebrado). |
+| Biblioteca (Base de conhecimento) | Resumo em quatro números reais (indexados, em processamento, com falha, sem texto extraível); lista em colunas (documento, ano, idioma, páginas, situação) com cabeçalho; ícone em quadrado (âmbar quando falta texto); "Limpar filtros". |
+| Gestão do acervo | O envio vem em cima e a tabela ganha a largura toda (o título não corta mais em duas linhas); o painel de envio só fica ao lado em telas muito largas (2xl). |
+| Login e contas | Tela dividida no desktop: à esquerda a marca (conceito + as três camadas Fato, Inferência, Hipótese) com o arco no pé; à direita o formulário solto, sem cartão nem grade de fundo. No celular, só o formulário. |
+| Landing | Temas viram uma linha de texto (sem nuvem de pílulas); cabeçalho das seções em duas colunas no desktop; botões sólidos; luz do palco nova. |
+| Início | Título "O que vamos explorar com prospectiva?" com o efeito de partículas (`src/components/ui/particle-title.tsx`). |
+
+### 20.4 Componente novo: título de partículas
+
+`ParticleTitle` (`src/components/ui/particle-title.tsx`), a partir do código que o Paulo trouxe, sem dependência nova
+(React + canvas). Props: `text`, `destaque` (palavra em gradiente quando não há animação), `as` (padrão h1),
+`classeTitulo` (padrão `v3-manchete`; a fonte, o tamanho e o espaçamento do canvas saem dela), `pausado`.
+
+- O h1 real fica no DOM (escondido visualmente só quando o canvas está ativo).
+- Tema por `data-tema`; cores = tokens v4 (tinta `texto`, poeira no gradiente da IA). As manchas de brilho do original
+  **não** são desenhadas (seriam um orbe esbranquiçado).
+- Quebra em duas linhas no celular; altura de 7 rem (7,5 no desktop).
+- Para no texto enquanto a pessoa escreve (`pausado`), fora da tela e com a aba escondida.
+- Sem animação (movimento reduzido, sem canvas, sem observadores): só o texto, com `prospectiva` em gradiente.

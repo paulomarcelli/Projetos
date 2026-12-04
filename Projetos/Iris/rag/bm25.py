@@ -1,8 +1,11 @@
-"""BM25 (Okapi) com índice invertido, em memória.
+"""BM25 com índice invertido, em memória.
 
-As fórmulas são as do `rank_bm25.BM25Okapi` (k1 = 1,5; b = 0,75; IDF negativo trocado por
-epsilon × IDF médio, epsilon = 0,25), e os testes conferem que as notas são iguais. A diferença é o
-índice invertido: só os trechos que têm algum termo da pergunta são pontuados, e um filtro
+Fórmula do Okapi BM25 (k1 = 1,5; b = 0,75, os padrões do `rank_bm25`) com o IDF do Lucene,
+log(1 + (N - df + 0,5) / (df + 0,5)), que é sempre positivo. O IDF clássico do Okapi zera ou fica
+negativo quando o termo está em metade ou mais dos trechos: numa base com 1 ou 2 trechos (o primeiro
+PDF enviado), nada seria achado. Os testes conferem as notas contra o `rank_bm25` com esse IDF.
+
+O índice invertido só pontua os trechos que têm algum termo da pergunta, e um filtro
 (`permitidos`) limita a conta aos trechos que passaram pelos filtros de período, país etc.
 
 O corpus inteiro entra no IDF (e no tamanho médio), mesmo quando a busca é filtrada: a raridade de
@@ -19,7 +22,6 @@ from dataclasses import dataclass, field
 
 K1 = 1.5
 B = 0.75
-EPSILON = 0.25
 
 
 @dataclass
@@ -42,16 +44,8 @@ class IndiceBM25:
         if n == 0:
             return indice
         indice.media = sum(indice.tamanhos.values()) / n
-        soma, negativos = 0.0, []
         for termo, df in frequencia.items():
-            valor = math.log(n - df + 0.5) - math.log(df + 0.5)
-            indice.idf[termo] = valor
-            soma += valor
-            if valor < 0:
-                negativos.append(termo)
-        eps = EPSILON * soma / len(indice.idf)
-        for termo in negativos:
-            indice.idf[termo] = eps
+            indice.idf[termo] = math.log(1 + (n - df + 0.5) / (df + 0.5))
         return indice
 
     def __len__(self) -> int:

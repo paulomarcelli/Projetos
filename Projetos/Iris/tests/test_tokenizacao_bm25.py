@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import math
+
 import pytest
 from rank_bm25 import BM25Okapi
 
@@ -65,9 +67,17 @@ CORPUS = {
 }
 
 
-def test_bm25_igual_ao_rank_bm25():
+class BM25Lucene(BM25Okapi):
+    """rank_bm25 com o IDF do Lucene, log(1 + (N - df + 0,5) / (df + 0,5)): sempre positivo."""
+
+    def _calc_idf(self, nd):
+        for termo, df in nd.items():
+            self.idf[termo] = math.log(1 + (self.corpus_size - df + 0.5) / (df + 0.5))
+
+
+def test_bm25_igual_ao_rank_bm25_com_idf_do_lucene():
     ids = list(CORPUS)
-    referencia = BM25Okapi([CORPUS[i] for i in ids])
+    referencia = BM25Lucene([CORPUS[i] for i in ids])
     indice = IndiceBM25.construir(CORPUS.items())
     for pergunta in (["sancao"], ["petroleo", "sancao"], ["acordo", "clima"], ["inexistente"]):
         esperado = dict(zip(ids, referencia.get_scores(pergunta), strict=True))
@@ -82,6 +92,15 @@ def test_bm25_buscar_ordena_e_filtra():
     assert [i for i, _ in indice.buscar(["sancao"], k=5, permitidos={30, 40})] == [30]
     assert indice.buscar(["inexistente"], k=5) == []
     assert indice.buscar([], k=5) == []
+
+
+@pytest.mark.parametrize("n", [1, 2])
+def test_bm25_acha_em_base_pequena(n):
+    """Com o IDF do Okapi, base de 1 ou 2 trechos dá nota <= 0 a tudo e nada é achado."""
+    base = {1: ["acordo", "mercosul", "uniao"], 2: ["sancao", "russia", "acordo"]}
+    indice = IndiceBM25.construir(list(base.items())[:n])
+    assert [i for i, _ in indice.buscar(["mercosul"], k=3)] == [1]
+    assert {i for i, _ in indice.buscar(["acordo"], k=3)} == set(list(base)[:n])
 
 
 def test_bm25_vazio():

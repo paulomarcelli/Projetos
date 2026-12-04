@@ -1,0 +1,157 @@
+"""Busca da base única sem banco: filtros validados, diversidade e recuperação adaptativa."""
+
+from __future__ import annotations
+
+import uuid
+from datetime import UTC, datetime
+
+import pytest
+
+from rag import busca
+from rag.busca import FiltroInvalido, Filtros, Resultado, diversificar
+
+
+def test_filtros_normalizam():
+    f = Filtros(
+        paises=["bra", "Argentina", "BRA"],
+        regioes=["America-Sul"],
+        temas=["Economia"],
+        idiomas=["pt-BR", "en"],
+        tipos=["PDF"],
+        credibilidade_minima=" Media ",
+    )
+    assert f.paises == ("BRA", "ARG")
+    assert f.regioes == ("america-sul",) and f.temas == ("economia",)
+    assert f.idiomas == ("pt", "en") and f.tipos == ("pdf",)
+    assert f.credibilidade_minima == "media"
+    assert not f.vazio and Filtros().vazio
+    assert len(f.condicoes()) == 6
+
+
+@pytest.mark.parametrize(
+    ("campos", "trecho_da_mensagem"),
+    [
+        ({"paises": ["XYZ"]}, "ISO alfa-3"),
+        ({"paises": ["Brasil e Argentina"]}, "ISO alfa-3"),  # nome ambíguo não vira dois
+        ({"regioes": ["atlantida"]}, "america-sul"),
+        ({"temas": ["astrologia"]}, "economia"),
+        ({"tipos": ["video"]}, "noticia"),
+        ({"idiomas": ["português"]}, "ISO 639-1"),
+        ({"credibilidade_minima": "otima"}, "baixa, media, alta"),
+        (
+            {"desde": datetime(2026, 2, 1, tzinfo=UTC), "ate": datetime(2026, 1, 1, tzinfo=UTC)},
+            "depois do fim",
+        ),
+    ],
+)
+def test_filtro_invalido_tem_erro_claro(campos, trecho_da_mensagem):
+    with pytest.raises(FiltroInvalido, match=trecho_da_mensagem):
+        Filtros(**campos)
+
+
+def res(n: int, fonte: uuid.UUID, origens=("lexical",)) -> Resultado:
+    return Resultado(
+        chunk_id=n,
+        fonte_id=fonte,
+        tipo="pdf",
+        texto=f"texto {n}",
+        titulo="t",
+        veiculo="",
+        url=None,
+        publicada_em=None,
+        origens=list(origens),
+        pontuacao=1 / (60 + n),
+    )
+
+
+def test_diversificar_limita_por_fonte_e_completa_se_faltar():
+    a, b = uuid.uuid4(), uuid.uuid4()
+    itens = [res(1, a), res(2, a), res(3, a), res(4, b), res(5, a)]
+    assert [r.chunk_id for r in diversificar(itens, 3, 2)] == [1, 2, 4]
+    # só a fonte A sobrou: completa com ela em vez de devolver menos
+    assert [r.chunk_id for r in diversificar(itens, 5, 1)] == [1, 4, 2, 3, 5]
+    assert [r.chunk_id for r in diversificar(itens, 2, None)] == [1, 2]
+
+
+class RerankFalso:
+    def __init__(self, notas: dict[str, float]):
+        self.notas, self.pontuados = notas, []
+
+    def pontuar(self, pergunta, textos):
+        self.pontuados += textos
+        return [self.notas.get(t, -5.0) for t in textos]
+
+
+@pytest.fixture
+def candidatos(monkeypatch):
+    fontes = [uuid.uuid4() for _ in range(20)]
+    itens = [res(n, fontes[n]) for n in range(20)]
+
+    def falso(sessao, pergunta, **_):
+        return [Resultado(**{**r.__dict__, "origens": list(r.origens)}) for r in itens]
+
+    monkeypatch.setattr(busca, "_fundidos", falso)
+    return itens
+
+
+def rec(rr, **extra):
+    opcoes = {"k_inicial": 4, "k_maximo": 16} | extra
+    return busca.recuperar(None, "p", embeddings=None, reranqueador=rr, **opcoes)
+
+
+def test_adaptativa_para_cedo_quando_a_evidencia_cabe(candidatos):
+    rr = RerankFalso({"texto 3": 4.0, "texto 11": 2.0})  # o 11 está fundo na fusão
+    r = rec(rr)
+    assert r.suficiente and r.expansoes == 0 and r.k_usado == 4
+    assert [x.chunk_id for x in r.resultados[:2]] == [3, 11]
+    assert r.reranqueados == busca.JANELA_RERANK == 16 and len(rr.pontuados) == 16
+    assert r.modo == "lexical+rerank"
+
+
+def test_adaptativa_expande_quando_ha_mais_evidencia_do_que_cabe(candidatos):
+    relevantes = [1, 3, 5, 7, 9, 11]
+    r = rec(RerankFalso({f"texto {n}": 1.0 for n in relevantes}))
+    assert r.suficiente and r.expansoes == 1 and r.k_usado == 8
+    assert set(relevantes) <= {x.chunk_id for x in r.resultados}
+
+
+def test_adaptativa_reranqueia_mais_quando_a_relevancia_chega_ao_fim_da_janela(candidatos):
+    relevantes = list(range(9, 20))  # do meio da janela até depois dela
+    rr = RerankFalso({f"texto {n}": 1.0 for n in relevantes})
+    r = rec(rr)
+    assert r.reranqueados == 20 and len(set(rr.pontuados)) == 20  # cada texto uma vez só
+    assert r.k_usado == 16 and r.expansoes == 2
+    assert set(relevantes) <= {x.chunk_id for x in r.resultados}
+
+
+def test_adaptativa_nao_expande_sem_mais_evidencia(candidatos):
+    """Uma evidência só: mais trechos só aumentariam o prompt. Para em k_inicial e avisa que a
+    evidência não basta."""
+    r = rec(RerankFalso({"texto 1": 3.0}))
+    assert not r.suficiente and r.expansoes == 0 and r.k_usado == 4
+    assert r.resultados[0].chunk_id == 1
+
+
+def test_adaptativa_sem_evidencia_nenhuma(candidatos):
+    r = rec(RerankFalso({}), k_maximo=8)
+    assert not r.suficiente and r.k_usado == 4 and r.expansoes == 0
+
+
+def test_mesma_fonte_alem_do_limite_nao_forca_expansao(monkeypatch):
+    a = uuid.uuid4()
+    itens = [res(n, a) for n in range(6)] + [res(n, uuid.uuid4()) for n in range(6, 20)]
+    monkeypatch.setattr(busca, "_fundidos", lambda *a, **k: itens)
+    r = rec(RerankFalso({f"texto {n}": 1.0 for n in range(6)}), max_por_fonte=2)
+    assert r.expansoes == 0 and r.k_usado == 4  # só 2 trechos da fonte A podem entrar
+
+
+def test_evidencia_de_uma_fonte_so_nao_basta():
+    a = uuid.uuid4()
+    um = [res(1, a), res(2, a)]
+    assert not busca.evidencia_suficiente(um)
+    assert busca.evidencia_suficiente([res(1, a), res(2, uuid.uuid4())])
+
+
+def test_k_invalido():
+    with pytest.raises(FiltroInvalido):
+        busca.recuperar(None, "p", embeddings=None, k_inicial=5, k_maximo=2)

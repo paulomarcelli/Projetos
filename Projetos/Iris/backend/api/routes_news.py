@@ -1,7 +1,8 @@
 """Endpoints das notícias em tempo real, da busca (RAG híbrido), das perguntas e do grafo.
 
 SEGURANÇA: como os de documentos, estes endpoints NÃO têm autenticação. `POST /news/collect` e
-`POST /news/ask` geram custo na OpenAI: não exponha a API sem autenticação e limite de requisições.
+`POST /news/ask` geram custo no provedor de LLM (DeepSeek por padrão): não exponha a API sem
+autenticação e limite de requisições.
 """
 
 from __future__ import annotations
@@ -32,6 +33,7 @@ from ingestion import errors
 from ingestion.errors import ErroDocumento
 from ingestion.schemas import ErroResposta
 from rag import busca, resposta
+from rag.modelos_locais import reranqueador_ou_nada
 from shared.config import Settings
 from shared.llm.langchain import criar_chat
 
@@ -41,7 +43,10 @@ ERROS: dict[int | str, dict] = {c: {"model": ErroResposta} for c in (404, 422, 5
 
 def llm_nao_configurado() -> ErroDocumento:
     return ErroDocumento(
-        503, "llm_not_configured", "Defina OPENAI_API_KEY para usar perguntas com IA."
+        503,
+        "llm_not_configured",
+        "Configure o provedor de LLM (LLM_PROVIDER e DEEPSEEK_API_KEY ou OPENAI_API_KEY) para usar "
+        "perguntas com IA.",
     )
 
 
@@ -356,7 +361,14 @@ def pesquisar(
     desde: datetime | None = None,
 ) -> ResultadoDaBusca:
     embeddings = embeddings_ou_nada(settings)
-    resultados = busca.buscar(sessao, q, embeddings=embeddings, k=k, desde=desde)
+    resultados = busca.buscar(
+        sessao,
+        q,
+        embeddings=embeddings,
+        k=k,
+        filtros=busca.Filtros(desde=desde, tipos=("noticia",)),
+        reranqueador=reranqueador_ou_nada(settings),
+    )
     return ResultadoDaBusca(
         modo="hibrida" if embeddings is not None else "lexical",
         itens=[
@@ -381,7 +393,17 @@ def perguntar(sessao: SessaoDep, settings: SettingsDep, corpo: Pergunta) -> Resp
     if not settings.llm_configured:
         raise llm_nao_configurado()
     embeddings = embeddings_ou_nada(settings)
-    resultados = busca.buscar(sessao, corpo.pergunta, embeddings=embeddings, k=corpo.k)
+    # Adaptativa: poucos trechos primeiro (menos tokens no prompt); mais só se faltar evidência.
+    resultados = busca.recuperar(
+        sessao,
+        corpo.pergunta,
+        embeddings=embeddings,
+        reranqueador=reranqueador_ou_nada(settings),
+        filtros=busca.Filtros(tipos=("noticia",)),
+        k_inicial=min(settings.rag_k_inicial, corpo.k),
+        k_maximo=corpo.k,
+        max_por_fonte=settings.rag_max_por_fonte,
+    ).resultados
     contexto = grafo_consulta.contexto(
         sessao, corpo.pergunta, chunk_ids=[r.chunk_id for r in resultados]
     )

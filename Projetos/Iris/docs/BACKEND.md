@@ -2,6 +2,8 @@
 
 Plataforma de inteligência artificial para **prospectiva geopolítica e Relações Internacionais**: investigar questões internacionais, consultar evidências científicas, analisar atores e relações causais e construir cenários futuros fundamentados em fontes.
 
+> **Fase 3 (04/12/2026): notícias em tempo real com RAG híbrido e GraphRAG.** Ver [`NOTICIAS.md`](NOTICIAS.md).
+
 > **Estado: Fase 2 (ingestão de documentos científicos) + interface.** A API recebe PDFs, valida, guarda, extrai o texto página por página e registra os metadados bibliográficos com a origem de cada um. A interface web (`frontend/`) traz a identidade visual, o painel inicial e as telas de documentos ligadas à API. Ainda **não** há embeddings, busca, RAG, grafo, agentes nem geração de cenários.
 
 > ⚠️ **Sem autenticação.** Os endpoints `/documents` não têm login nem controle de acesso: quem alcançar a API pode enviar, ler e apagar documentos. Use apenas em ambiente de desenvolvimento controlado (a API escuta em `127.0.0.1` por padrão). Veja [Limites de segurança](#limites-de-segurança-antes-de-qualquer-exposição-pública).
@@ -68,10 +70,10 @@ IRIS/
 ├── shared/                      → componentes e estruturas compartilhadas
 │   ├── config.py                → Settings (pydantic-settings) e validação
 │   └── llm/client.py            → LLMClient (Protocol) + OpenAIClient
-├── rag/                         → pesquisa e recuperação documental (ainda não implementado)
-├── graphrag/                    → conhecimento e relações entre entidades (ainda não implementado)
+├── rag/                         → RAG híbrido das notícias: trechos, embeddings, busca e resposta (Fase 3)
+├── graphrag/                    → grafo de entidades e relações com evidência, comunidades (Fase 3)
 ├── prospective_engine/          → motor de inteligência prospectiva (ainda não implementado)
-├── daily_intelligence/          → notícias e inteligência diária (ainda não implementado)
+├── daily_intelligence/          → notícias em tempo real: GDELT + RSS, deduplicação, worker (Fase 3)
 ├── tests/                       → unitários, API sem banco e integração com PostgreSQL real
 ├── docs/                        → documentação técnica e metodológica
 ├── infra/                       → Docker, deploy e infraestrutura (hoje só o README)

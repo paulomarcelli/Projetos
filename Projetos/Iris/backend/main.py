@@ -15,7 +15,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy.exc import InterfaceError, OperationalError
 
 from backend import __version__
-from backend.api import routes_documents, routes_health
+from backend.api import routes_documents, routes_health, routes_news
 from backend.api.upload_limit import CorpoGrandeDemais, LimiteDeUpload
 from database.session import build_engine, build_session_factory
 from ingestion import errors
@@ -79,6 +79,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         description=(
             "Plataforma de IA para prospectiva geopolítica e Relações Internacionais. "
             "Fase 2: ingestão de documentos científicos em PDF. "
+            "Fase 3: notícias em tempo real com RAG híbrido e GraphRAG. "
             "ATENÇÃO: sem autenticação; use só em ambiente de desenvolvimento controlado."
         ),
         lifespan=lifespan,
@@ -99,4 +100,5 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     _registrar_tratadores(app, settings)
     app.include_router(routes_health.router)
     app.include_router(routes_documents.router)
+    app.include_router(routes_news.router)
     return app

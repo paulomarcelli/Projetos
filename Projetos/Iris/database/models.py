@@ -10,12 +10,15 @@ import uuid
 from datetime import datetime
 from enum import StrEnum
 
+from pgvector.sqlalchemy import Vector
 from sqlalchemy import (
     BigInteger,
     Boolean,
     CheckConstraint,
+    Computed,
     DateTime,
     ForeignKey,
+    Index,
     Integer,
     String,
     Text,
@@ -23,7 +26,7 @@ from sqlalchemy import (
     Uuid,
     func,
 )
-from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.dialects.postgresql import JSONB, TSVECTOR
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from database.base import Base
@@ -157,3 +160,174 @@ class DocumentPage(Base):
     )
 
     document: Mapped[Document] = relationship(back_populates="pages")
+
+
+# --------------------------------------------------------------------------------------------
+# Notícias em tempo real, RAG e GraphRAG (Fase 3). Migração 0003.
+# --------------------------------------------------------------------------------------------
+
+# A coluna de vetores tem dimensão fixa no banco. Trocar de modelo de embedding com outra dimensão
+# exige uma migração nova e reindexar (decisão 2 de docs/BACKEND.md).
+DIMENSAO_DOS_VETORES = 1536
+
+
+class EtapaStatus(StrEnum):
+    PENDENTE = "pending"
+    CONCLUIDA = "done"
+    FALHOU = "failed"
+    IGNORADA = "skipped"  # ex.: sem chave de LLM configurada
+
+
+class NewsArticle(Base):
+    """Uma matéria vista numa fonte (GDELT ou RSS). Guarda metadados e um trecho curto, nunca a
+    página inteira: o texto integral continua no veículo, pelo link."""
+
+    __tablename__ = "news_articles"
+    __table_args__ = (
+        CheckConstraint("origin IN ('gdelt', 'rss')", name="origem_valida"),
+        CheckConstraint(f"index_status IN ({_valores(EtapaStatus)})", name="indexacao_valida"),
+        CheckConstraint(f"graph_status IN ({_valores(EtapaStatus)})", name="grafo_valido"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    url: Mapped[str] = mapped_column(Text)
+    # Única: é o que impede a mesma matéria duas vezes, mesmo com dois coletores ao mesmo tempo.
+    canonical_url: Mapped[str] = mapped_column(Text, unique=True)
+    title: Mapped[str] = mapped_column(Text)
+    outlet: Mapped[str] = mapped_column(String(255), index=True)  # domínio do veículo
+    published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), index=True)
+    collected_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), index=True
+    )
+    language: Mapped[str | None] = mapped_column(String(35))
+    source_country: Mapped[str | None] = mapped_column(String(100))
+    origin: Mapped[str] = mapped_column(String(10))
+    feed: Mapped[str | None] = mapped_column(Text)  # URL do feed RSS ou a consulta GDELT
+    excerpt: Mapped[str | None] = mapped_column(Text)
+    excerpt_source: Mapped[str | None] = mapped_column(String(20))  # "feed" ou "trafilatura"
+    index_status: Mapped[str] = mapped_column(String(10), default=EtapaStatus.PENDENTE.value)
+    graph_status: Mapped[str] = mapped_column(String(10), default=EtapaStatus.PENDENTE.value)
+    error_code: Mapped[str | None] = mapped_column(String(50))
+
+    chunks: Mapped[list[NewsChunk]] = relationship(
+        back_populates="article",
+        order_by="NewsChunk.ordinal",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+    )
+
+
+class NewsChunk(Base):
+    """Trecho indexado de uma matéria, com a posição exata no texto de origem (rastreabilidade)."""
+
+    __tablename__ = "news_chunks"
+    __table_args__ = (
+        UniqueConstraint("article_id", "ordinal", name="uq_news_chunks_artigo_ordem"),
+        CheckConstraint("start_char >= 0 AND end_char > start_char", name="posicao_valida"),
+        Index("ix_news_chunks_tsv", "tsv", postgresql_using="gin"),
+        Index(
+            "ix_news_chunks_embedding_hnsw",
+            "embedding",
+            postgresql_using="hnsw",
+            postgresql_ops={"embedding": "vector_cosine_ops"},
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    article_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("news_articles.id", ondelete="CASCADE"), index=True
+    )
+    ordinal: Mapped[int] = mapped_column(Integer)
+    text: Mapped[str] = mapped_column(Text)
+    start_char: Mapped[int] = mapped_column(Integer)
+    end_char: Mapped[int] = mapped_column(Integer)
+    text_sha256: Mapped[str] = mapped_column(String(64))
+    splitter_version: Mapped[str] = mapped_column(String(20))
+    embedding: Mapped[list[float] | None] = mapped_column(Vector(DIMENSAO_DOS_VETORES))
+    embedding_model: Mapped[str | None] = mapped_column(String(100))
+    embedding_dim: Mapped[int | None] = mapped_column(Integer)
+    # Busca lexical, gerada pelo banco: configuração 'simple' (pt, en e es, sem stemming).
+    tsv: Mapped[str] = mapped_column(
+        TSVECTOR, Computed("to_tsvector('simple', text)", persisted=True)
+    )
+
+    article: Mapped[NewsArticle] = relationship(back_populates="chunks")
+
+
+class GraphEntity(Base):
+    __tablename__ = "graph_entities"
+    __table_args__ = (
+        UniqueConstraint("normalized_name", "kind", name="uq_graph_entities_nome_tipo"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    name: Mapped[str] = mapped_column(Text)  # primeira grafia vista
+    normalized_name: Mapped[str] = mapped_column(Text, index=True)
+    kind: Mapped[str] = mapped_column(String(30))
+    description: Mapped[str | None] = mapped_column(Text)
+    aliases: Mapped[list[str]] = mapped_column(JSONB, default=list)
+    mention_count: Mapped[int] = mapped_column(Integer, default=0)
+    first_seen_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+    last_seen_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+
+class GraphMention(Base):
+    """A entidade aparece neste trecho (liga o grafo de volta ao texto e à matéria)."""
+
+    __tablename__ = "graph_mentions"
+
+    entity_id: Mapped[int] = mapped_column(
+        ForeignKey("graph_entities.id", ondelete="CASCADE"), primary_key=True
+    )
+    chunk_id: Mapped[int] = mapped_column(
+        ForeignKey("news_chunks.id", ondelete="CASCADE"), primary_key=True, index=True
+    )
+
+
+class GraphRelation(Base):
+    """Uma relação afirmada num trecho. `evidence` é uma citação literal do trecho: relação sem
+    evidência no texto é descartada na extração."""
+
+    __tablename__ = "graph_relations"
+    __table_args__ = (
+        UniqueConstraint(
+            "source_id", "target_id", "kind", "chunk_id", name="uq_graph_relations_por_trecho"
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    source_id: Mapped[int] = mapped_column(
+        ForeignKey("graph_entities.id", ondelete="CASCADE"), index=True
+    )
+    target_id: Mapped[int] = mapped_column(
+        ForeignKey("graph_entities.id", ondelete="CASCADE"), index=True
+    )
+    kind: Mapped[str] = mapped_column(String(40))
+    evidence: Mapped[str] = mapped_column(Text)
+    chunk_id: Mapped[int] = mapped_column(ForeignKey("news_chunks.id", ondelete="CASCADE"))
+    article_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("news_articles.id", ondelete="CASCADE"), index=True
+    )
+    extractor: Mapped[str] = mapped_column(String(100))  # modelo + versão do prompt
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class GraphCommunity(Base):
+    """Comunidade de entidades (Louvain) com resumo gerado: base da busca global do GraphRAG."""
+
+    __tablename__ = "graph_communities"
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    # Hash dos membros: se a comunidade não mudou, o resumo não é refeito (economiza chamadas).
+    signature: Mapped[str] = mapped_column(String(64), unique=True)
+    member_ids: Mapped[list[int]] = mapped_column(JSONB)
+    title: Mapped[str | None] = mapped_column(Text)
+    summary: Mapped[str | None] = mapped_column(Text)
+    summarizer: Mapped[str | None] = mapped_column(String(100))
+    generated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )

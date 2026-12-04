@@ -1,0 +1,417 @@
+"""Endpoints das notícias em tempo real, da busca (RAG híbrido), das perguntas e do grafo.
+
+SEGURANÇA: como os de documentos, estes endpoints NÃO têm autenticação. `POST /news/collect` e
+`POST /news/ask` geram custo na OpenAI: não exponha a API sem autenticação e limite de requisições.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import uuid
+from collections.abc import AsyncIterator, Iterator
+from datetime import UTC, datetime
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, Query, Request
+from fastapi.concurrency import run_in_threadpool
+from fastapi.responses import StreamingResponse
+from pydantic import BaseModel, Field
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session, aliased
+
+from daily_intelligence.pipeline import Coletor
+from daily_intelligence.servicos import embeddings_ou_nada, extrator_ou_nada
+from database.models import GraphCommunity, GraphEntity, GraphRelation, NewsArticle
+from database.session import get_session
+from graphrag import consulta as grafo_consulta
+from graphrag.normalizacao import normalizar
+from ingestion import errors
+from ingestion.errors import ErroDocumento
+from ingestion.schemas import ErroResposta
+from rag import busca, resposta
+from shared.config import Settings
+from shared.llm.langchain import criar_chat
+
+router = APIRouter(tags=["notícias"])
+ERROS: dict[int | str, dict] = {c: {"model": ErroResposta} for c in (404, 422, 500, 503)}
+
+
+def llm_nao_configurado() -> ErroDocumento:
+    return ErroDocumento(
+        503, "llm_not_configured", "Defina OPENAI_API_KEY para usar perguntas com IA."
+    )
+
+
+def sessao_dep(request: Request) -> Iterator[Session]:
+    if request.app.state.session_factory is None:
+        raise errors.banco_nao_configurado()
+    yield from get_session(request)
+
+
+def settings_dep(request: Request) -> Settings:
+    return request.app.state.settings
+
+
+SessaoDep = Annotated[Session, Depends(sessao_dep)]
+SettingsDep = Annotated[Settings, Depends(settings_dep)]
+
+
+# ---------------------------------------------------------------- esquemas de resposta
+
+
+class Noticia(BaseModel):
+    id: uuid.UUID
+    titulo: str
+    veiculo: str
+    url: str
+    publicada_em: datetime | None
+    coletada_em: datetime
+    idioma: str | None
+    origem: str
+    trecho: str | None
+    indexacao: str
+    grafo: str
+
+    @classmethod
+    def de(cls, a: NewsArticle) -> Noticia:
+        return cls(
+            id=a.id,
+            titulo=a.title,
+            veiculo=a.outlet,
+            url=a.url,
+            publicada_em=a.published_at,
+            coletada_em=a.collected_at,
+            idioma=a.language,
+            origem=a.origin,
+            trecho=a.excerpt,
+            indexacao=a.index_status,
+            grafo=a.graph_status,
+        )
+
+
+class ListaDeNoticias(BaseModel):
+    itens: list[Noticia]
+    total: int
+
+
+class TrechoEncontrado(BaseModel):
+    chunk_id: int
+    article_id: uuid.UUID
+    texto: str
+    titulo: str
+    veiculo: str
+    url: str
+    publicada_em: datetime | None
+    pontuacao: float
+    buscas: list[str]
+
+
+class ResultadoDaBusca(BaseModel):
+    modo: str = Field(description="'hibrida' (vetorial + lexical) ou 'lexical' (sem chave de IA).")
+    itens: list[TrechoEncontrado]
+
+
+class Pergunta(BaseModel):
+    pergunta: str = Field(min_length=3, max_length=500)
+    k: int = Field(default=8, ge=1, le=20)
+
+
+class FonteDaResposta(BaseModel):
+    numero: int
+    article_id: uuid.UUID
+    titulo: str
+    veiculo: str
+    url: str
+    publicada_em: datetime | None
+
+
+class RelacaoDaResposta(BaseModel):
+    origem: str
+    tipo: str
+    destino: str
+    evidencia: str
+    url: str
+
+
+class RespostaComFontes(BaseModel):
+    resposta: str
+    fontes: list[FonteDaResposta]
+    citadas: list[int]
+    relacoes: list[RelacaoDaResposta]
+    entidades: list[str]
+    citacoes_invalidas_removidas: int
+    modo_da_busca: str
+
+
+class Entidade(BaseModel):
+    id: int
+    nome: str
+    tipo: str
+    descricao: str | None
+    mencoes: int
+
+
+class RelacaoDaEntidade(BaseModel):
+    origem: str
+    tipo: str
+    destino: str
+    evidencia: str
+    article_id: uuid.UUID
+    titulo: str
+    veiculo: str
+    url: str
+
+
+class EntidadeDetalhe(Entidade):
+    apelidos: list[str]
+    relacoes: list[RelacaoDaEntidade]
+
+
+class Comunidade(BaseModel):
+    id: int
+    titulo: str | None
+    resumo: str | None
+    membros: list[str]
+
+
+# ---------------------------------------------------------------- notícias
+
+
+def _data_efetiva():
+    return func.coalesce(NewsArticle.published_at, NewsArticle.collected_at)
+
+
+@router.get("/news", response_model=ListaDeNoticias, responses=ERROS)
+def listar(
+    sessao: SessaoDep,
+    limite: Annotated[int, Query(ge=1, le=100)] = 30,
+    deslocamento: Annotated[int, Query(ge=0)] = 0,
+    veiculo: Annotated[str | None, Query(max_length=255)] = None,
+    desde: datetime | None = None,
+) -> ListaDeNoticias:
+    filtro = select(NewsArticle)
+    if veiculo:
+        filtro = filtro.where(NewsArticle.outlet == veiculo.lower())
+    if desde:
+        filtro = filtro.where(_data_efetiva() >= desde)
+    total = sessao.scalar(select(func.count()).select_from(filtro.subquery())) or 0
+    itens = sessao.scalars(
+        filtro.order_by(_data_efetiva().desc(), NewsArticle.id).limit(limite).offset(deslocamento)
+    ).all()
+    return ListaDeNoticias(itens=[Noticia.de(a) for a in itens], total=total)
+
+
+@router.get(
+    "/news/stream",
+    responses=ERROS,
+    response_class=StreamingResponse,
+    summary="Novas notícias em tempo real (Server-Sent Events)",
+)
+async def tempo_real(
+    request: Request,
+    intervalo: Annotated[float, Query(ge=2, le=120)] = 10,
+    desde: datetime | None = None,
+) -> StreamingResponse:
+    """Envia `event: noticia` a cada matéria nova (coletada depois de `desde` ou da conexão) e um
+    comentário de batimento a cada `intervalo` segundos, para proxies não fecharem a conexão."""
+    fabrica = request.app.state.session_factory
+    if fabrica is None:
+        raise errors.banco_nao_configurado()
+    cursor = desde or datetime.now(UTC)
+
+    def novas(apos: datetime) -> list[NewsArticle]:
+        with fabrica() as sessao:
+            return list(
+                sessao.scalars(
+                    select(NewsArticle)
+                    .where(NewsArticle.collected_at > apos)
+                    .order_by(NewsArticle.collected_at)
+                    .limit(100)
+                )
+            )
+
+    async def eventos() -> AsyncIterator[str]:
+        nonlocal cursor
+        yield "retry: 5000\n\n"
+        while not await request.is_disconnected():
+            for artigo in await run_in_threadpool(novas, cursor):
+                cursor = max(cursor, artigo.collected_at)
+                dados = Noticia.de(artigo).model_dump_json()
+                yield f"event: noticia\nid: {artigo.id}\ndata: {dados}\n\n"
+            yield ": ok\n\n"
+            await asyncio.sleep(intervalo)
+
+    return StreamingResponse(
+        eventos(),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )
+
+
+@router.get("/news/search", response_model=ResultadoDaBusca, responses=ERROS)
+def pesquisar(
+    sessao: SessaoDep,
+    settings: SettingsDep,
+    q: Annotated[str, Query(min_length=2, max_length=300)],
+    k: Annotated[int, Query(ge=1, le=30)] = 10,
+    desde: datetime | None = None,
+) -> ResultadoDaBusca:
+    embeddings = embeddings_ou_nada(settings)
+    resultados = busca.buscar(sessao, q, embeddings=embeddings, k=k, desde=desde)
+    return ResultadoDaBusca(
+        modo="hibrida" if embeddings is not None else "lexical",
+        itens=[
+            TrechoEncontrado(
+                chunk_id=r.chunk_id,
+                article_id=r.article_id,
+                texto=r.texto,
+                titulo=r.titulo,
+                veiculo=r.veiculo,
+                url=r.url,
+                publicada_em=r.publicada_em,
+                pontuacao=r.pontuacao,
+                buscas=r.origens,
+            )
+            for r in resultados
+        ],
+    )
+
+
+@router.post("/news/ask", response_model=RespostaComFontes, responses=ERROS)
+def perguntar(sessao: SessaoDep, settings: SettingsDep, corpo: Pergunta) -> RespostaComFontes:
+    if not settings.llm_configured:
+        raise llm_nao_configurado()
+    embeddings = embeddings_ou_nada(settings)
+    resultados = busca.buscar(sessao, corpo.pergunta, embeddings=embeddings, k=corpo.k)
+    contexto = grafo_consulta.contexto(
+        sessao, corpo.pergunta, chunk_ids=[r.chunk_id for r in resultados]
+    )
+    r = resposta.responder(corpo.pergunta, resultados, contexto, criar_chat(settings))
+    return RespostaComFontes(
+        resposta=r.texto,
+        fontes=[
+            FonteDaResposta(
+                numero=f.numero,
+                article_id=f.article_id,
+                titulo=f.titulo,
+                veiculo=f.veiculo,
+                url=f.url,
+                publicada_em=f.publicada_em,
+            )
+            for f in r.fontes
+        ],
+        citadas=r.citadas,
+        relacoes=[
+            RelacaoDaResposta(
+                origem=x.origem, tipo=x.tipo, destino=x.destino, evidencia=x.evidencia, url=x.url
+            )
+            for x in contexto.relacoes
+        ],
+        entidades=contexto.entidades,
+        citacoes_invalidas_removidas=r.citacoes_invalidas,
+        modo_da_busca="hibrida" if embeddings is not None else "lexical",
+    )
+
+
+@router.post("/news/collect", responses=ERROS, summary="Faz uma rodada de coleta agora")
+def coletar_agora(request: Request, settings: SettingsDep) -> dict:
+    fabrica = request.app.state.session_factory
+    if fabrica is None:
+        raise errors.banco_nao_configurado()
+    coletor = Coletor(
+        settings,
+        fabrica,
+        embeddings=embeddings_ou_nada(settings),
+        extrator=extrator_ou_nada(settings),
+    )
+    relatorio = coletor.executar()
+    return json.loads(json.dumps(relatorio.__dict__))
+
+
+# ---------------------------------------------------------------- grafo
+
+
+@router.get("/graph/entities", response_model=list[Entidade], responses=ERROS)
+def entidades(
+    sessao: SessaoDep,
+    q: Annotated[str | None, Query(max_length=100)] = None,
+    tipo: Annotated[str | None, Query(max_length=30)] = None,
+    limite: Annotated[int, Query(ge=1, le=100)] = 30,
+) -> list[Entidade]:
+    filtro = select(GraphEntity)
+    if q:
+        filtro = filtro.where(GraphEntity.normalized_name.contains(normalizar(q)))
+    if tipo:
+        filtro = filtro.where(GraphEntity.kind == tipo)
+    linhas = sessao.scalars(
+        filtro.order_by(GraphEntity.mention_count.desc(), GraphEntity.id).limit(limite)
+    )
+    return [
+        Entidade(
+            id=e.id, nome=e.name, tipo=e.kind, descricao=e.description, mencoes=e.mention_count
+        )
+        for e in linhas
+    ]
+
+
+@router.get("/graph/entities/{entidade_id}", response_model=EntidadeDetalhe, responses=ERROS)
+def entidade(sessao: SessaoDep, entidade_id: int) -> EntidadeDetalhe:
+    e = sessao.get(GraphEntity, entidade_id)
+    if e is None:
+        raise errors.nao_encontrado()
+    origem, destino = aliased(GraphEntity), aliased(GraphEntity)
+    linhas = sessao.execute(
+        select(GraphRelation, origem.name, destino.name, NewsArticle)
+        .join(origem, origem.id == GraphRelation.source_id)
+        .join(destino, destino.id == GraphRelation.target_id)
+        .join(NewsArticle, NewsArticle.id == GraphRelation.article_id)
+        .where((GraphRelation.source_id == e.id) | (GraphRelation.target_id == e.id))
+        .order_by(GraphRelation.created_at.desc())
+        .limit(100)
+    ).all()
+    return EntidadeDetalhe(
+        id=e.id,
+        nome=e.name,
+        tipo=e.kind,
+        descricao=e.description,
+        mencoes=e.mention_count,
+        apelidos=e.aliases or [],
+        relacoes=[
+            RelacaoDaEntidade(
+                origem=o,
+                tipo=r.kind,
+                destino=d,
+                evidencia=r.evidence,
+                article_id=a.id,
+                titulo=a.title,
+                veiculo=a.outlet,
+                url=a.url,
+            )
+            for r, o, d, a in linhas
+        ],
+    )
+
+
+@router.get("/graph/communities", response_model=list[Comunidade], responses=ERROS)
+def comunidades(sessao: SessaoDep) -> list[Comunidade]:
+    todas = sessao.scalars(select(GraphCommunity).order_by(GraphCommunity.id)).all()
+    ids = {i for c in todas for i in c.member_ids}
+    nomes = (
+        dict(
+            sessao.execute(
+                select(GraphEntity.id, GraphEntity.name).where(GraphEntity.id.in_(ids))
+            ).all()
+        )
+        if ids
+        else {}
+    )
+    return [
+        Comunidade(
+            id=c.id,
+            titulo=c.title,
+            resumo=c.summary,
+            membros=[nomes[i] for i in c.member_ids if i in nomes],
+        )
+        for c in todas
+    ]

@@ -1,0 +1,174 @@
+"""Coleta de notícias: URLs, limpeza, GDELT, RSS, extração do trecho e deduplicação. Sem rede."""
+
+from __future__ import annotations
+
+from datetime import UTC, datetime
+from pathlib import Path
+
+import httpx
+import pytest
+
+from daily_intelligence import extracao
+from daily_intelligence.deduplicacao import Deduplicador, texto_de_comparacao
+from daily_intelligence.fontes import gdelt, rss
+from daily_intelligence.fontes.gdelt import ErroDeFonte
+from daily_intelligence.texto import cortar, sem_html
+from daily_intelligence.urls import canonica, eh_http, veiculo
+
+FIX = Path(__file__).parent / "fixtures"
+
+
+def cliente(rotas: dict[str, httpx.Response] | None = None, *, erro: Exception | None = None):
+    def responder(pedido: httpx.Request) -> httpx.Response:
+        if erro is not None:
+            raise erro
+        for prefixo, resposta in (rotas or {}).items():
+            if str(pedido.url).startswith(prefixo):
+                return resposta
+        return httpx.Response(404)
+
+    return httpx.Client(transport=httpx.MockTransport(responder))
+
+
+# ---------------------------------------------------------------- URLs e texto
+
+
+@pytest.mark.parametrize(
+    ("entrada", "esperado"),
+    [
+        (
+            "http://WWW.Exemplo.org/a/b/?utm_source=x&b=2&a=1#topo",
+            "https://exemplo.org/a/b?a=1&b=2",
+        ),
+        ("https://exemplo.org/", "https://exemplo.org/"),
+        ("https://exemplo.org/x?fbclid=1&ref=home", "https://exemplo.org/x"),
+        ("https://exemplo.org:8443/x", "https://exemplo.org:8443/x"),
+    ],
+)
+def test_url_canonica(entrada, esperado):
+    assert canonica(entrada) == esperado
+
+
+def test_url_http_e_veiculo():
+    assert eh_http("https://a.b/c") and not eh_http("ftp://a.b") and not eh_http("nada")
+    assert veiculo("https://www.bbc.com/portuguese") == "bbc.com"
+
+
+def test_sem_html_e_corte_em_frase():
+    assert sem_html("<p>Olá&nbsp;<b>mundo</b></p>\n\n fim") == "Olá mundo fim"
+    texto = "Primeira frase completa aqui. Segunda frase que passa do limite de tamanho."
+    assert cortar(texto, 40) == "Primeira frase completa aqui."
+    assert cortar("curto", 50) == "curto"
+    assert cortar("palavra " * 20, 30).endswith("…")
+
+
+# ---------------------------------------------------------------- GDELT
+
+
+def test_gdelt_interpreta_artlist():
+    dados = __import__("json").loads((FIX / "gdelt.json").read_text())
+    noticias = gdelt.interpretar(dados, consulta="q")
+    assert [n.veiculo for n in noticias] == ["reuters.com", "g1.globo.com"]  # sem ftp e sem título
+    primeira = noticias[0]
+    assert primeira.idioma == "en" and noticias[1].idioma == "pt"
+    assert primeira.publicada_em == datetime(2026, 12, 4, 10, 15, tzinfo=UTC)
+    assert primeira.origem == "gdelt" and primeira.feed == "q"
+
+
+def test_gdelt_pede_a_janela_minima_e_trata_corpo_vazio():
+    pedidos = []
+
+    def responder(pedido):
+        pedidos.append(pedido)
+        return httpx.Response(200, content=b"")
+
+    with httpx.Client(transport=httpx.MockTransport(responder)) as http:
+        assert (
+            gdelt.coletar(
+                http, base_url="https://g/doc", consulta="x", janela_minutos=5, max_registros=10
+            )
+            == []
+        )
+    assert pedidos[0].url.params["timespan"] == "15min"
+    assert pedidos[0].url.params["mode"] == "artlist"
+
+
+def test_gdelt_fora_do_ar_vira_erro_de_fonte_sem_url():
+    with cliente(erro=httpx.ConnectError("boom")) as http, pytest.raises(ErroDeFonte) as erro:
+        gdelt.coletar(
+            http, base_url="https://g/doc", consulta="x", janela_minutos=15, max_registros=1
+        )
+    assert "https://" not in str(erro.value)
+
+
+# ---------------------------------------------------------------- RSS
+
+
+def test_rss_interpreta_feed():
+    noticias = rss.interpretar((FIX / "feed.xml").read_bytes(), feed="https://f/rss")
+    assert len(noticias) == 1
+    n = noticias[0]
+    assert n.titulo == "ONU convoca reunião sobre crise no Sudão"
+    assert n.resumo == "O Conselho de Segurança da ONU convocou uma reunião de emergência."
+    assert n.idioma == "pt" and n.veiculo == "exemplo-noticias.org"
+    assert n.publicada_em == datetime(2026, 12, 4, 9, 0, tzinfo=UTC)
+
+
+def test_rss_ilegivel_e_fora_do_ar():
+    with pytest.raises(ErroDeFonte):
+        rss.interpretar(b"<<< nada", feed="f")
+    with cliente({"https://f": httpx.Response(503)}) as http, pytest.raises(ErroDeFonte):
+        rss.coletar(http, "https://f/rss")
+
+
+# ---------------------------------------------------------------- trecho da página
+
+
+def test_trafilatura_tira_menu_e_rodape_e_respeita_limite():
+    html = (FIX / "materia.html").read_text()
+    trecho = extracao.trecho_da_pagina(html, limite=300)
+    assert trecho and "Mercosul" in trecho
+    assert "Assine" not in trecho and "cookies" not in trecho
+    assert len(trecho) <= 301
+
+
+def test_pagina_curta_ou_indisponivel_nao_vira_trecho():
+    assert (
+        extracao.trecho_da_pagina("<html><body><p>Aceite os cookies.</p></body></html>", limite=500)
+        is None
+    )
+    with cliente({"https://m": httpx.Response(500)}) as http:
+        assert extracao.baixar_trecho(http, "https://m/x", limite=500) is None
+
+
+# ---------------------------------------------------------------- deduplicação
+
+
+def test_deduplicacao_por_url_e_por_texto_parecido():
+    d = Deduplicador()
+    a = texto_de_comparacao("Brasil e UE retomam negociações do acordo Mercosul nesta quinta", None)
+    b = texto_de_comparacao(
+        "Brasil e UE retomam negociações do acordo Mercosul nesta quinta-feira", None
+    )
+    c = texto_de_comparacao("Terremoto atinge o Japão e deixa milhares sem energia", None)
+    assert d.duplicata_de("u1", a) is None
+    assert d.duplicata_de("u1", a) == "u1"  # mesma URL
+    assert d.duplicata_de("u2", b) == "u1"  # republicação com título quase igual
+    assert d.duplicata_de("u3", c) is None
+
+
+def test_deduplicacao_conhece_as_recentes():
+    d = Deduplicador()
+    d.conhecer("antiga", "ONU convoca reunião de emergência sobre a crise no Sudão hoje")
+    assert (
+        d.duplicata_de("nova", "ONU convoca reunião de emergência sobre a crise no Sudão hoje")
+        == "antiga"
+    )
+
+
+def test_cliente_http_da_coleta_monta_cabecalhos_validos(make_settings):
+    from daily_intelligence.pipeline import AGENTE, cliente_http
+
+    assert AGENTE.isascii()
+    with cliente_http(make_settings()) as http:
+        assert http.headers["user-agent"] == AGENTE

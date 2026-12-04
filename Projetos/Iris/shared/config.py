@@ -53,6 +53,43 @@ class Settings(BaseSettings):
     max_upload_mb: int = Field(default=50, ge=1, le=1024)
     max_pdf_pages: int = Field(default=2000, ge=1, le=100_000)
 
+    # Embeddings (RAG). Modelo e dimensão ficam gravados com cada vetor: trocar exige reindexar.
+    embedding_model: str = Field(default="text-embedding-3-small", min_length=1)
+    embedding_dim: int = Field(default=1536, ge=64, le=4096)
+
+    # Notícias em tempo real (daily_intelligence). Só metadados e um trecho curto de cada matéria
+    # são guardados (direito autoral): o texto integral fica no veículo, pelo link.
+    news_poll_minutes: int = Field(default=15, ge=1, le=1440)
+    news_excerpt_chars: int = Field(default=1500, ge=200, le=5000)
+    news_fetch_article_text: bool = Field(
+        default=True,
+        description="Baixar a página da matéria para extrair o trecho (trafilatura) quando o feed "
+        "traz só o título.",
+    )
+    news_http_timeout_seconds: float = Field(default=15.0, gt=0, le=120)
+    gdelt_enabled: bool = True
+    gdelt_base_url: str = "https://api.gdeltproject.org/api/v2/doc/doc"
+    gdelt_query: str = Field(
+        default=(
+            '(diplomacy OR sanctions OR treaty OR summit OR "foreign minister" OR "united nations"'
+            ' OR NATO OR geopolitics OR "trade agreement")'
+        ),
+        description="Consulta da GDELT DOC 2.0 (operadores da própria GDELT).",
+    )
+    gdelt_max_records: int = Field(default=75, ge=1, le=250)
+    rss_feeds: list[str] = Field(
+        default_factory=lambda: [
+            "https://agenciabrasil.ebc.com.br/rss/internacional/feed.xml",
+            "https://news.un.org/feed/subscribe/pt/news/all/rss.xml",
+            "https://feeds.bbci.co.uk/portuguese/rss.xml",
+            "https://rss.dw.com/xml/rss-br-all",
+            "https://news.un.org/feed/subscribe/en/news/all/rss.xml",
+            "https://feeds.bbci.co.uk/news/world/rss.xml",
+        ],
+        description="Feeds RSS/Atom (no .env, uma lista JSON).",
+    )
+    graph_extraction_enabled: bool = True
+
     @field_validator("database_url")
     @classmethod
     def _validar_database_url(cls, valor: SecretStr | None) -> SecretStr | None:

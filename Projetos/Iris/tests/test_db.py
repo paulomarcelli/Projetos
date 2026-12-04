@@ -84,7 +84,33 @@ def test_migracao_e_idempotente(engine, banco_sem_migracao):
     command.upgrade(banco_sem_migracao, "head")
     command.upgrade(banco_sem_migracao, "head")  # segunda vez: nada a fazer, sem erro
     with engine.connect() as conn:
-        assert conn.execute(text("SELECT version_num FROM alembic_version")).scalar() == "0002"
+        assert conn.execute(text("SELECT version_num FROM alembic_version")).scalar() == "0003"
+
+
+def test_modelos_e_migracoes_batem(engine, banco_sem_migracao):
+    """Nada a autogerar depois de `head`: os modelos descrevem exatamente o banco migrado."""
+    from alembic.autogenerate import compare_metadata
+    from alembic.migration import MigrationContext
+
+    from database.base import Base
+
+    command.upgrade(banco_sem_migracao, "head")
+    with engine.connect() as conn:
+        diferencas = compare_metadata(MigrationContext.configure(conn), Base.metadata)
+    assert diferencas == []
+
+
+def test_migracao_0003_desce_e_sobe(engine, banco_sem_migracao):
+    command.upgrade(banco_sem_migracao, "head")
+    command.downgrade(banco_sem_migracao, "0002")
+    with engine.connect() as conn:
+        tabelas = set(
+            conn.execute(
+                text("SELECT tablename FROM pg_tables WHERE schemaname = 'public'")
+            ).scalars()
+        )
+    assert "news_articles" not in tabelas and "documents" in tabelas
+    command.upgrade(banco_sem_migracao, "head")
 
 
 def test_migracao_0001_nao_cria_tabelas_alem_do_controle_do_alembic(engine, banco_sem_migracao):

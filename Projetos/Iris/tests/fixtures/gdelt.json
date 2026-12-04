@@ -1,0 +1,6 @@
+{"articles": [
+ {"url": "https://www.reuters.com/world/americas/brazil-eu-trade-talks-2026-12-04/?utm_source=x", "url_mobile": "", "title": "Brazil and EU resume trade talks on Mercosur deal", "seendate": "20261204T101500Z", "socialimage": "", "domain": "reuters.com", "language": "English", "sourcecountry": "United Kingdom"},
+ {"url": "https://g1.globo.com/mundo/noticia/2026/12/04/brasil-ue.ghtml", "title": "Brasil e UE retomam negociações do acordo com o Mercosul", "seendate": "20261204T103000Z", "domain": "g1.globo.com", "language": "Portuguese", "sourcecountry": "Brazil"},
+ {"url": "ftp://invalido.example/x", "title": "Sem http", "seendate": "20261204T103000Z", "domain": "invalido.example", "language": "English"},
+ {"url": "https://exemplo.org/sem-titulo", "title": "", "seendate": "x", "domain": "exemplo.org"}
+]}

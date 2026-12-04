@@ -15,6 +15,15 @@ dependencies = [
     "openai>=1.54",
     "pypdf>=6.21.2",
     "python-multipart>=0.0.32",
+    "langchain-core>=1.9.0",
+    "langchain-openai>=1.8.6",
+    "langchain-postgres>=0.0.19",
+    "langchain-text-splitters>=1.2.0",
+    "feedparser>=6.0.14",
+    "trafilatura>=2.4.0",
+    "apscheduler>=3.11.3",
+    "datasketch>=2.0.0",
+    "networkx>=3.7",
 ]
 
 [dependency-groups]

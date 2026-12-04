@@ -1,0 +1,104 @@
+# Notícias em tempo real, RAG e GraphRAG (Fase 3)
+
+> **Estado (04/12/2026):** coleta, deduplicação, indexação, busca híbrida, grafo com evidências,
+> comunidades, perguntas com fontes e fluxo em tempo real implementados e testados no servidor.
+> A Central de notícias do front ainda mostra o estado vazio: ligar a tela à API é o próximo passo.
+
+## O fluxo
+
+```
+GDELT DOC 2.0 (15 min) ┐
+RSS/Atom de veículos   ┴─► normalização ─► deduplicação ─► news_articles
+                            (URL canônica,  (URL única no   │  título, veículo, data, link,
+                             sem HTML)       banco + MinHash │  trecho curto (≤ 1.500 caracteres)
+                                             LSH no título)  ▼
+                                                    segmentação (posição exata)
+                                                             ▼
+                                          news_chunks: texto + embedding (pgvector, HNSW)
+                                                       + tsvector (GIN)
+                                                             ▼
+                                LLM com saída estruturada (tipos fechados de RI)
+                                validação: relação só com citação literal do trecho
+                                                             ▼
+                          graph_entities / graph_mentions / graph_relations
+                                                             ▼
+                          comunidades (Louvain, networkx) + resumo por comunidade
+```
+
+Consulta (`POST /news/ask`): busca híbrida (vetorial + lexical, fusão RRF) → entidades da pergunta e
+dos trechos → relações de 1 salto com evidência + resumos das comunidades → cadeia LCEL que cita
+cada afirmação com [n] → citações inexistentes removidas.
+
+## Módulos
+
+| Pasta | O que faz |
+|---|---|
+| `daily_intelligence/fontes/` | GDELT (`artlist`, janela desde a última coleta) e RSS/Atom (feedparser). Nunca gravam no banco. |
+| `daily_intelligence/extracao.py` | Trecho da página com trafilatura quando o feed só traz o título. |
+| `daily_intelligence/deduplicacao.py` | MinHash + LSH (datasketch) sobre trigramas do título; Jaccard ≥ 0,8 = mesma notícia. |
+| `daily_intelligence/pipeline.py` | Uma rodada: cada fonte e cada matéria falham sozinhas. |
+| `daily_intelligence/worker.py` | APScheduler: rodada a cada `NEWS_POLL_MINUTES`, depois recalcula comunidades. |
+| `rag/segmentacao.py` | `RecursiveCharacterTextSplitter` (800/120) com a posição de cada trecho conferida. |
+| `rag/indexacao.py` | Embeddings em lote (`OpenAIEmbeddings`), modelo e dimensão gravados com cada vetor. |
+| `rag/busca.py` | Cosseno (pgvector) + `ts_rank_cd` (E, completado por OU) fundidos por RRF (k = 60). |
+| `rag/recuperador.py` | `BaseRetriever` da LangChain: o RAG da Iris em qualquer cadeia ou agente. |
+| `rag/resposta.py` | Cadeia LCEL com fontes numeradas; sem contexto, não chama o modelo. |
+| `graphrag/esquema.py` | 8 tipos de entidade e 12 de relação (Pydantic). |
+| `graphrag/extracao.py` | `with_structured_output` + validação (entidade existe, evidência literal, sem laço). |
+| `graphrag/normalizacao.py` | Resolução conservadora de nomes (acentos, caixa, apelidos como EUA/USA). |
+| `graphrag/comunidades.py` | Louvain com peso = nº de trechos; resumo só quando a comunidade muda. |
+| `graphrag/consulta.py` | Busca local (vizinhança com evidência) e global (resumos das comunidades). |
+
+## API
+
+| Método | Rota | O que faz |
+|---|---|---|
+| GET | `/news` | Lista paginada, filtros `veiculo` e `desde`. |
+| GET | `/news/stream` | **Tempo real** (Server-Sent Events): `event: noticia` a cada matéria nova. |
+| GET | `/news/search?q=` | Busca híbrida (ou só lexical, sem chave). Resultado por trecho, com a origem de cada um. |
+| POST | `/news/ask` | Pergunta com resposta citada, fontes, relações e entidades usadas. Exige chave. |
+| POST | `/news/collect` | Uma rodada de coleta agora. |
+| GET | `/graph/entities`, `/graph/entities/{id}`, `/graph/communities` | O grafo, sempre com a evidência e a matéria de cada relação. |
+
+## Executar
+
+```bash
+uv run alembic upgrade head                          # cria as tabelas da 0003
+uv run python -m daily_intelligence.worker --uma-vez # uma rodada
+uv run python -m daily_intelligence.worker           # contínuo (a cada NEWS_POLL_MINUTES)
+uv run uvicorn backend.main:create_app --factory     # API
+```
+
+## Decisões
+
+1. **Direito autoral:** só título, veículo, data, link e um trecho de até `NEWS_EXCERPT_CHARS`. O texto
+   integral fica no veículo.
+2. **O grafo não pode mentir:** relação sem citação literal do trecho é descartada; cada relação guarda
+   trecho, matéria e extrator (`modelo/versão do prompt`).
+3. **Sem chave, nada quebra:** as matérias entram e a busca lexical funciona; vetores e grafo ficam
+   `skipped` e podem ser refeitos depois.
+4. **Grafo no PostgreSQL** (decisão do Paulo, 04/12): sem serviço novo; migrar para Neo4j depois é
+   possível porque nada fora de `graphrag/` conhece as tabelas.
+5. **`langchain-experimental` não foi usado:** está sendo descontinuado. A extração usa
+   `with_structured_output` da `langchain-core`, que é o que o `LLMGraphTransformer` faz por dentro.
+6. **`langchain-postgres`** entrou pela dependência `pgvector` (tipo `Vector` do SQLAlchemy). Não usamos o
+   `PGVector` dele porque ele cria tabelas próprias, fora das migrações e sem a rastreabilidade
+   trecho → matéria.
+
+## Validação (04/12/2026)
+
+- 235 testes passando com PostgreSQL 16 + pgvector 0.6 (180 sem banco). Ruff sem apontamentos nos módulos.
+- Migração conferida contra os modelos (autogenerate sem diferenças) e com descida/subida.
+- **Rodada real** contra os 6 feeds RSS: 201 matérias guardadas e indexadas (busca lexical), a
+  segunda rodada reconheceu as 201 como repetidas. A GDELT não respondeu neste ambiente (rede
+  bloqueada) e entrou no relatório como falha de fonte, sem parar a rodada.
+- **Não testado com a OpenAI** (sem chave neste ambiente): embeddings reais, extração do grafo e
+  resposta foram testados com modelos falsos determinísticos.
+
+## Pendências
+
+- Ligar a Central de notícias do front à API (`/news`, `/news/stream`, `/news/search`).
+- Filtro de relevância para RI: os feeds gerais (BBC World, DW) trazem também matérias fora do tema.
+- Testar com chave real e medir custo por rodada; avaliar a extração com um conjunto anotado.
+- Algumas páginas trazem restos de layout no trecho (ex.: "Published" na BBC).
+- Autenticação e limite de requisições antes de expor `/news/ask` e `/news/collect` (geram custo).

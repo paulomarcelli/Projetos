@@ -19,6 +19,11 @@ PREFIXOS_DE_CONFIG = (
     "POSTGRES_",
     "STORAGE_",
     "MAX_",
+    "EMBEDDING_",
+    "NEWS_",
+    "GDELT_",
+    "RSS_",
+    "GRAPH_",
 )
 
 

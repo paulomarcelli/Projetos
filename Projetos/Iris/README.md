@@ -12,12 +12,14 @@ Pergunte sobre uma questão internacional: a Iris explica o que está acontecend
 ![TypeScript](https://img.shields.io/badge/TypeScript-0f1620?style=flat-square&logo=typescript&logoColor=52c7e8)
 ![Vite](https://img.shields.io/badge/Vite-0f1620?style=flat-square&logo=vite&logoColor=52c7e8)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_4-0f1620?style=flat-square&logo=tailwindcss&logoColor=52c7e8)
+![Motion](https://img.shields.io/badge/Motion-0f1620?style=flat-square&logo=framer&logoColor=52c7e8)
+![shadcn/ui](https://img.shields.io/badge/shadcn%2Fui-0f1620?style=flat-square&logo=shadcnui&logoColor=52c7e8)
 ![FastAPI](https://img.shields.io/badge/FastAPI-0f1620?style=flat-square&logo=fastapi&logoColor=52c7e8)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL_+_pgvector-0f1620?style=flat-square&logo=postgresql&logoColor=52c7e8)
 
 <br>
 
-<img src="docs/readme/hero.webp" alt="Landing da Iris: o título Entenda o presente. Explore os futuros., com futuros em dourado, e um campo para perguntar" width="860">
+<img src="docs/readme/hero.webp" alt="Landing da Iris: IRIS em letras grandes, Entenda o presente. Explore os futuros., e os botões Começar uma investigação e Ver como funciona" width="860">
 
 </div>
 
@@ -30,80 +32,77 @@ Pergunte sobre uma questão internacional: a Iris explica o que está acontecend
 
 A Iris é uma plataforma de **prospectiva estratégica** para Relações Internacionais. Ela não tenta prever o futuro: monta cenários como **hipóteses**, separa fato, inferência, hipótese e incerteza em cada frase e mostra de onde vem cada afirmação.
 
-Cada resposta segue a mesma lógica:
+Toda análise segue o mesmo **método prospectivo**: a pergunta e o recorte → as evidências → o sistema e os atores → os fatores de mudança e as incertezas críticas → os cenários → os sinais a acompanhar.
 
-**Compreender o presente → identificar as dinâmicas → construir futuros → monitorar sinais → atualizar os cenários.**
+## 🌅 O visual: Horizonte
 
-| Cor | | Uso |
-|---|---|---|
-| Abismo | `#080C12` | Fundo |
-| Ouro | `#F2C45A` | Os cenários, o núcleo da análise, e as chamadas principais |
-| Ciano | `#52C7E8` | Evidências, citações, sinais, **seleção e foco** |
-| Âmbar | `#E9B45B` | Hipótese, incerteza e horizonte (as letras A, B, C dos cenários) |
+A interface (redesign v3, "Horizonte") parte de uma imagem: **o horizonte visto de órbita**, a curva da Terra acendendo no amanhecer. O arco aparece uma vez por tela, atrás do conteúdo; o resto é calmo, para a análise ser lida sem ruído.
 
-Seleção e foco são sempre ciano; o ouro nunca marca o que está selecionado. Detalhes em [`frontend/docs/DESIGN.md`](frontend/docs/DESIGN.md).
+- **Temas claro e escuro** desenhados, não invertidos; o tema segue o sistema ou a escolha da pessoa.
+- **Uma cor por papel:** azul para ações e seleção; âmbar só para hipótese e incerteza; verde e vermelho só para estados reais do sistema.
+- **Cenários com cor fixa:** **A** continuidade, **B** transformação, **C** ruptura, sempre em fio, letra e rótulo.
+- **Sem números de probabilidade:** plausibilidade, confiança e incerteza aparecem em palavras.
+- **Movimento com propósito:** controles que deslizam, caixas que se marcam, blocos que abrem com suavidade. Tudo respeita o "reduzir movimento" do sistema e a opção das Configurações.
+- **Componentes:** shadcn/ui, Animate UI e coss como base, adaptados aos tokens da Iris; Motion para animação.
 
-Fontes: **Inter** no texto e **IBM Plex Mono** nos dados e datas.
+O design system está em [`frontend/docs/redesign-v3/`](frontend/docs/redesign-v3/) e no Figma.
 
-## 🗂️ A investigação em cinco seções
-
-Cada investigação é uma página só, com índice fixo: **01 Diagnóstico estratégico** (o que está acontecendo e a
-interpretação da Iris) → **02 Cenários prospectivos** (os três futuros, explorados no painel lateral) →
-**03 Comparação estratégica** (só o que os diferencia) → **04 Monitoramento prospectivo** (acontecimentos novos,
-impacto nos cenários, revisão de premissas, indicadores e histórico de versões) → **05 Exploração e evidências**
-(mapa de relações, linha do tempo e fontes).
-
-O monitoramento ainda depende do servidor: a interface está pronta e o contrato está em
-[`frontend/docs/CONTRATO-MONITORAMENTO.md`](frontend/docs/CONTRATO-MONITORAMENTO.md). Na prévia, um botão mostra a seção
-com dados fictícios, marcados como tais.
-
-## 🧭 Como é uma resposta
+## 🧭 Como funciona
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/readme/inicio.webp" alt="Tela inicial da conversa: Entenda o presente. Explore futuros possíveis., o campo de pergunta e o horizonte de 1 a 25 anos"></td>
-    <td width="50%"><img src="docs/readme/processando.webp" alt="A investigação em andamento, com as etapas: ler a pergunta, reunir evidências, mapear atores e construir cenários"></td>
+    <td width="50%"><img src="docs/readme/inicio.webp" alt="Início da plataforma: Que futuro vamos investigar?, o campo de pergunta, três sugestões e o arco do horizonte embaixo"></td>
+    <td width="50%"><img src="docs/readme/delimitacao.webp" alt="A conversa delimita a pergunta: recorte, atores, horizonte e objetivo, cada um editável, antes de gerar a análise"></td>
   </tr>
   <tr>
-    <td align="center"><sub><b>A pergunta</b>: com o horizonte de 1 a 25 anos escolhido embaixo</sub></td>
-    <td align="center"><sub><b>Investigando</b>: as etapas aparecem enquanto a análise é feita</sub></td>
+    <td align="center"><sub><b>1. A pergunta</b>: sobre um futuro, com sugestões para começar</sub></td>
+    <td align="center"><sub><b>2. A delimitação</b>: recorte, atores e horizonte, conferidos antes de gerar</sub></td>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/readme/diagnostico.webp" alt="01 Diagnóstico estratégico: síntese, o que está acontecendo, o problema central, por que importa e implicações"></td>
-    <td width="50%"><img src="docs/readme/cenarios.webp" alt="03 Cenários prospectivos: três abas de cenários, trajetória, horizonte temporal, premissas e condições"></td>
+    <td width="50%"><img src="docs/readme/criando.webp" alt="Criando a análise: as etapas do método aparecem conforme ficam prontas, e o campo já aceita a próxima pergunta"></td>
+    <td width="50%"><img src="docs/readme/area-de-trabalho.webp" alt="Área de trabalho: a conversa à esquerda, com os três cenários, e a análise à direita"></td>
   </tr>
   <tr>
-    <td align="center"><sub><b>01 Diagnóstico estratégico</b>: o problema central e por que ele importa</sub></td>
-    <td align="center"><sub><b>03 Cenários prospectivos</b>: trajetórias condicionais, não previsões</sub></td>
+    <td align="center"><sub><b>3. Criando a análise</b>: cada etapa do método aparece quando fica pronta</sub></td>
+    <td align="center"><sub><b>4. Conversa e análise lado a lado</b>: pergunte sobre qualquer parte</sub></td>
+  </tr>
+</table>
+
+## 📖 A análise em três partes
+
+Uma leitura contínua, do essencial ao detalhe:
+
+1. **Entender: o que está em jogo.** A conclusão em menos de um minuto, a confiança da análise e o que ela muda no futuro. Cada efeito mostra a letra do cenário a que leva. Os limites da análise ficam num bloco só.
+2. **Futuros possíveis.** O que decide o rumo (as duas incertezas críticas), o que acontece se as tendências continuarem (o cenário de referência) e o que acontece se algo romper (os alternativos, cada um dizendo com o que rompe). Cada futuro traz marcos no tempo e os sinais que o reforçam. São caminhos possíveis, não previsões.
+3. **Fundamentos: por que estes futuros.** Contexto, sistema e atores (com o mapa de relações), fatores de mudança, indicadores de alerta e fontes. Tudo fechado por padrão: abra só o que quiser conferir.
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/readme/entender.webp" alt="Parte 1, Entender, no tema claro: a pergunta, a conclusão e o que ela muda no futuro"></td>
+    <td width="50%"><img src="docs/readme/futuros.webp" alt="Parte 2, Futuros possíveis: o cenário de referência com tendências, marcos e sinais, e os futuros alternativos"></td>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/readme/comparacao.webp" alt="Comparação das trajetórias: como cada fator se move em cada cenário"></td>
-    <td width="50%"><img src="docs/readme/monitoramento.webp" alt="04 Indicadores e monitoramento: cada sinal com os cenários que fortalece ou enfraquece"></td>
+    <td align="center"><sub><b>Entender</b> (tema claro): a conclusão e o que ela muda</sub></td>
+    <td align="center"><sub><b>Futuros possíveis</b>: referência e alternativos</sub></td>
   </tr>
   <tr>
-    <td align="center"><sub><b>Comparação das trajetórias</b>: qualitativa, sem notas nem pesos</sub></td>
-    <td align="center"><sub><b>04 Monitoramento</b>: o que cada sinal muda nos cenários</sub></td>
+    <td colspan="2"><img src="docs/readme/fundamentos.webp" alt="Parte 3, Fundamentos: blocos de contexto, sistema e atores, fatores de mudança e indicadores, cada um com a etapa do método"></td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center"><sub><b>Fundamentos</b>: cada bloco diz a etapa do método e para que serve aos cenários</sub></td>
   </tr>
 </table>
 
 <p align="center">
-  <img src="docs/readme/celular.webp" alt="A Iris no celular: a landing, os cenários e os indicadores" width="720"><br>
-  <sub><b>No celular</b>: a mesma análise, em uma coluna</sub>
+  <img src="docs/readme/celular.webp" alt="A Iris no celular: o início, a análise com as abas Conversa e Análise, e o cenário de referência" width="760"><br>
+  <sub><b>No celular</b>: abas Conversa | Análise, a mesma leitura em uma coluna</sub>
 </p>
-
-## 🧩 As cinco partes
-
-1. **Diagnóstico estratégico**: o que está acontecendo, o problema central e as implicações.
-2. **Dinâmicas geopolíticas**: atores, interesses, alianças, rivalidades e dependências, em texto corrido.
-3. **Cenários prospectivos**: premissas, condições, o que favorece e o que dificulta, consequências, riscos e o que obrigaria a rever cada cenário. Probabilidade só aparece se vier com método.
-4. **Indicadores e monitoramento**: os sinais a acompanhar e o efeito de cada um sobre os cenários.
-5. **Explorar a investigação**: mapa das relações, linha do tempo, evidências e fontes, método e limites.
 
 ## 🏗️ O que já existe
 
 | Parte | Estado |
 |---|---|
-| Interface (landing, conversa, investigação, mapa, timeline, evidências, contas) | 🟢 Pronta, com dados de exemplo na prévia |
+| Interface (landing, conversa, criação da análise, análise em 3 partes, cenários, mapa, linha do tempo, base de conhecimento, configurações) | 🟢 Pronta, com dados de exemplo na prévia |
 | API FastAPI com `/health` | 🟢 Pronta |
 | Ingestão de PDFs científicos (`/documents`): upload validado, texto por página, metadados com origem | 🟢 Pronta |
 | Busca híbrida, RAG, agentes e geração de cenários | 🟡 Próximas fases |

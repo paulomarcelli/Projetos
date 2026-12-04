@@ -16,6 +16,7 @@ import { ExploracaoDoCenario } from "../components/analysis/v3/ExploracaoDoCenar
 import { cenarioDeReferencia, cenariosAlternativos, geradoPor, impactosPorDimensao, papelDoCenario, rompeComReferencia } from "../components/analysis/v3/prospectiva";
 import { respostaCompacta } from "../components/analysis/v3/respostaDoChat";
 import { etapasDoProgresso } from "../components/analysis/v3/ConversaDaInvestigacao";
+import { cenariosCitados } from "../components/analysis/v3/paradas";
 import { chat } from "../store/interface";
 import { armazenamentoLocal } from "../hooks/useArmazenamentoLocal";
 import { INVESTIGACAO_EXEMPLO as r } from "../previa/investigacao-exemplo";
@@ -83,13 +84,17 @@ describe("leitura contínua (v4: sem barra de paradas)", () => {
     await u.click(ver);
     expect(ver).toHaveAttribute("aria-expanded", "true");
     expect(screen.getAllByText(/O que a fonte mostra/).length).toBeGreaterThan(0);
-    expect(screen.getAllByText("Alerta da análise").length).toBeGreaterThan(0);
+    // os alertas viram um bloco só, "Limites desta análise", com um item por limite
+    expect(screen.getAllByText("Limites desta análise")).toHaveLength(1);
     expect(screen.queryByRole("button", { name: /Ver os futuros possíveis/ })).not.toBeInTheDocument();
   });
 
-  it("Futuros: etapa do método, incertezas críticas, cenário de referência e alternativos com o que rompem; nunca número de probabilidade", () => {
+  it("Futuros: como ler, incertezas críticas, cenário de referência e alternativos com o que rompem; nunca número de probabilidade", () => {
     const { container } = analise({ parada: "futuros" });
-    expect(screen.getByRole("list", { name: "Etapas do método prospectivo" }).querySelector('[aria-current="step"]')).toHaveTextContent("5 Cenários");
+    // a legenda explica referência e alternativos, e que não são previsões (no lugar da faixa do método)
+    expect(within(secao("futuros")).getByText("Como ler os futuros")).toBeInTheDocument();
+    expect(secao("futuros")).toHaveTextContent("São caminhos possíveis, não previsões.");
+    expect(screen.getByRole("heading", { name: "Se as tendências continuarem" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "O que decide o rumo" })).toBeInTheDocument();
     for (const i of r.incertezas) expect(within(secao("futuros")).getAllByText(i.nome).length).toBeGreaterThan(0);
     // as incertezas aparecem uma vez na leitura (em Futuros, detalhadas), não de novo em Fundamentos
@@ -144,6 +149,30 @@ describe("leitura contínua (v4: sem barra de paradas)", () => {
     );
     await u.click(within(secao("fundamentos")).getByRole("button", { name: "Futuros possíveis" }));
     expect(trocas).toEqual(["futuros"]);
+  });
+});
+
+describe("hierarquia da leitura", () => {
+  it("roteiro com as 3 partes logo abaixo da pergunta; cada parte leva até a seção", async () => {
+    const u = userEvent.setup();
+    const trocas: Parada[] = [];
+    render(
+      <MemoryRouter>
+        <AnaliseDaInvestigacao r={r} paradaPedida="entender" aoTrocar={(p) => trocas.push(p)} />
+      </MemoryRouter>,
+    );
+    const roteiro = screen.getByRole("navigation", { name: "Roteiro da análise" });
+    const partes = within(roteiro).getAllByRole("button");
+    expect(partes.map((b) => b.textContent)).toEqual(["1EntenderO que está em jogo?", "2FuturosQue futuros são possíveis?", "3FundamentosPor que estes futuros?"]);
+    await u.click(partes[1]);
+    expect(trocas).toEqual(["futuros"]);
+  });
+
+  it("os efeitos de Entender mostram a letra do cenário a que levam", () => {
+    expect(cenariosCitados("Sustenta o cenário A como ponto de partida; B exigiria mudar o próprio programa.", ["A", "B", "C"])).toEqual(["A", "B"]);
+    expect(cenariosCitados("A promessa abre o cenário C.", ["A", "B", "C"])).toEqual(["C"]);
+    expect(cenariosCitados("Torna caro o atrito com Pequim e é a principal evidência contrária a B.", ["A", "B", "C"])).toEqual(["B"]);
+    expect(cenariosCitados("Torna caro o atrito com Pequim. A seguir, a reação.", ["A", "B", "C"])).toEqual([]);
   });
 });
 

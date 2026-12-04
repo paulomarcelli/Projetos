@@ -17,7 +17,7 @@ import { CartaoIncerteza, CartaoVariavel, IndicadorDeAlerta, LinhaDeMarcos } fro
 import { useChatDaAnalise } from "./chatContexto";
 import { CLASSE_CITADO, SeloCitado, useCitado, useVisao } from "./visao";
 import { ArrowUp } from "lucide-react";
-import { AfirmacaoComEvidencia, ConfiancaEHorizonte, EtapasDoMetodo, Expansivel, Plausibilidade, VerEvidencia } from "./pecas";
+import { AfirmacaoComEvidencia, ConfiancaEHorizonte, Expansivel, Plausibilidade, VerEvidencia } from "./pecas";
 import {
   cenarioDeReferencia,
   cenariosAlternativos,
@@ -43,7 +43,7 @@ export function ParadaEntender() {
   const achados = descobertas({ situacao: [], implicacoes: diag.implicacoes });
   const alertas = r.limitacoes.slice(0, 2);
   return (
-    <div className="flex flex-col gap-10">
+    <div className="flex flex-col gap-12">
       <section aria-labelledby="em-jogo" className="v3-destaque-conclusao flex flex-col gap-4 rounded-[16px] border border-v3-linha-forte bg-v3-superficie p-5 shadow-v3-cartao sm:p-7">
         <p className="m-0 flex flex-wrap items-center gap-3">
           <span id="em-jogo" className="v3-rotulo text-v3-acao">
@@ -53,32 +53,59 @@ export function ParadaEntender() {
         </p>
         <p className="m-0 v3-sintese text-v3-texto">{r.conclusaoPrincipal?.texto ?? r.sintese}</p>
         {r.conclusaoPrincipal?.evidencias?.length ? <VerEvidencia evidencias={r.conclusaoPrincipal.evidencias} /> : null}
+        <ConfiancaEHorizonte r={r} embutido />
       </section>
 
-      <ConfiancaEHorizonte r={r} />
-
       {achados.length > 0 && (
-        <section aria-labelledby="achados" className="flex flex-col gap-1">
-          <h3 id="achados" className="m-0 mb-3 v3-subtitulo text-v3-texto">
+        <section aria-labelledby="achados" className="flex flex-col gap-4">
+          <TituloDeBloco id="achados" nivel={3} apoio="Cada efeito leva a um dos futuros da parte 2; a letra mostra qual.">
             O que isso muda no futuro
-          </h3>
-          <ol className="m-0 flex list-none flex-col gap-3 p-0">
-            {achados.map((a) => (
-              <li key={a.texto} className="hz-cartao-futuro p-4 sm:p-5">
-                <AfirmacaoComEvidencia a={a} />
-              </li>
-            ))}
+          </TituloDeBloco>
+          <ol className="m-0 flex list-none flex-col divide-y divide-v3-linha rounded-[16px] border border-v3-linha bg-v3-superficie p-0">
+            {achados.map((a) => {
+              const letras = cenariosCitados(a.texto, r.cenarios.map((c) => c.id));
+              return (
+                <li key={a.texto} className="grid grid-cols-[3.5rem_minmax(0,1fr)] gap-x-3 px-4 py-4 sm:px-5">
+                  <span className="flex flex-wrap content-start gap-1 pt-0.5" aria-label={letras.length ? `Leva ao${letras.length > 1 ? "s cenários" : " cenário"} ${letras.join(" e ")}` : undefined}>
+                    {letras.map((l) => (
+                      <LetraCenario key={l} id={l} tamanho={24} />
+                    ))}
+                  </span>
+                  <AfirmacaoComEvidencia a={a} />
+                </li>
+              );
+            })}
           </ol>
         </section>
       )}
 
-      {alertas.map((a) => (
-        <AvisoV3 key={a.texto} titulo="Alerta da análise">
-          {a.texto}
+      {alertas.length > 0 && (
+        <AvisoV3 titulo="Limites desta análise">
+          <ul className="m-0 flex list-disc flex-col gap-1 pl-4">
+            {alertas.map((a) => (
+              <li key={a.texto}>{a.texto}</li>
+            ))}
+          </ul>
         </AvisoV3>
-      ))}
+      )}
     </div>
   );
+}
+
+/**
+ * Que cenários (A, B, C) uma frase cita: "Sustenta o cenário A…; B exigiria…" → A e B. Só para mostrar a letra.
+ * B e C soltos no meio da frase são letras de cenário; "A" só conta se a frase fala de cenário (senão é o artigo).
+ */
+export function cenariosCitados<T extends string>(texto: string, ids: T[]): T[] {
+  const falaDeCenario = /cen[aá]rio/i.test(texto);
+  const achados: T[] = [];
+  for (const m of texto.matchAll(/(^|[^.!?]\s)([A-Z])(?=[\s.,;:!?)]|$)/g)) {
+    const l = m[2] as T;
+    if (m.index === 0 && m[1] === "") continue;
+    if (l === "A" && !falaDeCenario) continue;
+    if (ids.includes(l) && !achados.includes(l)) achados.push(l);
+  }
+  return achados;
 }
 
 // ================================================================== 2 · Futuros (principal)
@@ -118,7 +145,9 @@ function SinaisDoCartao({ c }: { c: Cenario }) {
   const mostrar = lista.filter((s, i) => i < 2 || s.id === citado?.id);
   if (!mostrar.length) return null;
   return (
-    <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
+    <div className="flex flex-col gap-1">
+    <p className="m-0 v3-legenda font-medium text-v3-texto-2">Sinais que reforçam este futuro</p>
+    <ul className="m-0 flex list-none flex-col gap-1 p-0">
       {mostrar.map((s) => {
         const n = citado?.id === s.id ? citado.n : null;
         return (
@@ -128,13 +157,14 @@ function SinaisDoCartao({ c }: { c: Cenario }) {
             data-citado={n ?? undefined}
             className={`flex items-start gap-2 rounded-[10px] border border-transparent px-2 py-1.5 v3-legenda text-v3-texto-2 ${n ? CLASSE_CITADO : ""}`}
           >
-            <ArrowUp size={14} aria-hidden="true" className="mt-1 shrink-0" />
-            <span className="flex-1">Sinal: {s.sinal} reforça</span>
+            <ArrowUp size={14} aria-hidden="true" className="mt-1 shrink-0 text-v3-sucesso" />
+            <span className="flex-1">{s.sinal}</span>
             {n && <SeloCitado n={n} />}
           </li>
         );
       })}
     </ul>
+    </div>
   );
 }
 
@@ -155,7 +185,7 @@ function CartaoReferencia({ c }: { c: Cenario }) {
           <span className={`v3-rotulo ${COR_CENARIO[c.id].texto}`}>{papelDoCenario(r, c)}</span>
           <ChipEpistemico tipo="hipotese" />
         </p>
-        {n ? <SeloCitado n={n} /> : <Plausibilidade c={c} />}
+        {n ? <SeloCitado n={n} /> : c.plausibilidade ? <Plausibilidade c={c} /> : null}
       </div>
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
         <div className="flex flex-col gap-2">
@@ -180,8 +210,8 @@ function CartaoReferencia({ c }: { c: Cenario }) {
       </div>
       <LinhaDeMarcos marcos={marcosResumidos(r, c)} cenario={c.id} compacta />
       <SinaisDoCartao c={c} />
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <span className="v3-legenda text-v3-texto-2">Sinais de alerta: {contarSinais(r, c.id)}</span>
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-v3-linha pt-4">
+        <span className="v3-legenda text-v3-texto-3">Sinais de alerta: {contarSinais(r, c.id)}</span>
         <LinkExplorar c={c} texto="Explorar o cenário de referência" />
       </div>
     </article>
@@ -201,21 +231,22 @@ function CartaoAlternativo({ c }: { c: Cenario }) {
       data-cenario={c.id}
       data-citado={n ?? undefined}
     >
-      <span aria-hidden="true" className={`h-[2px] w-full ${COR_CENARIO[c.id].fundo}`} />
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="m-0 flex items-center gap-2.5">
           <LetraCenario id={c.id} tamanho={26} />
           <span className={`v3-rotulo ${COR_CENARIO[c.id].texto}`}>{papelDoCenario(r, c)}</span>
         </p>
-        {n ? <SeloCitado n={n} /> : <Plausibilidade c={c} curta />}
+        {n ? <SeloCitado n={n} /> : c.plausibilidade ? <Plausibilidade c={c} curta /> : null}
       </div>
-      <h3 id={`cen-${c.id}`} className="m-0 v3-secao text-v3-texto">
-        {c.nome}
-      </h3>
-      <p className="m-0 v3-legenda text-v3-texto-2">{c.ideia}</p>
+      <div className="flex flex-col gap-1.5">
+        <h3 id={`cen-${c.id}`} className="m-0 v3-secao text-v3-texto">
+          {c.nome}
+        </h3>
+        <p className="m-0 v3-corpo text-v3-texto-2">{c.ideia}</p>
+      </div>
       {origem.length > 0 && (
-        <p className="m-0 v3-dados text-v3-acao">
-          Gerado por: {origem.map((g) => `${g.codigo} ${poloCurto(g.polo!)}`).join(" + ")}
+        <p className="m-0 v3-legenda text-v3-texto-3">
+          Gerado por: <span className="font-medium text-v3-texto-2">{origem.map((g) => `${g.codigo} ${poloCurto(g.polo!)}`).join(" + ")}</span>
         </p>
       )}
       {principal && (
@@ -228,8 +259,8 @@ function CartaoAlternativo({ c }: { c: Cenario }) {
       )}
       <LinhaDeMarcos marcos={marcosResumidos(r, c)} cenario={c.id} compacta />
       <SinaisDoCartao c={c} />
-      <div className="mt-auto flex flex-wrap items-center justify-between gap-3">
-        <span className="v3-legenda text-v3-texto-2">Sinais de alerta: {contarSinais(r, c.id)}</span>
+      <div className="mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-v3-linha pt-4">
+        <span className="v3-legenda text-v3-texto-3">Sinais de alerta: {contarSinais(r, c.id)}</span>
         <LinkExplorar c={c} />
       </div>
     </article>
@@ -247,13 +278,14 @@ export function ParadaFuturos() {
         Esta investigação ainda não tem cenários. Eles aparecem aqui quando a análise cruzar as incertezas críticas.
       </EstadoV3>
     );
+  const semPlausibilidade = r.cenarios.every((c) => !c.plausibilidade);
   return (
-    <div className="flex flex-col gap-10">
-      <EtapasDoMetodo atual={5} />
+    <div className="flex flex-col gap-12">
+      <ComoLerOsFuturos referencia={ref?.id ?? null} alternativos={alternativos.map((c) => c.id)} semPlausibilidade={semPlausibilidade} />
 
       {r.incertezas.length > 0 && (
         <section aria-labelledby="decide-rumo" className="flex flex-col gap-4">
-          <TituloDeBloco id="decide-rumo" apoio={`${r.incertezas.length === 2 ? "Duas" : r.incertezas.length} incertezas críticas estruturam os cenários. Cada futuro é uma combinação de hipóteses sobre elas.`}>
+          <TituloDeBloco id="decide-rumo" nivel={3} apoio={`${r.incertezas.length === 2 ? "Duas" : r.incertezas.length} incertezas críticas estruturam os cenários. Cada futuro é uma combinação de hipóteses sobre elas.`}>
             O que decide o rumo
           </TituloDeBloco>
           <ul className="m-0 grid list-none gap-4 p-0 md:grid-cols-2">
@@ -265,7 +297,12 @@ export function ParadaFuturos() {
       )}
 
       {ref ? (
-        <CartaoReferencia c={ref} />
+        <section aria-labelledby="se-continuar" className="flex flex-col gap-4">
+          <TituloDeBloco id="se-continuar" nivel={3} apoio="O cenário de referência: o ponto de partida para comparar os outros.">
+            Se as tendências continuarem
+          </TituloDeBloco>
+          <CartaoReferencia c={ref} />
+        </section>
       ) : (
         <AvisoV3 tipo="informacao" titulo="Nenhum cenário veio marcado como tendencial">
           A análise não declarou qual futuro continua as tendências pesadas, então nenhum é tratado como referência e
@@ -275,7 +312,9 @@ export function ParadaFuturos() {
 
       {alternativos.length > 0 && (
         <section aria-labelledby="alternativos" className="flex flex-col gap-4">
-          <TituloDeBloco id="alternativos">{ref ? "Futuros alternativos: o que rompe com a referência" : "Os futuros possíveis"}</TituloDeBloco>
+          <TituloDeBloco id="alternativos" nivel={3} apoio={ref ? "Cada um nasce de uma incerteza que vira para o outro lado." : undefined}>
+            {ref ? "Se algo romper: os futuros alternativos" : "Os futuros possíveis"}
+          </TituloDeBloco>
           <div className="grid gap-5 lg:grid-cols-2">
             {alternativos.map((c) => (
               <CartaoAlternativo key={c.id} c={c} />
@@ -284,6 +323,40 @@ export function ParadaFuturos() {
         </section>
       )}
 
+    </div>
+  );
+}
+
+/** Como ler esta parte, em uma faixa: quem é a referência, quem são os alternativos, e que nenhum é previsão. */
+function ComoLerOsFuturos({ referencia, alternativos, semPlausibilidade }: { referencia: Cenario["id"] | null; alternativos: Cenario["id"][]; semPlausibilidade: boolean }) {
+  return (
+    <div className="flex flex-col gap-3 rounded-[14px] border border-v3-linha px-4 py-3.5 sm:px-5">
+      <p className="m-0 v3-legenda font-semibold text-v3-texto">Como ler os futuros</p>
+      <ul className="m-0 grid list-none gap-3 p-0 sm:grid-cols-2">
+        {referencia && (
+          <li className="flex items-start gap-2.5 v3-legenda text-v3-texto-2">
+            <LetraCenario id={referencia} tamanho={22} />
+            <span>
+              <span className="font-medium text-v3-texto">Referência:</span> o que acontece se as tendências de hoje continuarem.
+            </span>
+          </li>
+        )}
+        {alternativos.length > 0 && (
+          <li className="flex items-start gap-2.5 v3-legenda text-v3-texto-2">
+            <span className="flex gap-1">
+              {alternativos.map((id) => (
+                <LetraCenario key={id} id={id} tamanho={22} />
+              ))}
+            </span>
+            <span>
+              <span className="font-medium text-v3-texto">Alternativos:</span> o que acontece se uma incerteza romper com a referência.
+            </span>
+          </li>
+        )}
+      </ul>
+      <p className="m-0 v3-legenda text-v3-texto-3">
+        São caminhos possíveis, não previsões.{semPlausibilidade ? " Plausibilidade: a análise não atribuiu a nenhum cenário." : ""}
+      </p>
     </div>
   );
 }
@@ -298,7 +371,9 @@ function CabecaDoBloco({ etapa, titulo, resumo, serve }: { etapa: string; titulo
       <span className="v3-rotulo text-v3-texto-3">{etapa}</span>
       <span className="v3-subtitulo text-v3-texto">{titulo}</span>
       <span className="v3-legenda text-v3-texto-2">{resumo}</span>
-      <span className="v3-legenda text-v3-acao">Serve aos cenários: {serve}</span>
+      <span className="mt-1 v3-legenda text-v3-texto-2">
+        <span className="font-medium text-v3-texto">Serve aos cenários:</span> {serve}
+      </span>
     </div>
   );
 }

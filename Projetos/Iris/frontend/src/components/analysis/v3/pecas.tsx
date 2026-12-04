@@ -261,11 +261,13 @@ export function AfirmacaoComEvidencia({ a, numero }: { a: Afirmacao; numero?: st
 
 const NIVEL = { baixa: 1, moderada: 2, alta: 3 } as const;
 
-export function ConfiancaEHorizonte({ r }: { r: ResultadoDeInvestigacao }) {
+export function ConfiancaEHorizonte({ r, embutido = false }: { r: ResultadoDeInvestigacao; embutido?: boolean }) {
   const [porque, setPorque] = useState(false);
   const c = r.confianca;
+  // dentro da conclusão, sem confiança, sobraria só o horizonte, que já está no topo da análise
+  if (embutido && !c) return null;
   return (
-    <div className="flex w-fit max-w-full flex-col gap-3 rounded-[14px] border border-v3-linha bg-v3-superficie px-4 py-3">
+    <div className={embutido ? "flex flex-col gap-3 border-t border-v3-linha pt-4" : "flex w-fit max-w-full flex-col gap-3 rounded-[14px] border border-v3-linha bg-v3-superficie px-4 py-3"}>
       <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
         {c && (
           <div className="flex flex-col gap-1">

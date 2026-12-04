@@ -396,6 +396,44 @@
   background: var(--color-v3-cenario-c);
   box-shadow: 0 0 10px color-mix(in srgb, var(--color-v3-cenario-c) 75%, transparent);
 }
+/* número da parte da análise (1 Entender, 2 Futuros, 3 Fundamentos): círculo com a borda no gradiente da IA */
+.iris-v3 .hz-numero-secao {
+  display: inline-grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  flex-shrink: 0;
+  border-radius: 999px;
+  border: 1.5px solid transparent;
+  background:
+    linear-gradient(var(--color-v3-fundo), var(--color-v3-fundo)) padding-box,
+    var(--hz-ia) border-box;
+  color: var(--color-v3-texto);
+  font: 600 0.95rem/1 var(--font-interface);
+  font-variant-numeric: tabular-nums;
+}
+.iris-v3 .hz-numero-pequeno {
+  width: 1.75rem;
+  height: 1.75rem;
+  font-size: 0.8rem;
+  background:
+    linear-gradient(var(--color-v3-superficie), var(--color-v3-superficie)) padding-box,
+    var(--hz-ia) border-box;
+}
+/* título de cada parte: entre o h1 (manchete) e os blocos (v3-secao) */
+.iris-v3 .hz-titulo-secao {
+  font-family: var(--font-interface);
+  font-weight: 500;
+  font-size: calc(1.625rem * var(--escala-titulo));
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+@media (min-width: 768px) {
+  .iris-v3 .hz-titulo-secao {
+    font-size: calc(1.875rem * var(--escala-titulo));
+  }
+}
 /* cartão de futuro: vidro; a cor do cenário mora no astro e no rótulo */
 .iris-v3 .hz-cartao-futuro {
   border-radius: var(--radius-v3-painel);

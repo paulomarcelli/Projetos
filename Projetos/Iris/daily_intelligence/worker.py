@@ -25,6 +25,7 @@ from database.session import build_engine, build_session_factory
 from graphrag import comunidades
 from shared.config import get_settings
 from shared.llm.langchain import criar_chat
+from shared.llm.provedores import modelo_da_tarefa
 
 logger = logging.getLogger("daily_intelligence.worker")
 
@@ -32,10 +33,10 @@ logger = logging.getLogger("daily_intelligence.worker")
 def _recalcular_comunidades(coletor: Coletor) -> None:
     resumir = None
     if coletor.settings.llm_configured:
-        resumir = comunidades.resumidor(criar_chat(coletor.settings))
+        resumir = comunidades.resumidor(criar_chat(coletor.settings, tarefa="resumo"))
     with coletor.fabrica() as sessao:
         resultado = comunidades.atualizar(
-            sessao, resumir, nome_do_resumidor=coletor.settings.openai_model
+            sessao, resumir, nome_do_resumidor=modelo_da_tarefa(coletor.settings, "resumo")
         )
         sessao.commit()
     logger.info("Comunidades: %s", resultado)
@@ -70,7 +71,7 @@ def main(argv: list[str] | None = None) -> None:
     if engine is None:
         raise SystemExit("DATABASE_URL não está configurada.")
     if not settings.llm_configured:
-        logger.warning("Sem OPENAI_API_KEY: só busca lexical; embeddings e grafo ficam de fora.")
+        logger.warning("Sem chave do provedor de IA: o grafo e os resumos ficam de fora.")
     coletor = Coletor(
         settings,
         build_session_factory(engine),

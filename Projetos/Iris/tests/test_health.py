@@ -50,7 +50,7 @@ def test_ready_sem_banco_configurado_nao_esta_pronto(make_settings):
 def test_ready_pronto_quando_banco_e_pgvector_respondem(make_settings, monkeypatch):
     monkeypatch.setattr(routes_health, "check_database", lambda _e: True)
     monkeypatch.setattr(routes_health, "check_pgvector", lambda _e: True)
-    resposta = cliente(make_settings, database_url=URL_BANCO, openai_api_key=CHAVE).get(
+    resposta = cliente(make_settings, database_url=URL_BANCO, deepseek_api_key=CHAVE).get(
         "/health/ready"
     )
     assert resposta.status_code == 200
@@ -90,7 +90,7 @@ def test_ready_com_banco_inalcancavel_de_verdade_falha_rapido_e_sem_vazar(make_s
 
 @pytest.mark.parametrize("caminho", ["/health", "/health/ready", "/docs", "/openapi.json"])
 def test_nenhuma_resposta_expoe_segredos(make_settings, caminho):
-    c = cliente(make_settings, database_url=URL_BANCO, openai_api_key=CHAVE)
+    c = cliente(make_settings, database_url=URL_BANCO, openai_api_key=CHAVE, deepseek_api_key=CHAVE)
     texto = c.get(caminho).text
     for segredo in (SENHA, CHAVE):
         assert segredo not in texto

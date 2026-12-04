@@ -24,6 +24,11 @@ PREFIXOS_DE_CONFIG = (
     "GDELT_",
     "RSS_",
     "GRAPH_",
+    "LLM_",
+    "DEEPSEEK_",
+    "EMBEDDINGS_",
+    "RERANK_",
+    "RAG_",
 )
 
 
@@ -33,6 +38,9 @@ def ambiente_limpo(monkeypatch):
     for nome in list(os.environ):
         if nome.startswith(PREFIXOS_DE_CONFIG):
             monkeypatch.delenv(nome)
+    # Modelos locais (download do Hugging Face) só carregam num teste que peça.
+    monkeypatch.setenv("EMBEDDINGS_BACKEND", "desligado")
+    monkeypatch.setenv("RERANK_BACKEND", "desligado")
     get_settings.cache_clear()
     yield
     get_settings.cache_clear()

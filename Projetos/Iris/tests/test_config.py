@@ -20,6 +20,7 @@ def test_padroes_funcionam_sem_nenhuma_variavel(make_settings):
 
 
 def test_le_variaveis_de_ambiente(monkeypatch):
+    monkeypatch.setenv("LLM_PROVIDER", "openai")
     monkeypatch.setenv("OPENAI_MODEL", "modelo-x")
     monkeypatch.setenv("OPENAI_API_KEY", "chave-teste")
     monkeypatch.setenv("OPENAI_TIMEOUT_SECONDS", "12.5")

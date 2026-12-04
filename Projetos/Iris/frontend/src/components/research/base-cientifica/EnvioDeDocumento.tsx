@@ -92,15 +92,15 @@ export function EnvioDeDocumento({ aoConcluir }: { aoConcluir: (doc: RespostaUpl
           setArrastando(false);
           escolher(e.dataTransfer.files?.[0]);
         }}
-        className={`flex cursor-pointer flex-col items-center justify-center gap-2 rounded-padrao border border-dashed px-4 py-8 text-center transition-colors duration-150 ${
-          arrastando ? "border-ciano bg-ciano-suave" : "border-linha-forte hover:border-texto-3 hover:bg-grafite/50"
+        className={`flex cursor-pointer flex-col items-center justify-center gap-2 rounded-[10px] border border-dashed px-4 py-8 text-center transition-colors duration-150 ${
+          arrastando ? "border-v3-acao bg-v3-acao-suave" : "border-v3-linha-forte hover:border-v3-texto-3 hover:bg-v3-recuo"
         }`}
       >
-        <FileUp size={22} strokeWidth={1.5} aria-hidden="true" className={arrastando ? "text-ciano" : "text-texto-3"} />
-        <span className="text-corpo text-texto">
+        <FileUp size={22} strokeWidth={1.5} aria-hidden="true" className={arrastando ? "text-v3-acao" : "text-v3-texto-3"} />
+        <span className="v3-corpo text-v3-texto">
           {arquivo ? "Trocar o arquivo" : "Arraste um PDF aqui ou clique para escolher"}
         </span>
-        <span className="text-micro text-texto-3">PDF com texto. PDFs escaneados são aceitos, mas sem OCR o texto não é extraído.</span>
+        <span className="v3-legenda text-v3-texto-3">PDF com texto. PDFs escaneados são aceitos, mas sem OCR o texto não é extraído.</span>
         <input
           ref={entrada}
           id={`${id}-arquivo`}
@@ -113,44 +113,44 @@ export function EnvioDeDocumento({ aoConcluir }: { aoConcluir: (doc: RespostaUpl
       </label>
 
       {arquivo && (
-        <div className="flex items-center gap-3 rounded-padrao border border-linha bg-abismo px-3 py-2">
+        <div className="flex items-center gap-3 rounded-[10px] border border-v3-linha bg-v3-recuo px-3 py-2">
           <span className="min-w-0 flex-1">
-            <span className="block truncate text-corpo text-texto" title={arquivo.name}>
+            <span className="block truncate v3-corpo text-v3-texto" title={arquivo.name}>
               {arquivo.name}
             </span>
-            <span className="numeros text-micro text-texto-3">{tamanho(arquivo.size)}</span>
+            <span className="v3-dados v3-legenda text-v3-texto-3">{tamanho(arquivo.size)}</span>
           </span>
           {!enviando && (
-            <button type="button" className="botao botao-fantasma botao-pequeno px-2" aria-label="Remover arquivo escolhido" onClick={() => setArquivo(null)}>
+            <button type="button" className="v3-botao v3-botao-fantasma v3-botao-pequeno px-2" aria-label="Remover arquivo escolhido" onClick={() => setArquivo(null)}>
               <X size={16} aria-hidden="true" />
             </button>
           )}
         </div>
       )}
 
-      <details className="group rounded-padrao border border-linha">
-        <summary className="cursor-pointer list-none px-3 py-2.5 text-legenda text-texto-2 select-none hover:text-texto">
+      <details className="group rounded-[10px] border border-v3-linha">
+        <summary className="cursor-pointer list-none px-3 py-2.5 v3-legenda text-v3-texto-2 select-none hover:text-v3-texto">
           <span className="inline-block w-4 transition-transform duration-150 group-open:rotate-90" aria-hidden="true">›</span>
           Dados bibliográficos (opcional) — têm prioridade sobre os do PDF
         </summary>
-        <div className="grid gap-3 border-t border-linha p-3 sm:grid-cols-2">
+        <div className="grid gap-3 border-t border-v3-linha p-3 sm:grid-cols-2">
           {CAMPOS.map((c) => (
             <div key={c.campo} className={c.largo ? "sm:col-span-2" : undefined}>
-              <label htmlFor={`${id}-${c.campo}`} className="mb-1 block text-legenda text-texto-2">
+              <label htmlFor={`${id}-${c.campo}`} className="mb-1 block v3-legenda text-v3-texto-2">
                 {c.rotulo}
               </label>
               <input
                 id={`${id}-${c.campo}`}
                 type={c.tipo ?? "text"}
                 inputMode={c.tipo === "number" ? "numeric" : undefined}
-                className="campo"
+                className="v3-campo"
                 value={metadados[c.campo] ?? ""}
                 disabled={enviando}
                 aria-describedby={c.dica ? `${id}-${c.campo}-dica` : undefined}
                 onChange={(e) => setMetadados((m) => ({ ...m, [c.campo]: e.target.value }))}
               />
               {c.dica && (
-                <p id={`${id}-${c.campo}-dica`} className="mt-1 text-micro text-texto-3">
+                <p id={`${id}-${c.campo}-dica`} className="mt-1 v3-legenda text-v3-texto-3">
                   {c.dica}
                 </p>
               )}
@@ -161,10 +161,10 @@ export function EnvioDeDocumento({ aoConcluir }: { aoConcluir: (doc: RespostaUpl
 
       {enviando && (
         <div className="flex flex-col gap-1.5" role="status" aria-live="polite">
-          <div className="h-1 overflow-hidden rounded-full bg-grafite">
-            <div className="h-full origin-left bg-ciano transition-transform duration-200 ease-linear" style={{ transform: `scaleX(${progresso ?? 0})` }} />
+          <div className="h-1 overflow-hidden rounded-full bg-v3-recuo">
+            <div className="h-full origin-left bg-v3-acao transition-transform duration-200 ease-linear" style={{ transform: `scaleX(${progresso ?? 0})` }} />
           </div>
-          <p className="text-micro text-texto-3">
+          <p className="v3-legenda text-v3-texto-3">
             {progresso !== null && progresso < 1
               ? `Enviando… ${Math.round((progresso ?? 0) * 100)}%`
               : "Validando, extraindo o texto e lendo os metadados…"}
@@ -173,7 +173,7 @@ export function EnvioDeDocumento({ aoConcluir }: { aoConcluir: (doc: RespostaUpl
       )}
 
       {erro && (
-        <div className="aparecer">
+        <div className="v3-entra">
           <Aviso tom="erro" titulo="Envio recusado">
             {erro}
           </Aviso>
@@ -181,10 +181,10 @@ export function EnvioDeDocumento({ aoConcluir }: { aoConcluir: (doc: RespostaUpl
       )}
 
       {resultado && !enviando && (
-        <div className="aparecer">
+        <div className="v3-entra">
         <Aviso tom={resultado.status === "failed" ? "erro" : resultado.duplicate ? "neutro" : "sucesso"}>
           {resultado.duplicate ? "Já estava no acervo: " : resultado.status === "failed" ? "Recebido, mas falhou: " : "Processado: "}
-          <Link to={ROTAS.acervoDocumento(resultado.id)} className="text-ciano-texto underline-offset-4 hover:underline [overflow-wrap:anywhere]">
+          <Link to={ROTAS.acervoDocumento(resultado.id)} className="v3-link [overflow-wrap:anywhere]">
             {tituloDoDocumento(resultado).texto}
           </Link>
         </Aviso>
@@ -192,11 +192,11 @@ export function EnvioDeDocumento({ aoConcluir }: { aoConcluir: (doc: RespostaUpl
       )}
 
       <div className="flex flex-wrap gap-2">
-        <button type="submit" className="botao botao-primario" disabled={enviando}>
+        <button type="submit" className="v3-botao v3-botao-primario" disabled={enviando}>
           {enviando ? "Processando…" : "Enviar documento"}
         </button>
         {enviando && (
-          <button type="button" className="botao botao-fantasma" onClick={() => cancelador.current?.abort()}>
+          <button type="button" className="v3-botao v3-botao-fantasma" onClick={() => cancelador.current?.abort()}>
             Cancelar
           </button>
         )}

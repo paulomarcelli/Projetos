@@ -239,14 +239,15 @@ export function VerEvidencia({ evidencias, rotulo = "Ver evidência", perguntar 
 }
 
 /** Uma afirmação com o chip epistêmico e a evidência inline. */
-export function AfirmacaoComEvidencia({ a, numero }: { a: Afirmacao; numero?: string }) {
+/** `semTipo`: quando o bloco já diz o tipo de todas (ex.: "são inferências da análise"), o selo não se repete em cada item. */
+export function AfirmacaoComEvidencia({ a, numero, semTipo = false }: { a: Afirmacao; numero?: string; semTipo?: boolean }) {
   return (
     <div className="flex gap-3">
       {numero && <span className="w-6 shrink-0 pt-1 v3-numeral text-v3-texto-3">{numero}</span>}
       <div className="flex min-w-0 flex-1 flex-col gap-2">
         <p className="m-0 v3-corpo text-v3-texto">{a.texto}</p>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-          <ChipEpistemico tipo={a.tipo} />
+          {!semTipo && <ChipEpistemico tipo={a.tipo} />}
           {a.evidencias?.length ? <VerEvidencia evidencias={a.evidencias} perguntar={{ rotulo: a.texto.slice(0, 80) }} /> : null}
         </div>
       </div>

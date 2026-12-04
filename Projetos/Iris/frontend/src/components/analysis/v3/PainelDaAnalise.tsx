@@ -26,15 +26,16 @@ import { useVisao } from "./visao";
 
 /** Títulos das seções da leitura contínua: o nome da antiga parada abre o título, para quem chega por ?parada=. */
 export const SECOES: Record<Parada, { titulo: string; apoio: string }> = {
-  entender: { titulo: "Entender: o que está em jogo", apoio: "A conclusão em menos de um minuto e o que ela muda no futuro." },
-  futuros: { titulo: "Futuros possíveis", apoio: "O que decide o rumo, o que acontece se as tendências continuarem e o que acontece se algo romper." },
+  entender: { titulo: "Entender: o que está em jogo", apoio: "A conclusão, a conjuntura e os atores, e o que isso muda no futuro." },
+  futuros: { titulo: "Futuros possíveis: cenários (contrafactuais)", apoio: "O que decide o rumo, o que acontece se as tendências continuarem e o que acontece se algo romper." },
   fundamentos: { titulo: "Fundamentos: por que estes futuros", apoio: "Contexto, atores, fatores de mudança, sinais e fontes. Abra só o que quiser conferir." },
 };
 
 /**
- * Hierarquia da leitura (Paulo, 04/12/2026: "intuitiva, explicativa, não poluída"):
- *   nível 1 · a pergunta (h1) e o roteiro das 3 partes;
- *   nível 2 · cada parte abre com o número num círculo, o título grande e a frase do que ela responde;
+ * Hierarquia da leitura (Paulo, 04/12/2026: "intuitiva, explicativa, não poluída"; FutuRI Lab, 04/12/2026):
+ *   nível 1 · a pergunta (h1);
+ *   nível 2 · cada parte abre com o título grande e a frase do que ela responde (o número no círculo saiu: a ordem
+ *             já se lê pela rolagem, e o círculo competia com o título);
  *   nível 3 · os blocos dentro dela (h3, 20 px);
  *   nível 4 · os itens (texto de leitura), com tipo e evidência numa linha discreta embaixo.
  */
@@ -42,17 +43,29 @@ function Secao({ id, numero, children }: { id: Parada; numero: number; children:
   const s = SECOES[id];
   return (
     <section id={`secao-${id}`} aria-labelledby={`titulo-${id}`} data-parada={id} className={`scroll-mt-4 ${numero > 1 ? "border-t border-v3-linha pt-12" : ""}`}>
-      <header className="mb-8 grid grid-cols-[2.25rem_minmax(0,1fr)] items-start gap-x-4 gap-y-2">
-        <span aria-hidden="true" className="hz-numero-secao">
-          {numero}
-        </span>
-        <h2 id={`titulo-${id}`} className="m-0 self-center hz-titulo-secao text-v3-texto">
+      <header className="mb-8 flex flex-col gap-2">
+        <h2 id={`titulo-${id}`} className="m-0 hz-titulo-secao text-v3-texto">
           {s.titulo}
         </h2>
-        <p className="col-start-2 m-0 max-w-[62ch] v3-corpo text-v3-texto-2">{s.apoio}</p>
+        <p className="m-0 max-w-[62ch] v3-corpo text-v3-texto-2">{s.apoio}</p>
       </header>
       {children}
     </section>
+  );
+}
+
+/**
+ * Lugar reservado na barra da análise para "Exportar policy brief" (FutuRI Lab, 04/12/2026). A Karol implementa o
+ * botão em outra branch e o põe aqui como filho; sem filho, o lugar não ocupa espaço (`empty:hidden`).
+ * Especificação (design-system-v3 §21.4): botão quieto da barra, ícone FileDown 17 px + texto "Policy brief" a partir
+ * de xl (antes disso, só o ícone, com aria-label "Exportar policy brief"), o primeiro da direita, antes de
+ * "Como foi feita?". Nada de cor de ação cheia: a barra é de ferramentas, não de chamada.
+ */
+export function SlotExportarPolicyBrief({ children }: { children?: ReactNode }) {
+  return (
+    <div data-slot="exportar-policy-brief" className="flex shrink-0 items-center empty:hidden print:hidden">
+      {children}
+    </div>
   );
 }
 
@@ -78,6 +91,7 @@ export function PainelDaAnalise({
   aoFechar,
   estreito,
   exemplo = false,
+  exportar,
 }: {
   expandido: boolean;
   aoExpandir: () => void;
@@ -86,6 +100,8 @@ export function PainelDaAnalise({
   estreito: boolean;
   /** A análise de exemplo da prévia aberta a partir do P2 (não responde à pergunta da pessoa). */
   exemplo?: boolean;
+  /** O botão "Exportar policy brief" (a Karol implementa); vai para o lugar reservado na barra. */
+  exportar?: ReactNode;
 }) {
   const { r } = useResultado();
   const visao = useVisao()!;
@@ -182,12 +198,9 @@ export function PainelDaAnalise({
               <span className="truncate text-v3-texto-2">{secaoAtual}</span>
             </>
           )}
-          {(exemplo || PREVIA) && (
-            <span className="ml-1 shrink-0 rounded-full border border-v3-atencao/50 bg-v3-atencao-suave px-2 py-0.5 v3-dados text-v3-atencao" title={exemplo ? "Exemplo da prévia: não responde à sua pergunta" : "Exemplo da prévia"}>
-              exemplo
-            </span>
-          )}
+          {/* o selo "exemplo" saiu da barra: a faixa da prévia (topo) e o aviso sob a pergunta já dizem isso */}
         </p>
+        <SlotExportarPolicyBrief>{exportar}</SlotExportarPolicyBrief>
         <button type="button" className="min-h-11 shrink-0 rounded-[10px] px-2.5 v3-link v3-legenda hover:bg-v3-recuo" aria-haspopup="dialog" onClick={() => setMetodo(true)}>
           Como foi feita?
         </button>
@@ -215,11 +228,8 @@ export function PainelDaAnalise({
           ) : (
             <div className="flex flex-col gap-16">
               <header className="flex flex-col gap-3">
-                <p className="m-0 flex flex-wrap items-center gap-x-2 gap-y-1 v3-legenda text-v3-texto-3">
-                  <span className="rounded-full bg-v3-acao-suave px-2.5 py-0.5 font-medium text-v3-acao">Investigação prospectiva</span>
-                  <span>
-                    horizonte {r.horizonte.inicio}–{r.horizonte.fim} · atualizada em {dataCurtaDaAnalise(r.atualizadoEm)}
-                  </span>
+                <p className="m-0 v3-legenda text-v3-texto-3">
+                  Investigação prospectiva · horizonte {r.horizonte.inicio}–{r.horizonte.fim} · atualizada em {dataCurtaDaAnalise(r.atualizadoEm)}
                 </p>
                 <h1 tabIndex={-1} data-titulo-pagina className="m-0 v3-manchete text-v3-texto outline-none">
                   {r.pergunta}

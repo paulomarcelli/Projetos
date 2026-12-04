@@ -69,7 +69,7 @@ describe("leitura contínua (v4: sem barra de paradas)", () => {
     }
   });
 
-  it("Entender: a conclusão em destaque, descobertas com tipo e evidência inline e alertas; sem repetir incertezas nem futuros", async () => {
+  it("Entender: a conclusão, depois conjuntura e atores, e o que muda no futuro com a evidência inline; sem repetir incertezas nem futuros", async () => {
     const u = userEvent.setup();
     analise({ parada: "entender" });
     expect(screen.getByText(`Conclusão · o que está em jogo até ${r.horizonte.fim}`)).toBeInTheDocument();
@@ -77,8 +77,12 @@ describe("leitura contínua (v4: sem barra de paradas)", () => {
     // sem duplicação: as incertezas e os futuros moram em Futuros
     expect(screen.queryByRole("heading", { name: "As incertezas que decidem o rumo" })).not.toBeInTheDocument();
     for (const c of r.cenarios) expect(within(secao("entender")).queryByText(c.nome)).not.toBeInTheDocument();
-    // Entender não resume o presente: o aviso de contexto fica em Fundamentos
-    expect(screen.queryByText(r.avisoDeContexto.texto)).not.toBeInTheDocument();
+    // FutuRI Lab (04/12/2026): a ordem de quem escreve o policy brief — conclusão, conjuntura e atores, e só então o futuro
+    const conj = screen.getByRole("heading", { name: "Conjuntura e atores" });
+    const muda = screen.getByRole("heading", { name: "O que isso muda no futuro" });
+    expect(conj.compareDocumentPosition(muda) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(within(secao("entender")).getByText(r.avisoDeContexto.texto)).toBeInTheDocument();
+    expect(within(secao("entender")).getByText("Atores mais envolvidos")).toBeInTheDocument();
     const [ver] = within(secao("entender")).getAllByRole("button", { name: /Ver evidência/ });
     expect(ver).toHaveAttribute("aria-expanded", "false");
     await u.click(ver);
@@ -110,17 +114,24 @@ describe("leitura contínua (v4: sem barra de paradas)", () => {
       expect(a).toHaveTextContent("Rompe com a referência");
       expect(a).not.toHaveTextContent(/Gerado por|Sinais de alerta:/);
     }
+    // FutuRI Lab: os três cenários com a mesma anatomia, para comparar — narrativa, sinais a observar e implicações
+    for (const c of container.querySelectorAll("#secao-futuros [data-cenario]")) {
+      expect(c).toHaveTextContent("Sinais a observar");
+      expect(c).toHaveTextContent("Implicações");
+    }
+    expect(screen.getByRole("heading", { level: 2, name: /cenários \(contrafactuais\)/ })).toBeInTheDocument();
     // plausibilidade só em palavras; nenhum percentual na seção dos futuros (os % de Fundamentos são fatos com fonte)
     expect(secao("futuros")).not.toHaveTextContent(/\d+\s?%/);
     expect(screen.getAllByText(/plausibilidade/i).length).toBeGreaterThan(0);
   });
 
-  it("Fundamentos: blocos fechados por padrão, cada um diz a etapa do método e a que serve; ?area=relacoes abre o Sistema com o mapa protegido", async () => {
+  it("Fundamentos: blocos fechados por padrão, cada um diz a que serve (sem o rótulo de etapa); ?area=relacoes abre o Sistema com o mapa protegido", async () => {
     const { container, unmount } = analise({ parada: "fundamentos" });
     const blocos = container.querySelectorAll("#secao-fundamentos details");
     expect(blocos.length).toBe(5);
     for (const b of blocos) expect(b).not.toHaveAttribute("open");
-    expect(screen.getByText("Etapa 3 · Sistema")).toBeInTheDocument();
+    expect(within(secao("fundamentos")).queryByText(/^Etapas? \d/)).not.toBeInTheDocument();
+    expect(within(secao("fundamentos")).getByText("Sistema e atores")).toBeInTheDocument();
     expect(screen.getByText(/^É o ponto de partida do cenário de referência/)).toBeInTheDocument();
     unmount();
 
@@ -147,6 +158,16 @@ describe("leitura contínua (v4: sem barra de paradas)", () => {
     );
     await u.click(within(secao("fundamentos")).getByRole("button", { name: "Futuros possíveis" }));
     expect(trocas).toEqual(["futuros"]);
+  });
+});
+
+describe("lugar do policy brief (FutuRI Lab)", () => {
+  it("a barra da análise reserva um lugar vazio para Exportar policy brief, sem ocupar espaço nem fingir um botão", () => {
+    analise();
+    const slot = document.querySelector('[data-slot="exportar-policy-brief"]');
+    expect(slot).toBeInTheDocument();
+    expect(slot).toBeEmptyDOMElement();
+    expect(screen.queryByRole("button", { name: /policy brief/i })).not.toBeInTheDocument();
   });
 });
 

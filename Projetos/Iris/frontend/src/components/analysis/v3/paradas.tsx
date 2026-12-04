@@ -13,17 +13,17 @@ import type { Cenario } from "../../../types/cenario";
 import { useResultado } from "../investigacao/contexto";
 import { montarDiagnostico } from "../investigacao/estrutura";
 import { AvisoV3, ChipEpistemico, COR_CENARIO, EstadoV3, Grafismo, LetraCenario, TituloDeBloco } from "../../v3/primitivos";
-import { CartaoIncerteza, CartaoVariavel, IndicadorDeAlerta, LinhaDeMarcos } from "./blocos";
+import { CartaoIncerteza, CartaoVariavel, IndicadorDeAlerta } from "./blocos";
 import { useChatDaAnalise } from "./chatContexto";
 import { CLASSE_CITADO, SeloCitado, useCitado, useVisao } from "./visao";
-import { ArrowUp } from "lucide-react";
+import { atoresCentrais } from "../conversa/complementos";
+import { reduzirMovimento } from "../../../utils/movimento";
 import { AfirmacaoComEvidencia, ConfiancaEHorizonte, Expansivel, Plausibilidade, VerEvidencia } from "./pecas";
 import {
   cenarioDeReferencia,
   cenariosAlternativos,
   descobertas,
   geradoPor,
-  marcosResumidos,
   papelDoCenario,
   poloCurto,
   rompeComReferencia,
@@ -37,43 +37,46 @@ const MapaGeopolitico = lazy(() => import("../../relations/MapaGeopolitico").the
 export function ParadaEntender() {
   const { r } = useResultado();
   const diag = montarDiagnostico(r);
-  // Entender fala do que está em jogo e do que decide o rumo, não resume o presente: as descobertas são as implicações
-  // para o futuro (o retrato do presente fica em Fundamentos → Contexto).
+  // Ordem de quem lê para escrever o policy brief (FutuRI Lab, 04/12/2026): a conclusão, depois a conjuntura e os
+  // atores (o ponto de partida), e só então o que isso muda no futuro, que leva aos cenários.
   const achados = descobertas({ situacao: [], implicacoes: diag.implicacoes });
+  const tipoUnico = achados.length > 0 && achados.every((a) => a.tipo === achados[0].tipo) ? achados[0].tipo : null;
   const alertas = r.limitacoes.slice(0, 2);
   return (
     <div className="flex flex-col gap-12">
-      <section aria-labelledby="em-jogo" className="v3-destaque-conclusao flex flex-col gap-4 rounded-[16px] border border-v3-linha-forte bg-v3-superficie p-5 shadow-v3-cartao sm:p-7">
+      <section aria-labelledby="em-jogo" className="v3-destaque-conclusao flex flex-col gap-4 rounded-[16px] border border-v3-linha-forte bg-v3-superficie p-5 sm:p-7">
         <p className="m-0 flex flex-wrap items-center gap-3">
           <span id="em-jogo" className="v3-rotulo text-v3-acao">
             Conclusão · o que está em jogo até {r.horizonte.fim}
           </span>
-          {r.conclusaoPrincipal && <ChipEpistemico tipo={r.conclusaoPrincipal.tipo} />}
         </p>
         <p className="m-0 v3-sintese text-v3-texto">{r.conclusaoPrincipal?.texto ?? r.sintese}</p>
-        {r.conclusaoPrincipal?.evidencias?.length ? <VerEvidencia evidencias={r.conclusaoPrincipal.evidencias} /> : null}
+        {r.conclusaoPrincipal?.evidencias?.length ? (
+          <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <ChipEpistemico tipo={r.conclusaoPrincipal.tipo} />
+            <VerEvidencia evidencias={r.conclusaoPrincipal.evidencias} />
+          </span>
+        ) : null}
         <ConfiancaEHorizonte r={r} embutido />
       </section>
 
+      <ConjunturaEAtores />
+
       {achados.length > 0 && (
         <section aria-labelledby="achados" className="flex flex-col gap-4">
-          <TituloDeBloco id="achados" nivel={3} apoio="Cada efeito leva a um dos futuros da parte 2; a letra mostra qual.">
+          <TituloDeBloco
+            id="achados"
+            nivel={3}
+            apoio={tipoUnico === "inferencia" ? "São inferências da análise; cada uma leva à sua fonte." : "Cada efeito com o seu tipo e a sua fonte."}
+          >
             O que isso muda no futuro
           </TituloDeBloco>
-          <ol className="m-0 flex list-none flex-col divide-y divide-v3-linha rounded-[16px] border border-v3-linha bg-v3-superficie p-0">
-            {achados.map((a) => {
-              const letras = cenariosCitados(a.texto, r.cenarios.map((c) => c.id));
-              return (
-                <li key={a.texto} className="grid grid-cols-[3.5rem_minmax(0,1fr)] gap-x-3 px-4 py-4 sm:px-5">
-                  <span className="flex flex-wrap content-start gap-1 pt-0.5" aria-label={letras.length ? `Leva ao${letras.length > 1 ? "s cenários" : " cenário"} ${letras.join(" e ")}` : undefined}>
-                    {letras.map((l) => (
-                      <LetraCenario key={l} id={l} tamanho={24} />
-                    ))}
-                  </span>
-                  <AfirmacaoComEvidencia a={a} />
-                </li>
-              );
-            })}
+          <ol className="m-0 flex list-none flex-col divide-y divide-v3-linha border-y border-v3-linha p-0">
+            {achados.map((a) => (
+              <li key={a.texto} className="py-4">
+                <AfirmacaoComEvidencia a={a} semTipo={tipoUnico === "inferencia"} />
+              </li>
+            ))}
           </ol>
         </section>
       )}
@@ -88,6 +91,72 @@ export function ParadaEntender() {
         </AvisoV3>
       )}
     </div>
+  );
+}
+
+/**
+ * Conjuntura e atores (FutuRI Lab): o retrato do presente que o policy brief pede em "Contexto", só com o que a
+ * análise já tem — o aviso de contexto, os acontecimentos verificados mais recentes e os atores mais envolvidos (os de
+ * mais relações registradas, não "os mais importantes"). O detalhe continua em Fundamentos.
+ */
+function ConjunturaEAtores() {
+  const { r } = useResultado();
+  const recentes = r.linhaDoTempo
+    .filter((e) => e.categoria === "observado")
+    .sort((a, b) => a.ano - b.ano)
+    .slice(-3);
+  const atores = atoresCentrais(r, 5);
+  const abrirSistema = () => {
+    const bloco = document.getElementById("fund-sistema");
+    const det = bloco?.querySelector("details");
+    if (det && !det.open) det.open = true;
+    bloco?.scrollIntoView?.({ behavior: reduzirMovimento() ? "auto" : "smooth", block: "start" });
+  };
+  if (!r.avisoDeContexto?.texto && !recentes.length && !atores.length) return null;
+  return (
+    <section aria-labelledby="conjuntura" className="flex flex-col gap-4">
+      <TituloDeBloco id="conjuntura" nivel={3} apoio="O ponto de partida: o que já aconteceu e quem pode mudar o rumo.">
+        Conjuntura e atores
+      </TituloDeBloco>
+      <div className="grid gap-x-10 gap-y-8 md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+        <div className="flex flex-col gap-4">
+          {r.avisoDeContexto?.texto && (
+            <div className="flex flex-col gap-2">
+              <p className="m-0 v3-leitura text-v3-texto">{r.avisoDeContexto.texto}</p>
+              {r.avisoDeContexto.evidencias?.length ? <VerEvidencia evidencias={r.avisoDeContexto.evidencias} rotulo="Fonte" /> : null}
+            </div>
+          )}
+          {recentes.length > 0 && (
+            <ol aria-label="Acontecimentos recentes" className="m-0 flex list-none flex-col p-0">
+              {recentes.map((e) => (
+                <li key={e.id} className="grid grid-cols-[5.5rem_minmax(0,1fr)] gap-x-3 border-t border-v3-linha py-2.5">
+                  <span className="v3-dados text-v3-texto-3">{e.data}</span>
+                  <span className="v3-legenda text-v3-texto-2">{e.texto}</span>
+                </li>
+              ))}
+            </ol>
+          )}
+        </div>
+        {atores.length > 0 && (
+          <div className="flex flex-col gap-2">
+            <p className="m-0 v3-rotulo text-v3-texto-3">Atores mais envolvidos</p>
+            <ul className="m-0 flex list-none flex-col p-0">
+              {atores.map((a) => (
+                <li key={a.id} className="flex flex-col gap-0.5 border-t border-v3-linha py-2.5">
+                  <span className="v3-corpo font-medium text-v3-texto">{a.nome}</span>
+                  <span className="line-clamp-2 v3-legenda text-v3-texto-2">{a.papel}</span>
+                </li>
+              ))}
+            </ul>
+            {r.atores.length > atores.length && (
+              <button type="button" className="w-fit min-h-11 v3-link v3-legenda print:hidden" onClick={abrirSistema}>
+                Ver os {r.atores.length} atores e o mapa de relações
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+    </section>
   );
 }
 
@@ -135,131 +204,108 @@ function LinkExplorar({ c, texto = "Explorar" }: { c: Cenario; texto?: string })
   );
 }
 
-/** Os sinais que reforçam o cenário, uma linha cada (até 2, mais o citado). Um sinal citado pela conversa fica destacado. */
-function SinaisDoCartao({ c }: { c: Cenario }) {
+/**
+ * Um cenário, sempre com a mesma anatomia (FutuRI Lab, 04/12/2026), para os três se compararem em sequência:
+ * o papel (referência ou alternativo) e a plausibilidade em palavras · o nome e a narrativa · por que este caminho
+ * (as tendências que continuam, ou o que rompe com a referência) · sinais a observar · implicações.
+ * Saíram do cartão: o selo de hipótese (a legenda da seção já diz que são caminhos, não previsões), a linha do tempo
+ * (mora no cenário aberto), a borda colorida e os ícones de seta.
+ */
+function CartaoCenario({ c, referencia = false }: { c: Cenario; referencia?: boolean }) {
   const { r } = useResultado();
   const visao = useVisao();
-  const citado = visao?.destaque?.tipo === "sinal" ? visao.destaque : null;
-  const lista = r.sinais.filter((s) => s.favorece.includes(c.id));
-  const mostrar = lista.filter((s, i) => i < 2 || s.id === citado?.id);
-  if (!mostrar.length) return null;
-  return (
-    <div className="flex flex-col gap-1">
-    <p className="m-0 v3-legenda font-medium text-v3-texto-2">Sinais que reforçam este futuro</p>
-    <ul className="m-0 flex list-none flex-col gap-1 p-0">
-      {mostrar.map((s) => {
-        const n = citado?.id === s.id ? citado.n : null;
-        return (
-          <li
-            key={s.id}
-            data-sinal={s.id}
-            data-citado={n ?? undefined}
-            className={`flex items-start gap-2 rounded-[10px] border border-transparent px-2 py-1.5 v3-legenda text-v3-texto-2 ${n ? CLASSE_CITADO : ""}`}
-          >
-            <ArrowUp size={14} aria-hidden="true" className="mt-1 shrink-0 text-v3-sucesso" />
-            <span className="flex-1">{s.sinal}</span>
-            {n && <SeloCitado n={n} />}
-          </li>
-        );
-      })}
-    </ul>
-    </div>
-  );
-}
-
-function CartaoReferencia({ c }: { c: Cenario }) {
-  const { r } = useResultado();
   const n = useCitado("cenario", c.id);
-  return (
-    <article
-      aria-labelledby={`cen-${c.id}`}
-      className={`flex flex-col gap-5 rounded-[14px] border-[1.5px] bg-v3-superficie p-5 sm:p-6 ${COR_CENARIO[c.id].borda} ${n ? CLASSE_CITADO : ""}`}
-      data-cenario={c.id}
-      data-referencia
-      data-citado={n ?? undefined}
-    >
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="m-0 flex flex-wrap items-center gap-2.5">
-          <LetraCenario id={c.id} />
-          <span className={`v3-rotulo ${COR_CENARIO[c.id].texto}`}>{papelDoCenario(r, c)}</span>
-          <ChipEpistemico tipo="hipotese" />
-        </p>
-        {n ? <SeloCitado n={n} /> : c.plausibilidade ? <Plausibilidade c={c} /> : null}
-      </div>
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
-        <div className="flex flex-col gap-2">
-          <h3 id={`cen-${c.id}`} className="m-0 v3-titulo text-v3-texto">
-            {c.nome}
-          </h3>
-          <p className="m-0 v3-leitura text-v3-texto-2">{c.ideia}</p>
-        </div>
-        {c.tendencias.length > 0 && (
-          <div className="flex flex-col gap-1.5">
-            <p className="m-0 v3-rotulo text-v3-texto-3">Tendências pesadas que continuam</p>
-            <ul className="m-0 flex list-none flex-col gap-1 p-0">
-              {c.tendencias.map((t) => (
-                <li key={t.texto} className="flex gap-1.5 v3-legenda text-v3-texto">
-                  <span aria-hidden="true">—</span>
-                  {t.texto}
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-      </div>
-      <LinhaDeMarcos marcos={marcosResumidos(r, c)} cenario={c.id} compacta />
-      <SinaisDoCartao c={c} />
-      <div className="flex justify-end border-t border-v3-linha pt-4">
-        <LinkExplorar c={c} texto="Explorar o cenário de referência" />
-      </div>
-    </article>
-  );
-}
-
-function CartaoAlternativo({ c }: { c: Cenario }) {
-  const { r } = useResultado();
-  const origem = geradoPor(r, c).filter((g) => g.polo);
+  const citado = visao?.destaque?.tipo === "sinal" ? visao.destaque : null;
   const rompe = rompeComReferencia(r, c);
   const principal = rompe.find((x) => x.tipo === "incerteza") ?? rompe[0];
-  const n = useCitado("cenario", c.id);
+  const origem = geradoPor(r, c).filter((g) => g.polo);
+  const sinais = r.sinais.filter((s) => s.favorece.includes(c.id));
+  const sinaisVisiveis = sinais.filter((s, i) => i < 3 || s.id === citado?.id);
+  const implicacoes = c.consequencias.slice(0, 3);
   return (
     <article
       aria-labelledby={`cen-${c.id}`}
-      className={`flex flex-col gap-4 rounded-[14px] border border-v3-linha bg-v3-superficie p-5 sm:p-6 ${n ? CLASSE_CITADO : ""}`}
+      className={`flex flex-col gap-5 rounded-[14px] border border-v3-linha bg-v3-superficie p-5 sm:p-6 ${n ? CLASSE_CITADO : ""}`}
       data-cenario={c.id}
+      data-referencia={referencia || undefined}
       data-citado={n ?? undefined}
     >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="m-0 flex items-center gap-2.5">
-          <LetraCenario id={c.id} tamanho={26} />
-          <span className={`v3-rotulo ${COR_CENARIO[c.id].texto}`}>{papelDoCenario(r, c)}</span>
-        </p>
-        {n ? <SeloCitado n={n} /> : c.plausibilidade ? <Plausibilidade c={c} curta /> : null}
-      </div>
-      <div className="flex flex-col gap-1.5">
+      <div className="flex flex-col gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+          <p className="m-0 flex items-center gap-2.5">
+            <LetraCenario id={c.id} tamanho={26} />
+            <span className={`v3-rotulo ${COR_CENARIO[c.id].texto}`}>{papelDoCenario(r, c)}</span>
+          </p>
+          {n ? <SeloCitado n={n} /> : c.plausibilidade ? <Plausibilidade c={c} /> : null}
+        </div>
         <h3 id={`cen-${c.id}`} className="m-0 v3-secao text-v3-texto">
           {c.nome}
         </h3>
-        <p className="m-0 v3-corpo text-v3-texto-2">{c.ideia}</p>
+        <p className="m-0 max-w-[var(--v4-leitura,68ch)] v3-leitura text-v3-texto-2">{c.sintese || c.ideia}</p>
       </div>
-      {/* "Gerado por" só quando não há referência: com ela, o quadro "Rompe com a referência" já diz a origem. */}
-      {!principal && origem.length > 0 && (
+
+      {referencia && c.tendencias.length > 0 ? (
+        <div className="flex flex-col gap-1">
+          <p className="m-0 v3-rotulo text-v3-texto-3">Tendências pesadas que continuam</p>
+          <ul className="m-0 flex list-disc flex-col gap-0.5 pl-4 v3-legenda text-v3-texto marker:text-v3-texto-3">
+            {c.tendencias.map((t) => (
+              <li key={t.texto}>{t.texto}</li>
+            ))}
+          </ul>
+        </div>
+      ) : principal ? (
+        <p className="m-0 v3-legenda text-v3-texto">
+          <span className="v3-rotulo text-v3-texto-3">Rompe com a referência</span>
+          <br />
+          <span className="font-medium">{principal.elemento}</span> → {principal.cenario}
+        </p>
+      ) : origem.length > 0 ? (
         <p className="m-0 v3-legenda text-v3-texto-3">
           Gerado por: <span className="font-medium text-v3-texto-2">{origem.map((g) => `${g.codigo} ${poloCurto(g.polo!)}`).join(" + ")}</span>
         </p>
-      )}
-      {principal && (
-        <div className={`rounded-[10px] px-3 py-2.5 ${COR_CENARIO[c.id].suave}`}>
-          <p className={`m-0 v3-rotulo ${COR_CENARIO[c.id].texto}`}>Rompe com a referência</p>
-          <p className="m-0 v3-legenda text-v3-texto">
-            <span className="font-medium">{principal.elemento}</span> → {principal.cenario}
-          </p>
+      ) : null}
+
+      <div className="grid gap-x-8 gap-y-5 border-t border-v3-linha pt-4 md:grid-cols-2">
+        <div className="flex flex-col gap-1.5">
+          <p className="m-0 v3-rotulo text-v3-texto-3">Sinais a observar</p>
+          {sinaisVisiveis.length ? (
+            <ul className="m-0 flex list-none flex-col gap-1 p-0">
+              {sinaisVisiveis.map((s) => {
+                const m = citado?.id === s.id ? citado.n : null;
+                return (
+                  <li
+                    key={s.id}
+                    data-sinal={s.id}
+                    data-citado={m ?? undefined}
+                    className={`-mx-2 flex items-start gap-2 rounded-[10px] border border-transparent px-2 py-1 v3-legenda text-v3-texto ${m ? CLASSE_CITADO : ""}`}
+                  >
+                    <span className="flex-1">{s.sinal}</span>
+                    {m && <SeloCitado n={m} />}
+                  </li>
+                );
+              })}
+            </ul>
+          ) : (
+            <p className="m-0 v3-legenda text-v3-texto-3">A análise não ligou sinais a este cenário.</p>
+          )}
         </div>
-      )}
-      <LinhaDeMarcos marcos={marcosResumidos(r, c)} cenario={c.id} compacta />
-      <SinaisDoCartao c={c} />
-      <div className="mt-auto flex justify-end border-t border-v3-linha pt-4">
-        <LinkExplorar c={c} texto="Explorar este futuro" />
+        <div className="flex flex-col gap-1.5">
+          <p className="m-0 v3-rotulo text-v3-texto-3">Implicações</p>
+          <p className="m-0 v3-legenda text-v3-texto">{c.impacto}</p>
+          {implicacoes.length > 0 && (
+            <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
+              {implicacoes.map((q) => (
+                <li key={q.regiao} className="v3-legenda text-v3-texto-2">
+                  <span className="font-medium text-v3-texto">{q.regiao}:</span> {q.texto}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </div>
+
+      <div className="flex justify-end">
+        <LinkExplorar c={c} texto={referencia ? "Explorar o cenário de referência" : "Explorar este futuro"} />
       </div>
     </article>
   );
@@ -301,7 +347,7 @@ export function ParadaFuturos() {
           <TituloDeBloco id="se-continuar" nivel={3} apoio="O cenário de referência: o ponto de partida para comparar os outros.">
             Se as tendências continuarem
           </TituloDeBloco>
-          <CartaoReferencia c={ref} />
+          <CartaoCenario c={ref} referencia />
         </section>
       ) : (
         <AvisoV3 tipo="informacao" titulo="Nenhum cenário veio marcado como tendencial">
@@ -315,9 +361,9 @@ export function ParadaFuturos() {
           <TituloDeBloco id="alternativos" nivel={3} apoio={ref ? "Cada um nasce de uma incerteza que vira para o outro lado." : undefined}>
             {ref ? "Se algo romper: os futuros alternativos" : "Os futuros possíveis"}
           </TituloDeBloco>
-          <div className="grid gap-5 lg:grid-cols-2">
+          <div className="flex flex-col gap-5">
             {alternativos.map((c) => (
-              <CartaoAlternativo key={c.id} c={c} />
+              <CartaoCenario key={c.id} c={c} />
             ))}
           </div>
         </section>
@@ -331,10 +377,11 @@ export function ParadaFuturos() {
 
 export type BlocoFundamento = "contexto" | "sistema" | "fatores" | "indicadores" | "referencias";
 
-function CabecaDoBloco({ etapa, titulo, resumo, serve }: { etapa: string; titulo: string; resumo: string; serve: string }) {
+/** Cabeça de cada bloco de Fundamentos: o título, o que ele tem e para que serve. O rótulo "Etapa N" saiu (FutuRI
+ *  Lab): o número da etapa do método não ajuda quem lê; o método inteiro está em "Como foi feita?". */
+function CabecaDoBloco({ titulo, resumo, serve }: { titulo: string; resumo: string; serve: string }) {
   return (
     <div className="flex flex-col gap-1">
-      <span className="v3-rotulo text-v3-texto-3">{etapa}</span>
       <span className="v3-subtitulo text-v3-texto">{titulo}</span>
       {/* O que o bloco tem e para que serve aos cenários, numa linha só. */}
       <span className="v3-legenda text-v3-texto-2">
@@ -375,15 +422,16 @@ export function ParadaFundamentos({ inicial }: { inicial?: BlocoFundamento | nul
   }, [inicial]);
   const codigos = r.incertezas.map((_, n) => `I${n + 1}`).join(" e ");
   const observados = r.linhaDoTempo.filter((e) => e.categoria === "observado").sort((a, b) => a.ano - b.ano);
-  const cartao = "rounded-[14px] border border-v3-linha bg-v3-superficie p-5 sm:p-6 scroll-mt-[calc(var(--altura-topo,0px)+1rem)]";
+  // FutuRI Lab (04/12/2026): os cinco blocos viram uma lista com fios entre eles, não cinco caixas empilhadas.
+  const cartao = "border-b border-v3-linha py-5 first:border-t scroll-mt-[calc(var(--altura-topo,0px)+1rem)]";
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col">
       <section id="fund-contexto" className={cartao}>
         <Expansivel
           aberto={abertos.has("contexto")}
           aoAlternar={(a) => alternar("contexto", a)}
-          resumo={<CabecaDoBloco etapa="Etapa 2 · Evidências" titulo="Contexto: o que já aconteceu" resumo={`${observados.length} acontecimentos verificados, em ordem.`} serve="é o ponto de partida do cenário de referência." />}
+          resumo={<CabecaDoBloco titulo="Contexto: o que já aconteceu" resumo={`${observados.length} acontecimentos verificados, em ordem.`} serve="é o ponto de partida do cenário de referência." />}
         >
           <ol className="m-0 mt-5 flex list-none flex-col p-0">
             {observados.map((e) => (
@@ -408,7 +456,6 @@ export function ParadaFundamentos({ inicial }: { inicial?: BlocoFundamento | nul
           aoAlternar={(a) => alternar("sistema", a)}
           resumo={
             <CabecaDoBloco
-              etapa="Etapa 3 · Sistema"
               titulo="Sistema e atores"
               resumo={`${r.atores.length} atores e ${r.relacoes.length} relações com evidência.`}
               serve={`mostra quem pode mover as incertezas ${codigos}.`}
@@ -438,7 +485,6 @@ export function ParadaFundamentos({ inicial }: { inicial?: BlocoFundamento | nul
           aoAlternar={(a) => alternar("fatores", a)}
           resumo={
             <CabecaDoBloco
-              etapa="Etapa 4 · Fatores de mudança"
               titulo="Fatores de mudança"
               resumo={`${r.variaveis.length} variáveis-chave, ${r.incertezas.length} incertezas críticas e ${r.premissas.length} premissas gerais.`}
               serve={`estes fatores geram as incertezas ${codigos}.`}
@@ -490,7 +536,6 @@ export function ParadaFundamentos({ inicial }: { inicial?: BlocoFundamento | nul
           aoAlternar={(a) => alternar("indicadores", a)}
           resumo={
             <CabecaDoBloco
-              etapa="Etapa 6 · Indicadores"
               titulo="Indicadores de alerta"
               resumo={`${r.sinais.length} sinais, cada um ligado a uma variável e aos cenários que reforça ou enfraquece.`}
               serve="diz o que observar para saber qual futuro ganha força."
@@ -511,8 +556,7 @@ export function ParadaFundamentos({ inicial }: { inicial?: BlocoFundamento | nul
           aoAlternar={(a) => alternar("referencias", a)}
           resumo={
             <CabecaDoBloco
-              etapa="Etapas 1 e 2 · Pergunta e evidências"
-              titulo="Referências e método"
+              titulo="Referências (fontes) e método"
               resumo={`${r.fontes.length} fontes e como a análise foi feita.`}
               serve="toda afirmação leva a uma fonte; o método explica o caminho."
             />

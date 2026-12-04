@@ -10,6 +10,7 @@ import { Link, useSearchParams } from "react-router";
 import { PainelBase } from "../../components/research/base-cientifica/PainelBase";
 import { CabecalhoDePagina } from "../../components/layout/CabecalhoDePagina";
 import { EstadoV3 } from "../../components/v3/primitivos";
+import { CaixaDeMarcar } from "../../components/ui/checkbox";
 import { useDados } from "../../hooks/useDados";
 import { ROTAS } from "../../config/rotas";
 import { listarDocumentos } from "../../services/api";
@@ -168,14 +169,14 @@ export function PaginaExplorar() {
         </EstadoV3>
       ) : (
         <div className="grid gap-8 md:grid-cols-[13rem_minmax(0,1fr)]">
-          <aside aria-label="Filtros" className="flex flex-col gap-5">
-            {grupos.length === 0 && <p className="m-0 v3-legenda text-v3-texto-3">Sem filtros: os documentos ainda não têm metadados que os separem.</p>}
+          <aside aria-label="Filtros" className="grid grid-cols-2 content-start gap-x-6 gap-y-5 md:flex md:flex-col">
+            {grupos.length === 0 && <p className="col-span-2 m-0 v3-legenda text-v3-texto-3">Sem filtros: os documentos ainda não têm metadados que os separem.</p>}
             {grupos.map((g) => (
-              <fieldset key={g.chave} className="m-0 flex flex-col gap-1.5 border-0 p-0">
+              <fieldset key={g.chave} className="m-0 flex min-w-0 flex-col gap-1.5 border-0 p-0">
                 <legend className="mb-1.5 v3-rotulo text-v3-texto-3">{g.titulo}</legend>
                 {g.valores.slice(0, 8).map((v) => (
                   <label key={v.id} className="flex min-h-8 cursor-pointer items-center gap-2 v3-legenda text-v3-texto-2">
-                    <input type="checkbox" className="size-4 accent-[var(--color-v3-primario)]" checked={marcados[g.chave]?.has(v.id) ?? false} onChange={() => alternar(g.chave, v.id)} />
+                    <CaixaDeMarcar checked={marcados[g.chave]?.has(v.id) ?? false} onChange={() => alternar(g.chave, v.id)} />
                     <span className="first-letter:uppercase">{v.rotulo}</span>
                     <span className="text-v3-texto-3">· {v.n}</span>
                   </label>

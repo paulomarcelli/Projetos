@@ -1004,3 +1004,19 @@ horizonte** como assinatura (uma vez por tela). Figma: https://www.figma.com/des
 fundamentos com contraste, componentes e telas desktop/celular em escuro e claro). Tokens em `src/styles/horizonte.css`;
 decisões, contraste e capturas em `docs/redesign-v3/horizonte-sofia.md`. Regras novas: rótulo sem caixa-alta, títulos em
 peso 440, sem numeração 1/01 (no lugar, o astro `.hz-astro`), cartões em vidro (`.hz-cartao-futuro`) sem faixa lateral.
+
+## Bibliotecas de UI (04/12/2026)
+
+Polimento com as bibliotecas novas da Sofia, sem pacote novo: o código foi copiado e reescrito com o que o projeto já
+tem (CSS, tokens v3, lucide-react). Ainda não está no Figma: falta levar os quatro itens para a página de componentes.
+
+| Componente | Arquivo | Origem | O que faz |
+|---|---|---|---|
+| Indicador deslizante | `src/components/ui/indicador-deslizante.tsx` | Animate UI, receita *indicator* (MIT + Commons Clause) | Uma superfície só desliza entre as opções do segmentado (Conversa \| Análise no celular, segmentados das Configurações), na mola `spring.selection` em `linear()` (`--hz-mola-selecao`, 536 ms). Nada se move ao carregar; movimento reduzido salta. |
+| Caixa de marcar | `src/components/ui/checkbox.tsx` | Checkbox do coss UI e do shadcn/ui (MIT) + receita *press* do Animate UI | `<input type="checkbox">` nativo com aparência própria: borda `linha-campo`, preenchimento `primario` que cresce de 70%, marca `sobre-primario` que se desenha. Filtros da Base. |
+| Seletor nativo | `src/components/ui/native-select.tsx` | Native Select do coss UI (MIT) | `<select>` do sistema sem a seta do navegador, seta lucide por cima, mesma cara do campo v3. Linha do tempo. |
+| Pressão | `styles/horizonte.css` | Animate UI, receita *press* | Pílulas, sugestões e o botão de enviar encolhem para 0,97 ao toque. |
+| Expansível | `styles/horizonte.css` | Animate UI, receita *disclosure* (CSS de `<details>`) | `.v3-expansivel` abre crescendo a altura com esmaecer e blur de 2 px (350 ms, `ease.soft`); a seta gira no mesmo tempo. Navegador sem suporte abre de uma vez. |
+
+Regras: um efeito por tela continua valendo (o arco do horizonte); estas são respostas a um gesto, não enfeite. Sem cor
+nova. Tudo respeita `prefers-reduced-motion` e a preferência "Reduzir sempre".

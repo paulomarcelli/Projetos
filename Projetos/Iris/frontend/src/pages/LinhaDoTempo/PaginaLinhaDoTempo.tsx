@@ -9,6 +9,7 @@ import { CabecalhoDePagina } from "../../components/layout/CabecalhoDePagina";
 import { ProvedorDoResultado } from "../../components/analysis/investigacao/contexto";
 import { VerEvidencia } from "../../components/analysis/v3/pecas";
 import { rotuloCurto, useResultados } from "../../components/research/historico/hooks/useResultados";
+import { SeletorNativo } from "../../components/ui/native-select";
 import { ChipEpistemico, EstadoV3, MarcaCenario } from "../../components/v3/primitivos";
 import { cenarioDeReferencia } from "../../components/analysis/v3/prospectiva";
 import { TrendingUp } from "lucide-react";
@@ -159,13 +160,13 @@ export function PaginaLinhaDoTempo() {
           <div className="flex flex-wrap items-center gap-3">
             <label className="flex w-full max-w-[30rem] items-center gap-2 v3-legenda text-v3-texto-2 sm:w-auto">
               <span className="sr-only">Investigação</span>
-              <select value={r.id} onChange={(e) => setEscolhida(e.target.value)} className="v3-campo w-full max-w-full truncate py-2 sm:w-auto">
+              <SeletorNativo value={r.id} onChange={(e) => setEscolhida(e.target.value)} className="py-2">
                 {resultados.map((x) => (
                   <option key={x.id} value={x.id}>
                     Investigação: {rotuloCurto(x)}
                   </option>
                 ))}
-              </select>
+              </SeletorNativo>
             </label>
             <div role="group" aria-label="Filtrar acontecimentos" className="flex flex-wrap gap-2">
               {(

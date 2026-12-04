@@ -6,6 +6,7 @@
 import { ChevronRight, RotateCw } from "lucide-react";
 import { useRef, type KeyboardEvent, type ReactNode } from "react";
 import { Link } from "react-router";
+import { IndicadorDeslizante, useIndicadorDeslizante } from "../../components/ui/indicador-deslizante";
 import { CabecalhoDePagina } from "../../components/layout/CabecalhoDePagina";
 import { EstadoV3 } from "../../components/v3/primitivos";
 import { MARCA } from "../../config/marca";
@@ -35,8 +36,10 @@ function Segmentado<T extends string>({ rotulo, valor, opcoes, aoEscolher }: { r
     aoEscolher(opcoes[alvo].id);
     refs.current[alvo]?.focus();
   };
+  const trilho = useIndicadorDeslizante<HTMLDivElement>(valor);
   return (
-    <div role="radiogroup" aria-label={rotulo} className="v3-segmentado max-w-full flex-wrap">
+    <div ref={trilho} role="radiogroup" aria-label={rotulo} className="v3-segmentado hz-trilho max-w-full flex-wrap">
+      <IndicadorDeslizante />
       {opcoes.map((o, i) => (
         <button
           key={o.id}

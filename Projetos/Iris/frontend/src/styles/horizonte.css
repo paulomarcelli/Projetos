@@ -690,3 +690,237 @@
   font-weight: 440;
   letter-spacing: -0.03em;
 }
+
+/* ==================================================================
+   Bibliotecas de UI (04/12/2026): Animate UI, coss UI e shadcn/ui, reescritos em CSS e nos tokens v3.
+   Nada de pacote novo; origem e regras em cada componente de components/ui/.
+   ================================================================== */
+
+/* curvas do Animate UI (references/tokens.md) em CSS */
+.iris-v3 {
+  /* spring.selection (rigidez 300, amortecimento 30, massa 1) convertida em linear(): ~0,4% além, assenta em 536 ms */
+  --hz-mola-selecao: linear(0, 0.0663, 0.2059, 0.359, 0.5054, 0.6328, 0.7411, 0.8214, 0.8814, 0.9263, 0.9559, 0.9758, 0.9889, 0.9965, 1.0007, 1.0028, 1.0036, 1.0036, 1.0032, 1.0026, 1.0021, 1.0016, 1.0011, 1.0008, 1);
+  --hz-dur-selecao: 536ms;
+  --hz-ease-preencher: cubic-bezier(0.4, 0, 0.2, 1); /* ease.fill */
+  --hz-ease-desenhar: cubic-bezier(0, 0, 0.58, 1); /* ease.draw */
+  --hz-ease-desdobrar: cubic-bezier(0.215, 0.61, 0.355, 1); /* ease.soft (transition.disclosure, 350 ms) */
+}
+
+/* ---- Indicador deslizante (Animate UI · recipes/indicator): Conversa | Análise e os segmentados das Configurações */
+.hz-trilho {
+  position: relative;
+  isolation: isolate;
+}
+.hz-indicador {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  width: var(--ind-w, 0);
+  height: var(--ind-h, 0);
+  translate: var(--ind-x, 0) var(--ind-y, 0);
+  border-radius: 10px;
+  pointer-events: none;
+  opacity: 0;
+}
+.hz-trilho[data-indicador] > .hz-indicador {
+  opacity: 1;
+}
+.hz-trilho[data-indicador="pronto"] > .hz-indicador {
+  transition:
+    translate var(--hz-dur-selecao) var(--hz-mola-selecao),
+    width var(--hz-dur-selecao) var(--hz-mola-selecao),
+    height var(--hz-dur-selecao) var(--hz-mola-selecao);
+}
+.hz-trilho[data-indicador] > button {
+  position: relative;
+  z-index: 1;
+}
+/* a cor do rótulo troca quando a superfície já está chegando (~metade do caminho), não antes */
+.hz-trilho[data-indicador="pronto"] > button {
+  transition:
+    color 160ms ease 70ms,
+    background-color 140ms ease;
+}
+/* o item marcado deixa a própria superfície para o indicador */
+.iris-v3 .hz-trilho[data-indicador] > button[aria-selected="true"],
+.iris-v3 .hz-trilho[data-indicador] > button[aria-checked="true"] {
+  background: transparent;
+  box-shadow: none;
+}
+/* as superfícies, iguais às que os itens tinham */
+.iris-v3 .v3-segmentado-area > .hz-indicador {
+  border-radius: 999px;
+  background: var(--color-v3-elevada);
+  box-shadow: var(--shadow-v3-cartao), 0 0 0 1px var(--color-v3-linha);
+}
+.iris-v3 .v3-segmentado > .hz-indicador {
+  border-radius: 999px;
+  background: var(--color-v3-primario);
+}
+
+/* ---- Pressão (Animate UI · recipes/press): pílulas, sugestões e o botão de enviar respondem ao toque (0,97) */
+.iris-v3 button.v3-pilula,
+.iris-v3 button.v3-sugestao,
+.iris-v3 button.hz-enviar {
+  transition:
+    scale var(--duracao-toque) var(--ease-saida),
+    background-color 140ms ease,
+    border-color 140ms ease,
+    color 140ms ease,
+    box-shadow 140ms ease;
+}
+.iris-v3 button.v3-pilula:active:not(:disabled),
+.iris-v3 button.v3-sugestao:active:not(:disabled),
+.iris-v3 button.hz-enviar:active:not(:disabled) {
+  scale: 0.97;
+}
+
+/* ---- Caixa de marcar (coss/shadcn Checkbox + Animate UI press): components/ui/checkbox.tsx */
+.hz-caixa {
+  position: relative;
+  display: inline-grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+}
+.hz-caixa > input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  appearance: none;
+  cursor: pointer;
+  border: 1px solid var(--color-v3-linha-campo);
+  border-radius: 5px;
+  background: var(--color-v3-elevada);
+  transition: border-color 140ms ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  .hz-caixa > input:hover:not(:checked) {
+    border-color: var(--color-v3-texto-2);
+  }
+}
+.iris-v3 .hz-caixa > input:focus-visible,
+.hz-caixa > input:focus-visible {
+  outline: 2px solid var(--color-v3-foco);
+  outline-offset: 2px;
+  border-radius: 5px; /* o foco global arredonda mais (radius-fino): a caixa continua caixa */
+}
+.hz-caixa-fundo {
+  position: absolute;
+  inset: 0;
+  border-radius: 5px;
+  background: var(--color-v3-primario);
+  pointer-events: none;
+  opacity: 0;
+  scale: 0.7;
+  transition:
+    opacity 300ms var(--hz-ease-preencher),
+    scale 300ms var(--hz-ease-preencher);
+}
+.hz-caixa-marca {
+  position: relative;
+  width: 12px;
+  height: 12px;
+  color: var(--color-v3-sobre-primario);
+  pointer-events: none;
+}
+.hz-caixa-marca path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset 220ms var(--hz-ease-desenhar);
+}
+.hz-caixa > input:checked ~ .hz-caixa-fundo {
+  opacity: 1;
+  scale: 1;
+}
+.hz-caixa > input:checked ~ .hz-caixa-marca path {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 300ms var(--hz-ease-desenhar) 100ms;
+}
+.hz-caixa > input:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+/* ---- Seletor nativo (coss Native Select): components/ui/native-select.tsx */
+@media (hover: hover) and (pointer: fine) {
+  .iris-v3 .hz-seletor > select {
+    min-height: 40px;
+    cursor: pointer;
+  }
+  .iris-v3 .hz-seletor > select:hover {
+    border-color: var(--color-v3-texto-3);
+  }
+}
+
+/* ---- Expansível (Animate UI · recipes/disclosure, versão CSS de <details>): Fundamentos e blocos secundários.
+   Navegador sem ::details-content ou interpolate-size abre de uma vez, como antes. */
+.iris-v3 .v3-expansivel {
+  interpolate-size: allow-keywords;
+}
+.iris-v3 .v3-expansivel::details-content {
+  height: 0;
+  overflow: clip;
+  opacity: 0;
+  filter: blur(2px);
+  transition:
+    height 350ms var(--hz-ease-desdobrar),
+    opacity 350ms var(--hz-ease-desdobrar),
+    filter 350ms var(--hz-ease-desdobrar),
+    content-visibility 350ms var(--hz-ease-desdobrar) allow-discrete;
+}
+.iris-v3 .v3-expansivel[open]::details-content {
+  height: auto;
+  opacity: 1;
+  filter: none;
+}
+/* a seta gira junto, no mesmo tempo e curva, e lê como um gesto só */
+.iris-v3 .v3-expansivel > summary .v3-seta {
+  transition: transform 350ms var(--hz-ease-desdobrar);
+}
+@media print {
+  .iris-v3 .v3-expansivel::details-content {
+    height: auto;
+    opacity: 1;
+    filter: none;
+    transition: none;
+  }
+}
+
+/* ---- Movimento reduzido: o indicador salta, a pressão não encolhe, a marca aparece de uma vez, o bloco abre sem
+   crescer (o esmaecer fica, como a receita pede) */
+@media (prefers-reduced-motion: reduce) {
+  .hz-trilho[data-indicador="pronto"] > .hz-indicador {
+    transition: none;
+  }
+  .iris-v3 button.v3-pilula:active,
+  .iris-v3 button.v3-sugestao:active,
+  .iris-v3 button.hz-enviar:active {
+    scale: none;
+  }
+  .hz-caixa-fundo {
+    scale: 1;
+  }
+  .hz-caixa-marca path,
+  .hz-caixa > input:checked ~ .hz-caixa-marca path {
+    transition: none;
+  }
+  .iris-v3 .v3-expansivel::details-content {
+    filter: none;
+    transition:
+      opacity 200ms ease,
+      content-visibility 200ms allow-discrete;
+  }
+  .iris-v3 .v3-expansivel > summary .v3-seta {
+    transition: none;
+  }
+}
+:root[data-movimento="reduzido"] .iris-v3 button.v3-pilula:active,
+:root[data-movimento="reduzido"] .iris-v3 button.v3-sugestao:active,
+:root[data-movimento="reduzido"] .iris-v3 button.hz-enviar:active {
+  scale: none;
+}

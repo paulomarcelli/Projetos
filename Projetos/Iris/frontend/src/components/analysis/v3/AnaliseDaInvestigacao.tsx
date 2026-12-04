@@ -32,6 +32,7 @@ import { AnaliseEmPreparo, PainelDaAnalise } from "./PainelDaAnalise";
 import { PARADAS, type Parada } from "./prospectiva";
 import type { BlocoFundamento } from "./paradas";
 import { CtxVisao, type Alvo, type Visao } from "./visao";
+import { IndicadorDeslizante, useIndicadorDeslizante } from "../../ui/indicador-deslizante";
 
 const DATA = new Intl.DateTimeFormat("pt-BR", { day: "numeric", month: "short", year: "numeric" });
 export const dataCurtaDaAnalise = (iso: string) => {
@@ -177,8 +178,10 @@ function ControleDaArea({ aba, aoTrocar, analisePronta, preparando, novidade }: 
     aoTrocar(abas[alvo].id);
     refs.current[alvo]?.focus();
   };
+  const trilho = useIndicadorDeslizante<HTMLDivElement>(aba);
   return (
-    <div role="tablist" aria-label="Área de trabalho" className="v3-segmentado-area grid w-full grid-cols-2">
+    <div ref={trilho} role="tablist" aria-label="Área de trabalho" className="v3-segmentado-area hz-trilho grid w-full grid-cols-2">
+      <IndicadorDeslizante />
       {abas.map((a, i) => {
         const sel = a.id === aba;
         return (

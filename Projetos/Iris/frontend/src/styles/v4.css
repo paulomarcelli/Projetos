@@ -1,0 +1,298 @@
+/*
+ * IRIS v4 · "Noite clara" (Sofia, 04/12/2026). Camada de tokens e acabamento por cima da v3 e do Horizonte.
+ *
+ * A ideia em uma frase: a noite fica, mas a cor só aparece quando significa alguma coisa.
+ *   - Neutros de tinta, sem o tom violeta da v3/Horizonte: o fundo recua e o conteúdo vem para a frente.
+ *   - UMA cor de ação (azul), sólida, nos botões e links. O gradiente da IA (azul → violeta → rosa) fica só na estrela
+ *     da marca, no arco do horizonte e no estado "a Iris está pensando". Nada de gradiente em botão.
+ *   - As cores com significado fixo continuam: A continuidade (verde-água), B transformação (violeta), C ruptura
+ *     (coral); âmbar é hipótese/atenção; verde e vermelho só para estado real.
+ *   - Superfícies chapadas (um degrau de tom + fio de 1 px), sem vidro desfocado nos cartões; a aurora do fundo sai do
+ *     app e fica só como uma luz baixa no palco da landing.
+ *
+ * Contraste (WCAG 2.x, medido com scratchpad/ferramentas/contraste.mjs): todo texto ≥ 4,5:1 sobre fundo, superfície,
+ * elevada e recuo, nos dois temas; borda de campo ≥ 3:1; texto branco no botão primário 5,15:1 (escuro) e 6,15:1 (claro).
+ *
+ * Regras de camada: os tokens ficam FORA de camada (como em v3.css/horizonte.css) e vencem por virem depois, com a
+ * mesma especificidade. O acabamento dos componentes fica em @layer components, depois do Horizonte.
+ * NÃO altera variaveis.css; o mapa (.escopo-mapa) continua devolvendo os valores antigos (v3.css).
+ */
+
+/* ------------------------------------------------------------------ tokens: escuro (padrão) */
+.iris-v3 {
+  --color-v3-fundo: #0b0e14;
+  --color-v3-superficie: #11151d;
+  --color-v3-elevada: #171c26;
+  --color-v3-recuo: #151a23;
+  --color-v3-areia: #2a3140;
+  --color-v3-linha: #1f2530;
+  --color-v3-linha-forte: #2d3441;
+  --color-v3-linha-campo: #5f6a7d;
+  --color-v3-texto: #eceef3;
+  --color-v3-texto-2: #b4bccb;
+  --color-v3-texto-3: #8f99ab;
+  --color-v3-acao: #8fb5ff;
+  --color-v3-acao-hover: #b0cbff;
+  --color-v3-acao-suave: #182235;
+  --color-v3-primario: #3563e6;
+  --color-v3-primario-hover: #2c58d6;
+  --color-v3-sobre-primario: #ffffff;
+  --color-v3-atencao: #f0c36d;
+  --color-v3-atencao-suave: #2a2417;
+  --color-v3-cenario-a: #5ed1bd;
+  --color-v3-cenario-a-suave: #10282a;
+  --color-v3-cenario-b: #ada2ff;
+  --color-v3-cenario-b-suave: #1f1d3a;
+  --color-v3-cenario-c: #ff9f87;
+  --color-v3-cenario-c-suave: #2f1d1c;
+  --color-v3-sucesso: #7bd8a4;
+  --color-v3-sucesso-suave: #12271d;
+  --color-v3-erro: #ff8f98;
+  --color-v3-erro-suave: #2f1a1f;
+  /* a assinatura institucional volta a ser o vinho/ameixa decidido pelo Paulo em 24/11 (o Horizonte tinha virado violeta) */
+  --color-v3-vinho: #c78bb5;
+  --color-v3-foco: #8fb5ff;
+  --color-v3-veu: rgb(4 6 10 / 0.66);
+  --shadow-v3-cartao: 0 1px 2px rgb(0 0 0 / 0.28);
+  --shadow-v3-elevada: 0 1px 2px rgb(0 0 0 / 0.3), 0 18px 40px -18px rgb(0 0 0 / 0.7);
+
+  /* o gradiente da IA, mais contido (menos rosa): só marca, arco e "pensando" */
+  --hz-ia-1: #5b8cff;
+  --hz-ia-2: #9a86ff;
+  --hz-ia-3: #e08fbf;
+  --hz-ia-forte: var(--color-v3-primario);
+  --hz-vidro: var(--color-v3-superficie);
+  --hz-vidro-borda: var(--color-v3-linha);
+  --hz-vidro-brilho: 0 0 0 transparent;
+
+  /* tokens novos da v4 */
+  --v4-leitura: 68ch; /* medida de leitura do texto analítico */
+  --v4-luz-palco: rgb(91 140 255 / 0.16); /* a luz baixa do palco da landing */
+
+  background-image: none;
+}
+
+/* ------------------------------------------------------------------ tokens: claro */
+:root[data-tema="claro"] .iris-v3 {
+  --color-v3-fundo: #f5f6f8;
+  --color-v3-superficie: #ffffff;
+  --color-v3-elevada: #ffffff;
+  --color-v3-recuo: #eef0f3;
+  --color-v3-areia: #dde1e7;
+  --color-v3-linha: #e4e7ec;
+  --color-v3-linha-forte: #ccd2db;
+  --color-v3-linha-campo: #7b8494;
+  --color-v3-texto: #0e131c;
+  --color-v3-texto-2: #3a4352;
+  --color-v3-texto-3: #596272;
+  --color-v3-acao: #2856d8;
+  --color-v3-acao-hover: #1d44b5;
+  --color-v3-acao-suave: #e8eefc;
+  --color-v3-primario: #2856d8;
+  --color-v3-primario-hover: #1d44b5;
+  --color-v3-sobre-primario: #ffffff;
+  --color-v3-atencao: #8a5700;
+  --color-v3-atencao-suave: #fbf2df;
+  --color-v3-cenario-a: #0b6e60;
+  --color-v3-cenario-a-suave: #e1f3ef;
+  --color-v3-cenario-b: #5440cc;
+  --color-v3-cenario-b-suave: #ecebfc;
+  --color-v3-cenario-c: #ad3f26;
+  --color-v3-cenario-c-suave: #fcece7;
+  --color-v3-sucesso: #1d7547;
+  --color-v3-sucesso-suave: #e3f3ea;
+  --color-v3-erro: #bb2335;
+  --color-v3-erro-suave: #fce8ea;
+  --color-v3-vinho: #7a2e5c;
+  --color-v3-foco: #2856d8;
+  --color-v3-veu: rgb(14 19 28 / 0.36);
+  --shadow-v3-cartao: 0 1px 2px rgb(14 19 28 / 0.05);
+  --shadow-v3-elevada: 0 1px 2px rgb(14 19 28 / 0.06), 0 18px 40px -20px rgb(14 19 28 / 0.22);
+
+  --hz-ia-1: #3a72f5;
+  --hz-ia-2: #7d5cf0;
+  --hz-ia-3: #c2427f;
+  --v4-luz-palco: rgb(40 86 216 / 0.09);
+}
+
+/* o anel de foco da caixa de pergunta é a borda dela (um só); o campo de dentro não desenha outro. Fora de camada,
+   como a regra geral `.iris-v3 :focus-visible` de v3.css. */
+.iris-v3 .v3-composer textarea:focus-visible,
+.iris-v3 [data-composer] textarea:focus-visible {
+  outline: none;
+}
+
+/* alvos de foco programático (o <main> ao trocar de rota, os h1 com tabindex=-1) não desenham anel: o foco foi movido
+   pela página, não pelo teclado. Antes, a regra geral de v3.css (fora de camada) vencia o outline-none do Tailwind e
+   desenhava um retângulo azul em volta da área toda ao abrir a análise. */
+.iris-v3 main:focus-visible,
+.iris-v3 [tabindex="-1"]:focus-visible {
+  outline: none;
+}
+
+@layer components {
+/* ------------------------------------------------------------------ superfícies chapadas */
+.iris-v3 .v3-cartao,
+.hz-vidro,
+.iris-v3 .hz-cartao-futuro,
+.iris-v3 .v3-destaque-conclusao {
+  background: var(--color-v3-superficie);
+  border-color: var(--color-v3-linha);
+  box-shadow: var(--shadow-v3-cartao);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.iris-v3 .v3-destaque-conclusao {
+  border-color: var(--color-v3-linha-forte) !important;
+}
+@media (hover: hover) and (pointer: fine) {
+  .iris-v3 .hz-cartao-futuro:hover {
+    background: var(--color-v3-elevada);
+    border-color: var(--color-v3-linha-forte);
+  }
+}
+/* a conclusão: um fio sólido de ação no alto (sem a mancha de luz) */
+.iris-v3 .v3-destaque-conclusao::before {
+  height: 2px;
+  background: var(--color-v3-acao);
+}
+.iris-v3 .v3-destaque-conclusao::after {
+  content: none;
+}
+.iris-v3 .v3-destaque-conclusao .v3-sintese {
+  max-width: var(--v4-leitura);
+}
+
+/* ------------------------------------------------------------------ botões: cor sólida, sem brilho */
+.iris-v3 .v3-botao-primario,
+.iris-v3 .botao-primario:not(.escopo-mapa *),
+.iris-v3 .hz-enviar {
+  background: var(--color-v3-primario);
+  color: var(--color-v3-sobre-primario);
+  border-color: transparent;
+  box-shadow: none;
+}
+.iris-v3 .v3-botao-secundario,
+.iris-v3 .botao-secundario:not(.escopo-mapa *) {
+  background: var(--color-v3-superficie);
+  border-color: var(--color-v3-linha-forte);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .iris-v3 .v3-botao-primario:not(:disabled):not([aria-disabled="true"]):hover,
+  .iris-v3 .botao-primario:hover:not(:disabled):not(.escopo-mapa *),
+  .iris-v3 .hz-enviar:not(:disabled):hover {
+    background: var(--color-v3-primario-hover);
+    box-shadow: none;
+    transform: none;
+  }
+  .iris-v3 .v3-botao-secundario:not(:disabled):hover {
+    background: var(--color-v3-recuo);
+    border-color: var(--color-v3-linha-campo);
+  }
+}
+.iris-v3 .v3-botao:active:not(:disabled):not([aria-disabled="true"]) {
+  transform: scale(0.98);
+}
+
+/* ------------------------------------------------------------------ pílulas, chips e campos: sem vidro */
+.iris-v3 .v3-pilula,
+.iris-v3 .v3-sugestao,
+.hz-chip {
+  background: var(--color-v3-superficie);
+  border-color: var(--color-v3-linha-forte);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .iris-v3 .v3-sugestao:hover {
+    background: var(--color-v3-elevada);
+    border-color: var(--color-v3-linha-campo);
+  }
+}
+/* a borda do campo precisa de 3:1 (WCAG 1.4.11): a do Horizonte (vidro) ficava em ~1,3:1 */
+.iris-v3 .v3-campo,
+.iris-v3 .campo:not(.escopo-mapa *) {
+  background: var(--color-v3-superficie);
+  border-color: var(--color-v3-linha-campo);
+}
+
+/* ------------------------------------------------------------------ a caixa de pergunta */
+/* em repouso: superfície elevada e fio; em foco: a borda vira a cor de ação, com um halo colado (um anel só). Pensando:
+   a luz da IA gira na borda (Horizonte), o único destaque animado do app. */
+.iris-v3 .v3-composer {
+  background:
+    linear-gradient(var(--color-v3-elevada), var(--color-v3-elevada)) padding-box,
+    linear-gradient(var(--color-v3-linha-forte), var(--color-v3-linha-forte)) border-box;
+}
+.iris-v3 .v3-composer:focus-within {
+  background:
+    linear-gradient(var(--color-v3-elevada), var(--color-v3-elevada)) padding-box,
+    linear-gradient(var(--color-v3-acao), var(--color-v3-acao)) border-box;
+  box-shadow:
+    var(--shadow-v3-elevada),
+    0 0 0 3px color-mix(in srgb, var(--color-v3-acao) 22%, transparent);
+}
+
+/* ------------------------------------------------------------------ marcadores */
+.iris-v3 .hz-numero-secao {
+  background: var(--color-v3-recuo);
+  border: 1px solid var(--color-v3-linha-forte);
+  color: var(--color-v3-texto-2);
+}
+.hz-astro {
+  background: var(--color-v3-acao);
+  box-shadow: none;
+}
+.hz-astro[data-cenario="A"] {
+  background: var(--color-v3-cenario-a);
+  box-shadow: none;
+}
+.hz-astro[data-cenario="B"] {
+  background: var(--color-v3-cenario-b);
+  box-shadow: none;
+}
+.hz-astro[data-cenario="C"] {
+  background: var(--color-v3-cenario-c);
+  box-shadow: none;
+}
+.iris-v3 .v3-fio-ativo::after {
+  background: var(--color-v3-acao);
+  box-shadow: none;
+}
+/* esqueleto: brilho neutro (o gradiente da IA fica para o "pensando") */
+.iris-v3 .v3-esqueleto {
+  background: linear-gradient(100deg, var(--color-v3-recuo) 30%, var(--color-v3-elevada) 50%, var(--color-v3-recuo) 70%);
+  background-size: 300% 100%;
+}
+
+/* ------------------------------------------------------------------ texto analítico: medida e ritmo */
+.iris-v3 .v3-sintese {
+  text-wrap: pretty;
+}
+.iris-v3 .hz-titulo-secao {
+  font-weight: 560;
+  letter-spacing: -0.022em;
+}
+.iris-v3 .v3-manchete,
+.iris-v3 .v3-titulo {
+  font-weight: 500;
+  letter-spacing: -0.028em;
+  text-wrap: balance;
+}
+} /* fim de @layer components */
+
+/* ------------------------------------------------------------------ moldura: chapada; só a barra do topo desfoca */
+.iris-v3 .hz-lateral {
+  background: var(--color-v3-superficie);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.iris-v3 .hz-topo {
+  background: color-mix(in srgb, var(--color-v3-fundo) 86%, transparent);
+}
+.iris-v3 .max-md\:bg-v3-fundo {
+  background: var(--color-v3-fundo);
+}
+

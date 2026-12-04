@@ -9,12 +9,12 @@
 /* ── herói: um palco mais escuro que a página, com uma luz baixa no horizonte ─────────────────────────────────── */
 .lp4-palco {
   background:
-    radial-gradient(60% 50% at 50% 0%, color-mix(in oklab, var(--color-v3-acao) 14%, transparent), transparent 70%),
+    radial-gradient(60% 50% at 50% 0%, var(--v4-luz-palco, transparent), transparent 70%),
     linear-gradient(to bottom, var(--color-v3-recuo), var(--color-v3-fundo));
 }
 :root[data-tema="claro"] .lp4-palco {
   background:
-    radial-gradient(60% 50% at 50% 0%, color-mix(in oklab, var(--color-v3-acao) 10%, transparent), transparent 70%),
+    radial-gradient(60% 50% at 50% 0%, var(--v4-luz-palco, transparent), transparent 70%),
     linear-gradient(to bottom, var(--color-v3-superficie), var(--color-v3-fundo));
 }
 

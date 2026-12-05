@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import logging
 import time
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -206,7 +207,10 @@ class ClienteLLM:
         pensar: bool | None = None,
         versao_pipeline: str = "sem-versao",
         usar_cache: bool = True,
+        validar: Callable[[str], object] | None = None,
     ) -> RespostaLLM:
+        """`validar` recebe o texto da resposta e levanta exceção se ela não serve (JSON quebrado,
+        por exemplo): a exceção sobe e a resposta NÃO vai para o cache, para não envenená-lo."""
         modelo = modelo_da_tarefa(self.settings, tarefa)
         pensar = tarefa in PENSA_POR_PADRAO if pensar is None else pensar
         mensagens = ([{"role": "system", "content": system}] if system else []) + [
@@ -236,6 +240,11 @@ class ClienteLLM:
                 conteudo_sha256=hash_do_conteudo(mensagens, saida, json, pensar),
             )
             guardado = self.cache.obter(chave)
+            if guardado is not None and validar is not None:
+                try:
+                    validar(guardado.get("texto", ""))
+                except Exception:
+                    guardado = None  # entrada antiga que não passa mais: chama de novo
             if guardado is not None:
                 self.monitor.registrar(EventoDeChamada(**base_evento, de_cache=True))
                 return RespostaLLM(**guardado | {"de_cache": True})
@@ -275,6 +284,8 @@ class ClienteLLM:
                 ),
             )
         )
+        if validar is not None:
+            validar(r.texto)
         if chave is not None:
             self.cache.guardar(chave, {k: v for k, v in vars(r).items() if k != "de_cache"})
         return r

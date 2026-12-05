@@ -88,6 +88,17 @@ aqui.
   das 8 operações.
 - **19/11/2026 · Campo de procedência declarado por quem chama não vale.** Origem, `source` e `label_source` têm que
   vir da porta (código), nunca do corpo; e comparação de origem com `casefold`.
+- **05/12/2026 · Iris: cluster da colega parado.** O Postgres de teste da Karol (5544) não respondia. Não mexi nele:
+  subi um cluster meu em `/var/tmp/sabrina-pg-revisao` (porta 5547, `initdb` como `postgres`; o scratchpad não serve
+  porque o usuário `postgres` não entra nele). Venv do worktree com `uv sync --offline --frozen` (só o lockfile, do
+  cache). O teste de "credencial errada" falha com `trust`: usar `scram-sha-256` e senha.
+- **05/12/2026 · Teste de ataque com as fixtures da dona.** `PYTHONPATH=tests:. pytest -p conftest --rootdir=.
+  <scratch>/test_x.py` usa as fixtures de `tests/` sem copiar nada para lá. Modelos do Hugging Face já em cache:
+  `HF_HUB_OFFLINE=1` para o script de avaliação rodar sem rede.
+- **05/12/2026 · Validador por regex: testar o sinônimo do domínio.** `sem_probabilidade_numerica` barrava
+  "probabilidade de 0,3" mas deixava "plausibilidade de 70%". Sempre provar com a palavra do próprio método.
+- **05/12/2026 · Proteção da camada nova vale em todas as portas?** O TokenGuard e o cache só estavam no
+  `ClienteLLM`; as chamadas reais (grafo, resumo, /news/ask) saem pelo `criar_chat` da LangChain, sem eles.
 
 ## Registro de tarefas
 
@@ -100,3 +111,4 @@ Uma linha por tarefa. Resultado: **perfeito** (sem retrabalho), **com ajustes** 
 | 18/11/2026 | HELA: preparar a Fase 7 (referência do Claude Code conferida e testada, modelo de ameaças, plano de testes, teste do `claude -p` com HOME isolado) | aguardando retorno | 1 sessão | cerca de US$ 0,34 em 3 chamadas de `claude -p` de teste | Conferir antes quantos arquivos a entrega pede e o nome de cada um. |
 | 18-19/11/2026 | HELA: revisão de segurança e de código da Fase 2 (`docs/revisoes/2026-11-18-fase2.md`): 43 testes de ataque (39 defeitos), concorrência multiprocesso, desempenho com 10 mil memórias, veredito do `--trusted` | aguardando retorno | 2 sessões (o limite de uso interrompeu uma vez) | não medido | Escrever o relatório por partes, para não perder trabalho se o limite de uso cortar a sessão. |
 | 19/11/2026 | HELA: reteste dos 43 ataques (31/12, os 7 altos corrigidos) e revisão da Fase 3 (`docs/revisoes/2026-11-19-fase3.md`): 20 ataques novos, 4 altos, hook medido em 297 a 391 ms | aguardando retorno | 1 sessão | não medido | Rodar a `code-review` na Fase 3 também (desta vez ficou só a revisão manual). |
+| 05/12/2026 | Iris: revisão das Fases 1 e 2 da inteligência (base única, migração 0004, provedores, Optimizer, busca híbrida, GET /search) | aguardando retorno | 1 sessão | sem custo de API (modelos locais em cache, nenhuma chamada à DeepSeek/OpenAI) | Medir cobertura de linhas (não havia `coverage` no lockfile); pedir à Karol para incluir. |

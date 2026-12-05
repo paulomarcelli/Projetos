@@ -431,3 +431,103 @@ def test_mudancas_no_tempo_seguem_a_data_do_documento(fabrica):
         m = s.scalars(select(GraphRelationChange).order_by(GraphRelationChange.doc_date)).all()
         assert [(x.kind, x.doc_date.year) for x in m] == [("inversao", 2026), ("inversao", 2026)]
         assert s.scalar(select(func.count()).select_from(GraphRelation)) == 3  # nada sobrescrito
+
+
+# ------------------------------------------------------------------ consultas
+
+from graphrag import mudancas as mudancas_mod  # noqa: E402
+from graphrag import temporal  # noqa: E402
+
+D = lambda *a: datetime(*a, tzinfo=UTC)  # noqa: E731
+
+
+@pytest.fixture
+def grafo(documento_id, fabrica):  # noqa: F811
+    """PDF de 2024 (Argentina–Chile, Brasil–Argentina) e duas notícias Brasil–China: acordo em
+    20/11/2026 e sanção em 01/12/2026."""
+    _noticia(fabrica, publicada=D(2026, 11, 20))
+    _noticia(fabrica, excerpt="O Brasil impôs sanções à China.", publicada=D(2026, 12, 1))
+    temporal_bd.extrair_pendentes(fabrica, ExtratorFalso(), depois=mudancas_mod.recalcular)
+    with fabrica() as s:
+        ids = dict(s.execute(select(GraphEntity.iso3, GraphEntity.id)).all())
+    return ids
+
+
+def test_vizinhanca_de_uma_entidade_num_periodo(grafo, fabrica):
+    with fabrica() as s:
+        todos = temporal.vizinhanca(s, grafo["BRA"])
+        assert {v.entidade.iso3: sorted(v.tipos) for v in todos} == {
+            "CHN": ["conflito", "cooperacao"],
+            "ARG": ["cooperacao"],
+        }
+        china = next(v for v in todos if v.entidade.iso3 == "CHN")
+        assert china.fontes_distintas == 2 and china.ultima.predicado == "sanciona"
+        recente = temporal.vizinhanca(s, grafo["BRA"], desde=D(2026, 11, 25))
+        assert [(v.entidade.iso3, v.tipos) for v in recente] == [("CHN", ["conflito"])]
+        with pytest.raises(ValueError):
+            temporal.vizinhanca(s, grafo["BRA"], desde=D(2026, 12, 2), ate=D(2026, 12, 1))
+
+
+def test_evolucao_de_uma_relacao_no_tempo(grafo, fabrica):
+    with fabrica() as s:
+        ev = temporal.evolucao(s, grafo["BRA"], grafo["CHN"])
+        assert [(a.predicado, a.data.date().isoformat()) for a in ev.afirmacoes] == [
+            ("coopera_com", "2026-11-20"),
+            ("sanciona", "2026-12-01"),
+        ]
+        assert [(m.tipo, m.antes.predicado, m.depois.predicado) for m in ev.mudancas] == [
+            ("inversao", "coopera_com", "sanciona")
+        ]
+        a = ev.afirmacoes[0]
+        assert a.titulo == "Brasil e China" and a.tipo_da_fonte == "noticia" and a.evidencia
+        assert temporal.evolucao(s, grafo["CHN"], grafo["BRA"]).afirmacoes == ev.afirmacoes
+
+
+def test_sinais_fracos_relacoes_novas_e_que_mudaram(grafo, fabrica):
+    with fabrica() as s:
+        sinais = temporal.sinais(s, desde=D(2026, 11, 25))
+        assert [(n.tipo, n.afirmacao.predicado) for n in sinais.novas] == [("conflito", "sanciona")]
+        assert [(m.tipo, m.depois.predicado) for m in sinais.mudancas] == [("inversao", "sanciona")]
+        tudo = temporal.sinais(s, desde=D(2000, 1, 1))
+        assert {n.tipo for n in tudo.novas} == {"cooperacao", "conflito"}
+
+
+def test_evidencias_do_grafo_para_a_busca(grafo, fabrica, documento_id):  # noqa: F811
+    with fabrica() as s:
+        pela_pergunta = temporal.evidencias_para_busca(s, "Como estão Brasil e China?", [])
+        assert {a.predicado for a in pela_pergunta} == {"coopera_com", "sanciona"}
+        trechos = [
+            t.id
+            for t in s.scalars(select(SourceChunk).where(SourceChunk.source_id == documento_id))
+        ]
+        pelos_trechos = temporal.evidencias_para_busca(s, "litio", trechos)
+        assert {a.predicado for a in pelos_trechos} == {"negocia_com", "firma_acordo_com"}
+        no_periodo = temporal.evidencias_para_busca(s, "Brasil e China", [], desde=D(2026, 11, 25))
+        assert [a.predicado for a in no_periodo] == ["sanciona"]
+
+
+def test_relacoes_entre_paises_para_o_mapa(grafo, fabrica):
+    from shared.esquemas import RelacaoEntrePaises
+
+    with fabrica() as s:
+        rel = temporal.relacoes_entre_paises(s)
+        assert all(isinstance(r, RelacaoEntrePaises) for r in rel)
+        chave = {(r.origem, r.destino, r.tipo): r for r in rel}
+        assert set(chave) == {
+            ("ARG", "BRA", "cooperacao"),
+            ("ARG", "CHL", "cooperacao"),
+            ("BRA", "CHN", "cooperacao"),
+            ("BRA", "CHN", "conflito"),
+        }
+        assert chave[("BRA", "CHN", "conflito")].direcao == "origem_para_destino"
+        assert chave[("BRA", "CHN", "cooperacao")].direcao == "bidirecional"
+        conflito = chave[("BRA", "CHN", "conflito")]
+        assert (conflito.intensidade, conflito.confianca, conflito.cenario) == (
+            "moderada",
+            "moderada",
+            "presente",
+        )
+        assert conflito.evidencias and all(e.startswith("rel:") for e in conflito.evidencias)
+        assert not hasattr(conflito, "plausibilidade")
+        recentes = temporal.relacoes_entre_paises(s, desde=D(2026, 11, 25))
+        assert [(r.origem, r.destino, r.tipo) for r in recentes] == [("BRA", "CHN", "conflito")]

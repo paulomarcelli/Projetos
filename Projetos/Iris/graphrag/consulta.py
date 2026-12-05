@@ -7,6 +7,7 @@
 
 from __future__ import annotations
 
+import re
 import uuid
 from dataclasses import dataclass, field
 
@@ -44,7 +45,8 @@ class ContextoDoGrafo:
 def entidades_na_pergunta(sessao: Session, pergunta: str, *, limite: int = 10) -> list[GraphEntity]:
     """Entidades cujo nome normalizado aparece na pergunta (palavra inteira), as mais citadas
     primeiro. Simples e previsível; dispensa uma chamada de LLM só para achar entidades."""
-    alvo = f" {normalizar(pergunta)} "
+    # Pontuação vira espaço ("China?" tem de achar "china"); hífen e letras ficam.
+    alvo = f" {normalizar(re.sub(r'[^\w\s-]', ' ', pergunta))} "
     candidatas = sessao.scalars(
         select(GraphEntity).order_by(GraphEntity.mention_count.desc()).limit(5000)
     ).all()

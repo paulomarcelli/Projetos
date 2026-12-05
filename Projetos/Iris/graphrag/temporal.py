@@ -1,0 +1,399 @@
+"""Consultas ao grafo temporal (Fase 3).
+
+- `vizinhanca`: com quem uma entidade se relaciona num período, por tipo, com a última afirmação;
+- `evolucao`: a linha do tempo de um par (todas as afirmações, na ordem da data do documento) e as
+  mudanças detectadas (graphrag/mudancas.py);
+- `sinais`: sinais fracos de um período: relações que aparecem pela primeira vez e mudanças;
+- `evidencias_para_busca`: afirmações do grafo para juntar aos trechos da busca híbrida;
+- `relacoes_entre_paises`: saída para o mapa (`shared.esquemas.RelacaoEntrePaises`, ISO alfa-3).
+
+"No período" = a fonte afirmou dentro dele (data do documento) OU a vigência dita no texto cruza o
+período. Sem período, vale tudo. Afirmação sem data nenhuma só aparece quando não há período.
+
+Para o mapa, por (par, tipo), com regra escrita e sem número de probabilidade:
+- entram só fato e anúncio (intenção e especulação não são relação presente), e o par sai se a
+  afirmação mais recente diz que a relação foi encerrada;
+- intensidade: a mais frequente entre as afirmações (empate: a mais recente);
+- confiança: alta com duas fontes ou mais e algum fato; moderada com duas fontes ou com um fato
+  de confiança alta; baixa no resto;
+- direção: bidirecional se o predicado é simétrico ou se as afirmações vão nos dois sentidos.
+A plausibilidade não aparece aqui: é medida de cenário, não de relação.
+"""
+
+from __future__ import annotations
+
+import uuid
+from collections import Counter, defaultdict
+from dataclasses import dataclass, field
+from datetime import date, datetime
+
+from sqlalchemy import and_, or_, select
+from sqlalchemy.orm import Session, aliased
+
+from database.models import GraphEntity, GraphRelation, GraphRelationChange
+from graphrag.consulta import entidades_na_pergunta
+from graphrag.predicados import PREDICADOS
+from shared.esquemas import RelacaoEntrePaises
+
+PRESENTES = {"fato", "anuncio"}
+
+
+@dataclass(frozen=True)
+class EntidadeDoGrafo:
+    id: int
+    nome: str
+    tipo: str
+    iso3: str | None
+
+
+@dataclass(frozen=True)
+class AfirmacaoComFonte:
+    id: int
+    origem: EntidadeDoGrafo
+    destino: EntidadeDoGrafo
+    predicado: str
+    tipo: str | None
+    assercao: str | None
+    vigencia: str | None
+    valida_de: date | None
+    valida_ate: date | None
+    intensidade: str | None
+    confianca: str | None
+    evidencia: str
+    fonte_id: uuid.UUID | None  # None: a fonte saiu da base (retenção); o retrato fica
+    tipo_da_fonte: str | None
+    titulo: str | None
+    veiculo: str | None
+    url: str | None
+    data: datetime | None
+    precisao_da_data: str | None
+    chunk_id: int | None
+    chave_da_fonte: str  # identifica a fonte mesmo depois que ela sai da base
+
+
+@dataclass
+class Vizinho:
+    entidade: EntidadeDoGrafo
+    tipos: list[str]
+    afirmacoes: list[AfirmacaoComFonte]
+    fontes_distintas: int
+
+    @property
+    def ultima(self) -> AfirmacaoComFonte:
+        return self.afirmacoes[0]
+
+
+@dataclass(frozen=True)
+class MudancaComAfirmacoes:
+    tipo: str
+    tipo_do_mapa: str
+    data: datetime
+    antes: AfirmacaoComFonte
+    depois: AfirmacaoComFonte
+
+
+@dataclass
+class Evolucao:
+    afirmacoes: list[AfirmacaoComFonte] = field(default_factory=list)
+    mudancas: list[MudancaComAfirmacoes] = field(default_factory=list)
+
+
+@dataclass(frozen=True)
+class RelacaoNova:
+    tipo: str
+    afirmacao: AfirmacaoComFonte
+
+
+@dataclass
+class Sinais:
+    novas: list[RelacaoNova] = field(default_factory=list)
+    mudancas: list[MudancaComAfirmacoes] = field(default_factory=list)
+
+
+# ------------------------------------------------------------------ apoio
+
+
+def _conferir_periodo(desde: datetime | None, ate: datetime | None) -> None:
+    if desde and ate and desde > ate:
+        raise ValueError("O início do período ('desde') é depois do fim ('ate').")
+
+
+def _no_periodo(desde: datetime | None, ate: datetime | None):
+    """Condição SQL: afirmada no período ou vigente nele."""
+    if desde is None and ate is None:
+        return None
+    afirmada = [GraphRelation.doc_date.is_not(None)]
+    vigente = [GraphRelation.valid_from.is_not(None)]
+    if desde is not None:
+        afirmada.append(GraphRelation.doc_date >= desde)
+        vigente.append(
+            or_(GraphRelation.valid_until.is_(None), GraphRelation.valid_until >= desde.date())
+        )
+    if ate is not None:
+        afirmada.append(GraphRelation.doc_date <= ate)
+        vigente.append(GraphRelation.valid_from <= ate.date())
+    return or_(and_(*afirmada), and_(*vigente))
+
+
+def _entidade(e: GraphEntity) -> EntidadeDoGrafo:
+    return EntidadeDoGrafo(id=e.id, nome=e.name, tipo=e.kind, iso3=e.iso3)
+
+
+def _afirmacao(r: GraphRelation, o: GraphEntity, d: GraphEntity) -> AfirmacaoComFonte:
+    return AfirmacaoComFonte(
+        id=r.id,
+        origem=_entidade(o),
+        destino=_entidade(d),
+        predicado=r.kind,
+        tipo=r.map_type,
+        assercao=r.assertion,
+        vigencia=r.validity,
+        valida_de=r.valid_from,
+        valida_ate=r.valid_until,
+        intensidade=r.intensity,
+        confianca=r.confidence,
+        evidencia=r.evidence,
+        fonte_id=r.doc_source_id,
+        tipo_da_fonte=r.doc_kind,
+        titulo=r.doc_title,
+        veiculo=r.doc_publisher,
+        url=r.doc_url,
+        data=r.doc_date,
+        precisao_da_data=r.doc_date_precision,
+        chunk_id=r.chunk_id,
+        chave_da_fonte=str(r.doc_source_id or r.doc_url or r.doc_title or r.id),
+    )
+
+
+def _consultar(sessao: Session, *condicoes, limite: int | None = None):
+    origem, destino = aliased(GraphEntity), aliased(GraphEntity)
+    consulta = (
+        select(GraphRelation, origem, destino)
+        .join(origem, origem.id == GraphRelation.source_id)
+        .join(destino, destino.id == GraphRelation.target_id)
+        .where(*[c for c in condicoes if c is not None])
+        .order_by(GraphRelation.doc_date.desc().nulls_last(), GraphRelation.id.desc())
+    )
+    if limite is not None:
+        consulta = consulta.limit(limite)
+    return [_afirmacao(r, o, d) for r, o, d in sessao.execute(consulta)]
+
+
+def _por_ids(sessao: Session, ids: set[int]) -> dict[int, AfirmacaoComFonte]:
+    if not ids:
+        return {}
+    return {a.id: a for a in _consultar(sessao, GraphRelation.id.in_(ids))}
+
+
+def _mudancas(sessao: Session, *condicoes) -> list[MudancaComAfirmacoes]:
+    linhas = sessao.scalars(
+        select(GraphRelationChange)
+        .where(*condicoes)
+        .order_by(GraphRelationChange.doc_date, GraphRelationChange.id)
+    ).all()
+    afirmacoes = _por_ids(sessao, {m.before_id for m in linhas} | {m.after_id for m in linhas})
+    return [
+        MudancaComAfirmacoes(
+            tipo=m.kind,
+            tipo_do_mapa=m.map_type,
+            data=m.doc_date,
+            antes=afirmacoes[m.before_id],
+            depois=afirmacoes[m.after_id],
+        )
+        for m in linhas
+    ]
+
+
+# ------------------------------------------------------------------ consultas
+
+
+def vizinhanca(
+    sessao: Session,
+    entidade_id: int,
+    *,
+    desde: datetime | None = None,
+    ate: datetime | None = None,
+    limite: int = 500,
+) -> list[Vizinho]:
+    _conferir_periodo(desde, ate)
+    afirmacoes = _consultar(
+        sessao,
+        or_(GraphRelation.source_id == entidade_id, GraphRelation.target_id == entidade_id),
+        _no_periodo(desde, ate),
+        limite=limite,
+    )
+    grupos: dict[int, list[AfirmacaoComFonte]] = defaultdict(list)
+    for a in afirmacoes:
+        outro = a.destino if a.origem.id == entidade_id else a.origem
+        grupos[outro.id].append(a)
+    vizinhos = []
+    for lista in grupos.values():
+        outro = lista[0].destino if lista[0].origem.id == entidade_id else lista[0].origem
+        vizinhos.append(
+            Vizinho(
+                entidade=outro,
+                tipos=sorted({a.tipo for a in lista if a.tipo}),
+                afirmacoes=lista,
+                fontes_distintas=len({a.chave_da_fonte for a in lista}),
+            )
+        )
+    return sorted(vizinhos, key=lambda v: (-len(v.afirmacoes), v.entidade.nome))
+
+
+def evolucao(sessao: Session, a: int, b: int) -> Evolucao:
+    par = or_(
+        and_(GraphRelation.source_id == a, GraphRelation.target_id == b),
+        and_(GraphRelation.source_id == b, GraphRelation.target_id == a),
+    )
+    afirmacoes = _consultar(sessao, par)
+    afirmacoes.sort(key=lambda x: (x.data is None, x.data or datetime.min, x.id))
+    menor, maior = min(a, b), max(a, b)
+    mudancas = _mudancas(
+        sessao, GraphRelationChange.entity_a == menor, GraphRelationChange.entity_b == maior
+    )
+    return Evolucao(afirmacoes=afirmacoes, mudancas=mudancas)
+
+
+def sinais(
+    sessao: Session,
+    *,
+    desde: datetime,
+    ate: datetime | None = None,
+    limite: int = 100,
+) -> Sinais:
+    """Relações cujo (par, tipo) aparece pela primeira vez no período, e mudanças do período."""
+    _conferir_periodo(desde, ate)
+    primeiras: dict[tuple[int, int, str], AfirmacaoComFonte] = {}
+    for a in _consultar(
+        sessao, GraphRelation.doc_date.is_not(None), GraphRelation.map_type.is_not(None)
+    ):
+        chave = (min(a.origem.id, a.destino.id), max(a.origem.id, a.destino.id), a.tipo)
+        atual = primeiras.get(chave)
+        if atual is None or (a.data, a.id) < (atual.data, atual.id):
+            primeiras[chave] = a
+    novas = [
+        RelacaoNova(tipo=a.tipo, afirmacao=a)
+        for a in primeiras.values()
+        if a.data >= desde and (ate is None or a.data <= ate)
+    ]
+    novas.sort(key=lambda n: (n.afirmacao.data, n.afirmacao.id))
+    condicoes = [GraphRelationChange.doc_date >= desde]
+    if ate is not None:
+        condicoes.append(GraphRelationChange.doc_date <= ate)
+    return Sinais(novas=novas[:limite], mudancas=_mudancas(sessao, *condicoes)[:limite])
+
+
+def evidencias_para_busca(
+    sessao: Session,
+    pergunta: str,
+    chunk_ids: list[int],
+    *,
+    desde: datetime | None = None,
+    ate: datetime | None = None,
+    limite: int = 20,
+) -> list[AfirmacaoComFonte]:
+    """Afirmações dos trechos achados pela busca e das entidades citadas na pergunta (com duas ou
+    mais entidades citadas, só as relações entre elas), no mesmo período dos filtros."""
+    _conferir_periodo(desde, ate)
+    periodo = _no_periodo(desde, ate)
+    vistas: dict[int, AfirmacaoComFonte] = {}
+    if chunk_ids:
+        for a in _consultar(sessao, GraphRelation.chunk_id.in_(chunk_ids), periodo, limite=limite):
+            vistas.setdefault(a.id, a)
+    citadas = [e.id for e in entidades_na_pergunta(sessao, pergunta)]
+    if citadas:
+        if len(citadas) >= 2:
+            condicao = and_(
+                GraphRelation.source_id.in_(citadas), GraphRelation.target_id.in_(citadas)
+            )
+        else:
+            condicao = or_(
+                GraphRelation.source_id.in_(citadas), GraphRelation.target_id.in_(citadas)
+            )
+        for a in _consultar(sessao, condicao, periodo, limite=limite):
+            vistas.setdefault(a.id, a)
+    ordenadas = sorted(
+        vistas.values(), key=lambda a: (a.data is None, -(a.data.timestamp() if a.data else 0))
+    )
+    return ordenadas[:limite]
+
+
+def _intensidade(afirmacoes: list[AfirmacaoComFonte]) -> str:
+    contagem = Counter(a.intensidade for a in afirmacoes if a.intensidade)
+    if not contagem:
+        return "baixa"
+    maior = max(contagem.values())
+    for a in afirmacoes:  # mais recente primeiro: desempata
+        if a.intensidade and contagem[a.intensidade] == maior:
+            return a.intensidade
+    return "baixa"
+
+
+def _confianca(afirmacoes: list[AfirmacaoComFonte]) -> str:
+    fontes = len({a.chave_da_fonte for a in afirmacoes})
+    fatos = [a for a in afirmacoes if a.assercao == "fato"]
+    if fontes >= 2 and fatos:
+        return "alta"
+    if fontes >= 2 or any(a.confianca == "alta" for a in fatos):
+        return "moderada"
+    return "baixa"
+
+
+def relacoes_entre_paises(
+    sessao: Session,
+    *,
+    desde: datetime | None = None,
+    ate: datetime | None = None,
+) -> list[RelacaoEntrePaises]:
+    _conferir_periodo(desde, ate)
+    origem, destino = aliased(GraphEntity), aliased(GraphEntity)
+    linhas = sessao.execute(
+        select(GraphRelation, origem, destino)
+        .join(origem, origem.id == GraphRelation.source_id)
+        .join(destino, destino.id == GraphRelation.target_id)
+        .where(
+            origem.iso3.is_not(None),
+            destino.iso3.is_not(None),
+            origem.iso3 != destino.iso3,
+            GraphRelation.map_type.is_not(None),
+            GraphRelation.assertion.in_(PRESENTES),
+            *[c for c in [_no_periodo(desde, ate)] if c is not None],
+        )
+        .order_by(GraphRelation.doc_date.desc().nulls_last(), GraphRelation.id.desc())
+    ).all()
+    grupos: dict[tuple[str, str, str], list[AfirmacaoComFonte]] = defaultdict(list)
+    for r, o, d in linhas:
+        a = _afirmacao(r, o, d)
+        par = tuple(sorted((o.iso3, d.iso3)))
+        grupos[(*par, r.map_type)].append(a)
+
+    saida = []
+    for (iso_a, iso_b, tipo), lista in sorted(grupos.items()):
+        if lista[0].vigencia == "encerrada":
+            continue  # a afirmação mais recente diz que acabou
+        sentidos = {(a.origem.iso3, a.destino.iso3) for a in lista}
+        simetrica = all(
+            PREDICADOS.get(a.predicado) and PREDICADOS[a.predicado].simetrico for a in lista
+        )
+        if simetrica or len(sentidos) > 1:
+            de, para, direcao = iso_a, iso_b, "bidirecional"
+        else:
+            (de, para), direcao = next(iter(sentidos)), "origem_para_destino"
+        predicados = sorted({a.predicado for a in lista})
+        fontes = len({a.chave_da_fonte for a in lista})
+        saida.append(
+            RelacaoEntrePaises(
+                origem=de,
+                destino=para,
+                tipo=tipo,
+                intensidade=_intensidade(lista),
+                direcao=direcao,
+                confianca=_confianca(lista),
+                evidencias=[f"rel:{a.id}" for a in lista],
+                cenario="presente",
+                descricao=(
+                    f"{len(lista)} afirmação(ões) de {fontes} fonte(s) ({', '.join(predicados)})."
+                ),
+            )
+        )
+    return saida

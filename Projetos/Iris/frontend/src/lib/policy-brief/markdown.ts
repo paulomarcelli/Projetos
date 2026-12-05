@@ -8,8 +8,8 @@ import { A_PREENCHER, ehPendente, type Item, type ListaOuPendente, type Pendente
 const md = (s: string) => s.replace(/([*_`\\])/g, "\\$1").replace(/^([#>+-]|\d+\.)(\s)/, "\\$1$2");
 const vazio = (p: Pendente) => `_[${A_PREENCHER}: ${p.dica}]_`;
 const campo = (x: string | Pendente) => (ehPendente(x) ? vazio(x) : md(x));
-const itens = (l: ListaOuPendente) => (ehPendente(l) ? vazio(l) : (l as Item[]).map((i) => `- **${md(i.titulo)}.** ${md(i.texto)}`).join("\n"));
-const paragrafos = (x: string[] | Pendente) => (ehPendente(x) ? vazio(x) : x.map(md).join("\n\n"));
+const itens = (l: ListaOuPendente) => (ehPendente(l) ? vazio(l) : (l as Item[]).map((i) => (i.titulo ? `- **${md(i.titulo)}.** ${md(i.texto)}` : `- ${md(i.texto)}`)).join("\n"));
+const paragrafos = (x: string[] | Pendente) => (ehPendente(x) ? vazio(x) : x.map((t) => md(t).replace(/\n/g, "  \n")).join("\n\n"));
 
 export function briefParaMarkdown(b: PolicyBrief): string {
   const c = b.capa;
@@ -24,7 +24,7 @@ export function briefParaMarkdown(b: PolicyBrief): string {
       `**Atores:** ${campo(c.atores)}`,
       `**Horizonte temporal:** ${campo(c.horizonte)}`,
       `**Data:** ${md(c.data)}`,
-      `**Autoria:** ${vazio(c.autoria)}`,
+      `**Autoria:** ${campo(c.autoria)}`,
       c.parceria ? `**Em parceria com:** ${md(c.parceria)}` : "",
       `_${md(c.origem)}._`,
     ]
@@ -77,7 +77,7 @@ export function briefParaMarkdown(b: PolicyBrief): string {
       a.metodos.length ? `### Métodos aplicados pela Iris\n\n${a.metodos.map((m) => `- **${md(m.titulo)}.** ${md(m.texto)}`).join("\n")}` : "",
       a.limitacoes.length ? `### Limitações declaradas\n\n${a.limitacoes.map((l) => `- ${md(l)}`).join("\n")}` : "",
       `### Fontes usadas pela análise\n\n${a.fontes.length ? a.fontes.map((f) => `- ${md(f.titulo)} (${md(f.veiculo)}): ${md(f.conferencia)}`).join("\n") : "_Nenhuma fonte na análise._"}`,
-      `### O que o grupo validou\n\n${a.validacao.map((v) => `**${md(v.pergunta)}**\n\n${vazio(v.campo)}`).join("\n\n")}`,
+      `### O que o grupo validou\n\n${a.validacao.map((v) => `**${md(v.pergunta)}**\n\n${campo(v.campo)}`).join("\n\n")}`,
     ]
       .filter(Boolean)
       .join("\n\n"),

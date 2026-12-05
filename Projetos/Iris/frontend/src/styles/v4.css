@@ -60,6 +60,10 @@
   --hz-ia-1: #5b8cff;
   --hz-ia-2: #9a86ff;
   --hz-ia-3: #e08fbf;
+  /* logo nova (05/12): roxo mais claro no escuro, para não sumir no fundo */
+  --iris-marca-1: #9a74cf;
+  --iris-marca-2: #b596dc;
+  --iris-marca-3: #e9dcf3;
   --hz-ia-forte: var(--color-v3-primario);
   --hz-vidro: var(--color-v3-superficie);
   --hz-vidro-borda: var(--color-v3-linha);
@@ -112,6 +116,9 @@
   --hz-ia-1: #3a72f5;
   --hz-ia-2: #7d5cf0;
   --hz-ia-3: #c2427f;
+  --iris-marca-1: #5c3a8a;
+  --iris-marca-2: #8a62b0;
+  --iris-marca-3: #d4bde2;
   --v4-luz-palco: rgb(40 86 216 / 0.09);
 }
 

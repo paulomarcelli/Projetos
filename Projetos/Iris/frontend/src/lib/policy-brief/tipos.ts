@@ -51,7 +51,7 @@ export interface PolicyBrief {
     data: string;
     /** "Análise da Iris, versão 2, atualizada em 27 out. 2026". */
     origem: string;
-    autoria: Pendente;
+    autoria: string | Pendente;
     /** "Em parceria com…": só texto, desligado por padrão (sem logo nem cor de outra instituição). */
     parceria?: string;
   };
@@ -72,7 +72,7 @@ export interface PolicyBrief {
     metodos: Item[];
     limitacoes: string[];
     fontes: { titulo: string; veiculo: string; conferencia: string }[];
-    validacao: { pergunta: string; campo: Pendente }[];
+    validacao: { pergunta: string; campo: string | Pendente }[];
   };
 }
 

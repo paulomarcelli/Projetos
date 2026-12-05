@@ -206,6 +206,50 @@
     border-bottom: 1px dashed var(--color-v3-linha-campo);
   }
 
+  /* ---- edição na folha (só na tela; na impressão o texto sai como texto) */
+  .pb-editavel {
+    white-space: pre-wrap;
+    border-radius: var(--radius-v3-fino);
+    cursor: text;
+    outline: none;
+    -webkit-user-modify: read-write-plaintext-only;
+  }
+  .pb-editavel-bloco {
+    display: block;
+    margin: 0 0 0.75rem;
+  }
+  @media screen {
+    .pb-editavel:hover {
+      background: var(--color-v3-recuo);
+    }
+    .pb-editavel:focus {
+      background: var(--color-v3-recuo);
+      box-shadow: 0 0 0 2px var(--color-v3-acao);
+    }
+    .pb-preenchido {
+      border-left: 2px solid var(--color-v3-acao);
+      padding-left: 0.5rem;
+    }
+  }
+  .pb-vazio::before {
+    content: attr(data-dica);
+    color: var(--color-v3-texto-3);
+    font-family: var(--font-interface);
+    font-size: 0.875rem;
+    pointer-events: none;
+  }
+  .pb-editavel-bloco.pb-vazio {
+    display: block;
+  }
+  .pb-confirmar {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.8125rem;
+    color: var(--color-v3-texto-2);
+  }
+
   /* ---- listas, notas e referências */
   .pb-lista {
     margin: 0 0 0.75rem;

@@ -2,7 +2,7 @@
  * Visão de impressão do policy brief: o documento, os campos do grupo, a impressão (nome do arquivo no título da
  * página), o download do .md e o botão na barra da análise.
  */
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -22,6 +22,7 @@ afterEach(() => {
   vi.restoreAllMocks();
   armazenamentoLocal.gravar(armazenamentoLocal.chaves.conversas, []);
   document.title = "";
+  localStorage.removeItem(`iris:policy-brief:edicoes:v1:${r.id}`);
 });
 
 function visao(aoFechar = vi.fn()) {
@@ -47,8 +48,44 @@ describe("VisaoPolicyBrief", () => {
     const { dialogo } = visao();
     const campos = dialogo.querySelectorAll(".pb-pendente");
     expect(campos.length).toBeGreaterThanOrEqual(8);
-    expect(within(dialogo).getByText(/nomes dos integrantes/)).toBeInTheDocument();
-    expect(within(dialogo).getByText(/recomendações do grupo/)).toBeInTheDocument();
+    const dicas = [...dialogo.querySelectorAll("[data-dica]")].map((x) => x.getAttribute("data-dica")).join(" | ");
+    expect(dicas).toMatch(/nomes dos integrantes/);
+    expect(dicas).toMatch(/recomendações do grupo/);
+  });
+
+  it("os campos da folha são editáveis e o que o grupo escreve vai para o .md e fica guardado", () => {
+    const { dialogo } = visao();
+    const tema = within(dialogo).getByRole("textbox", { name: "Tema" });
+    expect(tema).toHaveAttribute("contenteditable", "plaintext-only");
+    const autoria = within(dialogo).getByRole("textbox", { name: /Autoria/ });
+    autoria.textContent = "Ana, Bruno e Carla";
+    fireEvent.input(autoria);
+    tema.textContent = "Política externa";
+    fireEvent.input(tema);
+    let texto = "";
+    vi.spyOn(URL, "createObjectURL").mockImplementation((blob) => {
+      void (blob as Blob).text().then((t) => (texto = t));
+      return "blob:x";
+    });
+    vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
+    fireEvent.click(within(dialogo).getByRole("button", { name: /Baixar \.md/ }));
+    return waitFor(() => {
+      expect(texto).toMatch(/\*\*Autoria:\*\* Ana, Bruno e Carla/);
+      expect(texto).toMatch(/\*\*Tema:\*\* Política externa/);
+      expect(localStorage.getItem(`iris:policy-brief:edicoes:v1:${r.id}`)).toMatch(/Ana, Bruno e Carla/);
+    });
+  });
+
+  it("desfazer edições pede confirmação na própria barra e volta ao texto da Iris", async () => {
+    const { dialogo } = visao();
+    const tema = within(dialogo).getByRole("textbox", { name: "Tema" });
+    const original = tema.textContent;
+    tema.textContent = "Outro tema";
+    fireEvent.input(tema);
+    await userEvent.click(within(dialogo).getByRole("button", { name: /Desfazer edições/ }));
+    await userEvent.click(within(dialogo).getByRole("button", { name: "Apagar" }));
+    expect(within(dialogo).getByRole("textbox", { name: "Tema" }).textContent).toBe(original);
+    expect(localStorage.getItem(`iris:policy-brief:edicoes:v1:${r.id}`)).toBeNull();
   });
 
   it("nenhum número de probabilidade no documento", () => {

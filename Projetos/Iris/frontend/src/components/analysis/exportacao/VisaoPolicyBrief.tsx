@@ -7,14 +7,15 @@
  * faz o CSS de impressão (policy-brief.css) esconder o resto da página e usar a página nomeada A4.
  * O portal vai para dentro da moldura .iris-v3, onde valem os tokens (e os de impressão, sempre claros).
  */
-import { Download, Printer, X } from "lucide-react";
-import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { Download, Printer, RotateCcw, X } from "lucide-react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { createPortal } from "react-dom";
 import { gerarPolicyBrief } from "../../../lib/policy-brief/gerar";
 import { briefParaMarkdown } from "../../../lib/policy-brief/markdown";
 import type { ResultadoDeInvestigacao } from "../../../types/investigacao";
 import type { Delimitacao } from "../../../types/conversa";
-import { DocumentoPolicyBrief } from "./DocumentoPolicyBrief";
+import { aplicarEdicoes, gravarEdicoes, lerEdicoes, type Edicoes, type TipoDeCampo } from "../../../lib/policy-brief/edicao";
+import { ContextoDeEdicao, DocumentoPolicyBrief } from "./DocumentoPolicyBrief";
 import "./policy-brief.css";
 
 /**
@@ -23,7 +24,7 @@ import "./policy-brief.css";
  */
 export const PERMITIR_PARCERIA = false;
 
-const FOCAVEIS = 'button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])';
+const FOCAVEIS = 'button:not([disabled]), a[href], input, [contenteditable]:not([contenteditable="false"]), [tabindex]:not([tabindex="-1"])';
 
 export function baixarMarkdown(nome: string, texto: string) {
   const blob = new Blob([texto], { type: "text/markdown;charset=utf-8" });
@@ -59,6 +60,29 @@ export function VisaoPolicyBrief({
   const tituloAntes = useRef<string | null>(null);
   const data = useMemo(() => hoje ?? new Date(), [hoje]);
   const brief = useMemo(() => gerarPolicyBrief(r, { hoje: data, delimitacao, parceria: permitirParceria ? parceria : undefined }), [r, data, delimitacao, parceria, permitirParceria]);
+  // edições do grupo, guardadas por análise neste navegador; entram na folha, na impressão e no .md
+  const [edicoes, setEdicoes] = useState<Edicoes>(() => lerEdicoes(r.id));
+  const [versao, setVersao] = useState(0);
+  const [confirmarDesfazer, setConfirmarDesfazer] = useState(false);
+  const editar = useCallback(
+    (caminho: string, tipo: TipoDeCampo, valor: string | null) =>
+      setEdicoes((atual) => {
+        const novo = { ...atual };
+        if (valor === null) delete novo[caminho];
+        else novo[caminho] = { tipo, valor };
+        gravarEdicoes(r.id, novo);
+        return novo;
+      }),
+    [r.id],
+  );
+  const desfazer = () => {
+    gravarEdicoes(r.id, {});
+    setEdicoes({});
+    setVersao((v) => v + 1);
+    setConfirmarDesfazer(false);
+  };
+  const contexto = useMemo(() => ({ edicoes, editar, versao }), [edicoes, editar, versao]);
+  const editado = Object.keys(edicoes).length > 0;
 
   const aoFecharAtual = useRef(aoFechar);
   aoFecharAtual.current = aoFechar;
@@ -96,6 +120,7 @@ export function VisaoPolicyBrief({
   const imprimir = () => {
     if (tituloAntes.current === null) tituloAntes.current = document.title;
     document.title = brief.arquivo;
+    (document.activeElement as HTMLElement | null)?.blur?.();
     window.print();
   };
 
@@ -126,7 +151,7 @@ export function VisaoPolicyBrief({
     <div ref={caixa} role="dialog" aria-modal="true" aria-labelledby={`${idTitulo}-barra`} tabIndex={-1} className="pb-raiz" onKeyDown={teclado}>
       <div className="pb-barra">
         <p id={`${idTitulo}-barra`} className="pb-barra-titulo">
-          Policy brief <span className="pb-barra-apoio">visão de impressão</span>
+          Policy brief <span className="pb-barra-apoio">toque no texto para editar</span>
         </p>
         {permitirParceria && (
           <label className="pb-parceria">
@@ -134,7 +159,7 @@ export function VisaoPolicyBrief({
             <input className="v3-campo min-h-10 py-1.5" value={parceria} maxLength={120} onChange={(x) => setParceria(x.target.value)} placeholder="Opcional" />
           </label>
         )}
-        <button type="button" className="v3-botao v3-botao-secundario v3-botao-pequeno" onClick={() => baixarMarkdown(brief.arquivo, briefParaMarkdown(brief))}>
+        <button type="button" className="v3-botao v3-botao-secundario v3-botao-pequeno" onClick={() => baixarMarkdown(brief.arquivo, briefParaMarkdown(aplicarEdicoes(brief, edicoes)))}>
           <Download size={16} aria-hidden="true" />
           Baixar .md
         </button>
@@ -142,12 +167,31 @@ export function VisaoPolicyBrief({
           <Printer size={16} aria-hidden="true" />
           Imprimir ou salvar em PDF
         </button>
+        {editado &&
+          (confirmarDesfazer ? (
+            <span className="pb-confirmar" role="group" aria-label="Desfazer edições">
+              <span>Apagar o que o grupo escreveu?</span>
+              <button type="button" className="v3-botao v3-botao-secundario v3-botao-pequeno" onClick={desfazer}>
+                Apagar
+              </button>
+              <button type="button" className="v3-botao v3-botao-secundario v3-botao-pequeno" onClick={() => setConfirmarDesfazer(false)}>
+                Manter
+              </button>
+            </span>
+          ) : (
+            <button type="button" className="v3-botao v3-botao-secundario v3-botao-pequeno" onClick={() => setConfirmarDesfazer(true)}>
+              <RotateCcw size={16} aria-hidden="true" />
+              Desfazer edições
+            </button>
+          ))}
         <button ref={fechar} type="button" className="pb-fechar" aria-label="Fechar a visão do policy brief" title="Fechar (Esc)" onClick={aoFechar}>
           <X size={19} aria-hidden="true" />
         </button>
       </div>
       <div className="pb-palco">
-        <DocumentoPolicyBrief brief={brief} idTitulo={idTitulo} />
+        <ContextoDeEdicao.Provider value={contexto}>
+          <DocumentoPolicyBrief brief={brief} idTitulo={idTitulo} />
+        </ContextoDeEdicao.Provider>
       </div>
     </div>,
     alvo,

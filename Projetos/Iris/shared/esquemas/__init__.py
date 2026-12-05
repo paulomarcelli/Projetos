@@ -128,6 +128,17 @@ class TipoDeAfirmacao(StrEnum):
     )
 
 
+class TipoDeAssercao(StrEnum):
+    """O que a fonte afirma sobre a relação (eixo separado de `TipoDeAfirmacao`, que diz quem
+    afirma e com que base)."""
+
+    FATO = "fato"  # aconteceu ou está acontecendo
+    ANUNCIO = "anuncio"  # foi anunciado oficialmente, ainda sem efeito comprovado
+    INTENCAO = "intencao"  # alguém diz que pretende, planeja ou quer
+    ESPECULACAO = "especulacao"  # possibilidade levantada por alguém, sem compromisso
+
+
+Vigencia = Literal["em_vigor", "encerrada", "prevista", "indeterminada"]
 Ordinal = Literal["baixa", "moderada", "alta"]
 NivelDePlausibilidade = Literal["baixa", "baixa a moderada", "moderada", "moderada a alta", "alta"]
 TipoDeRelacao = Literal[
@@ -203,7 +214,7 @@ class Entidade(_Modelo):
 
 
 class RelacaoTemporal(_Modelo):
-    """Relação entre entidades com tipo de afirmação e janela de validade.
+    """Relação entre entidades com tipo de afirmação, tipo de asserção e janela de validade.
 
     `valida_de`/`valida_ate` dizem quando a relação vale (no mundo); `data_da_afirmacao`, quando
     a fonte a afirmou. `valida_ate=None` significa "sem fim conhecido", não "para sempre".
@@ -213,6 +224,10 @@ class RelacaoTemporal(_Modelo):
     destino: TextoNaoVazio
     tipo: TipoDeRelacao
     tipo_de_afirmacao: TipoDeAfirmacao
+    assercao: TipoDeAssercao
+    vigencia: Vigencia = "indeterminada"
+    predicado: str | None = None  # graphrag/predicados.py; o tipo precisa combinar
+    intensidade: Ordinal | None = None  # força da relação; não é plausibilidade
     valida_de: date | None = None
     valida_ate: date | None = None
     confianca: Ordinal
@@ -224,6 +239,14 @@ class RelacaoTemporal(_Modelo):
     def _coerente(self) -> RelacaoTemporal:
         if self.valida_de and self.valida_ate and self.valida_ate < self.valida_de:
             raise ValueError("valida_ate não pode ser anterior a valida_de")
+        if self.predicado is not None:
+            from shared.esquemas.predicados import PREDICADOS
+
+            conhecido = PREDICADOS.get(self.predicado)
+            if conhecido is None:
+                raise ValueError(f"predicado desconhecido: {self.predicado}")
+            if conhecido.tipo != self.tipo:
+                raise ValueError(f"o predicado {self.predicado} é do tipo {conhecido.tipo}")
         documentais = {TipoDeAfirmacao.FATO_DOCUMENTADO, TipoDeAfirmacao.AFIRMACAO_DE_FONTE}
         if self.tipo_de_afirmacao in documentais and not self.evidencias:
             raise ValueError("fato documentado ou afirmação de fonte exige ao menos uma evidência")
@@ -313,6 +336,8 @@ __all__ = [
     "RelacaoEntrePaises",
     "RelacaoTemporal",
     "TipoDeAfirmacao",
+    "TipoDeAssercao",
+    "Vigencia",
     "TipoDeFonte",
     "Trecho",
     "sem_probabilidade_numerica",

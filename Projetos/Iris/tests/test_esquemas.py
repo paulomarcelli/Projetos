@@ -16,6 +16,7 @@ from shared.esquemas import (
     RelacaoEntrePaises,
     RelacaoTemporal,
     TipoDeAfirmacao,
+    TipoDeAssercao,
     Trecho,
     sem_probabilidade_numerica,
 )
@@ -102,6 +103,8 @@ def test_relacao_temporal_com_validade_e_origem():
         destino="União Europeia",
         tipo="cooperacao",
         tipo_de_afirmacao="afirmacao_de_fonte",
+        assercao="fato",
+        vigencia="em_vigor",
         valida_de=date(2024, 1, 1),
         valida_ate=None,
         confianca="moderada",
@@ -117,6 +120,7 @@ def test_relacao_temporal_com_validade_e_origem():
             destino="b",
             tipo="conflito",
             tipo_de_afirmacao="hipotese",
+            assercao="especulacao",
             valida_de=date(2025, 1, 1),
             valida_ate=date(2024, 1, 1),
             confianca="baixa",
@@ -131,6 +135,7 @@ def test_fato_documentado_exige_evidencia():
             destino="b",
             tipo="conflito",
             tipo_de_afirmacao="fato_documentado",
+            assercao="fato",
             confianca="alta",
             fonte_id=FONTE,
             evidencias=[],
@@ -238,3 +243,46 @@ def test_relacao_entre_paises():
             cenario="A",
         )
     assert "plausibilidade" not in RelacaoEntrePaises.model_fields
+
+
+def relacao_temporal(**extra):
+    dados = {
+        "origem": "Brasil",
+        "destino": "Argentina",
+        "tipo": "cooperacao",
+        "tipo_de_afirmacao": "afirmacao_de_fonte",
+        "assercao": "anuncio",
+        "confianca": "moderada",
+        "fonte_id": FONTE,
+        "evidencias": [evidencia()],
+    }
+    return RelacaoTemporal(**(dados | extra))
+
+
+def test_relacao_temporal_exige_o_tipo_de_assercao():
+    assert {a.value for a in TipoDeAssercao} == {"fato", "anuncio", "intencao", "especulacao"}
+    with pytest.raises(ValidationError):
+        relacao_temporal(assercao=None)
+    with pytest.raises(ValidationError):
+        relacao_temporal(assercao="rumor")
+
+
+def test_vigencia_padrao_e_honesta_e_encerrada_pede_coerencia():
+    assert relacao_temporal().vigencia == "indeterminada"
+    assert relacao_temporal(vigencia="encerrada", valida_ate=date(2025, 5, 1)).vigencia
+    with pytest.raises(ValidationError):
+        relacao_temporal(vigencia="extinta")
+
+
+def test_predicado_precisa_existir_e_combinar_com_o_tipo():
+    assert relacao_temporal(predicado="negocia_com").predicado == "negocia_com"
+    with pytest.raises(ValidationError):
+        relacao_temporal(predicado="namora")
+    with pytest.raises(ValidationError):
+        relacao_temporal(predicado="ataca")  # ataca é conflito, não cooperação
+
+
+def test_intensidade_em_palavras():
+    assert relacao_temporal(intensidade="alta").intensidade == "alta"
+    with pytest.raises(ValidationError):
+        relacao_temporal(intensidade="0.8")

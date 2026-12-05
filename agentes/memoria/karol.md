@@ -209,6 +209,22 @@ aqui.
 - **04/12/2026 · DeepSeek.** Modelos pelo `GET /models` + documentação oficial (não de memória); `thinking` vem ligado
   por padrão (desligar explicitamente); chave injetada pelo proxy, no ambiente só `proxy-injected`.
 
+- **05/12/2026 · FK com SET NULL por mais de um caminho.** Apagar uma notícia apagava trechos (CASCADE) e zerava
+  `chunk_id`/`article_id` da relação (SET NULL): o Postgres conferiu a FK no meio da cascata e falhou. As FKs com
+  SET NULL do grafo ficam `DEFERRABLE INITIALLY DEFERRED`, e há teste que apaga a fonte de verdade.
+- **05/12/2026 · Unicidade do grafo inclui a fonte.** O mesmo texto em duas fontes virava uma relação só (hash do
+  trecho igual). Chave: (origem, destino, predicado, fonte, hash do trecho).
+- **05/12/2026 · Regex de "probabilidade" em tempo linear.** Repetição aninhada ("setenta e " × N) ficou quadrática:
+  repetição com limite (`{0,3}`, janelas `{0,40}`) e um teste de tempo com entrada longa.
+- **05/12/2026 · Nome na pergunta com pontuação.** "China?" não achava "china": tirar a pontuação antes de casar a
+  palavra inteira.
+- **05/12/2026 · Cluster local some no reinício da máquina.** A senha do cluster de teste estava só na memória da
+  sessão; criei outro (5545) com a senha num arquivo do scratchpad. Guardar o acesso do cluster logo ao criar.
+- **05/12/2026 · Fake de teste com valor inválido some calado.** O validador descarta o campo inválido (contador de
+  descartes), então um fake com `confianca="media"` deu 0 relações sem falha. Conferir os descartes no teste.
+- **05/12/2026 · Estimativa x real na DeepSeek.** Estimativa de pico sem cache saiu ~5× o real: fora do pico paga a
+  metade e o prompt de sistema igual vira acerto de cache (66% da entrada). Estimar no pico continua certo como teto.
+
 ## Registro de tarefas
 
 Uma linha por tarefa. Resultado: **perfeito** (sem retrabalho), **com ajustes** (o Paulo pediu mudança) ou **falhou**.
@@ -229,6 +245,7 @@ Uma linha por tarefa. Resultado: **perfeito** (sem retrabalho), **com ajustes** 
 | 01/12/2026 | Iris v3 (fase 3): shell e sidebar, Visão geral, Nova investigação conversacional, análise em 3 paradas, exploração do cenário, chat contextual com o motor real, monitoramento, linha do tempo, base, configurações, logo nova em petróleo/papel no app | a avaliar | ~1 dia de sessão (com pausa de limite) | sem crédito pago | Medir as áreas protegidas com diferença de pixels desde o início, não só no fim |
 | 04/12/2026 | Iris: exportar policy brief (gerador puro, ABNT, .md, visão de impressão A4 com window.print, botão na barra da análise) + delimitação com horizonte em intervalo, região e atores como tags (sugestões só com confirmação) + vocabulário de RI no brief | a avaliar | ~3 h | sem crédito pago | Conferir o PDF gerado logo no primeiro teste: o defeito do PDF era do script (emulateMedia), não do CSS |
 | 04/12/2026 | Iris, inteligência Fases 1 e 2 (worktree iris-int, branch iris/inteligencia): base documental única (migração 0004 reversível), DeepSeek + OpenAI em shared/llm, IRIS Optimizer (cache, TokenGuard, Monitor), esquemas sem probabilidade numérica, BM25 + e5-base + RRF + rerank mmarco, filtros, adaptativa, GET /search, avaliação pt/en/es | a avaliar | ~1 dia de sessão (com troca de contexto) | 1 chamada real DeepSeek (US$ 0,000002) | Dois defeitos achados só pelos números (BM25 em base pequena; adaptativa) e um pela leitura da FK (CASCADE do grafo): rodar o avaliador e olhar as FKs logo no começo |
+| 05/12/2026 | Iris, inteligência Fase 3 (worktree iris-int, branch iris/inteligencia): correções da revisão da Sabrina (I-1 a I-5, M-2, M-3); grafo temporal sobre PDFs e notícias (migração 0005, predicados fechados, asserção e vigência, ISO3, retrato da fonte, incremental), mudanças no tempo, consultas e rotas /graph, /search?grafo, coletor, CLI graphrag.extrair; execução real em 132 trechos | a avaliar | ~1 dia de sessão (com troca de contexto) | US$ 0,021 (DeepSeek, Monitor) | Avaliação manual de 20 relações só por mim (60% certas): pedir segunda avaliadora e conjunto-ouro antes de mexer no prompt |
 
 - 01/12/2026: no exemplo da Iris (Flávio 2026), o cenário de referência/tendencial é o A (Continuidade), decisão do Paulo. A interface segue o dado (referência = continuidade), não a letra B do Figma.
 

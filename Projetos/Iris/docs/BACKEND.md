@@ -204,6 +204,49 @@ Conjunto `tests/fixtures/recuperacao_pt_en_es.json`: 36 trechos (12 distratores 
 
 Por idioma (rerank, curto): pt 0,933, en 1,0, es 1,0. Limiar de relevância do rerank (logit 0) calibrado no mesmo conjunto: passam 31 de 38 trechos relevantes e 7 de 1330 distratores. Limitação: o conjunto é pequeno e escrito para o teste. Ele tem um trecho relevante por pergunta, então a expansão da adaptativa só é exercitada nos testes unitários.
 
+## Grafo temporal (Fase 3, 05/12/2026)
+
+Um grafo só (`graph_relations`, migração `0005`) sobre PDFs e notícias. Plano e decisões:
+`docs/superpowers/plans/2026-12-05-inteligencia-fase-3-graphrag-temporal.md`; código e arquivos:
+`graphrag/README.md`.
+
+- **Relação temporal.** Cada relação guarda o predicado (17, lista fechada), o tipo do mapa
+  (cooperação, competição, conflito, dependência, influência, fluxo, derivado do predicado), a
+  asserção (`fato`, `anuncio`, `intencao`, `especulacao`), a vigência (`em_vigor`, `encerrada`,
+  `prevista`, `indeterminada`) com início e fim e a precisão de cada data, intensidade e confiança
+  em palavras, a evidência literal e o **retrato da fonte** (tipo, título, URL, veículo, data e
+  precisão) com o hash do trecho. Nenhum número de probabilidade.
+- **O grafo pago não some.** `chunk_id`, `article_id` e `doc_source_id` são `ON DELETE SET NULL`
+  (conferidos no commit, `DEFERRABLE INITIALLY DEFERRED`, porque há mais de um caminho de
+  cascata). A retenção de notícias e a reindexação de PDF deixam de apagar relações; a relação
+  fica legível pelo retrato. Unicidade: (origem, destino, predicado, fonte, hash do trecho).
+- **Países em ISO alfa-3** pelo detector de `shared/geografia` ("EUA", "Estados Unidos" e
+  "United States" são a mesma entidade).
+- **Incremental.** `graph_extractions` (trecho, extrator e versão, hash do texto, status,
+  descartes): só o trecho novo ou alterado vai ao modelo; o que falhou volta na rodada seguinte.
+  A extração passa pelo `ClienteLLM` (TokenGuard → cache no banco → DeepSeek → Monitor), uma
+  transação por trecho. Upload de PDF não gasta crédito sozinho: a extração roda pelo
+  `python -m graphrag.extrair` ou pelo coletor de notícias (só a matéria recém-indexada).
+- **Mudança, não sobrescrita.** `graph_relation_changes` é dado derivado, refeito por par: só conta
+  mudança quando a fonte é mais nova (data estritamente maior); uma fonte antiga extraída depois
+  entra no lugar certo da linha do tempo.
+
+| Rota | O que devolve |
+|---|---|
+| `GET /graph/entities/{id}/neighborhood?desde&ate` | Vizinhos com os tipos e as afirmações afirmadas ou vigentes no período. |
+| `GET /graph/evolution?a&b` | Afirmações do par na ordem das datas e as mudanças (antes e depois). |
+| `GET /graph/signals?desde&ate` | Sinais fracos: (par, tipo) que aparece pela primeira vez e mudanças do período. |
+| `GET /graph/countries?desde&ate` | `RelacaoEntrePaises` para o mapa: ISO3, tipo, intensidade (a mais frequente), confiança (alta só com 2 fontes e algum fato), direção pela simetria, evidências `rel:<id>`. Só fato e anúncio; a relação cuja afirmação mais recente diz "encerrada" sai. |
+| `GET /search?grafo=true` | A busca híbrida de sempre e, em `grafo`, as afirmações dos trechos achados e das entidades citadas (com duas ou mais, só as relações entre elas), no período dos filtros. |
+
+Datas sem fuso são UTC; período invertido → 422 `invalid_period`; entidade inexistente → 404.
+`GET /graph/entities/{id}` passou a mostrar relações de PDF e de notícia já apagada (com
+`article_id` nulo e o retrato da fonte); `/news/ask` usa só relações de notícias, pelo retrato.
+
+**Execução real (05/12/2026):** 132 trechos de 69 notícias (nenhum PDF na base), 137 relações,
+108 entidades, 9 mudanças, US$ 0,021 no Monitor (estimativa máxima antes de chamar: US$ 0,35).
+Avaliação, casos e limitações: `agentes/relatorios/karol/2026-12-05-grafo-temporal.md`.
+
 ## Interface web
 
 ![Projeto Iris](../frontend/docs/capturas/landing-desktop.png)

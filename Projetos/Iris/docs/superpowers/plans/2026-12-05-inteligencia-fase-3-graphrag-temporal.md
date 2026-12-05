@@ -56,23 +56,23 @@ diz o que já foi extraído (trecho + hash + versão do extrator): só o novo ou
 
 ## Tarefas
 
-1. [ ] **Esquema e predicados.** `RelacaoTemporal` com `assercao`, `vigencia`, `predicado`, `intensidade`;
+1. [x] **Esquema e predicados.** `RelacaoTemporal` com `assercao`, `vigencia`, `predicado`, `intensidade`;
    `graphrag/predicados.py`. Testes: predicado desconhecido recusado, tipo derivado, assercao obrigatória.
-2. [ ] **Migração 0005 + modelos.** Colunas temporais e retrato da fonte, FKs `SET NULL`, unicidade por hash,
+2. [x] **Migração 0005 + modelos.** Colunas temporais e retrato da fonte, FKs `SET NULL`, unicidade por hash,
    `graph_entities.iso3`, `graph_extractions`, `graph_relation_changes`. Ida e volta com uma relação de notícia.
-3. [ ] **Extração temporal.** Prompt JSON delimitado, validação (entidade, evidência literal, datas, predicado),
+3. [x] **Extração temporal.** Prompt JSON delimitado, validação (entidade, evidência literal, datas, predicado),
    países em ISO3. Testes com SDK falso passando pelo `ClienteLLM` (cache e Monitor conferidos).
-4. [ ] **Gravação e incremental.** `graphrag/temporal_bd.py`: salvar com retrato, `extrair_pendentes` (PDF e notícia),
+4. [x] **Gravação e incremental.** `graphrag/temporal_bd.py`: salvar com retrato, `extrair_pendentes` (PDF e notícia),
    estimativa. Testes com banco: PDF e notícia no grafo, nada refeito, trecho alterado extrai de novo e a relação
    antiga fica, retenção não apaga relação.
-5. [ ] **Mudanças no tempo.** `graphrag/mudancas.py`: detecção pura + recálculo por par no banco.
-6. [ ] **Consultas.** `graphrag/temporal.py`: vizinhança num período, evolução de um par, sinais fracos, evidências
+5. [x] **Mudanças no tempo.** `graphrag/mudancas.py`: detecção pura + recálculo por par no banco.
+6. [x] **Consultas.** `graphrag/temporal.py`: vizinhança num período, evolução de um par, sinais fracos, evidências
    para a busca, relações entre países (`RelacaoEntrePaises`).
-7. [ ] **Ligações.** Rotas `/graph/...` novas, `/search?grafo=true`, coletor e consulta antiga sem depender de
+7. [x] **Ligações.** Rotas `/graph/...` novas, `/search?grafo=true`, coletor e consulta antiga sem depender de
    `news_articles`, retenção.
-8. [ ] **Execução real.** Estimar com o TokenGuard, amostra pequena, base inteira (teto US$ 2), custo no Monitor,
+8. [x] **Execução real.** Estimar com o TokenGuard, amostra pequena, base inteira (teto US$ 2), custo no Monitor,
    relatório em `agentes/relatorios/karol/`.
-9. [ ] **Documentação.** `graphrag/README.md`, `docs/BACKEND.md`.
+9. [x] **Documentação.** `graphrag/README.md`, `docs/BACKEND.md`.
 
 ## Foco de revisão
 

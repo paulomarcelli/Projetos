@@ -24,7 +24,7 @@ diz o que já foi extraído (trecho + hash + versão do extrator): só o novo ou
    conhecem. Descartada: tabela nova `temporal_relations` (dois grafos para manter em sincronia).
 2. **O grafo pago não some.** `chunk_id`, `source_id` e `article_id` passam a `ON DELETE SET NULL`, e cada relação
    guarda um retrato da fonte (tipo, título, URL, veículo, data e precisão) e o hash do trecho. A retenção de
-   notícias (180 dias) e a reindexação deixam de apagar relações. Unicidade por (origem, destino, predicado, hash do
+   notícias (180 dias) e a reindexação deixam de apagar relações. Unicidade por (origem, destino, predicado, fonte, hash do
    trecho), não pelo id do trecho.
 3. **Dois eixos separados na relação.** `tipo_de_afirmacao` (quem afirma: nas relações extraídas é sempre
    `afirmacao_de_fonte`, porque há citação literal) e `assercao` (o que se afirma: `fato`, `anuncio`, `intencao`,

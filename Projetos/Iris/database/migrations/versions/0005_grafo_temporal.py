@@ -7,11 +7,12 @@ Create Date: 2026-12-05
 Upgrade (nenhuma relação apagada):
 - `graph_relations` passa a valer para PDF e notícia: `doc_source_id` (fonte da base única) e um
   retrato da fonte (tipo, título, URL, veículo, data e precisão); hash do trecho;
-- as FKs para o trecho, a fonte e a matéria viram `ON DELETE SET NULL`: a retenção de notícias e a
-  reindexação deixam de apagar o grafo já pago;
+- as FKs para o trecho, a fonte e a matéria viram `ON DELETE SET NULL` (conferidas no commit): a
+  retenção de notícias e a reindexação deixam de apagar o grafo já pago;
 - colunas temporais: tipo do mapa, tipo de afirmação, asserção (fato, anúncio, intenção,
   especulação), vigência com início e fim (e precisão), intensidade e confiança, em palavras;
-- unicidade por (origem, destino, predicado, hash do trecho), no lugar do id do trecho;
+- unicidade por (origem, destino, predicado, fonte, hash do trecho), no lugar do id do
+  trecho (a mesma nota de agência em duas fontes são duas afirmações);
 - `graph_entities.iso3` (países em ISO 3166-1 alfa-3, para o mapa);
 - o gatilho dos trechos passa a recusar qualquer troca de nível (um sintético não vira original);
 - `graph_extractions` (o que já foi extraído: trecho, hash, versão do extrator) e
@@ -108,10 +109,15 @@ CREATE TRIGGER tg_source_chunks_original_imutavel
 
 
 def _trocar_fk(coluna: str, tabela: str, acao: str) -> None:
+    """Troca a ação da FK. As SET NULL são conferidas no commit (DEFERRABLE INITIALLY DEFERRED):
+    apagar uma matéria chega à mesma relação por três caminhos (matéria, fonte, trecho) e, com a
+    conferência imediata, o primeiro SET NULL reconferia o trecho já apagado (a ordem dos gatilhos
+    decidia se a retenção falhava)."""
     nome = f"fk_graph_relations_{coluna}_{tabela}"
+    adiada = {"deferrable": True, "initially": "DEFERRED"} if acao == "SET NULL" else {}
     op.drop_constraint(op.f(nome), "graph_relations", type_="foreignkey")
     op.create_foreign_key(
-        op.f(nome), "graph_relations", tabela, [coluna], ["id"], ondelete=acao
+        op.f(nome), "graph_relations", tabela, [coluna], ["id"], ondelete=acao, **adiada
     )
 
 
@@ -171,10 +177,14 @@ def upgrade() -> None:
         ["doc_source_id"],
         ["id"],
         ondelete="SET NULL",
+        deferrable=True,
+        initially="DEFERRED",
     )
     op.drop_constraint("uq_graph_relations_por_trecho", r, type_="unique")
     op.create_unique_constraint(
-        "uq_graph_relations_por_texto", r, ["source_id", "target_id", "kind", "chunk_sha256"]
+        "uq_graph_relations_por_texto",
+        r,
+        ["source_id", "target_id", "kind", "doc_source_id", "chunk_sha256"],
     )
     checks = {
         "tipo_do_mapa": f"map_type IS NULL OR map_type IN ({TIPOS_DO_MAPA})",

@@ -140,6 +140,24 @@ def test_migracao_0005_preenche_o_retrato_e_volta(banco):
         command.upgrade(cfg, "head")
 
 
+def test_fks_set_null_do_grafo_sao_conferidas_no_commit(banco):
+    """Apagar uma matéria chega à mesma relação por três caminhos SET NULL (matéria, fonte e
+    trecho). Conferidas na hora, a ordem dos gatilhos decidia se a retenção falhava."""
+    with banco.connect() as conn:
+        linhas = conn.execute(
+            text(
+                "SELECT conname, condeferrable, condeferred FROM pg_constraint "
+                "WHERE conrelid = 'graph_relations'::regclass AND confdeltype = 'n'"
+            )
+        ).all()
+    assert {n for n, *_ in linhas} == {
+        "fk_graph_relations_article_id_news_articles",
+        "fk_graph_relations_chunk_id_source_chunks",
+        "fk_graph_relations_doc_source_id_sources",
+    }
+    assert all(adiavel and adiada for _, adiavel, adiada in linhas)
+
+
 def test_migracao_0005_ida_e_volta_com_relacao_intacta(banco):
     cfg = cfg_alembic()
     command.downgrade(cfg, "0004")
@@ -161,7 +179,7 @@ def test_migracao_0005_ida_e_volta_com_relacao_intacta(banco):
 
 from datetime import UTC, date, datetime, timedelta  # noqa: E402
 
-from sqlalchemy import select  # noqa: E402
+from sqlalchemy import func, select  # noqa: E402
 from test_base_db import PAGINAS, documento_id  # noqa: E402,F401
 
 import rag.base as base  # noqa: E402
@@ -192,6 +210,11 @@ REGRAS = [  # (palavras no trecho, entidades, relação)
         ("Brasil", "China"),
         ["Brasil", "China"],
         ("Brasil", "China", "coopera_com", "O Brasil e a China assinaram um acordo"),
+    ),
+    (
+        ("Brasil", "China"),
+        ["Brasil", "China"],
+        ("Brasil", "China", "sanciona", "O Brasil impôs sanções à China"),
     ),
 ]
 
@@ -377,6 +400,7 @@ def test_relacao_antiga_sem_assercao_e_completada_nao_duplicada(fabrica):
                 chunk_id=trecho.id,
                 chunk_sha256=trecho.text_sha256,
                 extractor="antigo/grafo-1",
+                doc_source_id=artigo,  # como a migração 0005 deixa o legado
             )
         )
         s.commit()
@@ -385,3 +409,25 @@ def test_relacao_antiga_sem_assercao_e_completada_nao_duplicada(fabrica):
         r = s.scalars(select(GraphRelation)).one()
         assert (r.assertion, r.map_type, r.extractor) == ("fato", "cooperacao", "antigo/grafo-1")
         assert r.doc_title == "Brasil e China"
+
+
+def test_mudancas_no_tempo_seguem_a_data_do_documento(fabrica):
+    from database.models import GraphRelationChange
+    from graphrag import mudancas
+
+    sancao = "O Brasil impôs sanções à China."
+    _noticia(fabrica, publicada=datetime(2026, 11, 20, tzinfo=UTC))  # acordo
+    _noticia(fabrica, excerpt=sancao, publicada=datetime(2026, 12, 1, tzinfo=UTC))
+    temporal_bd.extrair_pendentes(fabrica, ExtratorFalso(), depois=mudancas.recalcular)
+    with fabrica() as s:
+        m = s.scalars(select(GraphRelationChange)).all()
+        assert [(x.kind, x.map_type) for x in m] == [("inversao", "conflito")]
+        assert s.get(GraphRelation, m[0].before_id).kind == "coopera_com"
+
+    # Uma fonte de 2025 (sanção) extraída DEPOIS: entra antes na linha do tempo.
+    _noticia(fabrica, excerpt=sancao, publicada=datetime(2025, 1, 10, tzinfo=UTC))
+    temporal_bd.extrair_pendentes(fabrica, ExtratorFalso(), depois=mudancas.recalcular)
+    with fabrica() as s:
+        m = s.scalars(select(GraphRelationChange).order_by(GraphRelationChange.doc_date)).all()
+        assert [(x.kind, x.doc_date.year) for x in m] == [("inversao", 2026), ("inversao", 2026)]
+        assert s.scalar(select(func.count()).select_from(GraphRelation)) == 3  # nada sobrescrito

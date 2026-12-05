@@ -439,7 +439,12 @@ class GraphRelation(Base):
     __tablename__ = "graph_relations"
     __table_args__ = (
         UniqueConstraint(
-            "source_id", "target_id", "kind", "chunk_sha256", name="uq_graph_relations_por_texto"
+            "source_id",
+            "target_id",
+            "kind",
+            "doc_source_id",
+            "chunk_sha256",
+            name="uq_graph_relations_por_texto",
         ),
     )
 
@@ -453,14 +458,16 @@ class GraphRelation(Base):
     kind: Mapped[str] = mapped_column(String(40))
     evidence: Mapped[str] = mapped_column(Text)
     chunk_id: Mapped[int | None] = mapped_column(
-        ForeignKey("source_chunks.id", ondelete="SET NULL")
+        ForeignKey("source_chunks.id", ondelete="SET NULL", deferrable=True, initially="DEFERRED")
     )
     chunk_sha256: Mapped[str] = mapped_column(String(64))
     article_id: Mapped[uuid.UUID | None] = mapped_column(
-        ForeignKey("news_articles.id", ondelete="SET NULL"), index=True
+        ForeignKey("news_articles.id", ondelete="SET NULL", deferrable=True, initially="DEFERRED"),
+        index=True,
     )
     doc_source_id: Mapped[uuid.UUID | None] = mapped_column(
-        ForeignKey("sources.id", ondelete="SET NULL"), index=True
+        ForeignKey("sources.id", ondelete="SET NULL", deferrable=True, initially="DEFERRED"),
+        index=True,
     )
     extractor: Mapped[str] = mapped_column(String(100))  # modelo + versão do prompt
     map_type: Mapped[str | None] = mapped_column(String(20), index=True)

@@ -3,8 +3,10 @@
 - **Quente** (até `NEWS_EMBEDDING_RETENTION_DAYS`, padrão 30 dias): trecho, vetor e grafo.
 - **Morna** (até `NEWS_RETENTION_DAYS`, padrão 180 dias): o vetor é apagado (é o que mais ocupa)
   e o índice HNSW encolhe; a matéria segue na busca lexical e no grafo.
-- **Fria** (depois disso): a matéria sai do banco. Trechos, menções e relações caem em cascata;
-  entidades que ficaram sem menção nem relação são apagadas e as contagens refeitas.
+- **Fria** (depois disso): a matéria sai do banco. Trechos e menções caem em cascata; as
+  relações do grafo FICAM (Fase 3: o grafo pago não some), com `chunk_id`, `article_id` e
+  `doc_source_id` nulos e o retrato da fonte (título, veículo, URL, data) guardado nelas.
+  Entidades que ficaram sem menção nem relação são apagadas e as contagens refeitas.
 
 A idade conta a partir de `collected_at` (quando a Iris guardou), que existe sempre; `published_at`
 pode faltar ou vir errado do feed. Tudo numa transação: quem chama faz o commit.

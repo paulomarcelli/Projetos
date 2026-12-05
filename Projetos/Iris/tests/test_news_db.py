@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import math
 import os
 import re
@@ -36,8 +37,7 @@ from database.models import (
     SourceChunk,
 )
 from graphrag import comunidades, consulta
-from graphrag.esquema import Entidade, Extracao, Relacao
-from graphrag.extracao import ExtratorDeGrafo
+from graphrag.extracao_temporal import interpretar
 from rag import busca
 
 URL = os.environ.get("IRIS_TEST_DATABASE_URL")
@@ -82,55 +82,49 @@ class EmbeddingsFalsos(Embeddings):
         return self._vetor(texto)
 
 
-def extracao_falsa(variaveis: dict) -> Extracao:
-    """Acha países/organizações conhecidos no trecho e devolve relações cuja evidência existe."""
-    trecho = variaveis["trecho"]
-    conhecidas = {
-        "Brasil": "pais",
-        "União Europeia": "organizacao",
-        "Mercosul": "organizacao",
-        "ONU": "organizacao",
-        "Sudão": "pais",
-    }
-    entidades = [Entidade(nome=n, tipo=t) for n, t in conhecidas.items() if n in trecho]
-    relacoes = []
-    nomes = [e.nome for e in entidades]
-    if "Brasil" in nomes and "União Europeia" in nomes:
-        relacoes.append(
-            Relacao(
-                origem="Brasil",
-                destino="União Europeia",
-                tipo="negocia_com",
-                evidencia="retomam negociações do acordo",
+class ExtratorFalso:
+    """Faz o papel do modelo no extrator temporal: acha países/organizações conhecidos no trecho,
+    responde em JSON e passa pelo validador de verdade (graphrag/extracao_temporal.interpretar)."""
+
+    nome = "falso/grafo-temporal-1"
+    modelo = "falso"
+
+    def extrair(self, *, titulo, trecho, data_do_documento, precisao_da_data=None):
+        conhecidas = {
+            "Brasil": "pais",
+            "União Europeia": "organizacao",
+            "Mercosul": "organizacao",
+            "ONU": "organizacao",
+            "Sudão": "pais",
+        }
+        entidades = [{"nome": n, "tipo": t} for n, t in conhecidas.items() if n in trecho]
+        nomes = {e["nome"] for e in entidades}
+
+        def rel(o, d, predicado, evidencia):
+            return {
+                "origem": o,
+                "destino": d,
+                "predicado": predicado,
+                "assercao": "fato",
+                "vigencia": "em_vigor",
+                "intensidade": "moderada",
+                "confianca": "moderada",
+                "evidencia": evidencia,
+            }
+
+        relacoes = []
+        if {"Brasil", "União Europeia"} <= nomes:
+            relacoes.append(
+                rel("Brasil", "União Europeia", "negocia_com", "retomam negociações do acordo")
             )
-        )
-        relacoes.append(
-            Relacao(
-                origem="Brasil",
-                destino="União Europeia",
-                tipo="ataca",
-                evidencia="frase que não está no texto",
+            relacoes.append(rel("Brasil", "União Europeia", "ataca", "frase que não está no texto"))
+        if {"União Europeia", "Mercosul"} <= nomes:
+            relacoes.append(
+                rel("União Europeia", "Mercosul", "negocia_com", "acordo com o Mercosul")
             )
-        )
-    if "União Europeia" in nomes and "Mercosul" in nomes:
-        relacoes.append(
-            Relacao(
-                origem="União Europeia",
-                destino="Mercosul",
-                tipo="negocia_com",
-                evidencia="acordo com o Mercosul",
-            )
-        )
-    if "Brasil" in nomes and "Mercosul" in nomes:
-        relacoes.append(
-            Relacao(
-                origem="Brasil",
-                destino="Mercosul",
-                tipo="membro_de",
-                evidencia="acordo com o Mercosul",
-            )
-        )
-    return Extracao(entidades=entidades, relacoes=relacoes)
+        if {"Brasil", "Mercosul"} <= nomes:  # predicado fora da lista fechada: descartado
+            relacoes.append(rel("Brasil", "Mercosul", "membro_de", "acordo com o Mercosul"))
+        return interpretar(json.dumps({"entidades": entidades, "relacoes": relacoes}), trecho)
 
 
 GDELT = {
@@ -213,7 +207,7 @@ def coleta(settings, fabrica):
         settings,
         fabrica,
         embeddings=EmbeddingsFalsos(),
-        extrator=ExtratorDeGrafo(extracao_falsa, nome="falso"),
+        extrator=ExtratorFalso(),
         http=httpx.Client(transport=transporte(pedidos)),
     )
     return coletor, coletor.executar(), pedidos
@@ -224,7 +218,7 @@ def test_rodada_guarda_deduplica_indexa_e_extrai(coleta, fabrica):
     assert relatorio.vistas == 3
     assert relatorio.novas == 2 and relatorio.duplicadas_texto == 1
     assert relatorio.falhas_de_fonte == ["quebrado.example: feed indisponível (HTTPStatusError)"]
-    assert relatorio.relacoes_novas == 3 and relatorio.falhas_de_grafo == 0
+    assert relatorio.relacoes_novas == 2 and relatorio.falhas_de_grafo == 0
 
     with fabrica() as s:
         artigos = {a.outlet: a for a in s.scalars(select(NewsArticle))}
@@ -256,11 +250,10 @@ def test_rodada_guarda_deduplica_indexa_e_extrai(coleta, fabrica):
         assert fonte.index_status == "done" and fonte.content_sha256
 
         relacoes = s.scalars(select(GraphRelation)).all()
-        assert {r.kind for r in relacoes} == {
-            "negocia_com",
-            "membro_de",
-        }  # "ataca" sem evidência saiu
-        assert all(r.extractor == "falso/grafo-1" for r in relacoes)
+        # "ataca" sem evidência e "membro_de" fora da lista fechada saíram
+        assert {r.kind for r in relacoes} == {"negocia_com"}
+        assert all(r.extractor == "falso/grafo-temporal-1" for r in relacoes)
+        assert all(r.assertion == "fato" and r.doc_kind == "noticia" for r in relacoes)
         brasil = s.scalar(select(GraphEntity).where(GraphEntity.normalized_name == "brasil"))
         assert brasil.mention_count >= 1
 

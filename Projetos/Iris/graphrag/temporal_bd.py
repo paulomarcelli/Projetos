@@ -68,7 +68,7 @@ class Estimativa:
 # ------------------------------------------------------------------ o que falta extrair
 
 
-def _pendentes(sessao: Session, extrator: str, limite: int | None):
+def _pendentes(sessao: Session, extrator: str, limite: int | None, fonte_id=None):
     feito = exists().where(
         GraphExtraction.chunk_id == SourceChunk.id,
         GraphExtraction.extractor == extrator,
@@ -79,6 +79,7 @@ def _pendentes(sessao: Session, extrator: str, limite: int | None):
         select(SourceChunk.id, Source.title, Source.published_at, Source.date_precision)
         .join(Source, Source.id == SourceChunk.source_id)
         .where(SourceChunk.level == "original", ~feito)
+        .where(*([SourceChunk.source_id == fonte_id] if fonte_id is not None else []))
         .order_by(Source.published_at.asc().nulls_last(), Source.id, SourceChunk.ordinal)
     )
     if limite is not None:
@@ -287,14 +288,16 @@ def extrair_pendentes(
     teto_usd: float | None = None,
     monitor: MonitorEmMemoria | None = None,
     depois: Callable[[Session, set[tuple[int, int]]], object] | None = None,
+    fonte_id=None,
 ) -> Relatorio:
     """Extrai os trechos que faltam, um por transação. `depois(sessao, pares)` roda no fim (o
-    recálculo das mudanças no tempo, graphrag/mudancas.py)."""
+    recálculo das mudanças no tempo, graphrag/mudancas.py). `fonte_id` limita a uma fonte (o
+    coletor extrai só a matéria que acabou de indexar)."""
     relatorio = Relatorio()
     inicio_do_monitor = len(monitor.eventos) if monitor is not None else 0
     with fabrica() as sessao:
-        fila = _pendentes(sessao, extrator.nome, limite)
-    fontes: set = set()
+        fila = _pendentes(sessao, extrator.nome, limite, fonte_id)
+    fontes: set = {fonte_id} if fonte_id is not None else set()
     for chunk_id, titulo, publicada, precisao in fila:
         with fabrica() as sessao:
             trecho = sessao.get(SourceChunk, chunk_id)

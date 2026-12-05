@@ -72,11 +72,12 @@ def main(argv: list[str] | None = None) -> None:
         raise SystemExit("DATABASE_URL não está configurada.")
     if not settings.llm_configured:
         logger.warning("Sem chave do provedor de IA: o grafo e os resumos ficam de fora.")
+    fabrica = build_session_factory(engine)
     coletor = Coletor(
         settings,
-        build_session_factory(engine),
+        fabrica,
         embeddings=embeddings_ou_nada(settings),
-        extrator=extrator_ou_nada(settings),
+        extrator=extrator_ou_nada(settings, fabrica),
     )
     if args.limpar:
         limpeza(coletor)

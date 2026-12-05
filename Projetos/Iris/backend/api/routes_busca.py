@@ -12,10 +12,11 @@ from datetime import datetime
 from typing import Annotated
 
 from fastapi import APIRouter, Query
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from backend.api.routes_news import ERROS, SessaoDep, SettingsDep
 from daily_intelligence.servicos import embeddings_ou_nada
+from graphrag import temporal
 from ingestion.errors import ErroDocumento
 from rag import busca
 from rag.modelos_locais import reranqueador_ou_nada
@@ -49,6 +50,13 @@ class RecuperacaoDaBase(BaseModel):
     evidencia_suficiente: bool
     fontes_distintas: int
     itens: list[TrechoDaBase]
+    grafo: list[temporal.AfirmacaoComFonte] | None = Field(
+        default=None,
+        description=(
+            "Com grafo=true: afirmações do grafo temporal dos trechos achados e das entidades "
+            "citadas na busca, no mesmo período dos filtros."
+        ),
+    )
 
 
 def filtro_invalido(mensagem: str) -> ErroDocumento:
@@ -96,6 +104,7 @@ def pesquisar_na_base(
     credibilidade_minima: str | None = None,
     k_inicial: Annotated[int | None, Query(ge=1, le=50)] = None,
     k_maximo: Annotated[int | None, Query(ge=1, le=50)] = None,
+    grafo: Annotated[bool, Query(description="junta evidências do grafo temporal")] = False,
 ) -> RecuperacaoDaBase:
     try:
         filtros = busca.Filtros(
@@ -121,6 +130,15 @@ def pesquisar_na_base(
         )
     except busca.FiltroInvalido as e:
         raise filtro_invalido(str(e)) from None
+    evidencias = None
+    if grafo:
+        evidencias = temporal.evidencias_para_busca(
+            sessao,
+            q,
+            [r.chunk_id for r in rec.resultados],
+            desde=filtros.desde,
+            ate=filtros.ate,
+        )
     return RecuperacaoDaBase(
         modo=rec.modo,
         k_usado=rec.k_usado,
@@ -128,4 +146,5 @@ def pesquisar_na_base(
         evidencia_suficiente=rec.suficiente,
         fontes_distintas=rec.fontes_distintas,
         itens=[_item(r) for r in rec.resultados],
+        grafo=evidencias,
     )

@@ -4,10 +4,10 @@ from __future__ import annotations
 
 from langchain_core.embeddings import Embeddings
 
-from graphrag.extracao import ExtratorDeGrafo
+from graphrag.extracao_temporal import ExtratorTemporal
+from optimizer.cache import CacheNoBanco
 from shared.config import Settings
-from shared.llm.langchain import criar_chat
-from shared.llm.provedores import modelo_da_tarefa
+from shared.llm.provedores import criar_cliente
 
 
 def embeddings_ou_nada(settings: Settings) -> Embeddings | None:
@@ -17,10 +17,11 @@ def embeddings_ou_nada(settings: Settings) -> Embeddings | None:
     return embeddings_locais_ou_nada(settings)
 
 
-def extrator_ou_nada(settings: Settings) -> ExtratorDeGrafo | None:
+def extrator_ou_nada(settings: Settings, fabrica_de_sessoes=None) -> ExtratorTemporal | None:
+    """Extrator do grafo temporal pelo ClienteLLM (TokenGuard → cache → provedor → Monitor). Com
+    a fábrica de sessões, o cache fica no banco (`optimizer_cache`): o que já foi pago não é pago
+    de novo depois de reiniciar o processo."""
     if not (settings.llm_configured and settings.graph_extraction_enabled):
         return None
-    return ExtratorDeGrafo.com_modelo(
-        criar_chat(settings, tarefa="extracao"),
-        nome_do_modelo=modelo_da_tarefa(settings, "extracao"),
-    )
+    cache = CacheNoBanco(fabrica_de_sessoes) if fabrica_de_sessoes is not None else None
+    return ExtratorTemporal(criar_cliente(settings, cache=cache))

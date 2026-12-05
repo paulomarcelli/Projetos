@@ -148,7 +148,9 @@ class Pergunta(BaseModel):
 
 class FonteDaResposta(BaseModel):
     numero: int
-    article_id: uuid.UUID
+    article_id: uuid.UUID | None = Field(
+        description="None quando a matéria já saiu da base e a fonte veio do retrato do grafo."
+    )
     titulo: str
     veiculo: str
     url: str
@@ -186,10 +188,17 @@ class RelacaoDaEntidade(BaseModel):
     tipo: str
     destino: str
     evidencia: str
-    article_id: uuid.UUID
+    article_id: uuid.UUID | None = Field(
+        description="Matéria de origem; None para PDF ou para notícia que já saiu da base."
+    )
+    fonte_id: uuid.UUID | None = None
+    tipo_da_fonte: str | None = None
     titulo: str
     veiculo: str
     url: str
+    data: datetime | None = None
+    assercao: str | None = None
+    vigencia: str | None = None
 
 
 class EntidadeDetalhe(Entidade):
@@ -474,7 +483,7 @@ def coletar_agora(request: Request, settings: SettingsDep) -> dict:
         settings,
         fabrica,
         embeddings=embeddings_ou_nada(settings),
-        extrator=extrator_ou_nada(settings),
+        extrator=extrator_ou_nada(settings, fabrica),
     )
     relatorio = coletor.executar()
     return json.loads(json.dumps(relatorio.__dict__))
@@ -512,13 +521,13 @@ def entidade(sessao: SessaoDep, entidade_id: int) -> EntidadeDetalhe:
     if e is None:
         raise errors.nao_encontrado()
     origem, destino = aliased(GraphEntity), aliased(GraphEntity)
+    # Sem juntar news_articles: PDF e notícia apagada pela retenção também aparecem (retrato).
     linhas = sessao.execute(
-        select(GraphRelation, origem.name, destino.name, NewsArticle)
+        select(GraphRelation, origem.name, destino.name)
         .join(origem, origem.id == GraphRelation.source_id)
         .join(destino, destino.id == GraphRelation.target_id)
-        .join(NewsArticle, NewsArticle.id == GraphRelation.article_id)
         .where((GraphRelation.source_id == e.id) | (GraphRelation.target_id == e.id))
-        .order_by(GraphRelation.created_at.desc())
+        .order_by(GraphRelation.doc_date.desc().nulls_last(), GraphRelation.id.desc())
         .limit(100)
     ).all()
     return EntidadeDetalhe(
@@ -534,12 +543,17 @@ def entidade(sessao: SessaoDep, entidade_id: int) -> EntidadeDetalhe:
                 tipo=r.kind,
                 destino=d,
                 evidencia=r.evidence,
-                article_id=a.id,
-                titulo=a.title,
-                veiculo=a.outlet,
-                url=a.url,
+                article_id=r.article_id,
+                fonte_id=r.doc_source_id,
+                tipo_da_fonte=r.doc_kind,
+                titulo=r.doc_title or "",
+                veiculo=r.doc_publisher or "",
+                url=r.doc_url or "",
+                data=r.doc_date,
+                assercao=r.assertion,
+                vigencia=r.validity,
             )
-            for r, o, d, a in linhas
+            for r, o, d in linhas
         ],
     )
 

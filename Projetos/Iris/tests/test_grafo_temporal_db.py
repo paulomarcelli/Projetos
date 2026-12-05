@@ -155,3 +155,233 @@ def test_migracao_0005_ida_e_volta_com_relacao_intacta(banco):
         assert tuple(volta) == (chunk, artigo, "coopera_com", "assinaram um acordo")
     finally:
         command.upgrade(cfg, "head")
+
+
+# ------------------------------------------------------------------ extração incremental
+
+from datetime import UTC, date, datetime, timedelta  # noqa: E402
+
+from sqlalchemy import select  # noqa: E402
+from test_base_db import PAGINAS, documento_id  # noqa: E402,F401
+
+import rag.base as base  # noqa: E402
+from database.models import (  # noqa: E402
+    GraphEntity,
+    GraphExtraction,
+    GraphRelation,
+    NewsArticle,
+    Source,
+    SourceChunk,
+)
+from graphrag import temporal_bd  # noqa: E402
+from graphrag.extracao_temporal import ErroDeExtracao, interpretar  # noqa: E402
+from optimizer.token_guard import OrcamentoExcedido  # noqa: E402
+
+REGRAS = [  # (palavras no trecho, entidades, relação)
+    (
+        ("Brasil", "Argentina"),
+        ["Brasil", "Argentina"],
+        ("Brasil", "Argentina", "negocia_com", "O Brasil e a Argentina negociam tarifas"),
+    ),
+    (
+        ("Argentina", "Chile"),
+        ["Argentina", "Chile"],
+        ("Argentina", "Chile", "firma_acordo_com", "La Argentina y Chile firmaron un acuerdo"),
+    ),
+    (
+        ("Brasil", "China"),
+        ["Brasil", "China"],
+        ("Brasil", "China", "coopera_com", "O Brasil e a China assinaram um acordo"),
+    ),
+]
+
+
+class ExtratorFalso:
+    """Responde como o modelo responderia a cada trecho e passa pelo validador de verdade."""
+
+    nome = "falso/grafo-temporal-1"
+
+    def __init__(self, falhar_com=None, orcamento_em=None):
+        self.chamadas: list[str] = []
+        self.falhar_com = falhar_com
+        self.orcamento_em = orcamento_em
+
+    def estimar_entrada(self, *, titulo, trecho, data_do_documento, precisao_da_data=None):
+        return 1000
+
+    def extrair(self, *, titulo, trecho, data_do_documento, precisao_da_data=None):
+        if self.orcamento_em is not None and len(self.chamadas) >= self.orcamento_em:
+            raise OrcamentoExcedido("extracao: orçamento")
+        self.chamadas.append(trecho)
+        if self.falhar_com and self.falhar_com in trecho:
+            raise ErroDeExtracao("a resposta do modelo não é JSON válido")
+        entidades, relacoes = {}, []
+        for palavras, nomes, (o, d, p, ev) in REGRAS:
+            if all(w in trecho for w in palavras) and ev in trecho:
+                entidades.update({n: {"nome": n, "tipo": "pais"} for n in nomes})
+                relacoes.append(
+                    {
+                        "origem": o,
+                        "destino": d,
+                        "predicado": p,
+                        "assercao": "fato",
+                        "vigencia": "em_vigor",
+                        "intensidade": "moderada",
+                        "confianca": "alta",
+                        "evidencia": ev,
+                    }
+                )
+        bruto = json.dumps({"entidades": list(entidades.values()), "relacoes": relacoes})
+        return interpretar(bruto, trecho)
+
+
+import json  # noqa: E402
+
+
+def _noticia(fabrica, *, titulo="Brasil e China", excerpt=None, publicada=None) -> uuid.UUID:
+    with fabrica() as s:
+        a = NewsArticle(
+            url=f"https://n.example/{uuid.uuid4()}",
+            canonical_url=f"https://n.example/{uuid.uuid4()}",
+            title=titulo,
+            outlet="n.example",
+            origin="rss",
+            excerpt=excerpt or "O Brasil e a China assinaram um acordo de cooperação.",
+            published_at=publicada or datetime(2026, 11, 20, tzinfo=UTC),
+            graph_status="pending",
+        )
+        s.add(a)
+        s.flush()
+        base.indexar_fonte(s, base.registrar_noticia(s, a), None, modelo="x", dimensao=768)
+        s.commit()
+        return a.id
+
+
+def test_pdf_e_noticia_entram_no_grafo_temporal(documento_id, fabrica):  # noqa: F811
+    artigo = _noticia(fabrica)
+    ext = ExtratorFalso()
+    rel = temporal_bd.extrair_pendentes(fabrica, ext)
+    assert rel.trechos == 3 and rel.falhas == 0 and rel.relacoes_novas == 3
+
+    with fabrica() as s:
+        relacoes = s.scalars(select(GraphRelation).order_by(GraphRelation.id)).all()
+        por_tipo = {r.doc_kind: r for r in relacoes}
+        pdf, noticia = por_tipo["pdf"], por_tipo["noticia"]
+        assert pdf.doc_source_id == documento_id and pdf.article_id is None
+        assert (pdf.doc_title, pdf.doc_date_precision) == ("Relatório Mercosul", "ano")
+        assert noticia.article_id == artigo and noticia.doc_date_precision == "dia"
+        for r in relacoes:
+            assert r.map_type == "cooperacao" and r.claim_type == "afirmacao_de_fonte"
+            assert (r.assertion, r.validity, r.confidence) == ("fato", "em_vigor", "alta")
+            trecho = s.get(SourceChunk, r.chunk_id)
+            assert r.chunk_sha256 == trecho.text_sha256 and r.evidence in trecho.text
+        isos = dict(s.execute(select(GraphEntity.name, GraphEntity.iso3)).all())
+        assert isos == {"Brasil": "BRA", "Argentina": "ARG", "Chile": "CHL", "China": "CHN"}
+        assert s.get(NewsArticle, artigo).graph_status == "done"
+        feitos = s.scalars(select(GraphExtraction)).all()
+        assert len(feitos) == 3 and {f.status for f in feitos} == {"done"}
+
+    # Nada novo: nada volta ao modelo.
+    outra = ExtratorFalso()
+    assert temporal_bd.extrair_pendentes(fabrica, outra).trechos == 0 and not outra.chamadas
+
+
+def test_trecho_alterado_extrai_de_novo_e_a_relacao_paga_fica(documento_id, fabrica, monkeypatch):  # noqa: F811
+    temporal_bd.extrair_pendentes(fabrica, ExtratorFalso())
+    with fabrica() as s:
+        antes = {r.id for r in s.scalars(select(GraphRelation))}
+
+        from rag.segmentacao import segmentar as original
+
+        monkeypatch.setattr(base, "segmentar", lambda t: original(t, tamanho=60, sobreposicao=0))
+        r = base.indexar_fonte(
+            s, s.get(Source, documento_id), None, modelo="x", dimensao=768, forcar=True
+        )
+        s.commit()
+        assert r.trechos_apagados
+    ext = ExtratorFalso()
+    rel = temporal_bd.extrair_pendentes(fabrica, ext)
+    assert rel.trechos == len(ext.chamadas) > 0
+    with fabrica() as s:
+        depois = {r.id: r for r in s.scalars(select(GraphRelation))}
+        assert antes <= set(depois)  # nenhuma relação paga sumiu
+        orfas = [r for r in depois.values() if r.chunk_id is None]
+        assert orfas and all(r.doc_title == "Relatório Mercosul" for r in orfas)
+
+
+def test_retencao_nao_apaga_o_grafo_pago(fabrica, make_settings):
+    from daily_intelligence import retencao
+
+    artigo = _noticia(fabrica)
+    temporal_bd.extrair_pendentes(fabrica, ExtratorFalso())
+    with fabrica() as s:
+        s.get(NewsArticle, artigo).collected_at = datetime.now(UTC) - timedelta(days=400)
+        s.commit()
+        resultado = retencao.aplicar(s, make_settings())
+        s.commit()
+        s.expire_all()
+        assert resultado.materias_apagadas == 1 and s.get(Source, artigo) is None
+        r = s.scalar(select(GraphRelation))
+        assert (r.chunk_id, r.doc_source_id, r.article_id) == (None, None, None)
+        assert r.doc_title == "Brasil e China" and r.doc_date.date() == date(2026, 11, 20)
+        assert {e.name for e in s.scalars(select(GraphEntity))} == {"Brasil", "China"}
+
+
+def test_falha_num_trecho_nao_para_a_rodada_e_volta_na_proxima(documento_id, fabrica):  # noqa: F811
+    _noticia(fabrica)
+    rel = temporal_bd.extrair_pendentes(fabrica, ExtratorFalso(falhar_com="Chile"))
+    assert (rel.trechos, rel.falhas) == (3, 1)
+    with fabrica() as s:
+        falhas = s.scalars(select(GraphExtraction).where(GraphExtraction.status == "failed")).all()
+        assert len(falhas) == 1 and falhas[0].error_code == "ErroDeExtracao"
+    ext = ExtratorFalso()
+    rel = temporal_bd.extrair_pendentes(fabrica, ext)
+    assert rel.trechos == 1 and rel.falhas == 0 and "Chile" in ext.chamadas[0]
+
+
+def test_orcamento_esgotado_para_a_rodada_sem_marcar_falha(documento_id, fabrica):  # noqa: F811
+    rel = temporal_bd.extrair_pendentes(fabrica, ExtratorFalso(orcamento_em=1))
+    assert rel.trechos == 1 and rel.parou_por == "orcamento"
+    with fabrica() as s:
+        assert len(s.scalars(select(GraphExtraction)).all()) == 1
+
+
+def test_estimativa_conta_so_o_que_falta(documento_id, fabrica):  # noqa: F811
+    _noticia(fabrica)
+    est = temporal_bd.estimar(fabrica, ExtratorFalso())
+    assert est.trechos == 3 and est.tokens_entrada == 3000
+    assert est.tokens_saida_maxima == 3 * temporal_bd.SAIDA_MAXIMA
+    assert est.custo_maximo_usd > est.custo_provavel_usd > 0
+    temporal_bd.extrair_pendentes(fabrica, ExtratorFalso())
+    assert temporal_bd.estimar(fabrica, ExtratorFalso()).trechos == 0
+
+
+def test_relacao_antiga_sem_assercao_e_completada_nao_duplicada(fabrica):
+    artigo = _noticia(fabrica)
+    with fabrica() as s:
+        trecho = s.scalar(select(SourceChunk).where(SourceChunk.source_id == artigo))
+        ids = []
+        for nome in ("Brasil", "China"):
+            e = GraphEntity(
+                name=nome, normalized_name=nome.lower(), kind="pais", aliases=[], mention_count=0
+            )
+            s.add(e)
+            s.flush()
+            ids.append(e.id)
+        s.add(
+            GraphRelation(
+                source_id=ids[0],
+                target_id=ids[1],
+                kind="coopera_com",
+                evidence="assinaram um acordo",
+                chunk_id=trecho.id,
+                chunk_sha256=trecho.text_sha256,
+                extractor="antigo/grafo-1",
+            )
+        )
+        s.commit()
+    temporal_bd.extrair_pendentes(fabrica, ExtratorFalso())
+    with fabrica() as s:
+        r = s.scalars(select(GraphRelation)).one()
+        assert (r.assertion, r.map_type, r.extractor) == ("fato", "cooperacao", "antigo/grafo-1")
+        assert r.doc_title == "Brasil e China"

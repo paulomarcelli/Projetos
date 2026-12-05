@@ -121,9 +121,18 @@ def limpar_texto_da_fonte(texto: str) -> str:
 
 
 def montar_mensagens(
-    *, titulo: str, trecho: str, data_do_documento: date | None
+    *,
+    titulo: str,
+    trecho: str,
+    data_do_documento: date | None,
+    precisao_da_data: str | None = None,
 ) -> tuple[str, str]:
-    data = data_do_documento.isoformat() if data_do_documento else "desconhecida"
+    if data_do_documento is None:
+        data = "desconhecida"
+    elif precisao_da_data == "ano":
+        data = f"{data_do_documento.year} (só o ano é conhecido)"
+    else:
+        data = data_do_documento.isoformat()
     titulo_limpo = limpar_texto_da_fonte(titulo or "")[:MAX_TITULO].replace("\n", " ")
     usuario = (
         f"Data do documento: {data}\n"
@@ -278,19 +287,37 @@ class ExtratorTemporal:
         self.modelo = modelo_da_tarefa(cliente.settings, "extracao")
         self.nome = f"{self.modelo}/{VERSAO_DO_EXTRATOR}"
 
-    def estimar_entrada(self, *, titulo: str, trecho: str, data_do_documento: date | None) -> int:
+    def estimar_entrada(
+        self,
+        *,
+        titulo: str,
+        trecho: str,
+        data_do_documento: date | None,
+        precisao_da_data: str | None = None,
+    ) -> int:
         sistema, usuario = montar_mensagens(
-            titulo=titulo, trecho=trecho, data_do_documento=data_do_documento
+            titulo=titulo,
+            trecho=trecho,
+            data_do_documento=data_do_documento,
+            precisao_da_data=precisao_da_data,
         )
         return estimar_mensagens(
             [{"role": "system", "content": sistema}, {"role": "user", "content": usuario}]
         )
 
     def extrair(
-        self, *, titulo: str, trecho: str, data_do_documento: date | None
+        self,
+        *,
+        titulo: str,
+        trecho: str,
+        data_do_documento: date | None,
+        precisao_da_data: str | None = None,
     ) -> ExtracaoTemporal:
         sistema, usuario = montar_mensagens(
-            titulo=titulo, trecho=trecho, data_do_documento=data_do_documento
+            titulo=titulo,
+            trecho=trecho,
+            data_do_documento=data_do_documento,
+            precisao_da_data=precisao_da_data,
         )
         resposta = self.cliente.completar(
             usuario,

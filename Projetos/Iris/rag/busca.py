@@ -39,7 +39,7 @@ import threading
 import uuid
 from collections.abc import Sequence
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import UTC, datetime
 
 from langchain_core.embeddings import Embeddings
 from sqlalchemy import func, select
@@ -98,6 +98,12 @@ class Filtros:
 
     def __post_init__(self) -> None:
         definir = object.__setattr__
+        # Data sem fuso é lida como UTC (o banco guarda tudo com fuso): misturar as duas não pode
+        # virar erro 500 na comparação.
+        for campo in ("desde", "ate"):
+            valor = getattr(self, campo)
+            if valor is not None and valor.tzinfo is None:
+                definir(self, campo, valor.replace(tzinfo=UTC))
         if self.desde and self.ate and self.desde > self.ate:
             raise FiltroInvalido("O início do período ('desde') é depois do fim ('ate').")
         paises = []

@@ -51,3 +51,29 @@ def test_rotas_aparecem_na_documentacao(cliente):
         "/graph/entities",
     ):
         assert c in caminhos
+
+
+def test_erro_do_provedor_na_pergunta_vira_erro_limpo_sem_a_chave(
+    make_settings, tmp_path, monkeypatch, caplog
+):
+    """Revisão da Sabrina (M-2): erro da LangChain caía no handler genérico, que logava tudo."""
+    import httpx
+    import openai
+
+    from rag import busca
+
+    chave = "sk-VAZOU-123"
+    pedido = httpx.Request("POST", "https://api.deepseek.com/chat/completions")
+
+    def falha(*_a, **_k):
+        raise openai.APIConnectionError(message=f"falhou com {chave}", request=pedido)
+
+    monkeypatch.setattr(busca, "recuperar", lambda *a, **k: busca.Recuperacao([], 0, 0, False, "x"))
+    monkeypatch.setattr(routes_news.grafo_consulta, "contexto", lambda *a, **k: None)
+    monkeypatch.setattr(routes_news.resposta, "responder", falha)
+    app = create_app(make_settings(storage_dir=tmp_path, deepseek_api_key=chave))
+    app.dependency_overrides[routes_news.sessao_dep] = lambda: None
+    with TestClient(app, raise_server_exceptions=False) as c:
+        r = c.post("/news/ask", json={"pergunta": "O que mudou nas sanções?"})
+    assert r.status_code == 503 and r.json()["code"] == "llm_unavailable"
+    assert chave not in r.text and chave not in caplog.text

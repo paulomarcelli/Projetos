@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 import uuid
 from collections.abc import AsyncIterator, Iterator
 from datetime import UTC, datetime
@@ -32,10 +33,20 @@ from graphrag.normalizacao import normalizar
 from ingestion import errors
 from ingestion.errors import ErroDocumento
 from ingestion.schemas import ErroResposta
+from optimizer.token_guard import OrcamentoExcedido
 from rag import busca, resposta
 from rag.modelos_locais import reranqueador_ou_nada
 from shared.config import Settings
+from shared.llm.erros import (
+    LLMAuthenticationError,
+    LLMError,
+    LLMRateLimitError,
+    LLMUnavailableError,
+    traduzir_erro,
+)
 from shared.llm.langchain import criar_chat
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(tags=["notícias"])
 ERROS: dict[int | str, dict] = {c: {"model": ErroResposta} for c in (404, 422, 500, 503)}
@@ -48,6 +59,17 @@ def llm_nao_configurado() -> ErroDocumento:
         "Configure o provedor de LLM (LLM_PROVIDER e DEEPSEEK_API_KEY ou OPENAI_API_KEY) para usar "
         "perguntas com IA.",
     )
+
+
+def erro_do_llm(erro: LLMError) -> ErroDocumento:
+    """Erro do provedor de IA em resposta HTTP, só com a mensagem fixa já traduzida."""
+    if isinstance(erro, LLMAuthenticationError):
+        return ErroDocumento(502, "llm_auth_failed", str(erro))
+    if isinstance(erro, LLMRateLimitError):
+        return ErroDocumento(429, "llm_rate_limited", str(erro))
+    if isinstance(erro, LLMUnavailableError):
+        return ErroDocumento(503, "llm_unavailable", str(erro))
+    return ErroDocumento(502, "llm_error", str(erro))
 
 
 def sessao_dep(request: Request) -> Iterator[Session]:
@@ -407,7 +429,16 @@ def perguntar(sessao: SessaoDep, settings: SettingsDep, corpo: Pergunta) -> Resp
     contexto = grafo_consulta.contexto(
         sessao, corpo.pergunta, chunk_ids=[r.chunk_id for r in resultados]
     )
-    r = resposta.responder(corpo.pergunta, resultados, contexto, criar_chat(settings))
+    try:
+        r = resposta.responder(corpo.pergunta, resultados, contexto, criar_chat(settings))
+    except OrcamentoExcedido:
+        raise ErroDocumento(
+            429, "token_budget_exceeded", "O limite de tokens da IA para este processo acabou."
+        ) from None
+    except Exception as erro:  # erro do SDK pela LangChain: a mensagem original pode ter a chave
+        traduzido = traduzir_erro(erro, "provedor de IA", "LLM_MODEL_RESPOSTA")
+        logger.warning("Pergunta falhou no provedor de IA (%s)", type(traduzido).__name__)
+        raise erro_do_llm(traduzido) from None
     return RespostaComFontes(
         resposta=r.texto,
         fontes=[

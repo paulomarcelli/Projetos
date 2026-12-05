@@ -13,6 +13,7 @@ Upgrade (nenhuma relação apagada):
   especulação), vigência com início e fim (e precisão), intensidade e confiança, em palavras;
 - unicidade por (origem, destino, predicado, hash do trecho), no lugar do id do trecho;
 - `graph_entities.iso3` (países em ISO 3166-1 alfa-3, para o mapa);
+- o gatilho dos trechos passa a recusar qualquer troca de nível (um sintético não vira original);
 - `graph_extractions` (o que já foi extraído: trecho, hash, versão do extrator) e
   `graph_relation_changes` (mudanças detectadas no tempo, dado derivado).
 
@@ -52,6 +53,60 @@ TIPO_DO_LEGADO = {
 }
 
 
+# Revisão da Sabrina (I-5): o gatilho da 0004 só olhava `OLD.level = 'original'`, então um sintético
+# podia virar original. Agora o nível nunca muda (nos dois sentidos) e o original segue imutável.
+GATILHO_NOVO = """
+CREATE OR REPLACE FUNCTION iris_trecho_original_imutavel() RETURNS trigger AS $$
+BEGIN
+    IF NEW.level IS DISTINCT FROM OLD.level THEN
+        RAISE EXCEPTION 'o nível de um trecho não muda (id %)', OLD.id
+            USING ERRCODE = 'check_violation';
+    END IF;
+    IF OLD.level = 'original' AND (
+       NEW.text IS DISTINCT FROM OLD.text
+       OR NEW.start_char IS DISTINCT FROM OLD.start_char
+       OR NEW.end_char IS DISTINCT FROM OLD.end_char
+       OR NEW.text_sha256 IS DISTINCT FROM OLD.text_sha256
+       OR NEW.source_id IS DISTINCT FROM OLD.source_id
+       OR NEW.page_number IS DISTINCT FROM OLD.page_number) THEN
+        RAISE EXCEPTION 'trecho original é imutável (id %)', OLD.id
+            USING ERRCODE = 'check_violation';
+    END IF;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+DROP TRIGGER tg_source_chunks_original_imutavel ON source_chunks;
+CREATE TRIGGER tg_source_chunks_original_imutavel
+    BEFORE UPDATE ON source_chunks
+    FOR EACH ROW EXECUTE FUNCTION iris_trecho_original_imutavel();
+"""
+
+GATILHO_DA_0004 = """
+CREATE OR REPLACE FUNCTION iris_trecho_original_imutavel() RETURNS trigger AS $$
+BEGIN
+    IF NEW.text IS DISTINCT FROM OLD.text
+       OR NEW.start_char IS DISTINCT FROM OLD.start_char
+       OR NEW.end_char IS DISTINCT FROM OLD.end_char
+       OR NEW.text_sha256 IS DISTINCT FROM OLD.text_sha256
+       OR NEW.source_id IS DISTINCT FROM OLD.source_id
+       OR NEW.page_number IS DISTINCT FROM OLD.page_number
+       OR NEW.level IS DISTINCT FROM OLD.level THEN
+        RAISE EXCEPTION 'trecho original é imutável (id %)', OLD.id
+            USING ERRCODE = 'check_violation';
+    END IF;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+DROP TRIGGER tg_source_chunks_original_imutavel ON source_chunks;
+CREATE TRIGGER tg_source_chunks_original_imutavel
+    BEFORE UPDATE ON source_chunks
+    FOR EACH ROW WHEN (OLD.level = 'original')
+    EXECUTE FUNCTION iris_trecho_original_imutavel();
+"""
+
+
 def _trocar_fk(coluna: str, tabela: str, acao: str) -> None:
     nome = f"fk_graph_relations_{coluna}_{tabela}"
     op.drop_constraint(op.f(nome), "graph_relations", type_="foreignkey")
@@ -61,6 +116,7 @@ def _trocar_fk(coluna: str, tabela: str, acao: str) -> None:
 
 
 def upgrade() -> None:
+    op.execute(GATILHO_NOVO)
     r = "graph_relations"
     novas = [
         sa.Column("doc_source_id", sa.Uuid(), nullable=True),
@@ -208,6 +264,7 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
+    op.execute(GATILHO_DA_0004)
     r = "graph_relations"
     op.drop_table("graph_relation_changes")
     op.drop_table("graph_extractions")

@@ -155,3 +155,13 @@ def test_evidencia_de_uma_fonte_so_nao_basta():
 def test_k_invalido():
     with pytest.raises(FiltroInvalido):
         busca.recuperar(None, "p", embeddings=None, k_inicial=5, k_maximo=2)
+
+
+def test_datas_sem_fuso_viram_utc_e_comparam_com_as_com_fuso():
+    """Revisão da Sabrina (I-4): uma data com fuso e outra sem davam erro 500."""
+    from rag.busca import Filtros
+
+    f = Filtros(desde=datetime(2026, 1, 1), ate=datetime(2026, 12, 1, tzinfo=UTC))
+    assert f.desde == datetime(2026, 1, 1, tzinfo=UTC) and f.ate.tzinfo is not None
+    with pytest.raises(FiltroInvalido):
+        Filtros(desde=datetime(2026, 12, 2), ate=datetime(2026, 12, 1, tzinfo=UTC))

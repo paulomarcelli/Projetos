@@ -189,6 +189,18 @@ class Settings(BaseSettings):
             return None
         return valor
 
+    @field_validator("deepseek_base_url")
+    @classmethod
+    def _deepseek_com_https(cls, valor: str) -> str:
+        """A chave vai no cabeçalho: só https (ou a própria máquina, para testes locais)."""
+        from urllib.parse import urlsplit
+
+        partes = urlsplit(valor.strip())
+        local = partes.scheme == "http" and partes.hostname in {"127.0.0.1", "localhost", "::1"}
+        if not (partes.scheme == "https" and partes.hostname) and not local:
+            raise ValueError("DEEPSEEK_BASE_URL precisa começar com https://")
+        return valor.strip()
+
     @field_validator("openai_base_url", mode="before")
     @classmethod
     def _base_url_vazia_e_ausente(cls, valor: object) -> object:

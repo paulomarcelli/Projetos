@@ -5,6 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
+from pydantic import ValidationError
 
 from shared.config import ConfigError, Settings, get_settings, load_settings
 
@@ -107,3 +108,17 @@ def test_get_settings_e_cacheada(monkeypatch):
     primeiro = get_settings()
     monkeypatch.setenv("OPENAI_MODEL", "segundo")
     assert get_settings() is primeiro
+
+
+@pytest.mark.parametrize(
+    "endereco", ["http://api.deepseek.com", "ftp://api.deepseek.com", "api.deepseek.com"]
+)
+def test_endereco_da_deepseek_exige_https(make_settings, endereco):
+    """Revisão da Sabrina (M-3): a chave não pode sair em texto aberto."""
+    with pytest.raises(ValidationError):
+        make_settings(deepseek_base_url=endereco)
+
+
+def test_endereco_da_deepseek_https_ou_local(make_settings):
+    assert make_settings(deepseek_base_url="https://api.deepseek.com/v1").deepseek_base_url
+    assert make_settings(deepseek_base_url="http://127.0.0.1:8080").deepseek_base_url

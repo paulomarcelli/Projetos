@@ -286,3 +286,68 @@ def test_intensidade_em_palavras():
     assert relacao_temporal(intensidade="alta").intensidade == "alta"
     with pytest.raises(ValidationError):
         relacao_temporal(intensidade="0.8")
+
+
+# Revisão da Sabrina (I-3): formas de probabilidade que passavam.
+BARRAR = [
+    "70% de chance",
+    "plausibilidade de 70%",
+    "plausibilidade: 0,7",
+    "70% de plausibilidade",
+    "probabilidade de 70",
+    "probabilidade estimada em 70 pontos percentuais",
+    "probability = .7",
+    "probabilidade de .7",
+    "1/3 de chance",
+    "chance em torno de 2/3",
+    "odds of 3 to 1",
+    "chance de 3 para 1",
+    "três em quatro de chance",
+    "likely (70%)",
+    "cenário com 65% de confiança",
+    "estimamos 65% para o cenário B",
+    "probabilidade de setenta por cento",
+    "risco de 40%",
+    "70-80% de chance",
+    "probabilidade ≈ 0,7",
+    "La probabilidad es del 25 %",
+    "a 60 percent likelihood",
+]
+DEIXAR = [
+    "as tarifas subiram 25%",
+    "PIB cresceu 0,7% em 2025",
+    "No cenário B, as tarifas sobem 25%.",
+    "A confiança do consumidor caiu 3% em março.",
+    "Em 2025, 30% das exportações foram para a China.",
+    "A plausibilidade é moderada: há sinais nos dois sentidos.",
+    "Há chance real de acordo até 2027.",
+    "O acordo cobre 2/3 do comércio bilateral.",
+]
+
+
+@pytest.mark.parametrize("frase", BARRAR)
+def test_probabilidade_disfarcada_e_barrada(frase):
+    assert not sem_probabilidade_numerica(frase)
+
+
+@pytest.mark.parametrize("frase", DEIXAR)
+def test_numero_comum_continua_passando(frase):
+    assert sem_probabilidade_numerica(frase)
+
+
+def test_detector_de_probabilidade_e_linear_em_texto_hostil():
+    import time
+
+    hostis = [
+        "probabilidade " * 5000,
+        "1 " * 50000,
+        "0,7 " * 30000,
+        "setenta e " * 10000,
+        ("a" * 39 + " ") * 3000 + "chance",
+        "cenario 70% " * 8000,
+        "probabilidade" + " de" * 20000,
+    ]
+    inicio = time.perf_counter()
+    for texto in hostis:
+        sem_probabilidade_numerica(texto)
+    assert time.perf_counter() - inicio < 3

@@ -32,31 +32,65 @@ from shared.geografia import normalizar_iso3, sem_acento
 
 # ------------------------------------------------------------------ validadores reutilizáveis
 
-_NUM = r"\d+(?:[.,]\d+)?"
-_PCT = rf"{_NUM}\s*(?:%|por\s*cento|percent|por\s*ciento)"
-_PALAVRAS_DE_PROBABILIDADE = (
-    r"probabilidade|probabilidad|probability|chances?|likelihood|odds|possibilidade|posibilidad"
+_NUM = r"(?:\d+(?:[.,]\d+)?|[.,]\d+)"
+_EXTENSO = (
+    r"(?:um|uma|dois|duas|tres|quatro|cinco|seis|sete|oito|nove|dez|vinte|trinta|quarenta|"
+    r"cinquenta|sessenta|setenta|oitenta|noventa|cem|one|two|three|four|five|six|seven|eight|"
+    r"nine|ten|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|uno|dos|cuatro|"
+    r"cinco|seis|siete|ocho|nueve|diez|veinte|treinta|cuarenta|cincuenta|sesenta|setenta|"
+    r"ochenta|noventa|cien)"
+)
+_POR_CENTO = r"(?:%|por\s*cento|percent|por\s*ciento|pontos?\s+percentuais|percentage\s+points?)"
+_PCT = (
+    rf"(?:{_NUM}\s*(?:-\s*{_NUM}\s*)?{_POR_CENTO}"
+    rf"|{_EXTENSO}(?:[\s-]+(?:e\s+|y\s+)?{_EXTENSO}){{0,3}}\s+{_POR_CENTO})"
+)
+# Quantidades que, perto de uma palavra de probabilidade, viram probabilidade em número.
+_QUANTIDADE = (
+    rf"(?:{_PCT}"
+    r"|\b\d+\s*/\s*\d+\b"  # 1/3
+    r"|(?<![\d.,])(?:0?[.,]\d+|1[.,]0+)(?![\d%])"  # 0,7  .7  1,0
+    rf"|\b(?:\d+|{_EXTENSO})\s+(?:em|in|en|de\s+cada|para|to|a|contra|against)\s+"
+    rf"(?:\d+|{_EXTENSO})\b)"  # 1 em 4, 3 para 1, odds of 3 to 1, tres em quatro
+)
+_FORTES = (
+    r"(?:probabilidades?|probabilidad(?:es)?|probabilit(?:y|ies)|chances?|likelihood|odds|"
+    r"possibilidades?|posibilidad(?:es)?|plausibilidade|plausibilidad|plausibility|"
+    r"plausive(?:l|is)|plausible|(?:im)?provave(?:l|is)|(?:im)?probables?|(?:un)?likely)"
+)
+_JANELA = r"[^.;\n]{0,40}?"
+_PREENCHIMENTO = (
+    r"(?:\s+(?:de|of|del|da|do|e|é|es|is|em|en|in|a|al|estimada|estimado|estimated|"
+    r"around|about|cerca|torno|igual|equal|to|aproximadamente|approximately)){0,4}"
 )
 _PADROES_DE_PROBABILIDADE = [
-    # "70% de chance", "60 percent likelihood", "25 % de probabilidade", "70% provável"
+    # "70% de chance", "1/3 de chance", "likely (70%)", "plausibilidade: 0,7", "odds of 3 to 1"
+    re.compile(rf"{_QUANTIDADE}{_JANELA}\b{_FORTES}\b"),
+    re.compile(rf"\b{_FORTES}\b{_JANELA}{_QUANTIDADE}"),
+    # "probabilidade de 70", "probabilidade estimada em 70 pontos", "probability = 7"
+    re.compile(rf"\b{_FORTES}\b{_PREENCHIMENTO}\s*[:=≈~]?\s*\d"),
+    # "65% de confiança", "confiança de 80%", "risco de 40%"
+    re.compile(rf"{_PCT}\s*(?:de|of|del)\s+(?:confianca|confidence|confianza|certeza|certainty)"),
     re.compile(
-        rf"{_PCT}\s*(?:de\s+|of\s+|da\s+|del\s+)?(?:{_PALAVRAS_DE_PROBABILIDADE}|likely|provavel|probable)"
+        rf"\b(?:confianca|confidence|confianza|certeza|certainty|risco|risk|riesgo)\s*"
+        rf"(?:de|of|del|:)?\s*{_PCT}"
     ),
-    # "probabilidade de 0,3", "chance é de 1 em 4", "la probabilidad es del 25 %"
+    # "estimamos 65% para o cenário B"
     re.compile(
-        rf"(?:{_PALAVRAS_DE_PROBABILIDADE})\b[^.;:\n]{{0,25}}?"
-        rf"(?:{_PCT}|\b0[.,]\d+\b|\b1[.,]0+\b|\b\d+\s+(?:em|in|en|de\s+cada)\s+\d+\b)"
+        rf"{_PCT}\s*(?:para|for|al|ao|a)\s+(?:o\s+|the\s+|el\s+)?(?:cenario|scenario|escenario)"
     ),
     # notação "p = 0.8", "P(ruptura) = 0,2"
-    re.compile(r"\bp\s*(?:\([^)]{0,40}\))?\s*[=<>]\s*0?[.,]\d+"),
+    re.compile(r"\bp\s*(?:\([^)]{0,40}\))?\s*[=<>≈]\s*0?[.,]\d+"),
 ]
 
 
 def sem_probabilidade_numerica(texto: str) -> bool:
     """True quando o texto não expressa probabilidade em número (pt, en, es).
 
-    Números comuns passam ("as tarifas subiram 25%"); o que é recusado é número ligado a
-    probabilidade, chance, likelihood, odds… ou a notação p = 0,x.
+    Números comuns passam ("as tarifas subiram 25%", "cobre 2/3 do comércio"); o que é
+    recusado é quantidade (porcentagem, fração, decimal, chances "3 para 1", número por extenso)
+    ligada a probabilidade, chance, plausibilidade, likelihood, odds, provável, à confiança ou ao
+    risco em porcentagem, a um cenário ("65% para o cenário B") ou à notação p = 0,x.
     """
     alvo = sem_acento(texto or "")
     return not any(p.search(alvo) for p in _PADROES_DE_PROBABILIDADE)

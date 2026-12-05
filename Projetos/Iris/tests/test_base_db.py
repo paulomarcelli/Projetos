@@ -132,6 +132,47 @@ def test_pipeline_novo_mantem_ids_e_vetores(documento_id, fabrica, monkeypatch):
         assert s.get(Source, documento_id).pipeline_version == "base-teste"
 
 
+def test_trecho_apagado_na_reindexacao_volta_o_grafo_para_pendente(fabrica, monkeypatch):
+    """Revisão da Sabrina (I-2): reindexar com segmentador novo apaga trechos (e, em cascata, as
+    menções do grafo); a notícia não pode continuar com o grafo `done`."""
+    from database.models import NewsArticle
+
+    emb = EmbeddingsFalsos()
+    with fabrica() as s:
+        a = NewsArticle(
+            url="https://n.example/r",
+            canonical_url="https://n.example/r",
+            title="Brasil e China",
+            outlet="n.example",
+            origin="rss",
+            excerpt="Brasil e China assinaram acordo.",
+            graph_status="done",
+        )
+        s.add(a)
+        s.flush()
+        fonte = base.registrar_noticia(s, a)
+        r = base.indexar_fonte(s, fonte, emb, modelo=emb.nome, dimensao=768)
+        s.commit()
+        assert not r.trechos_apagados and s.get(NewsArticle, a.id).graph_status == "done"
+
+        # mesmo texto, pipeline novo: nada apagado, o grafo continua valendo
+        monkeypatch.setattr(base, "VERSAO_DO_PIPELINE", "base-teste")
+        r = base.indexar_fonte(s, fonte, emb, modelo=emb.nome, dimensao=768, forcar=True)
+        s.commit()
+        assert not r.trechos_apagados and s.get(NewsArticle, a.id).graph_status == "done"
+
+        # segmentador novo que corta diferente (trechos de 20 caracteres): apaga, grafo pendente
+        from rag.segmentacao import segmentar as original
+
+        monkeypatch.setattr(
+            base, "segmentar", lambda texto: original(texto, tamanho=20, sobreposicao=0)
+        )
+        r = base.indexar_fonte(s, fonte, emb, modelo=emb.nome, dimensao=768, forcar=True)
+        s.commit()
+        assert r.trechos_apagados >= 1
+        assert s.get(NewsArticle, a.id).graph_status == "pending"
+
+
 def test_mesmo_texto_em_outra_fonte_usa_o_vetor_do_cache(
     documento_id, fabrica, make_settings, tmp_path
 ):
@@ -163,6 +204,42 @@ def test_trecho_original_e_imutavel(documento_id, banco):
         )
     with banco.begin() as conn:  # apagar pode (reprocessamento, retenção)
         conn.execute(text("DELETE FROM source_chunks WHERE source_id = :f"), {"f": documento_id})
+
+
+def test_nivel_do_trecho_nao_muda_nos_dois_sentidos(documento_id, banco):
+    """Revisão da Sabrina (I-5): um sintético não pode virar original (texto inventado com selo de
+    original), nem um original virar sintético para escapar da imutabilidade."""
+    t = "Resumo gerado"
+    with banco.begin() as conn:
+        original = conn.execute(
+            text("SELECT id FROM source_chunks WHERE source_id = :f LIMIT 1"), {"f": documento_id}
+        ).scalar_one()
+        sintetico = conn.execute(
+            text(
+                "INSERT INTO source_chunks (source_id, level, ordinal, text, start_char, end_char, "
+                "text_sha256, splitter_version, countries, derived_from, generator) VALUES "
+                "(:s, 'sintetico', 0, :t, 0, 13, :h, 'x', '{}', :d, 'teste') RETURNING id"
+            ),
+            {
+                "s": documento_id,
+                "t": t,
+                "h": hashlib.sha256(t.encode()).hexdigest(),
+                "d": f"[{original}]",
+            },
+        ).scalar_one()
+    for ident, nivel in ((sintetico, "original"), (original, "sintetico")):
+        with banco.connect() as conn, pytest.raises(DBAPIError, match="nível"):
+            conn.execute(
+                text(
+                    "UPDATE source_chunks SET level = :n, ordinal = 99, derived_from = '[1]', "
+                    "generator = 'x' WHERE id = :i"
+                ),
+                {"n": nivel, "i": ident},
+            )
+    with banco.begin() as conn:  # o sintético pode ser corrigido sem trocar de nível
+        conn.execute(
+            text("UPDATE source_chunks SET text = 'Resumo revisto' WHERE id = :i"), {"i": sintetico}
+        )
 
 
 def test_sintetico_exige_rastreio_e_fonte_exige_origem_coerente(documento_id, banco):

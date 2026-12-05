@@ -28,7 +28,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 
 from langchain_core.embeddings import Embeddings
-from sqlalchemy import delete, select
+from sqlalchemy import delete, select, update
 from sqlalchemy.orm import Session
 
 from database.models import (
@@ -66,6 +66,7 @@ class ResultadoDaIndexacao:
     fonte_id: uuid.UUID
     trechos: list[SourceChunk] = field(default_factory=list)
     trechos_recriados: bool = False
+    trechos_apagados: int = 0  # o grafo desses trechos precisa ser extraído de novo
     vetores_calculados: int = 0
     vetores_do_cache: int = 0
     vetores_existentes: int = 0
@@ -155,13 +156,15 @@ def _partes_originais(sessao: Session, fonte: Source) -> list[tuple[int | None, 
     return [(p.page_number, p.text) for p in paginas if p.text.strip()]
 
 
-def _recriar_trechos(sessao: Session, fonte: Source, partes) -> list[SourceChunk]:
+def _recriar_trechos(sessao: Session, fonte: Source, partes) -> tuple[list[SourceChunk], int]:
     """Concilia os trechos originais com o texto atual, sem trocar ids à toa.
 
     Trecho com o mesmo texto na mesma posição (página, início, fim) é mantido: o id não muda e as
     menções e relações do grafo (que apontam para ele, com CASCADE) e o vetor continuam valendo. Só
     os campos derivados (tokens, países, versões, ordem) são atualizados, o que o gatilho de
     imutabilidade permite. Trecho que não existe mais é apagado; trecho novo é inserido.
+    Devolve os trechos e quantos foram apagados (as menções do grafo saem junto, em cascata; as
+    relações ficam, com o retrato da fonte).
     """
     antigos = {
         (t.page_number, t.start_char, t.end_char, t.text_sha256): t
@@ -212,7 +215,7 @@ def _recriar_trechos(sessao: Session, fonte: Source, partes) -> list[SourceChunk
         linha.bm25_tokens = tokens
         linha.tokenizer_version = VERSAO_DO_TOKENIZADOR
     sessao.flush()
-    return linhas
+    return linhas, len(sobras)
 
 
 def _metadados_da_fonte(fonte: Source, trechos: list[SourceChunk]) -> None:
@@ -338,7 +341,15 @@ def indexar_fonte(
                 )
             ):
                 anteriores.setdefault(h, list(vetor))
-        trechos = _recriar_trechos(sessao, fonte, partes)
+        trechos, apagados = _recriar_trechos(sessao, fonte, partes)
+        resultado.trechos_apagados = apagados
+        if apagados and fonte.news_article_id is not None:
+            # Revisão da Sabrina (I-2): menções perdidas em cascata; o grafo não está mais "done".
+            sessao.execute(
+                update(NewsArticle)
+                .where(NewsArticle.id == fonte.news_article_id)
+                .values(graph_status=EtapaStatus.PENDENTE.value)
+            )
         fonte.content_sha256 = sha
         fonte.pipeline_version = VERSAO_DO_PIPELINE
         resultado.trechos_recriados = True

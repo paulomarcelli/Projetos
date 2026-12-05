@@ -19,9 +19,11 @@ from langchain_core.outputs import LLMResult
 
 from optimizer.monitor import EventoDeChamada, Monitor, monitor_padrao
 from optimizer.precos import custo_estimado
+from optimizer.token_guard import OrcamentoExcedido, TokenGuard
 from shared.config import Settings
 from shared.llm.erros import LLMNotConfiguredError
-from shared.llm.provedores import PENSA_POR_PADRAO, modelo_da_tarefa
+from shared.llm.provedores import PENSA_POR_PADRAO, SAIDA_PADRAO, guarda_padrao, modelo_da_tarefa
+from shared.llm.tokens import estimar_mensagens
 
 
 class MonitorDaLangChain(BaseCallbackHandler):
@@ -69,16 +71,75 @@ class MonitorDaLangChain(BaseCallbackHandler):
         )
 
 
+def _texto_da_mensagem(mensagem) -> str:
+    conteudo = getattr(mensagem, "content", mensagem)
+    if isinstance(conteudo, str):
+        return conteudo
+    return " ".join(p.get("text", "") if isinstance(p, dict) else str(p) for p in conteudo or [])
+
+
+class GuardaDaLangChain(BaseCallbackHandler):
+    """TokenGuard no caminho da LangChain (revisão da Sabrina, I-1): confere a entrada estimada e a
+    saída máxima ANTES de a chamada sair e soma o uso real depois. `raise_error` faz a exceção do
+    TokenGuard interromper a chamada (sem ele, a LangChain só registraria o erro e seguiria)."""
+
+    raise_error = True
+
+    def __init__(
+        self,
+        guarda: TokenGuard,
+        *,
+        tarefa: str,
+        saida_maxima: int,
+        monitor: Monitor | None,
+        base_do_evento: dict | None = None,
+    ) -> None:
+        self.guarda = guarda
+        self.tarefa = tarefa
+        self.saida_maxima = saida_maxima
+        self.monitor = monitor
+        self.base = base_do_evento or {"provedor": "?", "modelo": "?", "tarefa": tarefa}
+
+    def on_chat_model_start(self, serialized: dict[str, Any], messages, **kwargs: Any) -> None:
+        mensagens = [{"content": _texto_da_mensagem(m)} for lote in messages for m in lote]
+        try:
+            self.guarda.verificar(
+                self.tarefa,
+                entrada_estimada=estimar_mensagens(mensagens),
+                saida_maxima=self.saida_maxima,
+            )
+        except OrcamentoExcedido:
+            if self.monitor is not None:
+                self.monitor.registrar(
+                    EventoDeChamada(**self.base, sucesso=False, erro="OrcamentoExcedido")
+                )
+            raise
+
+    def on_llm_end(self, response: LLMResult, **kwargs: Any) -> None:
+        uso = (response.llm_output or {}).get("token_usage") or {}
+        self.guarda.registrar(
+            self.tarefa,
+            entrada=uso.get("prompt_tokens") or 0,
+            saida=uso.get("completion_tokens") or 0,
+        )
+
+
 def criar_chat(
     settings: Settings,
     *,
     tarefa: str = "resposta",
     temperatura: float = 0.0,
     monitor: Monitor | None = None,
+    guarda: TokenGuard | None = None,
+    max_tokens: int = SAIDA_PADRAO,
 ) -> BaseChatModel:
+    """Chat da LangChain com o Monitor e o TokenGuard do Optimizer. O cache versionado fica só no
+    `ClienteLLM` (shared/llm/provedores.py): quem precisa dele (a extração do grafo) usa o cliente.
+    """
     from langchain_openai import ChatOpenAI
 
     modelo = modelo_da_tarefa(settings, tarefa)
+    monitor = monitor or monitor_padrao()
     extra: dict | None = None
     if settings.llm_provider == "openai":
         if settings.openai_api_key is None:
@@ -100,13 +161,25 @@ def criar_chat(
         timeout=timeout,
         max_retries=tentativas,
         temperature=temperatura,
+        max_tokens=max_tokens,
         extra_body=extra,
         callbacks=[
+            GuardaDaLangChain(
+                guarda or guarda_padrao(settings),
+                tarefa=tarefa,
+                saida_maxima=max_tokens,
+                monitor=monitor,
+                base_do_evento={
+                    "provedor": settings.llm_provider,
+                    "modelo": modelo,
+                    "tarefa": tarefa,
+                },
+            ),
             MonitorDaLangChain(
-                monitor or monitor_padrao(),
+                monitor,
                 provedor=settings.llm_provider,
                 modelo=modelo,
                 tarefa=tarefa,
-            )
+            ),
         ],
     )

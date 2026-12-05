@@ -6,9 +6,21 @@ from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
-from database.models import GraphEntity, GraphMention, GraphRelation, SourceChunk
+from database.models import GraphEntity, GraphMention, GraphRelation, Source, SourceChunk
 from graphrag.esquema import Extracao
 from graphrag.normalizacao import normalizar
+
+
+def retrato_da_fonte(fonte: Source) -> dict:
+    """Cópia dos dados da fonte que a relação guarda: ela continua legível se a fonte sair."""
+    return {
+        "doc_kind": fonte.kind,
+        "doc_title": fonte.title,
+        "doc_url": fonte.url,
+        "doc_publisher": fonte.publisher,
+        "doc_date": fonte.published_at,
+        "doc_date_precision": fonte.date_precision,
+    }
 
 
 def _entidade(sessao: Session, nome: str, tipo: str, descricao: str | None) -> int:
@@ -56,6 +68,7 @@ def salvar(sessao: Session, trecho: SourceChunk, extracao: Extracao, *, extrator
             sessao.get(GraphEntity, ident).mention_count += 1  # type: ignore[union-attr]
 
     novas = 0
+    fonte = trecho.source
     for r in extracao.relacoes:
         resultado = sessao.execute(
             insert(GraphRelation)
@@ -65,10 +78,14 @@ def salvar(sessao: Session, trecho: SourceChunk, extracao: Extracao, *, extrator
                 kind=r.tipo,
                 evidence=r.evidencia.strip(),
                 chunk_id=trecho.id,
-                article_id=trecho.source_id,
+                chunk_sha256=trecho.text_sha256,
+                article_id=fonte.news_article_id,
+                doc_source_id=fonte.id,
                 extractor=extrator,
+                claim_type="afirmacao_de_fonte",
+                **retrato_da_fonte(fonte),
             )
-            .on_conflict_do_nothing(constraint="uq_graph_relations_por_trecho")
+            .on_conflict_do_nothing(constraint="uq_graph_relations_por_texto")
             .returning(GraphRelation.id)
         ).first()
         novas += resultado is not None

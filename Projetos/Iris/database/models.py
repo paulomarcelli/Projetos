@@ -7,7 +7,7 @@ O arquivo PDF em si fica no disco (STORAGE_DIR). O banco guarda só a chave rela
 from __future__ import annotations
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from enum import StrEnum
 
 from pgvector.sqlalchemy import Vector
@@ -16,6 +16,7 @@ from sqlalchemy import (
     Boolean,
     CheckConstraint,
     Computed,
+    Date,
     DateTime,
     ForeignKey,
     Index,
@@ -401,6 +402,8 @@ class GraphEntity(Base):
     description: Mapped[str | None] = mapped_column(Text)
     aliases: Mapped[list[str]] = mapped_column(JSONB, default=list)
     mention_count: Mapped[int] = mapped_column(Integer, default=0)
+    # País em ISO 3166-1 alfa-3 (só entidades `pais`), para o mapa. Migração 0005.
+    iso3: Mapped[str | None] = mapped_column(String(3), index=True)
     first_seen_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
@@ -423,13 +426,20 @@ class GraphMention(Base):
 
 
 class GraphRelation(Base):
-    """Uma relação afirmada num trecho. `evidence` é uma citação literal do trecho: relação sem
-    evidência no texto é descartada na extração."""
+    """Uma relação afirmada num trecho de uma fonte (PDF ou notícia). `evidence` é uma citação
+    literal do trecho: relação sem evidência no texto é descartada na extração.
+
+    Grafo temporal (migração 0005): o que se afirma (`assertion`: fato, anúncio, intenção,
+    especulação), quando vale (`validity`, `valid_from`/`valid_until` com precisão), intensidade e
+    confiança em palavras, e um retrato da fonte (`doc_*`). Trecho, fonte e matéria são
+    `SET NULL`: a relação já paga não some com a retenção nem com a reindexação. `kind` é o
+    predicado (graphrag/predicados.py); `map_type`, o tipo de relação do mapa.
+    """
 
     __tablename__ = "graph_relations"
     __table_args__ = (
         UniqueConstraint(
-            "source_id", "target_id", "kind", "chunk_id", name="uq_graph_relations_por_trecho"
+            "source_id", "target_id", "kind", "chunk_sha256", name="uq_graph_relations_por_texto"
         ),
     )
 
@@ -442,12 +452,77 @@ class GraphRelation(Base):
     )
     kind: Mapped[str] = mapped_column(String(40))
     evidence: Mapped[str] = mapped_column(Text)
-    chunk_id: Mapped[int] = mapped_column(ForeignKey("source_chunks.id", ondelete="CASCADE"))
-    article_id: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey("news_articles.id", ondelete="CASCADE"), index=True
+    chunk_id: Mapped[int | None] = mapped_column(
+        ForeignKey("source_chunks.id", ondelete="SET NULL")
+    )
+    chunk_sha256: Mapped[str] = mapped_column(String(64))
+    article_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("news_articles.id", ondelete="SET NULL"), index=True
+    )
+    doc_source_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("sources.id", ondelete="SET NULL"), index=True
     )
     extractor: Mapped[str] = mapped_column(String(100))  # modelo + versão do prompt
+    map_type: Mapped[str | None] = mapped_column(String(20), index=True)
+    claim_type: Mapped[str | None] = mapped_column(String(25))
+    assertion: Mapped[str | None] = mapped_column(String(12))
+    validity: Mapped[str | None] = mapped_column(String(14))
+    valid_from: Mapped[date | None] = mapped_column(Date)
+    valid_from_precision: Mapped[str | None] = mapped_column(String(5))
+    valid_until: Mapped[date | None] = mapped_column(Date)
+    valid_until_precision: Mapped[str | None] = mapped_column(String(5))
+    intensity: Mapped[str | None] = mapped_column(String(10))
+    confidence: Mapped[str | None] = mapped_column(String(10))
+    doc_kind: Mapped[str | None] = mapped_column(String(10))
+    doc_title: Mapped[str | None] = mapped_column(Text)
+    doc_url: Mapped[str | None] = mapped_column(Text)
+    doc_publisher: Mapped[str | None] = mapped_column(Text)
+    doc_date: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), index=True)
+    doc_date_precision: Mapped[str | None] = mapped_column(String(5))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class GraphExtraction(Base):
+    """Registro do que já foi extraído: o mesmo texto com a mesma versão do extrator não volta ao
+    modelo. Sai junto com o trecho (é contabilidade); as relações ficam."""
+
+    __tablename__ = "graph_extractions"
+
+    chunk_id: Mapped[int] = mapped_column(
+        ForeignKey("source_chunks.id", ondelete="CASCADE"), primary_key=True
+    )
+    extractor: Mapped[str] = mapped_column(String(100), primary_key=True)
+    text_sha256: Mapped[str] = mapped_column(String(64))
+    status: Mapped[str] = mapped_column(String(10))  # "done" | "failed"
+    relations: Mapped[int] = mapped_column(Integer, default=0)
+    discarded: Mapped[dict] = mapped_column(JSONB, default=dict)
+    error_code: Mapped[str | None] = mapped_column(String(50))
+    extracted_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+
+class GraphRelationChange(Base):
+    """Mudança no tempo entre duas afirmações sobre o mesmo par de entidades (graphrag/mudancas.py).
+    Dado derivado: recalculado por par; as relações em si nunca são alteradas."""
+
+    __tablename__ = "graph_relation_changes"
+    __table_args__ = (
+        UniqueConstraint("before_id", "after_id", "kind", name="uq_graph_relation_changes_par"),
+        Index("ix_graph_relation_changes_par", "entity_a", "entity_b"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    entity_a: Mapped[int] = mapped_column(ForeignKey("graph_entities.id", ondelete="CASCADE"))
+    entity_b: Mapped[int] = mapped_column(ForeignKey("graph_entities.id", ondelete="CASCADE"))
+    kind: Mapped[str] = mapped_column(String(20))
+    map_type: Mapped[str] = mapped_column(String(20))
+    before_id: Mapped[int] = mapped_column(ForeignKey("graph_relations.id", ondelete="CASCADE"))
+    after_id: Mapped[int] = mapped_column(ForeignKey("graph_relations.id", ondelete="CASCADE"))
+    doc_date: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    detected_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
 
 
 class GraphCommunity(Base):

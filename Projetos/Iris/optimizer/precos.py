@@ -7,8 +7,10 @@ DeepSeek, consultado em 04/12/2026: https://api-docs.deepseek.com/quick_start/pr
 - "acerto" = tokens de entrada servidos pelo cache de contexto da DeepSeek (automático, por
   prefixo).
 
-Sem tabela para um modelo, o custo fica `None`: a Iris não inventa preço. Preços mudam: confira a
-página antes de decidir com base neles.
+Sem tabela para um modelo, `custo_estimado` devolve `None`: a Iris não inventa preço. Para o
+orçamento e os tetos, `custo_para_orcamento` falha FECHADO: o modelo sem preço é contado pelo preço
+mais alto da tabela, no pico (assim um nome novo de modelo não desliga o orçamento). Preços mudam:
+confira a página antes de decidir com base neles.
 """
 
 from __future__ import annotations
@@ -50,3 +52,28 @@ def custo_estimado(
     return (
         tokens_cache_acerto * acerto + tokens_cache_falha * falha + tokens_saida * saida
     ) / 1_000_000
+
+
+def custo_para_orcamento(
+    provedor: str,
+    modelo: str,
+    tokens_cache_acerto: int,
+    tokens_cache_falha: int,
+    tokens_saida: int,
+    *,
+    momento: datetime | None = None,
+) -> float:
+    """O custo que conta no orçamento: o estimado ou, sem preço, o pior caso da tabela."""
+    custo = custo_estimado(
+        provedor, modelo, tokens_cache_acerto, tokens_cache_falha, tokens_saida, momento=momento
+    )
+    if custo is not None:
+        return custo
+    acerto, falha, saida = (max(p[i] for p in _PICO.values()) for i in range(3))
+    return (
+        tokens_cache_acerto * acerto + tokens_cache_falha * falha + tokens_saida * saida
+    ) / 1_000_000
+
+
+def tem_preco(provedor: str, modelo: str) -> bool:
+    return (provedor, modelo) in _PICO

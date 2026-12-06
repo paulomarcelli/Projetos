@@ -35,7 +35,7 @@ from database.models import (
 from graphrag.armazenamento import retrato_da_fonte
 from graphrag.extracao_temporal import SAIDA_MAXIMA, EntidadeExtraida, ExtracaoTemporal
 from optimizer.monitor import MonitorEmMemoria
-from optimizer.precos import custo_estimado
+from optimizer.precos import custo_para_orcamento
 from optimizer.token_guard import OrcamentoExcedido
 
 logger = logging.getLogger(__name__)
@@ -109,8 +109,10 @@ def estimar(fabrica, extrator, *, limite: int | None = None) -> Estimativa:
             )
     n = len(linhas)
     modelo = _modelo(extrator)
-    maximo = custo_estimado("deepseek", modelo, 0, entrada, n * SAIDA_MAXIMA, momento=PICO)
-    provavel = custo_estimado("deepseek", modelo, 0, entrada, n * SAIDA_PROVAVEL, momento=PICO)
+    maximo = custo_para_orcamento("deepseek", modelo, 0, entrada, n * SAIDA_MAXIMA, momento=PICO)
+    provavel = custo_para_orcamento(
+        "deepseek", modelo, 0, entrada, n * SAIDA_PROVAVEL, momento=PICO
+    )
     return Estimativa(
         trechos=n,
         tokens_entrada=entrada,

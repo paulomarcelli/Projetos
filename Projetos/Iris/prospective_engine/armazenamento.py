@@ -94,6 +94,18 @@ def em_andamento(sessao: Session) -> int:
     )
 
 
+class AnalisesDemais(Exception):
+    """Já há `PROSPECTIVE_MAX_SIMULTANEOUS` análises em `gerando`."""
+
+
+def registrar_se_houver_vaga(sessao: Session, delimitacao: Delimitacao, maximo: int) -> uuid.UUID:
+    """Confere o limite e cria a linha na mesma transação. Para valer sob corrida, quem chama
+    precisa segurar uma trava (o `Orcamento.reservar_e` segura a do orçamento)."""
+    if em_andamento(sessao) >= maximo:
+        raise AnalisesDemais
+    return criar(sessao, delimitacao)
+
+
 def concluir(fabrica, ident: uuid.UUID, geracao: Geracao) -> None:
     a = geracao.analise
     with fabrica() as sessao, sessao.begin():

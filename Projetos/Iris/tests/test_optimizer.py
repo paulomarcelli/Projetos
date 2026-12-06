@@ -11,6 +11,8 @@ from optimizer.monitor import EventoDeChamada, MonitorEmMemoria
 from optimizer.precos import custo_estimado, em_horario_de_pico
 from optimizer.token_guard import LimitesDeTokens, OrcamentoExcedido
 
+PICO = datetime(2026, 12, 7, 2, tzinfo=UTC)  # segunda-feira, 02:00 UTC
+
 
 def chave(**extra):
     dados = {
@@ -136,3 +138,46 @@ def test_guarda_padrao_usa_o_teto_do_raciocinio(make_settings):
     g = guarda_padrao(make_settings(llm_max_output_tokens_raciocinio=24_000))
     g.verificar("raciocinio", entrada_estimada=10, saida_maxima=24_000)
     assert g.max_saida == 16_000
+
+
+def test_modelo_sem_preco_conta_pelo_preco_mais_alto_da_tabela():
+    """A2: falha fechada. Sem preço, o orçamento e o teto contam o pior caso, nunca zero."""
+    from optimizer.precos import custo_para_orcamento
+
+    pro = custo_estimado("deepseek", "deepseek-v4-pro", 0, 1000, 1000, momento=PICO)
+    assert custo_estimado("deepseek", "deepseek-reasoner", 0, 1000, 1000) is None
+    assert custo_para_orcamento("deepseek", "deepseek-reasoner", 0, 1000, 1000) == pytest.approx(
+        pro
+    )
+    assert custo_para_orcamento("openai", "gpt-4o-mini", 0, 1000, 1000) == pytest.approx(pro)
+    flash = custo_estimado("deepseek", "deepseek-flash", 0, 1000, 1000, momento=PICO)
+    assert custo_para_orcamento("deepseek", "deepseek-flash", 0, 1000, 1000, momento=PICO) == flash
+
+
+def test_cliente_registra_custo_do_modelo_sem_preco(make_settings):
+    from test_provedores import resposta, sdk_falso
+
+    from shared.llm.provedores import ClienteLLM, criar_provedor
+
+    s = make_settings(deepseek_api_key="proxy-injected", llm_model_resposta="deepseek-reasoner")
+    m = MonitorEmMemoria()
+    sdk = sdk_falso(resposta(modelo="deepseek-reasoner"))
+    ClienteLLM(criar_provedor(s, sdk=sdk), settings=s, monitor=m).completar("oi")
+    assert m.eventos[0].custo_usd and m.eventos[0].custo_usd > 0
+
+
+def test_teto_do_motor_vale_com_modelo_sem_preco(make_settings):
+    from test_prospectiva_motor import CENARIOS, ESTRUTURA, sdk_em_sequencia
+    from test_prospectiva_validacao import dossie
+
+    from prospective_engine.motor import MotorProspectivo
+    from shared.llm.provedores import ClienteLLM, criar_provedor
+
+    s = make_settings(deepseek_api_key="proxy-injected", llm_model_raciocinio="deepseek-reasoner")
+    sdk = sdk_em_sequencia(ESTRUTURA, CENARIOS)
+    motor = MotorProspectivo(
+        ClienteLLM(criar_provedor(s, sdk=sdk), settings=s, monitor=MonitorEmMemoria()),
+        teto_usd=0.01,
+    )
+    with pytest.raises(OrcamentoExcedido):
+        motor.gerar(dossie())

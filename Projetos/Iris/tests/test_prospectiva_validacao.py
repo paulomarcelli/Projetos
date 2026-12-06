@@ -196,7 +196,10 @@ def cenario_bruto(papel, **extra):
             af("Sanção em vigor.", "fato", SANCAO),
             af("Retaliação anunciada.", "fato", RETALIACAO),
         ],
-        "evidencias_contra": [af("Sem citação.", "inferencia")],
+        "evidencias_contra": [
+            af("Sem citação.", "inferencia"),
+            af("A retaliação ainda não passou do anúncio.", "inferencia", RETALIACAO),
+        ],
         "gatilhos": ["Tarifa chinesa sobre a soja."],
         "posicao": {"i1": 0, "i-nada": 1},
         "direcao_das_forcas": {"f1": "Pesa mais."},
@@ -243,7 +246,7 @@ def test_cenarios_validos_com_referencias_traduzidas():
     assert a.implicacoes[0].tipo == "inferencia"  # futuro não é fato
     assert [m.ano for m in a.linha_do_tempo] == [2027, 2028]
     assert a.linha_do_tempo[1].tipo == "inferencia"
-    assert len(a.evidencias_a_favor) == 2 and a.evidencias_contra == []
+    assert len(a.evidencias_a_favor) == 2 and len(a.evidencias_contra) == 1
     assert r.descartes["evidencia_sem_citacao"] == 3  # uma por cenário
     assert r.descartes["marco_fora_do_horizonte"] == 3
     assert r.limitacoes == ["Base com três notícias."]
@@ -345,3 +348,13 @@ def test_prompt_dos_cenarios_limita_o_tamanho_da_saida():
     for limite in ("no máximo 3 premissas", "no máximo 4 marcos", "no máximo 6 sinais"):
         assert limite in s
     assert "120 palavras" in s and "25 palavras" in s
+
+
+@pytest.mark.parametrize("contra", [[], [af("Sem citação.", "inferencia")]])
+def test_cenario_sem_argumento_contra_conferido_e_recusado(contra):
+    """A3: regra da Iris, argumento contra em CADA cenário (depois dos descartes)."""
+    bruto = cenarios_brutos(
+        cenario_bruto("A"), cenario_bruto("B", evidencias_contra=contra), cenario_bruto("C")
+    )
+    with pytest.raises(ErroDeAnalise, match="contra"):
+        _cenarios(bruto)

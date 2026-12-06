@@ -134,20 +134,24 @@ def gerar(
     fabrica = request.app.state.session_factory
     if fabrica is None:
         raise errors.banco_nao_configurado()
-    if armazenamento.em_andamento(sessao) >= settings.prospective_max_simultaneous:
+    orcamento = orcamento_de(settings, fabrica)
+    maximo = settings.prospective_max_simultaneous
+    try:
+        reserva, ident = orcamento.reservar_e(
+            usuario,
+            settings.prospective_max_usd,
+            origem="analise",
+            junto=lambda s: armazenamento.registrar_se_houver_vaga(s, corpo, maximo),
+        )
+    except OrcamentoExcedido as erro:
+        raise ErroDocumento(429, "budget_exceeded", str(erro)) from None
+    except armazenamento.AnalisesDemais:
         raise ErroDocumento(
             429,
             "too_many_analyses",
             "Já há análises sendo geradas. Espere uma terminar e tente de novo.",
-        )
-    orcamento = orcamento_de(settings, fabrica)
+        ) from None
     try:
-        reserva = orcamento.reservar(usuario, settings.prospective_max_usd, origem="analise")
-    except OrcamentoExcedido as erro:
-        raise ErroDocumento(429, "budget_exceeded", str(erro)) from None
-    try:
-        ident = armazenamento.criar(sessao, corpo)
-        sessao.commit()
         cliente = fabrica_de_cliente(settings, fabrica, monitor_de(fabrica, usuario, "analise"))
     except Exception:
         orcamento.liberar(reserva)

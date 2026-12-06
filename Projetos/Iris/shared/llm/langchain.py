@@ -18,7 +18,7 @@ from langchain_core.language_models import BaseChatModel
 from langchain_core.outputs import LLMResult
 
 from optimizer.monitor import EventoDeChamada, Monitor, monitor_padrao
-from optimizer.precos import custo_estimado
+from optimizer.precos import custo_para_orcamento
 from optimizer.token_guard import OrcamentoExcedido, TokenGuard
 from shared.config import Settings
 from shared.llm.erros import LLMNotConfiguredError
@@ -59,7 +59,9 @@ class MonitorDaLangChain(BaseCallbackHandler):
                 tokens_cache_acerto=acerto,
                 tokens_cache_falha=falha,
                 duracao_ms=self._duracao(),
-                custo_usd=custo_estimado(self.base["provedor"], modelo, acerto, falha, gerados),
+                custo_usd=custo_para_orcamento(
+                    self.base["provedor"], modelo, acerto, falha, gerados
+                ),
             )
         )
 

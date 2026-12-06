@@ -444,6 +444,9 @@ def interpretar_cenarios(bruto: str, dossie: Dossie, estrutura: Estrutura) -> Ce
             )
         except ValidationError:
             raise ErroDeAnalise(f"o cenário {c['papel']} não passou na validação") from None
+        if not cenario.evidencias_contra:
+            # Regra da Iris: todo cenário traz o que pesa contra ele, com citação conferida.
+            raise ErroDeAnalise(f"o cenário {c['papel']} não tem argumento contra conferido")
         r.cenarios.append(cenario)
     r.cenarios.sort(key=lambda x: x.papel)
     r.limitacoes = [t for t in (cf.texto(x) for x in _lista(dados.get("limitacoes"))) if t]

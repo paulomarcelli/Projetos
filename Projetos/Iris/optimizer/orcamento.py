@@ -20,6 +20,7 @@ import re
 import uuid
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
+from typing import Any
 
 from sqlalchemy import func, select, text, update
 
@@ -89,6 +90,19 @@ class Orcamento:
         )
 
     def reservar(self, usuario: str, valor_usd: float, *, origem: str) -> uuid.UUID:
+        return self.reservar_e(usuario, valor_usd, origem=origem)[0]
+
+    def reservar_e(
+        self,
+        usuario: str,
+        valor_usd: float,
+        *,
+        origem: str,
+        junto: Callable[[Any], Any] | None = None,
+    ) -> tuple[uuid.UUID, Any]:
+        """Reserva e, na MESMA transação e sob a mesma trava, roda `junto(sessao)` (por exemplo,
+        conferir o limite de análises simultâneas e criar a linha). Se `junto` levantar, nada é
+        gravado: nem a reserva, nem o que `junto` fez."""
         agora = self._agora()
         with self._fabrica() as sessao, sessao.begin():
             sessao.execute(text("SELECT pg_advisory_xact_lock(hashtextextended('orcamento', 0))"))
@@ -110,8 +124,9 @@ class Orcamento:
                 amount_usd=valor_usd,
                 created_at=agora,
             )
+            resultado = junto(sessao) if junto is not None else None
             sessao.add(reserva)
-            return reserva.id
+            return reserva.id, resultado
 
     def liberar(self, reserva: uuid.UUID) -> None:
         with self._fabrica() as sessao, sessao.begin():

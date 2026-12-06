@@ -22,7 +22,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 
-from optimizer.precos import custo_estimado
+from optimizer.precos import custo_para_orcamento
 from optimizer.token_guard import OrcamentoExcedido
 from prospective_engine import prompts
 from prospective_engine.dossie import Dossie
@@ -79,7 +79,7 @@ class Geracao:
 
 
 def _custo(provedor: str, modelo: str, entrada: int, saida: int) -> float:
-    return custo_estimado(provedor, modelo, 0, entrada, saida, momento=MOMENTO_DE_PICO) or 0.0
+    return custo_para_orcamento(provedor, modelo, 0, entrada, saida, momento=MOMENTO_DE_PICO)
 
 
 def _fontes_citadas(valor, achadas: set[str]) -> set[str]:
@@ -192,7 +192,7 @@ class MotorProspectivo:
             custo = 0.0
             if not resposta.de_cache:
                 custo = (
-                    custo_estimado(
+                    custo_para_orcamento(
                         self.cliente.provedor.nome,
                         resposta.modelo,
                         resposta.tokens_cache_acerto,

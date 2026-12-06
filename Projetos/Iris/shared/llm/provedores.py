@@ -25,7 +25,7 @@ from pydantic import SecretStr
 
 from optimizer.cache import CacheEmMemoria, ChaveDeCache, RegistroDeCache, hash_do_conteudo
 from optimizer.monitor import EventoDeChamada, Monitor, monitor_padrao
-from optimizer.precos import custo_estimado
+from optimizer.precos import custo_para_orcamento, tem_preco
 from optimizer.token_guard import LimitesDeTokens, OrcamentoExcedido, TokenGuard
 from shared.config import Settings
 from shared.llm.erros import LLMError, LLMNotConfiguredError, traduzir_erro
@@ -42,6 +42,7 @@ _PADRAO_DEEPSEEK = {
 }
 PENSA_POR_PADRAO = {"raciocinio"}  # as outras tarefas pedem resposta direta (mais barata e rápida)
 SAIDA_PADRAO = 2000
+_SEM_PRECO_AVISADO: set[str] = set()
 
 
 @dataclass(frozen=True)
@@ -264,6 +265,12 @@ class ClienteLLM:
             raise
         duracao = (time.perf_counter() - inicio) * 1000
         entrada, saida_real = r.tokens_entrada or 0, r.tokens_saida or 0
+        if not tem_preco(self.provedor.nome, r.modelo) and r.modelo not in _SEM_PRECO_AVISADO:
+            _SEM_PRECO_AVISADO.add(r.modelo)
+            logger.warning(
+                "Modelo sem preço na tabela (%s): o orçamento conta o preço mais alto da tabela.",
+                r.modelo,
+            )
         if self.guarda is not None:
             self.guarda.registrar(tarefa, entrada=entrada, saida=saida_real)
         self.monitor.registrar(
@@ -275,7 +282,7 @@ class ClienteLLM:
                 tokens_cache_falha=r.tokens_cache_falha,
                 tokens_raciocinio=r.tokens_raciocinio,
                 duracao_ms=duracao,
-                custo_usd=custo_estimado(
+                custo_usd=custo_para_orcamento(
                     self.provedor.nome,
                     r.modelo,
                     r.tokens_cache_acerto,

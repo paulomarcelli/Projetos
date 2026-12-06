@@ -101,21 +101,23 @@ def _liberar(s: Servicos, reserva: uuid.UUID) -> None:
 def _investigacao(pedido: PedidoDeConversa, s: Servicos, hoje: datetime | None) -> Iterator[dict]:
     yield _etapa("pergunta")
     delimitacao = delimitacao_da_pergunta(pedido.pergunta, pedido.contexto, hoje)
-    with s.fabrica() as sessao:
-        if armazenamento.em_andamento(sessao) >= s.settings.prospective_max_simultaneous:
-            yield _erro(MENSAGENS["ocupado"])
-            return
+    maximo = s.settings.prospective_max_simultaneous
     try:
-        reserva = s.orcamento.reservar(
-            s.usuario, s.settings.prospective_max_usd, origem="conversa:investigacao"
+        reserva, ident = s.orcamento.reservar_e(
+            s.usuario,
+            s.settings.prospective_max_usd,
+            origem="conversa:investigacao",
+            junto=lambda sessao: armazenamento.registrar_se_houver_vaga(
+                sessao, delimitacao, maximo
+            ),
         )
     except OrcamentoExcedido as erro:
         yield _erro(str(erro))  # texto nosso, fixo, com o limite
         return
+    except armazenamento.AnalisesDemais:
+        yield _erro(MENSAGENS["ocupado"])
+        return
     try:
-        with s.fabrica() as sessao:
-            ident = armazenamento.criar(sessao, delimitacao)
-            sessao.commit()
         cliente = s.criar_cliente()
     except Exception:
         _liberar(s, reserva)
@@ -196,6 +198,7 @@ def _complemento(pedido: PedidoDeConversa, s: Servicos) -> Iterator[dict]:
             cache_semantico=s.cache_semantico,
             anteriores=pedido.contexto.anteriores,
             foco=_foco(pedido),
+            usuario=s.usuario,
         )
     except ErroDeAnalise:
         yield _erro(MENSAGENS["complemento_invalido"])

@@ -10,7 +10,7 @@ import uuid
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import select
+from sqlalchemy import func, select
 from test_grafo_temporal_db import _noticia, banco, documento_id, fabrica, grafo
 from test_prospectiva_api_db import _respostas_para_o_grafo, limpo
 from test_prospectiva_motor import sdk_em_sequencia
@@ -236,3 +236,61 @@ def test_monitor_e_orcamento_depois_de_uma_investigacao(investigacao):
             params={"desde": "2026-12-06T00:00:00Z", "ate": "2026-12-05T00:00:00Z"},
         )
         assert r.status_code == 422 and r.json()["code"] == "invalid_period"
+
+
+def _sdk_lento(segundos, *textos):
+    import time
+
+    base = sdk_em_sequencia(*textos)
+    original = base.chat.completions.create
+
+    def create(**pedido):
+        time.sleep(segundos)
+        return original(**pedido)
+
+    base.chat.completions.create = create
+    return base
+
+
+@pytest.mark.parametrize("rota", ["analise", "conversa"])
+def test_limite_de_analises_simultaneas_vale_sob_corrida(
+    make_settings, tmp_path, limpo, grafo, fabrica, rota
+):
+    """A4: contar, reservar e criar sob a mesma trava; 6 pedidos simultâneos, limite 2."""
+    import threading
+
+    sdk = _sdk_lento(0.5, *(_respostas_para_o_grafo() * 6))
+    app = _app(make_settings, tmp_path, sdk, prospective_max_simultaneous=2)
+    barreira, aceitos = threading.Barrier(6), []
+
+    def um(i):
+        with TestClient(app) as c:
+            barreira.wait()
+            cab = {"X-Iris-Usuario": f"u{i}"}
+            if rota == "analise":
+                r = c.post(
+                    "/prospective/analyses",
+                    json={
+                        "pergunta": PRIMEIRA["pergunta"],
+                        "horizonte": {"inicio": 2027, "fim": 2029},
+                    },
+                    headers=cab,
+                )
+                aceitos.append(r.status_code == 202)
+            else:
+                final = _perguntar(c, PRIMEIRA, cab)[-1]["resposta"]
+                aceitos.append(final["tipo"] == "analise")
+
+    ts = [threading.Thread(target=um, args=(i,)) for i in range(6)]
+    for t in ts:
+        t.start()
+    for t in ts:
+        t.join()
+    with fabrica() as s:
+        criadas = s.scalar(select(func.count()).select_from(ProspectiveAnalysis))
+    assert criadas <= 2 and sum(aceitos) <= 2, (criadas, aceitos)
+    with fabrica() as s:
+        abertas = s.scalars(
+            select(OptimizerReservation).where(OptimizerReservation.released_at.is_(None))
+        ).all()
+    assert abertas == []  # as recusadas não deixam reserva

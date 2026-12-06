@@ -13,9 +13,10 @@ from sqlalchemy import select, text
 from test_grafo_temporal_db import banco, fabrica
 
 from database.models import OptimizerEvent, OptimizerReservation
+from optimizer import monitor_bd
 from optimizer.monitor import EventoDeChamada
 from optimizer.monitor_bd import MonitorNoBanco, agregar
-from optimizer.orcamento import Orcamento, usuario_valido
+from optimizer.orcamento import PRAZO_DA_RESERVA, Orcamento, usuario_valido
 from optimizer.token_guard import OrcamentoExcedido
 
 URL = os.environ.get("IRIS_TEST_DATABASE_URL")
@@ -85,24 +86,24 @@ def test_situacao_soma_o_dia_utc_do_usuario_e_o_global(limpo, fabrica):
 
 def test_reserva_respeita_o_limite_do_usuario_e_o_global(limpo, fabrica):
     o = Orcamento(fabrica, limite_usuario_usd=1.0, limite_global_usd=1.5, agora=lambda: AGORA)
-    r1 = o.reservar("ana", 0.8, origem="conversa")
+    r1 = o.reservar("ana", 0.8, origem="conversa", ip="10.0.0.1")
     with pytest.raises(OrcamentoExcedido, match="usuário"):
-        o.reservar("ana", 0.3, origem="conversa")
-    o.reservar("bia", 0.6, origem="conversa")
+        o.reservar("ana", 0.3, origem="conversa", ip="10.0.0.1")
+    o.reservar("bia", 0.6, origem="conversa", ip="10.0.0.2")
     with pytest.raises(OrcamentoExcedido, match="global"):
-        o.reservar("caio", 0.2, origem="conversa")
+        o.reservar("caio", 0.2, origem="conversa", ip="10.0.0.3")
     o.liberar(r1)
-    o.reservar("caio", 0.2, origem="conversa")  # liberou espaço
+    o.reservar("caio", 0.2, origem="conversa", ip="10.0.0.3")  # liberou espaço
 
 
-def test_reserva_esquecida_ha_mais_de_30_min_nao_conta(limpo, fabrica):
+def test_reserva_esquecida_ha_mais_que_o_prazo_nao_conta(limpo, fabrica):
     o = Orcamento(fabrica, limite_usuario_usd=1.0, limite_global_usd=5.0, agora=lambda: AGORA)
     o.reservar("ana", 0.9, origem="conversa")
     depois = Orcamento(
         fabrica,
         limite_usuario_usd=1.0,
         limite_global_usd=5.0,
-        agora=lambda: AGORA + timedelta(minutes=31),
+        agora=lambda: AGORA + PRAZO_DA_RESERVA + timedelta(minutes=1),
     )
     depois.reservar("ana", 0.9, origem="conversa")
 
@@ -159,3 +160,60 @@ def test_agregado_do_monitor_por_tarefa_e_periodo(limpo, fabrica):
         assert agregar(s, por="dia", desde=AGORA, ate=AGORA + timedelta(hours=1)) == []
     with pytest.raises(ValueError), fabrica() as s:
         agregar(s, por="senha")
+
+
+# --- revisão da Sabrina (Fases 4 e 5): M2 limite por IP e B5 gasto que escapava
+
+
+def test_m2_trocar_o_nome_no_mesmo_ip_nao_multiplica_o_limite(limpo, fabrica):
+    o = Orcamento(fabrica, limite_usuario_usd=1.0, limite_global_usd=5.0, agora=lambda: AGORA)
+    for nome in "abcd":
+        o.reservar(nome, 0.25, origem="t", ip="10.0.0.9")
+    with pytest.raises(OrcamentoExcedido, match="IP"):
+        o.reservar("e", 0.25, origem="t", ip="10.0.0.9")
+    o.reservar("e", 0.25, origem="t", ip="10.0.0.10")  # outro IP passa
+
+
+def test_m2_limite_por_ip_configuravel_e_gasto_do_ip_conta(limpo, fabrica):
+    MonitorNoBanco(fabrica, usuario="ana", origem="x", ip="10.0.0.9").registrar(_evento(0.30))
+    o = Orcamento(
+        fabrica,
+        limite_usuario_usd=1.0,
+        limite_global_usd=5.0,
+        limite_ip_usd=0.5,
+        agora=lambda: AGORA,
+    )
+    with pytest.raises(OrcamentoExcedido, match="IP"):
+        o.reservar("bia", 0.25, origem="t", ip="10.0.0.9")
+    o.reservar("bia", 0.15, origem="t", ip="10.0.0.9")
+    with fabrica() as s:
+        assert s.scalars(select(OptimizerReservation.ip)).one() == "10.0.0.9"
+
+
+def test_b5_reserva_dura_mais_que_a_geracao():
+    from prospective_engine.armazenamento import PRAZO_DA_GERACAO
+
+    assert PRAZO_DA_RESERVA > PRAZO_DA_GERACAO
+
+
+def test_b5_evento_que_o_banco_recusou_fica_pendente_e_conta_no_orcamento(limpo, fabrica):
+    monitor_bd.PENDENTES.clear()
+    estado = {"fora": True}
+
+    def fabrica_instavel():
+        if estado["fora"]:
+            raise RuntimeError("banco fora")
+        return fabrica()
+
+    MonitorNoBanco(fabrica_instavel, usuario="ana", origem="x").registrar(_evento(0.95))
+    assert len(monitor_bd.PENDENTES) == 1
+    o = Orcamento(fabrica, limite_usuario_usd=1.0, limite_global_usd=5.0, agora=lambda: AGORA)
+    assert o.situacao("ana")["gasto_usd"] == pytest.approx(0.95)
+    with pytest.raises(OrcamentoExcedido, match="usuário"):
+        o.reservar("ana", 0.1, origem="t", ip="10.0.0.1")
+    estado["fora"] = False
+    MonitorNoBanco(fabrica_instavel, usuario="ana", origem="x").registrar(_evento(0.01))
+    assert monitor_bd.PENDENTES == []
+    with fabrica() as s:
+        assert len(s.scalars(select(OptimizerEvent)).all()) == 2
+    assert o.situacao("ana")["gasto_usd"] == pytest.approx(0.96)

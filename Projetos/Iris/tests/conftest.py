@@ -79,3 +79,14 @@ def make_settings():
         return Settings(_env_file=None, **valores)
 
     return _criar
+
+
+@pytest.fixture(autouse=True)
+def _sem_eventos_pendentes():
+    """Os eventos pendentes do Monitor (B5) vivem na memória do processo: um teste não vê os do
+    outro."""
+    from optimizer import monitor_bd
+
+    monitor_bd.PENDENTES.clear()
+    yield
+    monitor_bd.PENDENTES.clear()

@@ -35,10 +35,11 @@ def _agora() -> datetime:
     return datetime.now(UTC)
 
 
-def criar(sessao: Session, delimitacao: Delimitacao) -> uuid.UUID:
-    """Registra o pedido em `gerando`. Quem chama faz o commit."""
+def criar(sessao: Session, delimitacao: Delimitacao, dono: str = "anonimo") -> uuid.UUID:
+    """Registra o pedido em `gerando`, com o dono (`X-Iris-Usuario`). Quem chama faz o commit."""
     linha = ProspectiveAnalysis(
         id=uuid.uuid4(),
+        owner=dono,
         question=delimitacao.pergunta,
         scope=delimitacao.model_dump(mode="json"),
         status="gerando",
@@ -65,11 +66,16 @@ def obter(sessao: Session, ident: uuid.UUID) -> ProspectiveAnalysis | None:
     return linha
 
 
-def listar(sessao: Session, *, limite: int, deslocamento: int = 0) -> list[ProspectiveAnalysis]:
+def listar(
+    sessao: Session, *, limite: int, deslocamento: int = 0, dono: str | None = None
+) -> list[ProspectiveAnalysis]:
+    """As mais recentes; com `dono`, só as dele (None = todas, a visão do admin)."""
+    consulta = select(ProspectiveAnalysis)
+    if dono is not None:
+        consulta = consulta.where(ProspectiveAnalysis.owner == dono)
     linhas = list(
         sessao.scalars(
-            select(ProspectiveAnalysis)
-            .order_by(ProspectiveAnalysis.created_at.desc(), ProspectiveAnalysis.id)
+            consulta.order_by(ProspectiveAnalysis.created_at.desc(), ProspectiveAnalysis.id)
             .limit(limite)
             .offset(deslocamento)
         )
@@ -98,12 +104,14 @@ class AnalisesDemais(Exception):
     """Já há `PROSPECTIVE_MAX_SIMULTANEOUS` análises em `gerando`."""
 
 
-def registrar_se_houver_vaga(sessao: Session, delimitacao: Delimitacao, maximo: int) -> uuid.UUID:
+def registrar_se_houver_vaga(
+    sessao: Session, delimitacao: Delimitacao, maximo: int, dono: str = "anonimo"
+) -> uuid.UUID:
     """Confere o limite e cria a linha na mesma transação. Para valer sob corrida, quem chama
     precisa segurar uma trava (o `Orcamento.reservar_e` segura a do orçamento)."""
     if em_andamento(sessao) >= maximo:
         raise AnalisesDemais
-    return criar(sessao, delimitacao)
+    return criar(sessao, delimitacao, dono)
 
 
 def concluir(fabrica, ident: uuid.UUID, geracao: Geracao) -> None:

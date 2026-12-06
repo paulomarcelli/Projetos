@@ -2,13 +2,18 @@
 `GET /optimizer/monitor`.
 
 Cada linha é um `EventoDeChamada` (só números e rótulos: nunca pedido, resposta ou chave) mais
-quem pediu (`usuario`, do cabeçalho `X-Iris-Usuario`) e de onde (`origem`: rota ou CLI). Falha do
-banco não derruba a chamada de modelo: vira um aviso no log, como no `CacheNoBanco`.
+quem pediu (`usuario`, do cabeçalho `X-Iris-Usuario`), o IP (`ip`; "local" na CLI) e de onde
+(`origem`: rota ou CLI). Falha do banco não derruba a chamada de modelo: o evento fica em
+`PENDENTES` (memória do processo), o `Orcamento` o conta como gasto, e a próxima gravação bem
+sucedida tenta de novo (B5 da revisão: o gasto não escapa do orçamento). Se o processo morrer, os
+pendentes se perdem; o aviso no log fica.
 """
 
 from __future__ import annotations
 
 import logging
+import threading
+from dataclasses import dataclass
 from datetime import datetime
 
 from sqlalchemy import Date, Integer, case, cast, func, select
@@ -28,38 +33,88 @@ AGRUPAMENTOS = {
 }
 
 
+MAXIMO_DE_PENDENTES = 10_000
+
+
+@dataclass(frozen=True)
+class Pendente:
+    evento: EventoDeChamada
+    usuario: str
+    origem: str
+    ip: str
+
+
+PENDENTES: list[Pendente] = []
+_TRAVA = threading.Lock()
+
+
+def gasto_pendente(*, usuario: str | None = None, ip: str | None = None, desde=None) -> float:
+    """Custo dos eventos ainda não gravados (filtra por usuário, IP e momento ≥ `desde`)."""
+    with _TRAVA:
+        return sum(
+            p.evento.custo_usd or 0.0
+            for p in PENDENTES
+            if (usuario is None or p.usuario == usuario)
+            and (ip is None or p.ip == ip)
+            and (desde is None or p.evento.momento >= desde)
+        )
+
+
+def _linha(p: Pendente) -> OptimizerEvent:
+    evento = p.evento
+    return OptimizerEvent(
+        at=evento.momento,
+        provider=evento.provedor,
+        model=evento.modelo,
+        task=evento.tarefa,
+        input_tokens=evento.tokens_entrada,
+        output_tokens=evento.tokens_saida,
+        cache_hit_tokens=evento.tokens_cache_acerto,
+        cache_miss_tokens=evento.tokens_cache_falha,
+        reasoning_tokens=evento.tokens_raciocinio,
+        duration_ms=evento.duracao_ms,
+        cost_usd=evento.custo_usd,
+        from_cache=evento.de_cache,
+        success=evento.sucesso,
+        error=evento.erro,
+        user_id=p.usuario,
+        origin=p.origem[:60],
+        ip=p.ip,
+    )
+
+
 class MonitorNoBanco:
-    def __init__(self, fabrica_de_sessoes, *, usuario: str = "anonimo", origem: str = "") -> None:
+    def __init__(
+        self,
+        fabrica_de_sessoes,
+        *,
+        usuario: str = "anonimo",
+        origem: str = "",
+        ip: str | None = None,
+    ) -> None:
         self._fabrica = fabrica_de_sessoes
         self.usuario = usuario
         self.origem = origem
+        self.ip = ip or "local"
 
     def registrar(self, evento: EventoDeChamada) -> None:
+        novo = Pendente(evento, self.usuario, self.origem, self.ip)
+        with _TRAVA:
+            lote = [*PENDENTES, novo]
+            PENDENTES.clear()
         try:
             with self._fabrica() as sessao:
-                sessao.add(
-                    OptimizerEvent(
-                        at=evento.momento,
-                        provider=evento.provedor,
-                        model=evento.modelo,
-                        task=evento.tarefa,
-                        input_tokens=evento.tokens_entrada,
-                        output_tokens=evento.tokens_saida,
-                        cache_hit_tokens=evento.tokens_cache_acerto,
-                        cache_miss_tokens=evento.tokens_cache_falha,
-                        reasoning_tokens=evento.tokens_raciocinio,
-                        duration_ms=evento.duracao_ms,
-                        cost_usd=evento.custo_usd,
-                        from_cache=evento.de_cache,
-                        success=evento.sucesso,
-                        error=evento.erro,
-                        user_id=self.usuario,
-                        origin=self.origem[:60],
-                    )
-                )
+                sessao.add_all([_linha(p) for p in lote])
                 sessao.commit()
         except Exception as erro:  # monitorar nunca derruba a chamada
-            logger.warning("Monitor no banco indisponível (%s)", type(erro).__name__)
+            with _TRAVA:
+                PENDENTES[:0] = lote[-MAXIMO_DE_PENDENTES:]
+                del PENDENTES[MAXIMO_DE_PENDENTES:]
+            logger.warning(
+                "Monitor no banco indisponível (%s); %d evento(s) pendente(s)",
+                type(erro).__name__,
+                len(PENDENTES),
+            )
 
 
 def agregar(

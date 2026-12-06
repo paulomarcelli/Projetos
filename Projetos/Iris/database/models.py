@@ -574,6 +574,7 @@ class ProspectiveAnalysis(Base):
         CheckConstraint("cost_usd >= 0", name="custo_nao_negativo"),
         Index("ix_prospective_analyses_criada", "created_at"),
         Index("ix_prospective_analyses_estado", "status"),
+        Index("ix_prospective_analyses_dono", "owner", "created_at"),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
@@ -588,6 +589,8 @@ class ProspectiveAnalysis(Base):
     error_code: Mapped[str | None] = mapped_column(String(40))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # B3 (migração 0009): o `X-Iris-Usuario` de quem criou. Separação, não autenticação.
+    owner: Mapped[str] = mapped_column(String(64), default="anonimo", server_default="anonimo")
 
 
 class OptimizerEvent(Base):
@@ -598,6 +601,7 @@ class OptimizerEvent(Base):
     __table_args__ = (
         Index("ix_optimizer_events_momento", "at"),
         Index("ix_optimizer_events_usuario_momento", "user_id", "at"),
+        Index("ix_optimizer_events_ip_momento", "ip", "at"),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
@@ -617,6 +621,7 @@ class OptimizerEvent(Base):
     error: Mapped[str | None] = mapped_column(String(80))
     user_id: Mapped[str] = mapped_column(String(64), default="anonimo")
     origin: Mapped[str] = mapped_column(String(60), default="")
+    ip: Mapped[str] = mapped_column(String(64), default="local", server_default="local")  # 0009
 
 
 class OptimizerReservation(Base):
@@ -626,6 +631,7 @@ class OptimizerReservation(Base):
     __table_args__ = (
         CheckConstraint("amount_usd >= 0", name="valor_nao_negativo"),
         Index("ix_optimizer_reservations_abertas", "user_id", "created_at"),
+        Index("ix_optimizer_reservations_ip", "ip", "created_at"),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
@@ -634,3 +640,4 @@ class OptimizerReservation(Base):
     amount_usd: Mapped[float] = mapped_column(Float)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     released_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    ip: Mapped[str] = mapped_column(String(64), default="local", server_default="local")  # 0009

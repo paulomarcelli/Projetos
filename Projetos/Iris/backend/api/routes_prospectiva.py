@@ -21,7 +21,7 @@ from typing import Annotated, Any, Literal
 from fastapi import APIRouter, BackgroundTasks, Depends, Query, Request
 from pydantic import BaseModel
 
-from backend.api.routes_conversa import UsuarioDep, monitor_de, orcamento_de
+from backend.api.routes_conversa import AdminDep, UsuarioDep, ip_de, monitor_de, orcamento_de
 from backend.api.routes_news import ERROS, SessaoDep, SettingsDep, llm_nao_configurado
 from database.models import ProspectiveAnalysis
 from ingestion import errors
@@ -141,7 +141,8 @@ def gerar(
             usuario,
             settings.prospective_max_usd,
             origem="analise",
-            junto=lambda s: armazenamento.registrar_se_houver_vaga(s, corpo, maximo),
+            ip=ip_de(request),
+            junto=lambda s: armazenamento.registrar_se_houver_vaga(s, corpo, maximo, usuario),
         )
     except OrcamentoExcedido as erro:
         raise ErroDocumento(429, "budget_exceeded", str(erro)) from None
@@ -152,7 +153,9 @@ def gerar(
             "Já há análises sendo geradas. Espere uma terminar e tente de novo.",
         ) from None
     try:
-        cliente = fabrica_de_cliente(settings, fabrica, monitor_de(fabrica, usuario, "analise"))
+        cliente = fabrica_de_cliente(
+            settings, fabrica, monitor_de(fabrica, usuario, "analise", ip_de(request))
+        )
     except Exception:
         orcamento.liberar(reserva)
         raise
@@ -171,10 +174,13 @@ def gerar(
 def consultar(
     sessao: SessaoDep,
     ident: uuid.UUID,
+    usuario: UsuarioDep,
+    admin: AdminDep,
     formato: Literal["prospectiva", "frontend"] = "prospectiva",
 ) -> Analise:
+    """Só a do próprio usuário (`X-Iris-Usuario`); a de outro dá 404, como se não existisse."""
     linha = armazenamento.obter(sessao, ident)
-    if linha is None:
+    if linha is None or (linha.owner != usuario and not admin):
         raise ErroDocumento(404, "analysis_not_found", "Análise não encontrada.")
     return _resposta(linha, formato)
 
@@ -182,6 +188,8 @@ def consultar(
 @router.get("/prospective/analyses", response_model=list[ResumoDaAnalise], responses=ERROS)
 def listar(
     sessao: SessaoDep,
+    usuario: UsuarioDep,
+    admin: AdminDep,
     limite: Annotated[int, Query(ge=1, le=100)] = 20,
     deslocamento: Annotated[int, Query(ge=0, le=100_000)] = 0,
 ) -> list[ResumoDaAnalise]:
@@ -194,5 +202,7 @@ def listar(
             concluida_em=x.finished_at,
             custo_usd=round(x.cost_usd or 0.0, 6),
         )
-        for x in armazenamento.listar(sessao, limite=limite, deslocamento=deslocamento)
+        for x in armazenamento.listar(
+            sessao, limite=limite, deslocamento=deslocamento, dono=None if admin else usuario
+        )
     ]

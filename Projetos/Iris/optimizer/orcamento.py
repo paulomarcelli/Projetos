@@ -8,7 +8,14 @@ abertas e o valor pedido, cabem os dois limites:
 
 A conferência roda sob uma trava consultiva do PostgreSQL: duas requisições simultâneas não
 passam juntas do limite. Ao terminar, a reserva é liberada e o gasto real fica nos eventos. Uma
-reserva aberta há mais de `PRAZO_DA_RESERVA` não conta (o processo morreu no meio).
+reserva aberta há mais de `PRAZO_DA_RESERVA` não conta (o processo morreu no meio); o prazo é maior
+que o da geração (30 min), para uma geração lenta não gastar sem reserva. O gasto do dia inclui os
+eventos que o banco recusou e ficaram pendentes na memória (`monitor_bd.PENDENTES`).
+
+**IP (M2 da revisão):** além do limite por usuário, há um limite por IP
+(`OPTIMIZER_IP_DAILY_USD`; vazio = o mesmo do usuário). Trocar o cabeçalho no mesmo IP não
+multiplica o limite. Sem IP (CLI, testes), tudo cai no balde "local". Atrás de um proxy reverso,
+rode o uvicorn com `--proxy-headers` e `--forwarded-allow-ips` para o IP ser o do cliente.
 
 **Usuário:** vem do cabeçalho `X-Iris-Usuario`. NÃO é autenticação: só reparte o orçamento
 enquanto a API roda em ambiente controlado. O limite global protege de quem troca o cabeçalho.
@@ -25,10 +32,12 @@ from typing import Any
 from sqlalchemy import func, select, text, update
 
 from database.models import OptimizerEvent, OptimizerReservation
+from optimizer.monitor_bd import gasto_pendente
 from optimizer.token_guard import OrcamentoExcedido
 
-PRAZO_DA_RESERVA = timedelta(minutes=30)
+PRAZO_DA_RESERVA = timedelta(minutes=45)
 ANONIMO = "anonimo"
+LOCAL = "local"
 _USUARIO = re.compile(r"^[A-Za-z0-9_.-]{1,64}$")
 
 
@@ -47,27 +56,37 @@ class Orcamento:
         *,
         limite_usuario_usd: float,
         limite_global_usd: float,
+        limite_ip_usd: float | None = None,
         agora: Callable[[], datetime] | None = None,
     ) -> None:
         self._fabrica = fabrica_de_sessoes
         self.limite_usuario = limite_usuario_usd
         self.limite_global = limite_global_usd
+        self.limite_ip = limite_ip_usd if limite_ip_usd is not None else limite_usuario_usd
         self._agora = agora or (lambda: datetime.now(UTC))
 
-    def _somas(self, sessao, usuario: str, agora: datetime) -> dict:
+    def _somas(self, sessao, usuario: str, agora: datetime, ip: str = LOCAL) -> dict:
         inicio_do_dia = agora.astimezone(UTC).replace(hour=0, minute=0, second=0, microsecond=0)
         e, r = OptimizerEvent, OptimizerReservation
         gasto = func.coalesce(func.sum(e.cost_usd), 0.0)
         periodo = (e.at >= inicio_do_dia, e.at <= agora)
         reservado = func.coalesce(func.sum(r.amount_usd), 0.0)
         abertas = (r.released_at.is_(None), r.created_at >= agora - PRAZO_DA_RESERVA)
+
+        def pendente(**filtro) -> float:
+            return gasto_pendente(desde=inicio_do_dia, **filtro)
+
         return {
-            "gasto_usd": float(sessao.scalar(select(gasto).where(*periodo, e.user_id == usuario))),
-            "gasto_global_usd": float(sessao.scalar(select(gasto).where(*periodo))),
+            "gasto_usd": float(sessao.scalar(select(gasto).where(*periodo, e.user_id == usuario)))
+            + pendente(usuario=usuario),
+            "gasto_global_usd": float(sessao.scalar(select(gasto).where(*periodo))) + pendente(),
+            "gasto_ip_usd": float(sessao.scalar(select(gasto).where(*periodo, e.ip == ip)))
+            + pendente(ip=ip),
             "reservado_usd": float(
                 sessao.scalar(select(reservado).where(*abertas, r.user_id == usuario))
             ),
             "reservado_global_usd": float(sessao.scalar(select(reservado).where(*abertas))),
+            "reservado_ip_usd": float(sessao.scalar(select(reservado).where(*abertas, r.ip == ip))),
             "dia": inicio_do_dia.date().isoformat(),
         }
 
@@ -89,8 +108,10 @@ class Orcamento:
             }
         )
 
-    def reservar(self, usuario: str, valor_usd: float, *, origem: str) -> uuid.UUID:
-        return self.reservar_e(usuario, valor_usd, origem=origem)[0]
+    def reservar(
+        self, usuario: str, valor_usd: float, *, origem: str, ip: str | None = None
+    ) -> uuid.UUID:
+        return self.reservar_e(usuario, valor_usd, origem=origem, ip=ip)[0]
 
     def reservar_e(
         self,
@@ -98,19 +119,26 @@ class Orcamento:
         valor_usd: float,
         *,
         origem: str,
+        ip: str | None = None,
         junto: Callable[[Any], Any] | None = None,
     ) -> tuple[uuid.UUID, Any]:
         """Reserva e, na MESMA transação e sob a mesma trava, roda `junto(sessao)` (por exemplo,
         conferir o limite de análises simultâneas e criar a linha). Se `junto` levantar, nada é
         gravado: nem a reserva, nem o que `junto` fez."""
         agora = self._agora()
+        ip = (ip or LOCAL)[:64]
         with self._fabrica() as sessao, sessao.begin():
             sessao.execute(text("SELECT pg_advisory_xact_lock(hashtextextended('orcamento', 0))"))
-            s = self._somas(sessao, usuario, agora)
+            s = self._somas(sessao, usuario, agora, ip)
             if s["gasto_usd"] + s["reservado_usd"] + valor_usd > self.limite_usuario:
                 raise OrcamentoExcedido(
                     f"O orçamento diário do usuário (US$ {self.limite_usuario:.2f}) não comporta "
                     "esta ação agora."
+                )
+            if s["gasto_ip_usd"] + s["reservado_ip_usd"] + valor_usd > self.limite_ip:
+                raise OrcamentoExcedido(
+                    f"O orçamento diário por IP (US$ {self.limite_ip:.2f}) não comporta esta "
+                    "ação agora."
                 )
             if s["gasto_global_usd"] + s["reservado_global_usd"] + valor_usd > self.limite_global:
                 raise OrcamentoExcedido(
@@ -123,6 +151,7 @@ class Orcamento:
                 origin=origem[:60],
                 amount_usd=valor_usd,
                 created_at=agora,
+                ip=ip,
             )
             resultado = junto(sessao) if junto is not None else None
             sessao.add(reserva)

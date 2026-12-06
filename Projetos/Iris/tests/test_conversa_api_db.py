@@ -20,6 +20,7 @@ from backend.main import create_app
 from database.models import OptimizerEvent, OptimizerReservation, ProspectiveAnalysis
 from optimizer.cache import CacheEmMemoria
 from optimizer.cache_semantico import CacheSemanticoEmMemoria
+from prospective_engine import conversa_servico
 from prospective_engine.esquema import AnaliseProspectiva
 from prospective_engine.frontend import para_resultado
 from shared.llm.provedores import ClienteLLM, criar_provedor
@@ -93,7 +94,9 @@ def test_primeira_pergunta_abre_a_investigacao_com_etapas(
         assert final["tipo"] == "analise" and final["cenarios"] == "prontos", final
         assert final["versao"] == 1 and final["demonstracao"] is False
         r = c.get(
-            f"/prospective/analyses/{final['investigacaoId']}", params={"formato": "frontend"}
+            f"/prospective/analyses/{final['investigacaoId']}",
+            params={"formato": "frontend"},
+            headers=ANA,
         )
         assert r.json()["estado"] == "pronta"
         assert r.json()["delimitacao"]["atores"] == ["Brasil", "China"]
@@ -115,7 +118,7 @@ def investigacao(make_settings, tmp_path, limpo, grafo):
     app = _app(make_settings, tmp_path, sdk)
     with TestClient(app) as c:
         ident = _perguntar(c, PRIMEIRA)[-1]["resposta"]["investigacaoId"]
-        analise = c.get(f"/prospective/analyses/{ident}").json()["analise"]
+        analise = c.get(f"/prospective/analyses/{ident}", headers=ANA).json()["analise"]
     ids = sorted(
         e["id"] for e in para_resultado(AnaliseProspectiva.model_validate(analise))["evidencias"]
     )
@@ -221,10 +224,12 @@ def test_pedido_invalido_da_422(make_settings, tmp_path, limpo, corpo, cabecalho
 def test_monitor_e_orcamento_depois_de_uma_investigacao(investigacao):
     app, *_ = investigacao
     with TestClient(app) as c:
-        m = c.get("/optimizer/monitor", params={"por": "usuario"}).json()
+        m = c.get("/optimizer/monitor", params={"por": "usuario"}, headers=ANA).json()
         assert [g["grupo"] for g in m["grupos"]] == ["ana"]
         assert m["total_chamadas"] == 2 and m["total_custo_usd"] > 0
-        t = c.get("/optimizer/monitor", params={"por": "tarefa", "usuario": "ana"}).json()
+        t = c.get(
+            "/optimizer/monitor", params={"por": "tarefa", "usuario": "ana"}, headers=ANA
+        ).json()
         assert {g["grupo"] for g in t["grupos"]} == {"extracao", "raciocinio"}
         o = c.get("/optimizer/budget", headers=ANA).json()
         assert o["usuario"] == "ana" and o["gasto_usd"] == pytest.approx(m["total_custo_usd"])
@@ -302,3 +307,54 @@ def test_b1_evidencia_insuficiente_vira_erro_com_a_limitacao(make_settings, tmp_
         final = _perguntar(c, PRIMEIRA)[-1]["resposta"]
     assert final["tipo"] == "erro", final
     assert "evid" in final["mensagem"].lower()
+
+
+# --- revisão da Sabrina (Fases 4 e 5): B3 dono por usuário e M2 IP no orçamento
+
+BIA = {"X-Iris-Usuario": "bia"}
+TOKEN = "token-de-teste-" + "x" * 20
+ADMIN = {"X-Iris-Admin": TOKEN}
+
+
+def _com_admin(app):
+    from pydantic import SecretStr
+
+    app.state.settings = app.state.settings.model_copy(
+        update={"optimizer_admin_token": SecretStr(TOKEN)}
+    )
+    return app
+
+
+def test_b3_analise_e_monitor_so_do_dono(investigacao, fabrica):
+    app, ident, _, _ = investigacao
+    with TestClient(app) as c:
+        assert [a["id"] for a in c.get("/prospective/analyses", headers=ANA).json()] == [ident]
+        assert c.get("/prospective/analyses", headers=BIA).json() == []
+        assert c.get(f"/prospective/analyses/{ident}", headers=BIA).status_code == 404
+        assert c.get(f"/prospective/analyses/{ident}", headers=ANA).status_code == 200
+        final = _perguntar(c, _seguinte(ident), BIA)[-1]["resposta"]
+        assert final == {"tipo": "erro", "mensagem": conversa_servico.MENSAGENS["nao_encontrada"]}
+        m = c.get("/optimizer/monitor", params={"por": "usuario"}, headers=BIA).json()
+        assert m["grupos"] == [] and m["usuario"] == "bia"
+        m = c.get("/optimizer/monitor", params={"por": "usuario"}, headers=ANA).json()
+        assert [g["grupo"] for g in m["grupos"]] == ["ana"]
+        r = c.get("/optimizer/monitor", params={"usuario": "ana"}, headers=BIA)
+        assert r.status_code == 403 and r.json()["code"] == "admin_required"
+        # sem OPTIMIZER_ADMIN_TOKEN, a visão global fica desligada
+        assert c.get("/optimizer/monitor", headers=BIA | ADMIN).json()["grupos"] == []
+    with fabrica() as s:
+        assert s.get(ProspectiveAnalysis, uuid.UUID(ident)).owner == "ana"
+        assert {r.ip for r in s.scalars(select(OptimizerReservation))} == {"testclient"}
+        assert {e.ip for e in s.scalars(select(OptimizerEvent))} == {"testclient"}
+
+
+def test_b3_visao_global_com_o_token_de_admin(investigacao):
+    app, ident, _, _ = investigacao
+    with TestClient(_com_admin(app)) as c:
+        todas = c.get("/prospective/analyses", headers=BIA | ADMIN).json()
+        assert [a["id"] for a in todas] == [ident]
+        assert c.get(f"/prospective/analyses/{ident}", headers=BIA | ADMIN).status_code == 200
+        m = c.get("/optimizer/monitor", params={"por": "usuario"}, headers=BIA | ADMIN).json()
+        assert [g["grupo"] for g in m["grupos"]] == ["ana"] and m["usuario"] is None
+        errado = {"X-Iris-Admin": TOKEN + "y"}
+        assert c.get("/prospective/analyses", headers=BIA | errado).json() == []

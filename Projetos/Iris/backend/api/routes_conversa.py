@@ -4,13 +4,18 @@
     GET  /optimizer/monitor     chamadas, cache, falhas, tokens e custo por grupo e período
     GET  /optimizer/budget      orçamento do dia (UTC) do usuário e o global
 
-O usuário vem do cabeçalho `X-Iris-Usuario` (padrão "anonimo"). NÃO é autenticação: só reparte o
-orçamento diário (`OPTIMIZER_USER_DAILY_USD`); o limite global (`OPTIMIZER_DAILY_USD`) protege de
-quem troca o cabeçalho. Não exponha a API sem autenticação e limite de requisições.
+O usuário vem do cabeçalho `X-Iris-Usuario` (padrão "anonimo"). **Não é autenticação, só
+separação:** reparte o orçamento diário (`OPTIMIZER_USER_DAILY_USD`) e separa o que cada um vê
+(as análises e o Monitor de cada usuário). Quem troca o cabeçalho vira outro usuário; por isso há
+também o limite por IP (`OPTIMIZER_IP_DAILY_USD`) e o global (`OPTIMIZER_DAILY_USD`). A visão
+global (todas as análises, o Monitor de todos) exige o cabeçalho `X-Iris-Admin` igual a
+`OPTIMIZER_ADMIN_TOKEN`; sem a variável, ela fica desligada. Não exponha a API sem autenticação de
+verdade e limite de requisições no proxy.
 """
 
 from __future__ import annotations
 
+import hmac
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from typing import Annotated, Any, Literal
@@ -63,6 +68,25 @@ def usuario_dep(
 UsuarioDep = Annotated[str, Depends(usuario_dep)]
 
 
+def admin_dep(
+    request: Request,
+    x_iris_admin: Annotated[str | None, Header(max_length=200)] = None,
+) -> bool:
+    """True só com `X-Iris-Admin` igual a `OPTIMIZER_ADMIN_TOKEN` (comparação em tempo constante).
+    Sem a variável configurada, sempre False."""
+    token = request.app.state.settings.optimizer_admin_token
+    if token is None or not token.get_secret_value() or not x_iris_admin:
+        return False
+    return hmac.compare_digest(x_iris_admin.encode(), token.get_secret_value().encode())
+
+
+AdminDep = Annotated[bool, Depends(admin_dep)]
+
+
+def ip_de(request: Request) -> str:
+    return request.client.host if request.client else "local"
+
+
 def _fabrica(request: Request):
     fabrica = request.app.state.session_factory
     if fabrica is None:
@@ -75,13 +99,14 @@ def orcamento_de(settings: Settings, fabrica) -> Orcamento:
         fabrica,
         limite_usuario_usd=settings.optimizer_user_daily_usd,
         limite_global_usd=settings.optimizer_daily_usd,
+        limite_ip_usd=settings.optimizer_ip_daily_usd,
     )
 
 
-def monitor_de(fabrica, usuario: str, origem: str):
+def monitor_de(fabrica, usuario: str, origem: str, ip: str | None = None):
     """Memória + log do processo e o banco (o que o painel e o orçamento leem)."""
     return MonitorComposto(
-        monitor_padrao(), MonitorNoBanco(fabrica, usuario=usuario, origem=origem)
+        monitor_padrao(), MonitorNoBanco(fabrica, usuario=usuario, origem=origem, ip=ip)
     )
 
 
@@ -107,11 +132,12 @@ def perguntar(
         fabrica=fabrica,
         settings=settings,
         criar_cliente=lambda: fabrica_de_cliente(
-            settings, fabrica, monitor_de(fabrica, usuario, origem)
+            settings, fabrica, monitor_de(fabrica, usuario, origem, ip_de(request))
         ),
         orcamento=orcamento_de(settings, fabrica),
         usuario=usuario,
         cache_semantico=cache_semantico,
+        ip=ip_de(request),
     )
     eventos = (evento_sse(e) for e in conversa_servico.perguntar(corpo, s))
     return StreamingResponse(
@@ -147,12 +173,21 @@ class PainelDoMonitor(BaseModel):
 @router.get("/optimizer/monitor", response_model=PainelDoMonitor, responses=ERROS)
 def monitor(
     sessao: SessaoDep,
+    quem: UsuarioDep,
+    admin: AdminDep,
     por: Literal["tarefa", "modelo", "usuario", "origem", "dia"] = "tarefa",
     desde: datetime | None = None,
     ate: datetime | None = None,
     usuario: Annotated[str | None, Query(pattern=r"^[A-Za-z0-9_.-]{1,64}$")] = None,
 ) -> PainelDoMonitor:
-    """Período [desde, ate), em UTC; o padrão são as últimas 24 horas. Só números e rótulos."""
+    """Período [desde, ate), em UTC; o padrão são as últimas 24 horas. Só números e rótulos.
+
+    Sem `X-Iris-Admin` válido, mostra só o gasto de quem pede (`X-Iris-Usuario`); pedir o de outro
+    usuário dá 403. Com ele, `usuario` filtra e a ausência mostra todos."""
+    if not admin:
+        if usuario not in (None, quem):
+            raise ErroDocumento(403, "admin_required", "Só a visão de admin mostra outro usuário.")
+        usuario = quem
     ate = ate or datetime.now(UTC)
     desde = desde or ate - timedelta(days=1)
     if desde.tzinfo is None or ate.tzinfo is None:

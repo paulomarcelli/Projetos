@@ -61,6 +61,7 @@ class Servicos:
     orcamento: Orcamento
     usuario: str
     cache_semantico: CacheSemantico | None = None
+    ip: str | None = None  # M2: o orçamento também limita por IP
 
 
 def _etapa(etapa: str) -> dict:
@@ -108,8 +109,9 @@ def _investigacao(pedido: PedidoDeConversa, s: Servicos, hoje: datetime | None) 
             s.usuario,
             s.settings.prospective_max_usd,
             origem="conversa:investigacao",
+            ip=s.ip,
             junto=lambda sessao: armazenamento.registrar_se_houver_vaga(
-                sessao, delimitacao, maximo
+                sessao, delimitacao, maximo, s.usuario
             ),
         )
     except OrcamentoExcedido as erro:
@@ -182,7 +184,7 @@ def _complemento(pedido: PedidoDeConversa, s: Servicos) -> Iterator[dict]:
         return
     with s.fabrica() as sessao:
         linha: ProspectiveAnalysis | None = armazenamento.obter(sessao, ident)
-        if linha is None:
+        if linha is None or linha.owner != s.usuario:  # B3: a de outro "não existe"
             yield _erro(MENSAGENS["nao_encontrada"])
             return
         if linha.status != "pronta" or not linha.analysis:
@@ -191,7 +193,7 @@ def _complemento(pedido: PedidoDeConversa, s: Servicos) -> Iterator[dict]:
         analise = AnaliseProspectiva.model_validate(linha.analysis)
     try:
         reserva = s.orcamento.reservar(
-            s.usuario, RESERVA_DO_COMPLEMENTO_USD, origem="conversa:complemento"
+            s.usuario, RESERVA_DO_COMPLEMENTO_USD, origem="conversa:complemento", ip=s.ip
         )
     except OrcamentoExcedido as erro:
         yield _erro(str(erro))

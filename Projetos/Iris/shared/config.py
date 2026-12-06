@@ -135,6 +135,15 @@ class Settings(BaseSettings):
     # que NÃO é autenticação) e global. Ações pagas reservam o custo máximo antes de gastar.
     optimizer_user_daily_usd: float = Field(default=1.0, gt=0, le=100)
     optimizer_daily_usd: float = Field(default=5.0, gt=0, le=1000)
+    # Revisão das Fases 4 e 5. M2: limite diário por IP (vazio = o mesmo do usuário), para trocar
+    # o cabeçalho não multiplicar o limite. B3: token da visão global (todas as análises e o
+    # Monitor de todos), no cabeçalho X-Iris-Admin; sem ele, a visão global fica desligada.
+    optimizer_ip_daily_usd: float | None = Field(default=None, gt=0, le=1000)
+    optimizer_admin_token: SecretStr | None = None
+    # M3: quantas perguntas da conversa podem estar em curso (no processo e por usuário); acima
+    # disso a resposta é "ocupado" na hora, sem prender thread.
+    conversation_max_streams: int = Field(default=16, ge=1, le=200)
+    conversation_max_streams_per_user: int = Field(default=2, ge=1, le=50)
 
     # Notícias sob demanda (daily_intelligence/sob_demanda.py): buscadas só quando uma análise é
     # criada, sobre o tema dela. É o modo principal; a coleta contínua (worker) é opcional.

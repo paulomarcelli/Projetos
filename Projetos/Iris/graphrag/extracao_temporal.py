@@ -25,13 +25,13 @@ from collections import Counter
 from dataclasses import dataclass, field
 from datetime import date
 
-from graphrag.normalizacao import evidencia_no_texto, normalizar
+from graphrag.normalizacao import nomeia, normalizar, trecho_literal
 from graphrag.predicados import PREDICADOS, lista_para_prompt
 from shared.geografia import detectar_paises, iso3_valido, paises
 from shared.llm.provedores import ClienteLLM, modelo_da_tarefa
 from shared.llm.tokens import estimar_mensagens
 
-VERSAO_DO_EXTRATOR = "grafo-temporal-1"
+VERSAO_DO_EXTRATOR = "grafo-temporal-2"  # 2: regras de ator da revisão da Sabrina (Fase 3)
 SAIDA_MAXIMA = 2000
 TIPOS_DE_ATOR = ("pais", "organizacao", "pessoa", "grupo")
 ASSERCOES = ("fato", "anuncio", "intencao", "especulacao")
@@ -48,13 +48,24 @@ Regras:
 - Entidades: só atores, com "tipo" entre pais, organizacao, pessoa, grupo. Governo, chancelaria,
   presidente falando pelo Estado ou a capital usada como metonímia ("Washington", "Pequim") são o
   país: tipo pais, nome do país e "iso3" (ISO 3166-1 alfa-3) quando souber.
+- Quem age: ato de um grupo (colonos, milícia, rebeldes, manifestantes, empresa) é do grupo, não
+  do Estado: "colonos israelenses atacaram" é o grupo "colonos israelenses", não Israel. Pessoa só
+  vira país quando age em nome do Estado (decisão ou ato oficial); tensão ou briga entre líderes
+  fica entre as pessoas. Relatores e especialistas independentes não são a ONU.
+- Lugar onde algo acontece não é ator: "ataque a navios russos na costa da Líbia" não envolve a
+  Líbia; "ataque no Sudão" não é ato do Sudão.
+- Origem é quem faz; destino é quem recebe o ato. Na dúvida sobre quem fez, não extraia.
 - Relações: "predicado" de UMA lista fechada (nada fora dela):
 {lista_para_prompt()}
+- Parabenizar ou elogiar não é apoiar; alertar sobre um problema ou contar vítimas não é criticar
+  um ator. "critica" e "pressiona" pedem crítica ou pressão dirigida ao destino.
+- A "evidencia" precisa nomear ao menos uma das pontas (nome, sigla ou gentílico).
 - "assercao": fato (aconteceu ou acontece), anuncio (anunciado oficialmente, sem efeito ainda),
   intencao (alguém diz que pretende), especulacao (possibilidade levantada por alguém).
 - "vigencia": em_vigor, encerrada, prevista ou indeterminada, na data do documento.
 - "inicio" e "fim": só se o trecho der a data ou o período (AAAA, AAAA-MM ou AAAA-MM-DD); senão
-  null. Datas relativas ("no ano que vem") contam a partir da data do documento.
+  null. Dia e mês sem ano ("22 de novembro") são do ano do documento. Estado que não existe mais
+  (Alemanha Oriental, União Soviética) é fato histórico: vigência encerrada.
 - "intensidade": baixa, moderada ou alta (força da relação no texto: "tensão" é baixa,
   "guerra" é alta). "confianca": baixa, moderada ou alta (quão claro o trecho é sobre a relação).
 - Nunca use números de probabilidade.
@@ -162,28 +173,66 @@ def _data(valor) -> tuple[date | None, str | None, bool]:
     return valor_data, ("dia" if m[3] else "mes" if m[2] else "ano"), False
 
 
-def _entidade(item: dict) -> EntidadeExtraida | None:
+def _nome_de_pais(nome: str) -> str | None:
+    """ISO3 quando o nome INTEIRO é o nome de um país ou território ("Groenlândia"), não quando só
+    o contém ("colonos israelenses", "Forças Armadas do Sudão")."""
+    achados = detectar_paises(nome)
+    if len(achados) != 1:
+        return None
+    pais = paises()[achados[0]]
+    nomes = {normalizar(n) for n in (pais.nome_pt, pais.nome_en, pais.nome_es, *pais.nomes)}
+    return achados[0] if normalizar(nome) in nomes else None
+
+
+def _entidade(item: dict, paises_do_trecho: list[str]) -> EntidadeExtraida | None:
     nome = str(item.get("nome") or "").strip()
     tipo = item.get("tipo")
     if not nome or tipo not in TIPOS_DE_ATOR or len(nome) > 200:
         return None
     if tipo != "pais":
-        return EntidadeExtraida(nome=nome, tipo=tipo, iso3=None, chave=normalizar(nome))
+        iso = _nome_de_pais(nome)
+        if iso is None:
+            return EntidadeExtraida(nome=nome, tipo=tipo, iso3=None, chave=normalizar(nome))
+        canonico = paises()[iso].nome_pt  # "Groenlândia" como grupo: é o território GRL
+        return EntidadeExtraida(nome=canonico, tipo="pais", iso3=iso, chave=normalizar(canonico))
     detectados = detectar_paises(nome)
     sugerido = str(item.get("iso3") or "").strip().upper()
     if len(detectados) == 1:
         iso3 = detectados[0]
-    elif iso3_valido(sugerido) and (not detectados or sugerido in detectados):
-        iso3 = sugerido
+    elif iso3_valido(sugerido) and (
+        sugerido in detectados or (not detectados and sugerido in paises_do_trecho)
+    ):
+        iso3 = sugerido  # desempate, ou metonímia ("Washington") com o país citado no trecho
     else:
         return EntidadeExtraida(nome=nome, tipo="pais", iso3=None, chave=normalizar(nome))
     canonico = paises()[iso3].nome_pt
     return EntidadeExtraida(nome=canonico, tipo="pais", iso3=iso3, chave=normalizar(canonico))
 
 
-def interpretar(bruto: str, trecho: str) -> ExtracaoTemporal:
+def _anos_com_base(texto: str, data_do_documento: date | None) -> set[int]:
+    """Anos que uma data de vigência pode ter: os escritos no trecho e o do documento."""
+    anos = {int(a) for a in re.findall(r"(?<!\d)(19\d\d|20\d\d|2100)(?!\d)", texto)}
+    if data_do_documento is not None:
+        anos.add(data_do_documento.year)
+    return anos
+
+
+def _nomeia_ponta(literal: str, *pontas: tuple[EntidadeExtraida, str]) -> bool:
+    """A citação nomeia ao menos uma das pontas: pelo nome (canônico ou como o modelo escreveu)
+    ou, para país, por qualquer forma que o detector conhece (sigla, gentílico)."""
+    no_texto = set(detectar_paises(literal))
+    for entidade, nome_dado in pontas:
+        if entidade.iso3 and entidade.iso3 in no_texto:
+            return True
+        if nomeia(entidade.nome, literal) or nomeia(nome_dado, literal):
+            return True
+    return False
+
+
+def interpretar(bruto: str, trecho: str, data_do_documento: date | None = None) -> ExtracaoTemporal:
     """Converte e confere a resposta do modelo. JSON quebrado ou fora do formato → ErroDeExtracao;
-    item ruim → descartado e contado."""
+    item ruim → descartado e contado. A evidência gravada é o trecho LITERAL do texto e precisa
+    nomear uma das pontas; data de vigência só com ano escrito no trecho ou o do documento."""
     try:
         dados = json.loads(bruto)
     except (TypeError, ValueError):
@@ -195,11 +244,13 @@ def interpretar(bruto: str, trecho: str) -> ExtracaoTemporal:
         raise ErroDeExtracao("a resposta do modelo não tem o formato combinado")
 
     texto = limpar_texto_da_fonte(trecho)
+    paises_do_trecho = detectar_paises(texto)
+    anos = _anos_com_base(texto, data_do_documento)
     r = ExtracaoTemporal()
     por_nome: dict[str, EntidadeExtraida] = {}
     unicas: dict[tuple[str, str], EntidadeExtraida] = {}
     for item in dados.get("entidades", []):
-        e = _entidade(item) if isinstance(item, dict) else None
+        e = _entidade(item, paises_do_trecho) if isinstance(item, dict) else None
         if e is None:
             r.descartes["entidade_invalida"] += 1
             continue
@@ -241,13 +292,24 @@ def interpretar(bruto: str, trecho: str) -> ExtracaoTemporal:
         if not campos:
             r.descartes["campo_invalido"] += 1
             continue
-        evidencia = str(item.get("evidencia") or "").strip()
-        if not evidencia_no_texto(evidencia, texto):
+        evidencia = trecho_literal(str(item.get("evidencia") or "").strip(), texto)
+        if evidencia is None:
             r.descartes["sem_evidencia"] += 1
+            continue
+        if not _nomeia_ponta(
+            evidencia, (origem, str(item.get("origem"))), (destino, str(item.get("destino")))
+        ):
+            r.descartes["evidencia_sem_ponta"] += 1
             continue
         inicio, p_inicio, ruim_i = _data(item.get("inicio"))
         fim, p_fim, ruim_f = _data(item.get("fim"))
         r.descartes["data_invalida"] += ruim_i + ruim_f
+        if inicio and inicio.year not in anos:
+            inicio, p_inicio = None, None
+            r.descartes["data_sem_base"] += 1
+        if fim and fim.year not in anos:
+            fim, p_fim = None, None
+            r.descartes["data_sem_base"] += 1
         if inicio and fim and fim < inicio:
             fim, p_fim = None, None
             r.descartes["data_invalida"] += 1
@@ -327,8 +389,8 @@ class ExtratorTemporal:
             json=True,
             pensar=False,
             versao_pipeline=VERSAO_DO_EXTRATOR,
-            validar=lambda texto: interpretar(texto, trecho),
+            validar=lambda texto: interpretar(texto, trecho, data_do_documento),
         )
-        resultado = interpretar(resposta.texto, trecho)
+        resultado = interpretar(resposta.texto, trecho, data_do_documento)
         resultado.de_cache = resposta.de_cache
         return resultado

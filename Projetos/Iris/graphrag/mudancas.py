@@ -4,8 +4,11 @@ Nada é sobrescrito: cada afirmação continua no grafo, e a mudança é um regi
 afirmação de antes à de depois. As afirmações são postas na ordem da data do documento (não da
 extração), então uma fonte antiga extraída depois entra no lugar certo da linha do tempo.
 
-Regras (só conta mudança quando a fonte é MAIS NOVA, data estritamente maior; no mesmo dia é
-divergência entre fontes, não mudança):
+Regras (só conta mudança quando a fonte é de um DIA mais novo, em UTC; no mesmo dia, mesmo em
+horas diferentes, é divergência entre fontes, não mudança):
+- inversao e novo_tipo comparam só asserções comparáveis: fato com fato, anúncio ou intenção
+  com anúncio ou intenção, especulação com especulação ("pode atacar" depois de "coopera" não
+  inverte uma relação de fato);
 - inversao: o tom do par vira (aproximação ↔ atrito) em relação às afirmações mais recentes
   anteriores, que eram todas do tom oposto;
 - novo_tipo: aparece um tipo que o par ainda não tinha, sem inverter o tom;
@@ -22,9 +25,9 @@ from __future__ import annotations
 from collections import defaultdict
 from collections.abc import Iterable
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import UTC, date, datetime
 
-from sqlalchemy import and_, delete, or_, select
+from sqlalchemy import and_, delete, or_, select, text
 from sqlalchemy.orm import Session
 
 from database.models import GraphRelation, GraphRelationChange
@@ -55,6 +58,18 @@ class Mudanca:
     data: datetime
 
 
+GRUPO_DA_ASSERCAO = {"fato": "fato", "anuncio": "declarado", "intencao": "declarado"}
+
+
+def _grupo(a: Afirmacao) -> str | None:
+    """Asserções comparáveis entre si (None = extrator antigo, comparado só com None)."""
+    return GRUPO_DA_ASSERCAO.get(a.assercao, a.assercao)
+
+
+def _dia(a: Afirmacao) -> date:
+    return a.data.astimezone(UTC).date() if a.data.tzinfo else a.data.date()
+
+
 def _no_mesmo_tipo(antes: Afirmacao, depois: Afirmacao) -> str | None:
     if antes.vigencia in ATIVAS and depois.vigencia == "encerrada":
         return "encerramento"
@@ -78,29 +93,39 @@ def detectar(afirmacoes: Iterable[Afirmacao]) -> list[Mudanca]:
     )
     mudancas: list[Mudanca] = []
     for i, atual in enumerate(linha):
-        anteriores = [a for a in linha[:i] if a.data < atual.data]
-        if not anteriores:
-            continue
-        ultima_data = anteriores[-1].data
-        recentes = [a for a in anteriores if a.data == ultima_data]
-        tom = polaridade(atual.tipo)
-        if tom and all(polaridade(a.tipo) == -tom for a in recentes):
-            mudancas.append(Mudanca("inversao", atual.tipo, recentes[-1].id, atual.id, atual.data))
-        elif atual.tipo not in {a.tipo for a in anteriores}:
-            mudancas.append(
-                Mudanca("novo_tipo", atual.tipo, anteriores[-1].id, atual.id, atual.data)
-            )
+        anteriores = [a for a in linha[:i] if _dia(a) < _dia(atual)]
+        comparaveis = [a for a in anteriores if _grupo(a) == _grupo(atual)]
+        if comparaveis:
+            ultimo_dia = _dia(comparaveis[-1])
+            recentes = [a for a in comparaveis if _dia(a) == ultimo_dia]
+            tom = polaridade(atual.tipo)
+            if tom and all(polaridade(a.tipo) == -tom for a in recentes):
+                mudancas.append(
+                    Mudanca("inversao", atual.tipo, recentes[-1].id, atual.id, atual.data)
+                )
+            elif atual.tipo not in {a.tipo for a in comparaveis}:
+                mudancas.append(
+                    Mudanca("novo_tipo", atual.tipo, comparaveis[-1].id, atual.id, atual.data)
+                )
         mesmo_tipo = [a for a in anteriores if a.tipo == atual.tipo]
         if mesmo_tipo and (tipo := _no_mesmo_tipo(mesmo_tipo[-1], atual)):
             mudancas.append(Mudanca(tipo, atual.tipo, mesmo_tipo[-1].id, atual.id, atual.data))
     return mudancas
 
 
+def _travar(sessao: Session, chave: str) -> None:
+    """Trava da transação por chave (coletor e CLI recalculando o mesmo par ao mesmo tempo davam
+    chave duplicada). Só no PostgreSQL; em ordem de par, para não haver impasse."""
+    if sessao.get_bind().dialect.name == "postgresql":
+        sessao.execute(text("SELECT pg_advisory_xact_lock(hashtextextended(:k, 0))"), {"k": chave})
+
+
 def recalcular(sessao: Session, pares: Iterable[tuple[int, int]]) -> int:
     """Refaz as mudanças dos pares tocados (dado derivado; as relações não mudam). Devolve quantas
     mudanças os pares têm agora."""
     total = 0
-    for a, b in {(min(p), max(p)) for p in pares}:
+    for a, b in sorted({(min(p), max(p)) for p in pares}):
+        _travar(sessao, f"mudancas:{a}:{b}")
         sessao.execute(
             delete(GraphRelationChange).where(
                 GraphRelationChange.entity_a == a, GraphRelationChange.entity_b == b

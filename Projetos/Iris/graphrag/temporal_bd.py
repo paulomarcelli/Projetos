@@ -11,13 +11,14 @@ Cada trecho é uma transação: a falha de um não desfaz os outros. O TokenGuar
 
 from __future__ import annotations
 
+import hashlib
 import logging
 from collections import Counter
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 
-from sqlalchemy import exists, func, literal_column, select, update
+from sqlalchemy import exists, func, select, text, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
@@ -145,6 +146,10 @@ def _entidade(sessao: Session, e: EntidadeExtraida) -> int:
     return ident
 
 
+def _sha256(texto: str) -> str:
+    return hashlib.sha256((texto or "").encode("utf-8")).hexdigest()
+
+
 def salvar(
     sessao: Session, trecho: SourceChunk, extracao: ExtracaoTemporal, *, extrator: str
 ) -> tuple[int, int, set[tuple[int, int]]]:
@@ -187,38 +192,62 @@ def salvar(
             "intensity": r.intensidade,
             "confidence": r.confianca,
         }
-        comando = insert(GraphRelation).values(
-            source_id=origem,
-            target_id=destino,
-            kind=r.predicado,
-            evidence=r.evidencia,
-            chunk_id=trecho.id,
-            chunk_sha256=trecho.text_sha256,
-            article_id=fonte.news_article_id,
-            doc_source_id=fonte.id,
-            extractor=extrator,
-            **temporais,
-            **retrato,
+        chave = (
+            GraphRelation.source_id == origem,
+            GraphRelation.target_id == destino,
+            GraphRelation.kind == r.predicado,
+            GraphRelation.doc_source_id == fonte.id,
+            GraphRelation.evidence_sha256 == _sha256(r.evidencia),
         )
-        # Relação já paga com as mesmas pontas, predicado e texto: fica como está. Só a do
-        # extrator antigo (sem asserção) é completada com o que faltava.
-        completar = {k: comando.excluded[k] for k in temporais} | {
-            k: func.coalesce(getattr(GraphRelation, k), comando.excluded[k]) for k in retrato
-        }
-        linha = sessao.execute(
-            comando.on_conflict_do_update(
-                constraint="uq_graph_relations_por_texto",
-                set_=completar,
-                where=GraphRelation.assertion.is_(None),
-            ).returning(GraphRelation.id, literal_column("xmax = 0").label("inserida"))
-        ).first()
-        if linha is None:
-            continue  # já existia, completa
-        pares.add((min(origem, destino), max(origem, destino)))
-        if linha.inserida:
-            novas += 1
-        else:
+        existente = sessao.scalars(select(GraphRelation).where(*chave).with_for_update()).first()
+        if existente is None:
+            # Legado da Fase 2 (sem asserção): a evidência era outra citação do mesmo trecho.
+            existente = sessao.scalars(
+                select(GraphRelation)
+                .where(
+                    *chave[:4],
+                    GraphRelation.assertion.is_(None),
+                    GraphRelation.chunk_sha256 == trecho.text_sha256,
+                )
+                .with_for_update()
+            ).first()
+        if existente is None:
+            linha = sessao.execute(
+                insert(GraphRelation)
+                .values(
+                    source_id=origem,
+                    target_id=destino,
+                    kind=r.predicado,
+                    evidence=r.evidencia,
+                    evidence_sha256=_sha256(r.evidencia),
+                    chunk_id=trecho.id,
+                    chunk_sha256=trecho.text_sha256,
+                    article_id=fonte.news_article_id,
+                    doc_source_id=fonte.id,
+                    extractor=extrator,
+                    **temporais,
+                    **retrato,
+                )
+                .on_conflict_do_nothing(constraint="uq_graph_relations_por_evidencia")
+                .returning(GraphRelation.id)
+            ).first()
+            if linha is not None:  # None: outro processo gravou a mesma afirmação agora
+                novas += 1
+                pares.add((min(origem, destino), max(origem, destino)))
+            continue
+        # A mesma afirmação (mesma citação na mesma fonte) já está paga: volta a apontar para o
+        # trecho atual (reindexação), e a do extrator antigo, sem asserção, é completada.
+        if existente.chunk_id != trecho.id:
+            existente.chunk_id = trecho.id
+            existente.chunk_sha256 = trecho.text_sha256
+        if existente.assertion is None:
+            for campo, valor in temporais.items():
+                setattr(existente, campo, valor)
+            for campo, valor in retrato.items():
+                if getattr(existente, campo) is None:
+                    setattr(existente, campo, valor)
             completadas += 1
+            pares.add((min(origem, destino), max(origem, destino)))
     sessao.flush()
     return novas, completadas, pares
 
@@ -280,6 +309,29 @@ def _status_das_noticias(sessao: Session, fontes: set, extrator: str) -> None:
 # ------------------------------------------------------------------ rodada
 
 
+def _pegar_trecho(sessao: Session, chunk_id: int, extrator: str) -> bool:
+    """Trava o trecho para esta transação (só PostgreSQL) e confere que ninguém o extraiu
+    enquanto esperava na fila."""
+    if sessao.get_bind().dialect.name != "postgresql":
+        return True
+    chave = f"grafo:{extrator}:{chunk_id}"
+    if not sessao.scalar(
+        text("SELECT pg_try_advisory_xact_lock(hashtextextended(:k, 0))"), {"k": chave}
+    ):
+        return False
+    return not sessao.scalar(
+        select(
+            exists().where(
+                GraphExtraction.chunk_id == chunk_id,
+                GraphExtraction.extractor == extrator,
+                GraphExtraction.status == "done",
+                GraphExtraction.text_sha256 == SourceChunk.text_sha256,
+                SourceChunk.id == chunk_id,
+            )
+        )
+    )
+
+
 def extrair_pendentes(
     fabrica,
     extrator,
@@ -300,6 +352,8 @@ def extrair_pendentes(
     fontes: set = {fonte_id} if fonte_id is not None else set()
     for chunk_id, titulo, publicada, precisao in fila:
         with fabrica() as sessao:
+            if not _pegar_trecho(sessao, chunk_id, extrator.nome):
+                continue  # outro processo (coletor ou CLI) está nele ou já terminou: não paga 2×
             trecho = sessao.get(SourceChunk, chunk_id)
             if trecho is None:  # apagado por uma reindexação no meio da rodada
                 continue

@@ -115,7 +115,12 @@ class ExtratorFalso:
         relacoes = []
         if {"Brasil", "União Europeia"} <= nomes:
             relacoes.append(
-                rel("Brasil", "União Europeia", "negocia_com", "retomam negociações do acordo")
+                rel(
+                    "Brasil",
+                    "União Europeia",
+                    "negocia_com",
+                    "Brasil e União Europeia retomam negociações do acordo",
+                )
             )
             relacoes.append(rel("Brasil", "União Europeia", "ataca", "frase que não está no texto"))
         if {"União Europeia", "Mercosul"} <= nomes:
@@ -321,7 +326,10 @@ def test_api_lista_busca_grafo_e_pergunta(coleta, settings, monkeypatch):
         entidades = c.get("/graph/entities", params={"q": "brasil"}).json()
         assert entidades[0]["nome"] == "Brasil"
         detalhe = c.get(f"/graph/entities/{entidades[0]['id']}").json()
-        assert any(r["evidencia"] == "retomam negociações do acordo" for r in detalhe["relacoes"])
+        assert any(
+            r["evidencia"] == "Brasil e União Europeia retomam negociações do acordo"
+            for r in detalhe["relacoes"]
+        )
         assert c.get("/graph/entities/999999").status_code == 404
 
         r = c.post("/news/ask", json={"pergunta": "O Brasil negocia com a União Europeia?"}).json()

@@ -351,3 +351,34 @@ def test_detector_de_probabilidade_e_linear_em_texto_hostil():
     for texto in hostis:
         sem_probabilidade_numerica(texto)
     assert time.perf_counter() - inicio < 3
+
+
+# ------------------------------------------------------------------ revisão da Sabrina (Fase 3)
+
+
+@pytest.mark.parametrize(
+    "frase",
+    [
+        "Nível de confiança: 0,85 para o cenário de ruptura.",
+        "Cenário B — 60%.",
+        "Cenário C: 15 %",
+        "Grau de certeza 0.9 de que haverá acordo.",
+        "Risco de ruptura: 0,3.",
+        "Confidence level = 0.7",
+    ],
+)
+def test_probabilidade_sem_porcentagem_ou_com_rotulo_de_cenario(frase):
+    assert not sem_probabilidade_numerica(frase), frase
+
+
+@pytest.mark.parametrize(
+    "frase",
+    [
+        "A inflação ficou em 0,5% e a chance de corte é alta.",
+        "No cenário B, as tarifas sobem 25% até 2028.",
+        "O risco de ruptura cresceu desde 2024.",
+        "Com 0,3 ponto de alta no PIB, a confiança do mercado voltou.",
+    ],
+)
+def test_numero_perto_de_palavra_de_chance_mas_sem_ligacao_passa(frase):
+    assert sem_probabilidade_numerica(frase), frase

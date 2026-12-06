@@ -240,4 +240,40 @@ def test_servico_monta_o_extrator_temporal_com_cache_no_banco(make_settings, fab
     extrator = extrator_ou_nada(s, fabrica)
     assert isinstance(extrator, ExtratorTemporal)
     assert isinstance(extrator.cliente.cache, CacheNoBanco)
-    assert extrator.nome.endswith("/grafo-temporal-1")
+    from graphrag.extracao_temporal import VERSAO_DO_EXTRATOR
+
+    assert extrator.nome.endswith(f"/{VERSAO_DO_EXTRATOR}")
+
+
+# ------------------------------------------------------------------ revisão da Sabrina (Fase 3)
+
+
+def test_busca_com_grafo_respeita_o_filtro_de_tipo(cliente, grafo):
+    r = cliente.get("/search", params={"q": "Brasil China", "tipo": "pdf", "grafo": "true"})
+    assert r.status_code == 200
+    tipos = {a["tipo_da_fonte"] for a in r.json()["grafo"] or []}
+    assert tipos == {"pdf"}  # o PDF tem relações; as das notícias saem
+
+
+def test_busca_com_grafo_respeita_credibilidade_idioma_e_pais(cliente, grafo):
+    for params in (
+        {"credibilidade_minima": "alta"},
+        {"idioma": "es"},
+        {"pais": "JPN"},
+    ):
+        r = cliente.get("/search", params={"q": "Brasil China", "grafo": "true"} | params)
+        assert r.status_code == 200, params
+        assert r.json()["itens"] == [] and not r.json()["grafo"], params
+
+
+@pytest.mark.parametrize(
+    "rota",
+    [
+        f"/graph/entities/{2**63}/neighborhood",
+        f"/graph/evolution?a={2**63}&b=1",
+        "/graph/entities/-1/neighborhood",
+        "/graph/countries?limite=0",
+    ],
+)
+def test_ids_fora_do_bigint_e_limites_dao_422(cliente, rota):
+    assert cliente.get(rota).status_code == 422

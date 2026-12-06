@@ -328,8 +328,12 @@ def test_trecho_alterado_extrai_de_novo_e_a_relacao_paga_fica(documento_id, fabr
     with fabrica() as s:
         depois = {r.id: r for r in s.scalars(select(GraphRelation))}
         assert antes <= set(depois)  # nenhuma relação paga sumiu
-        orfas = [r for r in depois.values() if r.chunk_id is None]
-        assert orfas and all(r.doc_title == "Relatório Mercosul" for r in orfas)
+        # a mesma citação achada de novo é a mesma afirmação: volta a apontar para o trecho
+        # atual em vez de ficar órfã e duplicar (revisão da Sabrina, Fase 3, item 5)
+        religadas = [r for r in depois.values() if r.id in antes and r.chunk_id is not None]
+        assert religadas and len(depois) == len(antes)
+        for r in religadas:
+            assert r.evidence in s.get(SourceChunk, r.chunk_id).text
 
 
 def test_retencao_nao_apaga_o_grafo_pago(fabrica, make_settings):
@@ -531,3 +535,93 @@ def test_relacoes_entre_paises_para_o_mapa(grafo, fabrica):
         assert not hasattr(conflito, "plausibilidade")
         recentes = temporal.relacoes_entre_paises(s, desde=D(2026, 11, 25))
         assert [(r.origem, r.destino, r.tipo) for r in recentes] == [("BRA", "CHN", "conflito")]
+
+
+# ------------------------------------------------------------------ revisão da Sabrina (Fase 3)
+
+
+def test_duas_assercoes_do_mesmo_par_no_mesmo_trecho_ficam(fabrica):
+    texto = "O Brasil quer cooperar com a China. O Brasil coopera com a China desde 2020."
+    artigo = _noticia(fabrica, excerpt=texto)
+
+    def rel(assercao, vigencia, evidencia):
+        return dict(
+            origem="Brasil",
+            destino="China",
+            predicado="coopera_com",
+            assercao=assercao,
+            vigencia=vigencia,
+            intensidade="moderada",
+            confianca="alta",
+            evidencia=evidencia,
+        )
+
+    bruto = json.dumps(
+        {
+            "entidades": [{"nome": "Brasil", "tipo": "pais"}, {"nome": "China", "tipo": "pais"}],
+            "relacoes": [
+                rel("intencao", "prevista", "O Brasil quer cooperar com a China"),
+                rel("fato", "em_vigor", "O Brasil coopera com a China desde 2020"),
+            ],
+        }
+    )
+    with fabrica() as s:
+        trecho = s.scalar(select(SourceChunk).where(SourceChunk.source_id == artigo))
+        novas, _, _ = temporal_bd.salvar(s, trecho, interpretar(bruto, trecho.text), extrator="x/1")
+        s.commit()
+    assert novas == 2
+
+
+def test_trecho_deslocado_na_reindexacao_mantem_o_vinculo(fabrica):
+    artigo = _noticia(fabrica)
+    temporal_bd.extrair_pendentes(fabrica, ExtratorFalso())
+    with fabrica() as s:
+        a = s.get(NewsArticle, artigo)
+        a.excerpt = "Nota da redação.\n\n" + "a" * 3000 + "\n\n" + a.excerpt
+        s.commit()
+        base.indexar_fonte(s, base.registrar_noticia(s, a), None, modelo="x", dimensao=768)
+        s.commit()
+    temporal_bd.extrair_pendentes(fabrica, ExtratorFalso())
+    with fabrica() as s:
+        rels = s.scalars(select(GraphRelation)).all()
+        assert rels and all(r.chunk_id is not None for r in rels)
+
+
+def test_trecho_em_extracao_por_outro_processo_nao_e_pago_duas_vezes(fabrica):
+    from sqlalchemy import text as sql
+
+    artigo = _noticia(fabrica)
+    with fabrica() as outro:
+        trecho = outro.scalar(select(SourceChunk.id).where(SourceChunk.source_id == artigo))
+        ext = ExtratorFalso()
+        chave = f"grafo:{ext.nome}:{trecho}"
+        outro.execute(sql("SELECT pg_advisory_xact_lock(hashtextextended(:k, 0))"), {"k": chave})
+        rel = temporal_bd.extrair_pendentes(fabrica, ext)  # o "coletor" segura o trecho
+        assert ext.chamadas == [] and rel.trechos == 0
+    ext = ExtratorFalso()
+    temporal_bd.extrair_pendentes(fabrica, ext)  # liberado: agora extrai
+    assert len(ext.chamadas) == 1
+
+
+def test_recalculo_concorrente_do_mesmo_par_nao_duplica(grafo, fabrica):
+    import threading
+
+    from graphrag import mudancas as mudancas_mod
+
+    par = (grafo["BRA"], grafo["CHN"])
+    erros = []
+
+    def rodar():
+        try:
+            with fabrica() as s:
+                mudancas_mod.recalcular(s, [par])
+                s.commit()
+        except Exception as e:  # pragma: no cover - só quando falha
+            erros.append(e)
+
+    fios = [threading.Thread(target=rodar) for _ in range(6)]
+    for f in fios:
+        f.start()
+    for f in fios:
+        f.join()
+    assert erros == []

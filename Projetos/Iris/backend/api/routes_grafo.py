@@ -10,7 +10,7 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from typing import Annotated
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Path, Query
 
 from backend.api.routes_news import ERROS, SessaoDep
 from database.models import GraphEntity
@@ -28,6 +28,9 @@ def utc(momento: datetime | None) -> datetime | None:
 
 
 Momento = datetime | None
+# ids do banco são bigint: fora disso é entrada inválida (422), não erro 500 do driver
+IdDaEntidade = Annotated[int, Path(ge=1, le=2**63 - 1)]
+IdNaConsulta = Annotated[int, Query(ge=1, le=2**63 - 1)]
 
 
 def periodo(desde: Momento, ate: Momento) -> tuple[Momento, Momento]:
@@ -57,7 +60,7 @@ def _conferir_entidades(sessao, *ids: int) -> None:
 )
 def vizinhanca(
     sessao: SessaoDep,
-    entidade_id: int,
+    entidade_id: IdDaEntidade,
     desde: datetime | None = None,
     ate: datetime | None = None,
 ) -> list[temporal.Vizinho]:
@@ -72,7 +75,7 @@ def vizinhanca(
     responses=ERROS,
     summary="Evolução da relação entre duas entidades: afirmações na ordem das datas e mudanças",
 )
-def evolucao(sessao: SessaoDep, a: int, b: int) -> temporal.Evolucao:
+def evolucao(sessao: SessaoDep, a: IdNaConsulta, b: IdNaConsulta) -> temporal.Evolucao:
     _conferir_entidades(sessao, a, b)
     return temporal.evolucao(sessao, a, b)
 
@@ -103,6 +106,9 @@ def relacoes_entre_paises(
     sessao: SessaoDep,
     desde: datetime | None = None,
     ate: datetime | None = None,
+    limite: Annotated[
+        int, Query(ge=1, le=20000, description="afirmações mais recentes agregadas")
+    ] = temporal.LIMITE_DO_MAPA,
 ) -> list[RelacaoEntrePaises]:
     desde, ate = periodo(desde, ate)
-    return temporal.relacoes_entre_paises(sessao, desde=desde, ate=ate)
+    return temporal.relacoes_entre_paises(sessao, desde=desde, ate=ate, limite=limite)

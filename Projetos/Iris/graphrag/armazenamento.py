@@ -85,7 +85,7 @@ def salvar(sessao: Session, trecho: SourceChunk, extracao: Extracao, *, extrator
                 claim_type="afirmacao_de_fonte",
                 **retrato_da_fonte(fonte),
             )
-            .on_conflict_do_nothing(constraint="uq_graph_relations_por_texto")
+            .on_conflict_do_nothing(constraint="uq_graph_relations_por_evidencia")
             .returning(GraphRelation.id)
         ).first()
         novas += resultado is not None

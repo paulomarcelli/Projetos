@@ -219,7 +219,10 @@ Um grafo só (`graph_relations`, migração `0005`) sobre PDFs e notícias. Plan
 - **O grafo pago não some.** `chunk_id`, `article_id` e `doc_source_id` são `ON DELETE SET NULL`
   (conferidos no commit, `DEFERRABLE INITIALLY DEFERRED`, porque há mais de um caminho de
   cascata). A retenção de notícias e a reindexação de PDF deixam de apagar relações; a relação
-  fica legível pelo retrato. Unicidade: (origem, destino, predicado, fonte, hash do trecho).
+  fica legível pelo retrato. Unicidade (migração `0006`): (origem, destino, predicado, fonte,
+  hash da EVIDÊNCIA). Duas citações diferentes do mesmo par no mesmo trecho ficam as duas; a
+  mesma citação achada num trecho novo (reindexação) é a mesma linha e volta a apontar para o
+  trecho atual. A evidência gravada é o trecho literal do texto e precisa nomear uma das pontas.
 - **Países em ISO alfa-3** pelo detector de `shared/geografia` ("EUA", "Estados Unidos" e
   "United States" são a mesma entidade).
 - **Incremental.** `graph_extractions` (trecho, extrator e versão, hash do texto, status,
@@ -227,17 +230,47 @@ Um grafo só (`graph_relations`, migração `0005`) sobre PDFs e notícias. Plan
   A extração passa pelo `ClienteLLM` (TokenGuard → cache no banco → DeepSeek → Monitor), uma
   transação por trecho. Upload de PDF não gasta crédito sozinho: a extração roda pelo
   `python -m graphrag.extrair` ou pelo coletor de notícias (só a matéria recém-indexada).
-- **Mudança, não sobrescrita.** `graph_relation_changes` é dado derivado, refeito por par: só conta
-  mudança quando a fonte é mais nova (data estritamente maior); uma fonte antiga extraída depois
-  entra no lugar certo da linha do tempo.
+- **Mudança, não sobrescrita.** `graph_relation_changes` é dado derivado, refeito por par (com
+  trava por par no PostgreSQL): só conta mudança quando a fonte é de um DIA mais novo, em UTC;
+  inversão e novo tipo comparam só asserções comparáveis (fato com fato, anúncio ou intenção
+  entre si, especulação com especulação). Uma fonte antiga extraída depois entra no lugar certo
+  da linha do tempo. Coletor e CLI não extraem o mesmo trecho ao mesmo tempo (trava por trecho).
 
 | Rota | O que devolve |
 |---|---|
 | `GET /graph/entities/{id}/neighborhood?desde&ate` | Vizinhos com os tipos e as afirmações afirmadas ou vigentes no período. |
 | `GET /graph/evolution?a&b` | Afirmações do par na ordem das datas e as mudanças (antes e depois). |
 | `GET /graph/signals?desde&ate` | Sinais fracos: (par, tipo) que aparece pela primeira vez e mudanças do período. |
-| `GET /graph/countries?desde&ate` | `RelacaoEntrePaises` para o mapa: ISO3, tipo, intensidade (a mais frequente), confiança (alta só com 2 fontes e algum fato), direção pela simetria, evidências `rel:<id>`. Só fato e anúncio; a relação cuja afirmação mais recente diz "encerrada" sai. |
-| `GET /search?grafo=true` | A busca híbrida de sempre e, em `grafo`, as afirmações dos trechos achados e das entidades citadas (com duas ou mais, só as relações entre elas), no período dos filtros. |
+| `GET /graph/countries?desde&ate&limite` | `RelacaoEntrePaises` para o mapa (contrato abaixo). |
+| `GET /search?grafo=true` | A busca híbrida de sempre e, em `grafo`, as afirmações dos trechos achados e das entidades citadas (com duas ou mais, só as relações entre elas), no período dos filtros e com os MESMOS filtros de fonte (tipo, país, região, tema, idioma, credibilidade); afirmação de fonte que já saiu da base fica de fora quando há filtro. |
+
+`/graph/signals` faz tudo no banco com limite (`limite` 1 a 500, padrão 100; índice par + tipo +
+data da `0006`): 0,05 s com 200 mil relações, contra 11,8 s antes. Ids de entidade fora do
+bigint → 422.
+
+#### Contrato estável de `GET /graph/countries` (consumido pelo mapa da interface)
+
+Parâmetros, todos opcionais: `desde`, `ate` (ISO 8601; sem fuso = UTC; invertido → 422
+`invalid_period`) e `limite` (1 a 20000, padrão 5000: quantas afirmações mais recentes entram no
+agregado; protege a rota pública). Resposta: lista de objetos, um por (par de países, tipo):
+
+```json
+{"origem": "BRA", "destino": "CHN", "tipo": "cooperacao", "intensidade": "moderada",
+ "direcao": "bidirecional", "confianca": "alta", "evidencias": ["rel:12", "rel:40"],
+ "cenario": "presente", "descricao": "2 afirmação(ões) de 2 fonte(s) (coopera_com)."}
+```
+
+- `origem`/`destino`: ISO 3166-1 alfa-3, sempre diferentes; `tipo`: `cooperacao`, `competicao`,
+  `conflito`, `dependencia`, `influencia` ou `fluxo`; `direcao`: `origem_para_destino`,
+  `destino_para_origem` ou `bidirecional`; `cenario`: sempre `presente` nesta rota.
+- `intensidade` e `confianca`: `baixa`, `moderada` ou `alta`, em palavras. Nunca número.
+- Regras: só asserções `fato` e `anuncio`; intensidade = a mais frequente (empate: a mais
+  recente); confiança alta com duas fontes independentes e algum fato (a mesma nota de agência
+  em duas fontes conta uma vez); um predicado cuja afirmação mais recente diz "encerrada" sai do
+  par, e os outros predicados do par ficam.
+- `evidencias`: ids `rel:<id>` das afirmações, que `GET /graph/evolution` detalha.
+- Mudanças só acrescentam campos opcionais; nenhum campo acima muda de nome ou de sentido sem
+  combinar com a interface.
 
 Datas sem fuso são UTC; período invertido → 422 `invalid_period`; entidade inexistente → 404.
 `GET /graph/entities/{id}` passou a mostrar relações de PDF e de notícia já apagada (com

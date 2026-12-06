@@ -27,15 +27,17 @@ from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 from datetime import date, datetime
 
-from sqlalchemy import and_, or_, select
+from sqlalchemy import and_, exists, or_, select
 from sqlalchemy.orm import Session, aliased
 
-from database.models import GraphEntity, GraphRelation, GraphRelationChange
+from database.models import GraphEntity, GraphRelation, GraphRelationChange, Source
 from graphrag.consulta import entidades_na_pergunta
+from graphrag.normalizacao import normalizar
 from graphrag.predicados import PREDICADOS
 from shared.esquemas import RelacaoEntrePaises
 
 PRESENTES = {"fato", "anuncio"}
+LIMITE_DO_MAPA = 5000
 
 
 @dataclass(frozen=True)
@@ -185,12 +187,15 @@ def _por_ids(sessao: Session, ids: set[int]) -> dict[int, AfirmacaoComFonte]:
     return {a.id: a for a in _consultar(sessao, GraphRelation.id.in_(ids))}
 
 
-def _mudancas(sessao: Session, *condicoes) -> list[MudancaComAfirmacoes]:
-    linhas = sessao.scalars(
+def _mudancas(sessao: Session, *condicoes, limite: int | None = None) -> list[MudancaComAfirmacoes]:
+    consulta = (
         select(GraphRelationChange)
         .where(*condicoes)
         .order_by(GraphRelationChange.doc_date, GraphRelationChange.id)
-    ).all()
+    )
+    if limite is not None:
+        consulta = consulta.limit(limite)
+    linhas = sessao.scalars(consulta).all()
     afirmacoes = _por_ids(sessao, {m.before_id for m in linhas} | {m.after_id for m in linhas})
     return [
         MudancaComAfirmacoes(
@@ -261,26 +266,59 @@ def sinais(
     ate: datetime | None = None,
     limite: int = 100,
 ) -> Sinais:
-    """Relações cujo (par, tipo) aparece pela primeira vez no período, e mudanças do período."""
+    """Relações cujo (par, tipo) aparece pela primeira vez no período, e mudanças do período.
+
+    Tudo no banco, com limite: só as afirmações do período entram na consulta, e "primeira vez"
+    é um NOT EXISTS de afirmação anterior do mesmo par e tipo (índice par + tipo + data, 0006).
+    Antes, o grafo inteiro era lido a cada chamada (revisão da Sabrina, Fase 3)."""
     _conferir_periodo(desde, ate)
-    primeiras: dict[tuple[int, int, str], AfirmacaoComFonte] = {}
-    for a in _consultar(
-        sessao, GraphRelation.doc_date.is_not(None), GraphRelation.map_type.is_not(None)
-    ):
-        chave = (min(a.origem.id, a.destino.id), max(a.origem.id, a.destino.id), a.tipo)
-        atual = primeiras.get(chave)
-        if atual is None or (a.data, a.id) < (atual.data, atual.id):
-            primeiras[chave] = a
-    novas = [
-        RelacaoNova(tipo=a.tipo, afirmacao=a)
-        for a in primeiras.values()
-        if a.data >= desde and (ate is None or a.data <= ate)
+    anterior = aliased(GraphRelation)
+    mesmo_par = or_(
+        and_(
+            anterior.source_id == GraphRelation.source_id,
+            anterior.target_id == GraphRelation.target_id,
+        ),
+        and_(
+            anterior.source_id == GraphRelation.target_id,
+            anterior.target_id == GraphRelation.source_id,
+        ),
+    )
+    ja_havia = (
+        exists()
+        .where(
+            mesmo_par,
+            anterior.map_type == GraphRelation.map_type,
+            anterior.doc_date.is_not(None),
+            or_(
+                anterior.doc_date < GraphRelation.doc_date,
+                and_(anterior.doc_date == GraphRelation.doc_date, anterior.id < GraphRelation.id),
+            ),
+        )
+        .correlate(GraphRelation)
+    )
+    condicoes = [
+        GraphRelation.doc_date.is_not(None),
+        GraphRelation.map_type.is_not(None),
+        GraphRelation.doc_date >= desde,
+        ~ja_havia,
     ]
+    if ate is not None:
+        condicoes.append(GraphRelation.doc_date <= ate)
+    origem, destino = aliased(GraphEntity), aliased(GraphEntity)
+    linhas = sessao.execute(
+        select(GraphRelation, origem, destino)
+        .join(origem, origem.id == GraphRelation.source_id)
+        .join(destino, destino.id == GraphRelation.target_id)
+        .where(*condicoes)
+        .order_by(GraphRelation.doc_date, GraphRelation.id)
+        .limit(limite)
+    ).all()
+    novas = [RelacaoNova(tipo=r.map_type, afirmacao=_afirmacao(r, o, d)) for r, o, d in linhas]
     novas.sort(key=lambda n: (n.afirmacao.data, n.afirmacao.id))
     condicoes = [GraphRelationChange.doc_date >= desde]
     if ate is not None:
         condicoes.append(GraphRelationChange.doc_date <= ate)
-    return Sinais(novas=novas[:limite], mudancas=_mudancas(sessao, *condicoes)[:limite])
+    return Sinais(novas=novas, mudancas=_mudancas(sessao, *condicoes, limite=limite))
 
 
 def evidencias_para_busca(
@@ -290,12 +328,22 @@ def evidencias_para_busca(
     *,
     desde: datetime | None = None,
     ate: datetime | None = None,
+    condicoes_da_fonte: list | None = None,
     limite: int = 20,
 ) -> list[AfirmacaoComFonte]:
     """Afirmações dos trechos achados pela busca e das entidades citadas na pergunta (com duas ou
-    mais entidades citadas, só as relações entre elas), no mesmo período dos filtros."""
+    mais entidades citadas, só as relações entre elas), no mesmo período dos filtros.
+
+    `condicoes_da_fonte`: condições SQL sobre `Source` (os filtros da busca: tipo, país, região,
+    tema, idioma, credibilidade). Com elas, só entram afirmações de fontes que as cumprem; a
+    afirmação cuja fonte já saiu da base (retenção) não tem como ser conferida e fica de fora."""
     _conferir_periodo(desde, ate)
     periodo = _no_periodo(desde, ate)
+    if condicoes_da_fonte:
+        periodo = and_(
+            *[c for c in (periodo,) if c is not None],
+            GraphRelation.doc_source_id.in_(select(Source.id).where(*condicoes_da_fonte)),
+        )
     vistas: dict[int, AfirmacaoComFonte] = {}
     if chunk_ids:
         for a in _consultar(sessao, GraphRelation.chunk_id.in_(chunk_ids), periodo, limite=limite):
@@ -329,8 +377,30 @@ def _intensidade(afirmacoes: list[AfirmacaoComFonte]) -> str:
     return "baixa"
 
 
+def _vigentes(afirmacoes: list[AfirmacaoComFonte]) -> list[AfirmacaoComFonte]:
+    """Tira o predicado cuja afirmação mais recente diz que acabou; os outros predicados do par
+    ficam ("o acordo acabou" não encerra a cooperação que segue em vigor). Lista do mais recente
+    para o mais antigo."""
+    encerrados = set()
+    vistos = set()
+    for a in afirmacoes:
+        if a.predicado not in vistos:
+            vistos.add(a.predicado)
+            if a.vigencia == "encerrada":
+                encerrados.add(a.predicado)
+    return [a for a in afirmacoes if a.predicado not in encerrados]
+
+
+def _fontes_independentes(afirmacoes: list[AfirmacaoComFonte]) -> int:
+    """Fontes distintas, sem contar duas vezes a mesma nota de agência: a mesma citação (sem
+    acento, caixa e pontuação) em duas fontes é uma fonte só."""
+    fontes = {a.chave_da_fonte for a in afirmacoes}
+    textos = {normalizar(a.evidencia) for a in afirmacoes}
+    return min(len(fontes), len(textos))
+
+
 def _confianca(afirmacoes: list[AfirmacaoComFonte]) -> str:
-    fontes = len({a.chave_da_fonte for a in afirmacoes})
+    fontes = _fontes_independentes(afirmacoes)
     fatos = [a for a in afirmacoes if a.assercao == "fato"]
     if fontes >= 2 and fatos:
         return "alta"
@@ -344,7 +414,10 @@ def relacoes_entre_paises(
     *,
     desde: datetime | None = None,
     ate: datetime | None = None,
+    limite: int = LIMITE_DO_MAPA,
 ) -> list[RelacaoEntrePaises]:
+    """Agrega as `limite` afirmações mais recentes entre países (rota pública: não lê o grafo
+    inteiro)."""
     _conferir_periodo(desde, ate)
     origem, destino = aliased(GraphEntity), aliased(GraphEntity)
     linhas = sessao.execute(
@@ -360,6 +433,7 @@ def relacoes_entre_paises(
             *[c for c in [_no_periodo(desde, ate)] if c is not None],
         )
         .order_by(GraphRelation.doc_date.desc().nulls_last(), GraphRelation.id.desc())
+        .limit(limite)
     ).all()
     grupos: dict[tuple[str, str, str], list[AfirmacaoComFonte]] = defaultdict(list)
     for r, o, d in linhas:
@@ -369,8 +443,9 @@ def relacoes_entre_paises(
 
     saida = []
     for (iso_a, iso_b, tipo), lista in sorted(grupos.items()):
-        if lista[0].vigencia == "encerrada":
-            continue  # a afirmação mais recente diz que acabou
+        lista = _vigentes(lista)
+        if not lista:
+            continue  # a afirmação mais recente de cada predicado diz que acabou
         sentidos = {(a.origem.iso3, a.destino.iso3) for a in lista}
         simetrica = all(
             PREDICADOS.get(a.predicado) and PREDICADOS[a.predicado].simetrico for a in lista
@@ -380,7 +455,7 @@ def relacoes_entre_paises(
         else:
             (de, para), direcao = next(iter(sentidos)), "origem_para_destino"
         predicados = sorted({a.predicado for a in lista})
-        fontes = len({a.chave_da_fonte for a in lista})
+        fontes = _fontes_independentes(lista)
         saida.append(
             RelacaoEntrePaises(
                 origem=de,

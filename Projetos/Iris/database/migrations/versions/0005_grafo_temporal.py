@@ -181,6 +181,19 @@ def upgrade() -> None:
         initially="DEFERRED",
     )
     op.drop_constraint("uq_graph_relations_por_trecho", r, type_="unique")
+    # Na 0004 a mesma relação podia vir de dois trechos com o mesmo texto na mesma fonte (um por
+    # trecho). Pela chave nova elas são a mesma afirmação: fica a de menor id (revisão da
+    # Sabrina, Fase 3: a subida quebrava com UniqueViolation).
+    op.execute(
+        """
+        DELETE FROM graph_relations g USING graph_relations h
+        WHERE g.source_id = h.source_id AND g.target_id = h.target_id AND g.kind = h.kind
+          AND g.doc_source_id IS NOT DISTINCT FROM h.doc_source_id
+          AND g.chunk_sha256 IS NOT DISTINCT FROM h.chunk_sha256
+          AND g.doc_source_id IS NOT NULL AND g.id > h.id
+        """
+    )
+    op.execute("SET CONSTRAINTS ALL IMMEDIATE")  # FKs adiadas: confere antes do próximo ALTER
     op.create_unique_constraint(
         "uq_graph_relations_por_texto",
         r,

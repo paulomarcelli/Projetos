@@ -6,6 +6,7 @@ O arquivo PDF em si fica no disco (STORAGE_DIR). O banco guarda só a chave rela
 
 from __future__ import annotations
 
+import hashlib
 import uuid
 from datetime import date, datetime
 from enum import StrEnum
@@ -425,6 +426,10 @@ class GraphMention(Base):
     )
 
 
+def _sha256(texto: str) -> str:
+    return hashlib.sha256((texto or "").encode("utf-8")).hexdigest()
+
+
 class GraphRelation(Base):
     """Uma relação afirmada num trecho de uma fonte (PDF ou notícia). `evidence` é uma citação
     literal do trecho: relação sem evidência no texto é descartada na extração.
@@ -443,9 +448,10 @@ class GraphRelation(Base):
             "target_id",
             "kind",
             "doc_source_id",
-            "chunk_sha256",
-            name="uq_graph_relations_por_texto",
+            "evidence_sha256",
+            name="uq_graph_relations_por_evidencia",
         ),
+        Index("ix_graph_relations_par_tipo_data", "source_id", "target_id", "map_type", "doc_date"),
     )
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
@@ -457,6 +463,9 @@ class GraphRelation(Base):
     )
     kind: Mapped[str] = mapped_column(String(40))
     evidence: Mapped[str] = mapped_column(Text)
+    evidence_sha256: Mapped[str] = mapped_column(  # migração 0006: chave de unicidade
+        String(64), default=lambda ctx: _sha256(ctx.get_current_parameters()["evidence"])
+    )
     chunk_id: Mapped[int | None] = mapped_column(
         ForeignKey("source_chunks.id", ondelete="SET NULL", deferrable=True, initially="DEFERRED")
     )

@@ -63,9 +63,22 @@ _PREENCHIMENTO = (
     r"(?:\s+(?:de|of|del|da|do|e|é|es|is|em|en|in|a|al|estimada|estimado|estimated|"
     r"around|about|cerca|torno|igual|equal|to|aproximadamente|approximately)){0,4}"
 )
+# Entre a quantidade e a palavra de chance: curta e sem conjunção ("0,5% e a chance de corte" fala
+# de duas coisas). Repetição com limite: o tempo continua linear no tamanho do texto.
+_LIGACAO = r"(?:(?!\b(?:e|and|y|mas|but|pero)\b)[^.;,\n]){0,15}?"
+_DECIMAL = r"(?:0?[.,]\d+|1[.,]0+)(?![\d%])"
+_GRAU = r"(?:confianca|confidence|confianza|certeza|certainty|risco|risk|riesgo)"
 _PADROES_DE_PROBABILIDADE = [
-    # "70% de chance", "1/3 de chance", "likely (70%)", "plausibilidade: 0,7", "odds of 3 to 1"
-    re.compile(rf"{_QUANTIDADE}{_JANELA}\b{_FORTES}\b"),
+    # "70% de chance", "1/3 de chance", "a 60 percent likelihood", "odds of 3 to 1"
+    re.compile(rf"{_QUANTIDADE}{_LIGACAO}\b{_FORTES}\b"),
+    # "Nível de confiança: 0,85", "Risco de ruptura: 0,3", "Confidence level = 0.7"
+    re.compile(rf"\b{_GRAU}\b[^.;\n\d]{{0,25}}?[:=]\s*{_DECIMAL}"),
+    # "Grau de certeza 0.9", "nível de confiança 85%"
+    re.compile(
+        rf"\b(?:grau|nivel|level|grado)\s+(?:de\s+)?{_GRAU}\s*[:=]?\s*(?:{_DECIMAL}|{_PCT})"
+    ),
+    # "Cenário B — 60%", "Cenário C: 15 %"
+    re.compile(rf"\b(?:cenario|scenario|escenario)\s+[a-z]?\s*[-—–:=(]\s*{_NUM}\s*{_POR_CENTO}"),
     re.compile(rf"\b{_FORTES}\b{_JANELA}{_QUANTIDADE}"),
     # "probabilidade de 70", "probabilidade estimada em 70 pontos", "probability = 7"
     re.compile(rf"\b{_FORTES}\b{_PREENCHIMENTO}\s*[:=≈~]?\s*\d"),

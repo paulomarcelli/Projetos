@@ -118,3 +118,53 @@ def test_afirmacao_antiga_sem_assercao_nao_inventa_mudanca_de_vigencia():
     antiga = af(1, "cooperacao", 2024, assercao=None, vigencia=None, intensidade=None)
     r = detectar([antiga, af(2, "cooperacao", 2025, vigencia="encerrada")])
     assert kinds(r) == []
+
+
+# ------------------------------------------------------------------ revisão da Sabrina (Fase 3)
+
+
+def _hora(ident, tipo, dia, hora, **kw):
+    a = af(ident, tipo, 2026, 12, **kw)
+    return Afirmacao(**{**a.__dict__, "data": datetime(2026, 12, dia, hora, tzinfo=UTC)})
+
+
+def test_mesmo_dia_em_horas_diferentes_nao_e_mudanca():
+    assert detectar([_hora(1, "cooperacao", 2, 10), _hora(2, "conflito", 2, 23)]) == []
+
+
+def test_mesmo_dia_conta_pela_data_em_utc():
+    # 23h de 01/12 em Brasília = 02h de 02/12 em UTC: dias diferentes em UTC, é mudança
+    from datetime import timedelta, timezone
+
+    brt = timezone(timedelta(hours=-3))
+    a = Afirmacao(
+        **{**af(1, "cooperacao", 2026).__dict__, "data": datetime(2026, 12, 1, 12, tzinfo=UTC)}
+    )
+    b = Afirmacao(
+        **{**af(2, "conflito", 2026).__dict__, "data": datetime(2026, 12, 1, 23, tzinfo=brt)}
+    )
+    assert [m.tipo for m in detectar([a, b])] == ["inversao"]
+
+
+def test_especulacao_nao_inverte_relacao_de_fato():
+    m = detectar(
+        [_hora(1, "cooperacao", 1, 10), _hora(2, "conflito", 3, 10, assercao="especulacao")]
+    )
+    assert m == []
+
+
+def test_anuncio_de_conflito_depois_de_anuncio_de_cooperacao_inverte():
+    m = detectar(
+        [
+            _hora(1, "cooperacao", 1, 10, assercao="anuncio"),
+            _hora(2, "conflito", 3, 10, assercao="intencao"),
+        ]
+    )
+    assert [x.tipo for x in m] == ["inversao"]
+
+
+def test_intencao_que_vira_fato_continua_concretizacao():
+    m = detectar(
+        [_hora(1, "cooperacao", 1, 10, assercao="intencao"), _hora(2, "cooperacao", 3, 10)]
+    )
+    assert [x.tipo for x in m] == ["concretizacao"]

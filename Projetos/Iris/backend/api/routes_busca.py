@@ -8,6 +8,7 @@ mas roda os modelos locais de embeddings e rerank: não exponha a API sem limite
 from __future__ import annotations
 
 import uuid
+from dataclasses import replace
 from datetime import datetime
 from typing import Annotated
 
@@ -138,6 +139,8 @@ def pesquisar_na_base(
             [r.chunk_id for r in rec.resultados],
             desde=filtros.desde,
             ate=filtros.ate,
+            # os mesmos filtros dos trechos (menos o período, que no grafo inclui a vigência)
+            condicoes_da_fonte=replace(filtros, desde=None, ate=None).condicoes(),
         )
     return RecuperacaoDaBase(
         modo=rec.modo,

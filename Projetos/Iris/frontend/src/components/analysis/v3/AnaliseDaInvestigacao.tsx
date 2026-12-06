@@ -23,7 +23,7 @@ import { useMidia } from "../../../hooks/useMidia";
 import { ajustarConversa, CONVERSA, usePreferencias } from "../../../store/preferencias";
 import { definirAreaCheia, definirPainel } from "../../../store/interface";
 import { ProvedorDoResultado, useResultado } from "../investigacao/contexto";
-import { useInvestigacao } from "../investigacao/hooks/useInvestigacao";
+import { useInvestigacao, type EstadoDaInvestigacao } from "../investigacao/hooks/useInvestigacao";
 import { useConversas } from "../conversa/historico";
 import { ProvedorDoChat, useChatDaAnalise } from "./chatContexto";
 import { ConversaDaInvestigacao, type ModoDaConversa } from "./ConversaDaInvestigacao";
@@ -225,8 +225,10 @@ interface Props {
   aoTrocar?: (p: Parada) => void;
 }
 
-function Visao({ conversa, r, exemplo, aoVerExemplo, abrirDeInicio, paradaPedida, area, cenarioInicial, aoTrocar, prontaParaAbrir, textoGuardado }: Omit<Props, "resultado"> & {
+function Visao({ conversa, r, exemplo, aoVerExemplo, abrirDeInicio, paradaPedida, area, cenarioInicial, aoTrocar, prontaParaAbrir, textoGuardado, carga }: Omit<Props, "resultado"> & {
   textoGuardado: [string, (v: string) => void];
+  /** Como está a análise do servidor que a primeira resposta abriu (quando ainda não está pronta). */
+  carga?: Exclude<EstadoDaInvestigacao, { tipo: "pronto" }>;
   r: ResultadoDeInvestigacao | null;
   exemplo: boolean;
   aoVerExemplo: () => void;
@@ -389,7 +391,7 @@ function Visao({ conversa, r, exemplo, aoVerExemplo, abrirDeInicio, paradaPedida
     [parada, rolarPara, marcarParada, cenario, bloco, irPara, abrirCenario, destaque, destacar, aberto, r, abrirPainel, fecharPainel, estreita, aba],
   );
 
-  const conversaEm = (modo: ModoDaConversa) => <ConversaDaInvestigacao conversa={conversa} r={r} modo={modo} exemplo={exemplo} aoVerExemplo={aoVerExemplo} textoGuardado={textoGuardado} />;
+  const conversaEm = (modo: ModoDaConversa) => <ConversaDaInvestigacao conversa={conversa} r={r} modo={modo} exemplo={exemplo} aoVerExemplo={aoVerExemplo} textoGuardado={textoGuardado} carga={carga} />;
   const analise = r ? (
     <PainelDaAnalise expandido={expandido} aoExpandir={() => setExpandido((v) => !v)} aoFechar={fecharPainel} estreito={estreita} exemplo={exemplo} />
   ) : (
@@ -436,7 +438,7 @@ export function VisaoDaInvestigacao({ conversa: conversaDada, resultado, paradaP
   const conversa = conversaDada ?? (resultado ? conversas.find((c) => c.investigacaoId === resultado.id && c.canal !== "analise") ?? conversas.find((c) => c.investigacaoId === resultado.id) : undefined);
   const primeiro = conversa && conversa.canal !== "analise" ? conversa.turnos[0] : undefined;
   const idDoResultado = resultado ? undefined : primeiro?.resposta.tipo === "analise" ? primeiro.resposta.investigacaoId : undefined;
-  const carregado = useInvestigacao(idDoResultado ?? "__sem-investigacao__");
+  const carregado = useInvestigacao(idDoResultado ?? null);
   const [exemplo, setExemplo] = useState<ResultadoDeInvestigacao | null>(null);
   const r = resultado ?? (idDoResultado && carregado.tipo === "pronto" ? carregado.r : null) ?? exemplo;
   const prontos = !!resultado || (primeiro?.resposta.tipo === "analise" && primeiro.resposta.cenarios === "prontos") || !!exemplo;
@@ -460,6 +462,7 @@ export function VisaoDaInvestigacao({ conversa: conversaDada, resultado, paradaP
       cenarioInicial={cenarioInicial}
       aoTrocar={aoTrocar}
       textoGuardado={textoGuardado}
+      carga={idDoResultado && carregado.tipo !== "pronto" ? carregado : undefined}
     />
   );
   return <ProvedorDoChat>{r ? <ProvedorDoResultado r={r}>{visao}</ProvedorDoResultado> : visao}</ProvedorDoChat>;

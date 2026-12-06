@@ -142,10 +142,12 @@ describe("sidebar v3", () => {
   });
 
   it("a análise de uma investigação fica sob Minhas investigações", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ detail: "Análise não encontrada.", code: "analysis_not_found" }), { status: 404 })));
     em("/app/investigacoes/qualquer");
-    expect(await screen.findByText("Investigação não encontrada")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: "Análise não encontrada" })).toBeInTheDocument();
     const menu = screen.getByRole("navigation", { name: "Menu lateral" });
     expect(within(menu).getByRole("link", { name: "Minhas investigações" })).toHaveAttribute("aria-current", "page");
+    vi.unstubAllGlobals();
   });
 
   it("Recentes: até 8 itens das investigações deste navegador, com o tipo em palavra e Ver todas", () => {

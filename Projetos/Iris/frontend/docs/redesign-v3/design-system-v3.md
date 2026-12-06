@@ -1328,3 +1328,24 @@ rótulos e textos até 500.
 - A resposta "analise" do servidor traz um `investigacaoId` novo, e a interface ainda só sabe carregar a investigação de
   exemplo: ler `GET /prospective/analyses/{id}?formato=frontend` fica para a próxima fase.
 - Teste com o servidor de verdade (não está hospedado): os testes usam um `fetch` falso com o formato do contrato.
+
+## 25. Abrir a análise real do servidor (Sofia, 06/12/2026)
+
+Quando a conversa responde "analise", a interface abre o `investigacaoId` real com
+`GET /prospective/analyses/{id}?formato=frontend` (`src/services/analises.ts`; o envelope traz o estado, e `analise` é o
+`ResultadoDeInvestigacao`). Quem consome é `useInvestigacao` (página da análise, do cenário e a visão conversa + painel).
+A prévia continua abrindo o exemplo. Figma: página 08, quadros E1 em geração (`21:93` escuro, `21:104` claro,
+`21:127` celular) e E2 não encontrada (`21:115`, `21:121`, `21:138`); a variável `color-v3/atencao-suave` entrou em
+v4 · cor e está ligada aos chips de Hipótese e Incerteza.
+
+| Estado | Quando | O que a pessoa vê (`EstadoDaAnalise.tsx`) |
+|---|---|---|
+| Carregando | primeira consulta | "Abrindo a análise" (`role="status"`). |
+| Em geração | envelope `gerando` | "A análise ainda está sendo gerada", desde que horas, "Ela abre sozinha quando ficar pronta", **Conferir agora** e "Próxima conferência em N s; o intervalo cresce até 1 min.". Consulta de novo em 3, 5, 8, 13, 21, 34 s e depois a cada 60 s; com a aba escondida, espera a pessoa voltar; depois de 35 min, para e diz que a geração passou de meia hora. Sem contagem regressiva ao vivo. |
+| Não encontrada | 404 `analysis_not_found` (inclusive análise de outra pessoa) ou id inválido (422) | "Análise não encontrada": "o link pode estar incompleto, a análise foi removida ou pertence a outra pessoa." |
+| Sem motor | 404 sem código, 405, 501 (servidor sem a rota) | O texto antigo: "o motor de investigação não está ligado no servidor". |
+| Sem evidência | `evidencia_insuficiente` sem resultado | Neutro, sem cara de erro: a base não tem fontes sobre a pergunta; nenhum modelo foi chamado. (Com resultado, a análise abre.) |
+| Não terminou | `falhou` | Erro com a mensagem fixa do servidor e "Para gerar outra, faça a pergunta de novo." |
+| Erro de consulta | rede, 5xx, envelope fora do contrato | "Não foi possível abrir a análise agora", o motivo e **Tentar de novo**. |
+
+Na conversa, os mesmos estados aparecem compactos dentro da mensagem da Iris (sem moldura).

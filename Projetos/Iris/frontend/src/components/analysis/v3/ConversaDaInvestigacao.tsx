@@ -24,6 +24,8 @@ import { BotaoTema } from "../../common/SeletorTema";
 import { CaixaDePergunta } from "../../v3/CaixaDePergunta";
 import { ChipEpistemico, COR_CENARIO, LetraCenario } from "../../v3/primitivos";
 import { VerEvidencia } from "./pecas";
+import { EstadoDaAnalise } from "./EstadoDaAnalise";
+import type { EstadoDaInvestigacao } from "../investigacao/hooks/useInvestigacao";
 import { ANO_ATUAL, textoDoHorizonte } from "../../research/consulta/delimitacao";
 import { continuarConversa, iniciarChatDaInvestigacao, interromper, tentarDeNovo, useEtapas } from "../conversa/motor";
 import { ROTULO_FOCO, useChatDaAnalise } from "./chatContexto";
@@ -419,8 +421,11 @@ export function ConversaDaInvestigacao({
   exemplo,
   campoRef,
   textoGuardado,
+  carga,
 }: {
   conversa?: Conversa;
+  /** A análise do servidor ainda não abriu (carregando, gerando, não encontrada, falha, erro). */
+  carga?: Exclude<EstadoDaInvestigacao, { tipo: "pronto" }>;
   r: ResultadoDeInvestigacao | null;
   modo: ModoDaConversa;
   aoVerExemplo: () => void;
@@ -608,6 +613,10 @@ export function ConversaDaInvestigacao({
           </MensagemIris>
         ) : primeiro.resposta.tipo === "analise" && r ? (
           <Resultado r={r} prontos={primeiro.resposta.cenarios === "prontos"} demonstracao={primeiro.resposta.demonstracao} lado={modo === "pagina"} />
+        ) : primeiro.resposta.tipo === "analise" && carga ? (
+          <MensagemIris ocupada={carga.tipo === "carregando" || carga.tipo === "gerando"}>
+            <EstadoDaAnalise estado={carga} compacto />
+          </MensagemIris>
         ) : null)}
 
       {(daAnalise || !conversa) && r && <Resultado r={r} prontos demonstracao={PREVIA} lado={modo === "pagina"} resumo />}

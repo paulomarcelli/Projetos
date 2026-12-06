@@ -6,7 +6,7 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { ProvedorDoResultado, relacaoNaVista } from "../components/analysis/investigacao/contexto";
 import { PaginaAnalise } from "../pages/Analysis/PaginaAnalise";
 import { PaginaCenario } from "../pages/Analysis/PaginaCenario";
@@ -177,7 +177,9 @@ describe("mapa de relações detalhado (componente; saiu de Fundamentos em 06/12
 });
 
 describe("fora da prévia, estados vazios honestos (o motor ainda não existe)", () => {
-  it("todo endereço de investigação leva ao estado vazio, dizendo que o motor não está ligado", () => {
+  it("todo endereço de investigação leva ao estado vazio, dizendo que o motor não está ligado", async () => {
+    // servidor sem a rota de análises: 404 sem o código da análise
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ detail: "Not Found" }), { status: 404 })));
     render(
       <MemoryRouter initialEntries={["/app/investigacoes/exemplo-flavio-2026"]}>
         <Routes>
@@ -185,11 +187,13 @@ describe("fora da prévia, estados vazios honestos (o motor ainda não existe)",
         </Routes>
       </MemoryRouter>,
     );
-    expect(screen.getByText("Investigação não encontrada")).toBeInTheDocument();
+    expect(await screen.findByText("Investigação não encontrada")).toBeInTheDocument();
     expect(screen.getByText(/motor de investigação não está ligado/)).toBeInTheDocument();
+    vi.unstubAllGlobals();
   });
 
-  it("o endereço do cenário leva ao estado vazio", () => {
+  it("o endereço do cenário leva ao estado vazio", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ detail: "Not Found" }), { status: 404 })));
     render(
       <MemoryRouter initialEntries={["/app/investigacoes/exemplo-flavio-2026/cenarios/A"]}>
         <Routes>
@@ -197,6 +201,7 @@ describe("fora da prévia, estados vazios honestos (o motor ainda não existe)",
         </Routes>
       </MemoryRouter>,
     );
-    expect(screen.getByText("Cenário não encontrado")).toBeInTheDocument();
+    expect(await screen.findByText("Cenário não encontrado")).toBeInTheDocument();
+    vi.unstubAllGlobals();
   });
 });

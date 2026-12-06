@@ -4,32 +4,39 @@
  */
 import { useCallback } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
-import { PREVIA } from "../../config/env";
 import { ROTAS } from "../../config/rotas";
 import { useInvestigacao } from "../../components/analysis/investigacao/hooks/useInvestigacao";
 import { AnaliseDaInvestigacao } from "../../components/analysis/v3/AnaliseDaInvestigacao";
 import { paradaDoEndereco, type Parada } from "../../components/analysis/v3/prospectiva";
-import { EstadoV3 } from "../../components/v3/primitivos";
+import { EstadoDaAnalise } from "../../components/analysis/v3/EstadoDaAnalise";
 import { useTrilha } from "../../store/interface";
 import { useTituloDaPagina } from "../../utils/tituloDaPagina";
 
 /** Na prévia há a investigação de exemplo: um endereço errado não quer dizer que o motor está desligado. */
 export const NAO_CORRESPONDE = "Este endereço não corresponde a nenhuma das suas investigações. O link pode estar incompleto, ou a investigação foi removida.";
 
-function NaoEncontrada() {
-  useTrilha([{ rotulo: "Minhas investigações", para: ROTAS.investigacoes }, { rotulo: "Investigação não encontrada" }]);
+/** Os estados que não são "pronto" (carregando, gerando, não encontrada, sem motor, sem evidência, falha, erro). */
+function SemAnalise({ estado }: { estado: Exclude<ReturnType<typeof useInvestigacao>, { tipo: "pronto" }> }) {
+  const titulo = {
+    carregando: "Abrindo a investigação",
+    gerando: "Análise em geração",
+    ausente: "Análise não encontrada",
+    "sem-motor": "Investigação não encontrada",
+    insuficiente: "Sem evidência na base",
+    falhou: "Análise não terminou",
+    erro: "Análise indisponível",
+  }[estado.tipo];
+  useTrilha(estado.tipo === "carregando" ? null : [{ rotulo: "Minhas investigações", para: ROTAS.investigacoes }, { rotulo: titulo }]);
   return (
-    <EstadoV3
-      titulo="Investigação não encontrada"
+    <EstadoDaAnalise
+      estado={estado}
       nivel={1}
-      acao={
+      acaoAusente={
         <Link to={ROTAS.investigacoes} className="v3-botao v3-botao-secundario v3-botao-pequeno">
           Voltar às investigações
         </Link>
       }
-    >
-      {PREVIA ? NAO_CORRESPONDE : "Ainda não há investigações processadas: o motor de investigação não está ligado no servidor. Quando estiver, cada resultado terá um endereço próprio como este."}
-    </EstadoV3>
+    />
   );
 }
 
@@ -51,10 +58,9 @@ export function PaginaAnalise() {
       ),
     [setParams],
   );
-  if (estado.tipo === "carregando") return <EstadoV3 tipo="carregando" titulo="Abrindo a investigação" moldura={false} />;
   if (estado.tipo === "pronto")
     return <AnaliseDaInvestigacao key={estado.r.id} r={estado.r} paradaPedida={paradaDoEndereco(params.get("parada"))} area={params.get("area")} aoTrocar={aoTrocar} />;
-  return <NaoEncontrada />;
+  return <SemAnalise estado={estado} />;
 }
 
 export default PaginaAnalise;

@@ -91,8 +91,8 @@ function RespostaDoTurno({ conversaId, turno, complementar, horizonte }: { conve
 function ComResultado({ id, demonstracao, perguntaFeita, children }: { id: string; demonstracao: boolean; perguntaFeita?: string; children: ReactNode }) {
   const estado = useInvestigacao(id);
   if (estado.tipo === "carregando") return <LinhasEsqueleto linhas={4} />;
-  if (estado.tipo === "ausente")
-    return <Falha mensagem="O resultado desta investigação não está disponível neste navegador." />;
+  if (estado.tipo !== "pronto")
+    return <Falha mensagem="O resultado desta investigação não está disponível agora." />;
   const outraPergunta = perguntaFeita && perguntaFeita.trim() !== estado.r.pergunta.trim();
   return (
     <ProvedorDoResultado r={estado.r}>

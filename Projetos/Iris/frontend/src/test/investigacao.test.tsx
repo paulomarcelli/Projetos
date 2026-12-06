@@ -8,7 +8,6 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { describe, expect, it } from "vitest";
 import { ProvedorDoResultado, relacaoNaVista } from "../components/analysis/investigacao/contexto";
-import { AnaliseDaInvestigacao } from "../components/analysis/v3/AnaliseDaInvestigacao";
 import { PaginaAnalise } from "../pages/Analysis/PaginaAnalise";
 import { PaginaCenario } from "../pages/Analysis/PaginaCenario";
 import { INVESTIGACAO_EXEMPLO as r } from "../previa/investigacao-exemplo";
@@ -82,21 +81,22 @@ describe("integridade do exemplo (rastreabilidade)", () => {
   });
 });
 
-describe("mapa de relações embutido (Fundamentos → Sistema e atores)", () => {
-  /** O endereço antigo ?area=relacoes abre Fundamentos com o Sistema aberto; o mapa carrega sob demanda. */
+describe("mapa de relações detalhado (componente; saiu de Fundamentos em 06/12, o painel usa o mapa de Conjuntura)", () => {
+  /** O componente segue em uso fora do painel; aqui ele é montado sozinho. */
   async function montar() {
     const v = render(
       <MemoryRouter>
-        <AnaliseDaInvestigacao r={r} paradaPedida={null} area="relacoes" />
+        <ProvedorDoResultado r={r}>
+          <MapaGeopolitico painelProprio={false} />
+        </ProvedorDoResultado>
       </MemoryRouter>,
     );
     await screen.findByRole("group", { name: /Vista do mapa/ }, { timeout: 4000 });
     return v;
   }
 
-  it("mostra o título da investigação e o seletor Hoje / A / B / C da mesma investigação", async () => {
+  it("mostra o seletor Hoje / A / B / C da mesma investigação", async () => {
     await montar();
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(r.pergunta);
     const seletor = screen.getByRole("group", { name: /Vista do mapa/ });
     expect(
       within(seletor)
@@ -144,17 +144,6 @@ describe("mapa de relações embutido (Fundamentos → Sistema e atores)", () =>
     const mudou = within(leitura).getByRole("region", { name: "O que mudou em relação a hoje" });
     expect(within(mudou).getByRole("region", { name: "Mudam de natureza" })).toHaveTextContent(/competição.*→.*cooperação/);
     expect(screen.queryByRole("button", { name: /O que mudou em relação a hoje/ })).not.toBeInTheDocument();
-  });
-
-  it("clicar num país abre o painel com o essencial; detalhes e fontes ficam a um clique", async () => {
-    const { container } = await montar();
-    const mapa = container.querySelector("[data-mapa-protegido]") as HTMLElement;
-    await userEvent.click(within(mapa).getByRole("button", { name: /^Estados Unidos \(governo Trump\)/ }));
-    const painel = screen.getByRole("complementary", { name: "Painel contextual" });
-    expect(within(painel).getByText("Papel na dinâmica")).toBeInTheDocument();
-    // no painel lateral da página os detalhes já vêm abertos (o flutuante do mapa os recolhia)
-    await userEvent.click(within(painel).getAllByRole("button", { name: /^Ver evidência e fontes/ })[0]);
-    expect(within(painel).getByText("Implicação prospectiva")).toBeInTheDocument();
   });
 
   it("a legenda compacta também filtra as categorias de relação", async () => {

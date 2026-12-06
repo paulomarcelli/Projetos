@@ -125,7 +125,7 @@ describe("leitura contínua (v4: sem barra de paradas)", () => {
     expect(screen.getAllByText(/plausibilidade/i).length).toBeGreaterThan(0);
   });
 
-  it("Fundamentos: blocos fechados por padrão, cada um diz a que serve (sem o rótulo de etapa); ?area=relacoes abre o Sistema com o mapa protegido", async () => {
+  it("Fundamentos: blocos fechados por padrão, cada um diz a que serve (sem o rótulo de etapa); ?area=relacoes abre o Sistema, sem o mapa antigo", async () => {
     const { container, unmount } = analise({ parada: "fundamentos" });
     const blocos = container.querySelectorAll("#secao-fundamentos details");
     expect(blocos.length).toBe(5);
@@ -137,15 +137,8 @@ describe("leitura contínua (v4: sem barra de paradas)", () => {
 
     const outra = analise({ area: "relacoes" });
     expect(outra.container.querySelector("#fund-sistema details")).toHaveAttribute("open");
-    const mapa = await waitFor(() => {
-      const el = outra.container.querySelector("[data-mapa-protegido]");
-      if (!el) throw new Error("sem mapa");
-      return el;
-    });
-    // o mapa embutido fica dentro de .escopo-mapa (tokens antigos) e não usa nenhum token v3
-    expect(mapa).toHaveClass("escopo-mapa");
-    expect((await within(mapa as HTMLElement).findAllByText(/Hoje/, {}, { timeout: 3000 })).length).toBeGreaterThan(0);
-    expect(mapa.innerHTML).not.toMatch(/v3-/);
+    // o mapa detalhado antigo saiu de Fundamentos (06/12): o painel tem só o mapa de Conjuntura e atores
+    expect(outra.container.querySelector("#fund-sistema [data-mapa-protegido]")).toBeNull();
   });
 
   it("ir a uma seção por um link é avisado a quem chama (a página põe ?parada= no endereço)", async () => {
@@ -708,10 +701,10 @@ describe("estados ainda não desenhados (para a Sofia revisar)", () => {
     expect(screen.getByRole("button", { name: /Ver a delimitação nova/ })).toBeInTheDocument();
   });
 
-  it("Fundamentos dentro do painel: os 5 blocos, com o mapa protegido no Sistema", () => {
+  it("Fundamentos dentro do painel: os 5 blocos, sem o mapa antigo (o mapa fica só em Conjuntura e atores)", () => {
     const { container } = analise({ area: "relacoes" });
     expect(container.querySelectorAll("#painel-conteudo section[id^='fund-']")).toHaveLength(5);
-    expect(container.querySelector("#painel-conteudo [data-mapa-protegido].escopo-mapa")).not.toBeNull();
+    expect(container.querySelector("#painel-conteudo [data-mapa-protegido]")).toBeNull();
   });
 });
 

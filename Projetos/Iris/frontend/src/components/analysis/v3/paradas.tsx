@@ -29,8 +29,6 @@ import {
   rompeComReferencia,
 } from "./prospectiva";
 
-// O mapa (área protegida) é pesado: só carrega quando o bloco "Sistema e atores" abre.
-const MapaGeopolitico = lazy(() => import("../../relations/MapaGeopolitico").then((m) => ({ default: m.MapaGeopolitico })));
 // O mapa de relações entre países (§23) mora em Conjuntura e atores; carrega à parte para não pesar a abertura.
 const MapaDeRelacoes = lazy(() => import("../../relations/motor/MapaDeRelacoes").then((m) => ({ default: m.MapaDeRelacoes })));
 
@@ -152,7 +150,7 @@ function ConjunturaEAtores() {
             </ul>
             {r.atores.length > atores.length && (
               <button type="button" className="w-fit min-h-11 v3-link v3-legenda print:hidden" onClick={abrirSistema}>
-                Ver os {r.atores.length} atores e o mapa detalhado
+                Ver os {r.atores.length} atores
               </button>
             )}
           </div>
@@ -396,19 +394,6 @@ function CabecaDoBloco({ titulo, resumo, serve }: { titulo: string; resumo: stri
   );
 }
 
-function MapaEmbutido() {
-  // O mapa recebe o espaço e a moldura que tinha antes; .escopo-mapa devolve os tokens antigos.
-  return (
-    <div className="escopo-mapa fundo-cartografico overflow-hidden rounded-[14px] p-3 sm:p-4" data-mapa-protegido>
-      <div className="h-[max(520px,calc(100dvh-var(--altura-topo,0px)-10rem))]">
-        <Suspense fallback={<p className="text-legenda text-texto-3">Carregando o mapa…</p>}>
-          <MapaGeopolitico painelProprio={false} />
-        </Suspense>
-      </div>
-    </div>
-  );
-}
-
 export function ParadaFundamentos({ inicial }: { inicial?: BlocoFundamento | null }) {
   const { r, ix } = useResultado();
   const visao = useVisao();
@@ -478,8 +463,6 @@ export function ParadaFundamentos({ inicial }: { inicial?: BlocoFundamento | nul
                 </li>
               ))}
             </ul>
-            <p className="m-0 v3-legenda text-v3-texto-3">Mapa de relações atual, sem nenhuma mudança:</p>
-            {abertos.has("sistema") && <MapaEmbutido />}
           </div>
         </Expansivel>
       </section>

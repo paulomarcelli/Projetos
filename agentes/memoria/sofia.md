@@ -350,6 +350,15 @@ aqui.
 - 04/12/2026 · Iris módulos do cenário: "tipo dito uma vez" só quando TODOS os itens têm o mesmo tipo; com tipos
   misturados o selo fica no item (é informação). Ao trocar a coleção de variáveis no Figma, procure texto com a mesma
   variável do fundo do pai (pílulas ficam ilegíveis) e confira que sobrou 0 ligação à coleção antiga.
+- 06/12/2026 · SVG no Iris: o `:focus-visible` global desenha retângulo em `<g tabIndex>`; desligue com
+  `.iris-v3 .classe:focus-visible { outline: none }` e desenhe o anel no SVG. `stroke-width` do CSS vence o atributo:
+  para variar por elemento use `style`. Não use `data-cenario` em botão novo (teste da análise conta esse atributo).
+  Mapa no celular: sem zoom nem arraste; recorte na região do país em foco e marque os de fora na borda ("China →").
+  Rótulo apagado: apague só o ponto e troque o texto para `texto-3` (opacidade no texto quebra o AA).
+- 06/12/2026 · Figma: mapa grande entra bem como SVG via `upload_assets` e depois recolore com variáveis. Não dá
+  `insertChild` dentro de instância: ponha a instância no componente e use `swapComponent`. Quadro com largura "hug" e
+  linha em WRAP cresce sem limite: fixe a largura antes (`counterAxisSizingMode='FIXED'`). `rm -rf` é bloqueado: grave
+  capturas novas em outra pasta em vez de apagar.
 
 ## Registro de tarefas
 
@@ -388,6 +397,7 @@ Uma linha por tarefa. Resultado: **perfeito** (sem retrabalho), **com ajustes** 
 | 04/12/2026 | Iris v4 "Noite clara": paleta AA nova nos dois temas (v4.css), análise sem o retângulo de foco, biblioteca em colunas com resumo, login dividido, landing mais limpa e título de partículas "O que vamos explorar com prospectiva?" (pedido no meio); Figma: coleção v4 · cor + página 05; 7 commits locais em iris/v4 (e70c691…60f9be9) | aguardando o retorno do Paulo | cerca de 3 h | sem créditos de IA | Herói da landing quase igual (precisa decisão do Paulo); telas 03/04 do Figma ainda na coleção do Horizonte. |
 | 04/12/2026 | Iris · análise para o FutuRI Lab (RI): menos poluição, ordem do policy brief, conjuntura e atores, cenários com anatomia igual (narrativa, sinais, implicações), "cenários (contrafactuais)", lugar do Exportar policy brief; Figma página 06; 5 commits locais (d4510a7…dc81230) | aguardando o retorno do Paulo | cerca de 1 h 30 | sem créditos de IA | Módulos do cenário aberto ainda carregados de selos; ABNT depende de dados que o resultado não traz. |
 | 04/12/2026 | Iris pendências v4: 9 módulos do cenário limpos (cabeçalho único, tipo uma vez, linha do tempo neutra), Figma 03/04 na v4 · cor + login dividido e biblioteca em colunas, legado do acervo migrado; 4 commits locais (1af93cf…0fc5314) | aguardando o retorno do Paulo | cerca de 1 h 30 | sem créditos de IA | Telas 03/04 do Figma ainda na composição antiga; celular do login e da biblioteca não desenhado. |
+| 06/12/2026 | Iris v4 · mapa de relações entre países no painel da análise (Conjuntura e atores): Hoje/A/B/C, período, tipo, toque mostra fontes, lista em texto, 390 sem rolagem lateral; Figma Horizonte página 07; 2 commits locais (247301e, 1584dda) | aguardando o retorno do Paulo | cerca de 3 h | sem créditos de IA | Rota real ainda sem texto das fontes (pedido à Karol); seleção e detalhe não desenhados no Figma; sem teste em aparelho real. |
 
 - 01/12/2026: o Paulo APROVOU a logo nova da Iris (3 estrelas, redesenho no Affinity), em petróleo dentro do app (papel no tema escuro, simplificada até 24 px). O roxo fica só em peças de marca. A landing continua com a logo antiga até nova decisão.
 

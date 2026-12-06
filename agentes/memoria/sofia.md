@@ -359,6 +359,13 @@ aqui.
   `insertChild` dentro de instância: ponha a instância no componente e use `swapComponent`. Quadro com largura "hug" e
   linha em WRAP cresce sem limite: fixe a largura antes (`counterAxisSizingMode='FIXED'`). `rm -rf` é bloqueado: grave
   capturas novas em outra pasta em vez de apagar.
+- 06/12/2026 · Tipo "limitação" (a base não sustenta): neutro de propósito (recuo + texto-2, glifo "fim da base"),
+  nunca âmbar nem vermelho; resposta só com limitações = frase calma + caixa recuo, sem role=alert. Serviço de SSE: trate
+  também erro em JSON antes do fluxo (422/503) e 2xx em JSON; 404 = "não ligada"; corte o contexto nos limites do
+  servidor antes de enviar. Testes antigos que contavam com "sem servidor" precisam de fetch falso (404). Antes/depois
+  de outra versão: `git worktree add --detach` + symlink do node_modules + vite em outra porta; tire com
+  `git worktree remove --force` (não apaga o alvo do symlink). Figma: clonar uma seção com conjunto de componentes
+  DUPLICA os componentes; para a referência no outro tema, faça um quadro com instâncias.
 
 ## Registro de tarefas
 
@@ -398,6 +405,7 @@ Uma linha por tarefa. Resultado: **perfeito** (sem retrabalho), **com ajustes** 
 | 04/12/2026 | Iris · análise para o FutuRI Lab (RI): menos poluição, ordem do policy brief, conjuntura e atores, cenários com anatomia igual (narrativa, sinais, implicações), "cenários (contrafactuais)", lugar do Exportar policy brief; Figma página 06; 5 commits locais (d4510a7…dc81230) | aguardando o retorno do Paulo | cerca de 1 h 30 | sem créditos de IA | Módulos do cenário aberto ainda carregados de selos; ABNT depende de dados que o resultado não traz. |
 | 04/12/2026 | Iris pendências v4: 9 módulos do cenário limpos (cabeçalho único, tipo uma vez, linha do tempo neutra), Figma 03/04 na v4 · cor + login dividido e biblioteca em colunas, legado do acervo migrado; 4 commits locais (1af93cf…0fc5314) | aguardando o retorno do Paulo | cerca de 1 h 30 | sem créditos de IA | Telas 03/04 do Figma ainda na composição antiga; celular do login e da biblioteca não desenhado. |
 | 06/12/2026 | Iris v4 · mapa de relações entre países no painel da análise (Conjuntura e atores): Hoje/A/B/C, período, tipo, toque mostra fontes, lista em texto, 390 sem rolagem lateral; Figma Horizonte página 07; 2 commits locais (247301e, 1584dda) | aguardando o retorno do Paulo | cerca de 3 h | sem créditos de IA | Rota real ainda sem texto das fontes (pedido à Karol); seleção e detalhe não desenhados no Figma; sem teste em aparelho real. |
+| 06/12/2026 | Iris v4 · conversa em SSE (POST /conversation/ask), afirmações com chip e "Ver fonte e trecho", tipo "limitação" novo (Figma página 08, depois código); achados M4/B2 da Sabrina; 2 commits locais (9367e9d, 9dc7dd5) | aguardando o retorno do Paulo | cerca de 2 h | sem créditos de IA | Resposta "analise" do servidor ainda não abre a investigação nova; sem teste com o servidor real. |
 
 - 01/12/2026: o Paulo APROVOU a logo nova da Iris (3 estrelas, redesenho no Affinity), em petróleo dentro do app (papel no tema escuro, simplificada até 24 px). O roxo fica só em peças de marca. A landing continua com a logo antiga até nova decisão.
 

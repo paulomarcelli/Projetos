@@ -1,0 +1,152 @@
+/*
+ * Mapa de relações entre países no painel da análise (design-system-v3 §23). Só tokens v3 (v4.css): funciona nos
+ * dois temas sem regra própria de tema. Movimento: a linha aparece por opacidade (200 ms) ao trocar de vista; nada
+ * com "reduzir movimento".
+ */
+.mapa-rel-caixa {
+  background: var(--color-v3-superficie);
+  border: 1px solid var(--color-v3-linha);
+  border-radius: 14px;
+  touch-action: pan-y; /* o mapa não tem gesto próprio: a rolagem da página continua */
+}
+.mapa-rel-terra {
+  fill: var(--color-v3-recuo);
+  stroke: var(--color-v3-linha-forte);
+  stroke-width: 0.5;
+}
+:root[data-tema="claro"] .mapa-rel-terra {
+  fill: var(--color-v3-areia);
+  stroke: var(--color-v3-superficie);
+}
+.mapa-rel-terra[data-envolvido] {
+  fill: var(--color-v3-areia);
+}
+:root[data-tema="claro"] .mapa-rel-terra[data-envolvido] {
+  fill: var(--color-v3-linha-forte);
+}
+.mapa-rel-terra[data-selecionado] {
+  fill: color-mix(in srgb, var(--color-v3-acao) 28%, var(--color-v3-recuo));
+}
+
+.mapa-rel-rotulo {
+  font: 500 12.5px/1 var(--font-interface);
+  fill: var(--color-v3-texto-2);
+  stroke: var(--color-v3-superficie);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+/* país fora do recorte: o ponto apaga, o nome só passa para texto-3 (continua AA: 6,4 e 6,2:1) */
+.mapa-rel-no[data-apagado] .mapa-rel-rotulo {
+  fill: var(--color-v3-texto-3);
+}
+.mapa-rel-no[data-selecionado] .mapa-rel-rotulo {
+  fill: var(--color-v3-texto);
+  font-weight: 600;
+}
+
+/* foco do teclado: o anel é desenhado (outline em <g> não aparece em todos os navegadores) */
+.mapa-rel-alvo {
+  outline: none;
+  cursor: pointer;
+}
+/* o anel global (.iris-v3 :focus-visible, fora de camada) desenharia um retângulo em volta do <g>: proibido */
+.iris-v3 .mapa-rel-alvo:focus-visible {
+  outline: none;
+}
+.mapa-rel-anel {
+  fill: none;
+  stroke: var(--color-v3-foco);
+  opacity: 0;
+}
+.mapa-rel-alvo:focus-visible .mapa-rel-anel {
+  opacity: 1;
+}
+
+.mapa-rel-linhas[data-vista] .mapa-rel-ligacao {
+  animation: mapa-rel-entra 200ms var(--ease-saida, ease-out) both;
+}
+@keyframes mapa-rel-entra {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mapa-rel-linhas[data-vista] .mapa-rel-ligacao {
+    animation: none;
+  }
+}
+:root[data-movimento="reduzido"]
+  .mapa-rel-linhas[data-vista]
+  .mapa-rel-ligacao {
+  animation: none;
+}
+
+/* filtros: botões de 44 px de altura no toque, 36 px com mouse */
+.mapa-rel-opcao {
+  min-height: 44px;
+  border: 1px solid var(--color-v3-linha-forte);
+  border-radius: 10px;
+  background: var(--color-v3-superficie);
+  color: var(--color-v3-texto-2);
+  padding: 0 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font: 500 calc(0.875rem * var(--escala-texto, 1)) / 1.2 var(--font-interface);
+  transition:
+    background-color 150ms,
+    border-color 150ms,
+    color 150ms;
+}
+@media (pointer: fine) {
+  .mapa-rel-opcao {
+    min-height: 36px;
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  .mapa-rel-opcao:hover {
+    border-color: var(--color-v3-linha-campo);
+    color: var(--color-v3-texto);
+  }
+}
+.mapa-rel-opcao[aria-pressed="true"] {
+  background: var(--color-v3-acao-suave);
+  border-color: var(--color-v3-acao);
+  color: var(--color-v3-texto);
+}
+.mapa-rel-opcao[data-vista="A"][aria-pressed="true"] {
+  background: var(--color-v3-cenario-a-suave);
+  border-color: var(--color-v3-cenario-a);
+  color: var(--color-v3-cenario-a);
+}
+.mapa-rel-opcao[data-vista="B"][aria-pressed="true"] {
+  background: var(--color-v3-cenario-b-suave);
+  border-color: var(--color-v3-cenario-b);
+  color: var(--color-v3-cenario-b);
+}
+.mapa-rel-opcao[data-vista="C"][aria-pressed="true"] {
+  background: var(--color-v3-cenario-c-suave);
+  border-color: var(--color-v3-cenario-c);
+  color: var(--color-v3-cenario-c);
+}
+/* tipo ligado: fica neutro (seis botões acesos em azul viravam ruído); desligado: o texto risca e apaga */
+.mapa-rel-opcao[data-tipo][aria-pressed="true"] {
+  background: var(--color-v3-superficie);
+  border-color: var(--color-v3-linha-campo);
+  color: var(--color-v3-texto);
+}
+/* tipo desligado: o traço fica, o texto risca */
+.mapa-rel-opcao[data-tipo][aria-pressed="false"] {
+  color: var(--color-v3-texto-3);
+  text-decoration: line-through;
+}
+.mapa-rel-opcao:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.mapa-rel-citacao {
+  border-left: 2px solid var(--color-v3-linha-forte);
+  padding-left: 12px;
+}

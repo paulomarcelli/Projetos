@@ -31,6 +31,8 @@ import {
 
 // O mapa (área protegida) é pesado: só carrega quando o bloco "Sistema e atores" abre.
 const MapaGeopolitico = lazy(() => import("../../relations/MapaGeopolitico").then((m) => ({ default: m.MapaGeopolitico })));
+// O mapa de relações entre países (§23) mora em Conjuntura e atores; carrega à parte para não pesar a abertura.
+const MapaDeRelacoes = lazy(() => import("../../relations/motor/MapaDeRelacoes").then((m) => ({ default: m.MapaDeRelacoes })));
 
 // ================================================================== 1 · Entender
 
@@ -150,12 +152,15 @@ function ConjunturaEAtores() {
             </ul>
             {r.atores.length > atores.length && (
               <button type="button" className="w-fit min-h-11 v3-link v3-legenda print:hidden" onClick={abrirSistema}>
-                Ver os {r.atores.length} atores e o mapa de relações
+                Ver os {r.atores.length} atores e o mapa detalhado
               </button>
             )}
           </div>
         )}
       </div>
+      <Suspense fallback={<p className="m-0 v3-legenda text-v3-texto-3">Carregando o mapa de relações…</p>}>
+        <MapaDeRelacoes />
+      </Suspense>
     </section>
   );
 }

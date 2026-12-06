@@ -1,0 +1,245 @@
+"""Contrato da análise prospectiva (Fase 4): o que o motor devolve depois de conferir o modelo.
+
+Regras do método (decisão do Paulo, 04/12/2026), impostas aqui e não só no prompt:
+- toda afirmação diz o tipo: `fato` (a fonte documenta; exige citação literal conferida),
+  `inferencia` (leitura da Iris a partir das fontes) ou `hipotese` (suposição a testar);
+- nenhum texto expressa probabilidade em número (`sem_probabilidade_numerica`), e campos
+  desconhecidos são recusados (`extra="forbid"`);
+- plausibilidade (do cenário), confiança da análise e qualidade da evidência são medidas
+  separadas, em palavras;
+- os papéis dos cenários são fixos: A continuidade, B transformação, C ruptura, com a cor de
+  cada um (tokens `--color-v3-cenario-a/b/c` da interface).
+"""
+
+from __future__ import annotations
+
+import uuid
+from datetime import datetime
+from typing import Annotated, Literal
+
+from pydantic import Field, StringConstraints, model_validator
+
+from shared.esquemas import (
+    ISO3,
+    ROTULO_DO_PAPEL,
+    Avaliacao,
+    Cenario,
+    Horizonte,
+    PapelDoCenario,
+    Plausibilidade,
+    TextoProspectivo,
+    _Modelo,
+    sem_probabilidade_numerica,
+)
+from shared.geografia import REGIOES
+
+VERSAO_DO_MOTOR = "prospectiva-1"
+
+TipoProspectivo = Literal["fato", "inferencia", "hipotese"]
+Ref = Annotated[str, StringConstraints(pattern=r"^[TG]\d{1,3}$")]
+Ident = Annotated[str, StringConstraints(pattern=r"^[a-z]{1,2}\d{1,3}$")]
+Curto = Annotated[TextoProspectivo, StringConstraints(max_length=300)]
+Longo = Annotated[TextoProspectivo, StringConstraints(max_length=4000)]
+
+ARQUETIPO_DO_PAPEL = {"A": "Continuidade", "B": "Transformação", "C": "Ruptura"}
+COR_DO_PAPEL = {"A": "cenario-a", "B": "cenario-b", "C": "cenario-c"}
+SIGNIFICADO_DO_PAPEL = {
+    "A": "As tendências observadas seguem; mudanças graduais dentro das regras atuais.",
+    "B": "Uma mudança estrutural muda as regras do jogo sem quebra abrupta.",
+    "C": "Uma descontinuidade abrupta rompe com a trajetória atual.",
+}
+ESTADOS = ("gerando", "pronta", "evidencia_insuficiente", "falhou")
+
+
+class Delimitacao(_Modelo):
+    """O recorte pedido: a pergunta, o horizonte (anos), a região e os atores."""
+
+    pergunta: Annotated[TextoProspectivo, StringConstraints(min_length=10, max_length=500)]
+    horizonte: Horizonte
+    regiao: list[str] = Field(default_factory=list, max_length=8)
+    atores: list[Annotated[TextoProspectivo, StringConstraints(max_length=200)]] = Field(
+        default_factory=list, max_length=12
+    )
+
+    @model_validator(mode="after")
+    def _regioes_conhecidas(self) -> Delimitacao:
+        desconhecidas = [r for r in self.regiao if r not in REGIOES]
+        if desconhecidas:
+            raise ValueError(f"região desconhecida: {', '.join(desconhecidas)}")
+        return self
+
+
+class Citacao(_Modelo):
+    """Trecho literal de um item do dossiê (T = trecho da base, G = relação do grafo)."""
+
+    ref: Ref
+    fonte_id: uuid.UUID | None = None
+    chunk_id: int | None = None
+    citacao: Annotated[str, StringConstraints(strip_whitespace=True, min_length=8, max_length=1000)]
+
+
+class Afirmacao(_Modelo):
+    texto: Longo
+    tipo: TipoProspectivo
+    citacoes: list[Citacao] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def _fato_com_citacao(self) -> Afirmacao:
+        if self.tipo == "fato" and not self.citacoes:
+            raise ValueError("um fato precisa de ao menos uma citação literal conferida")
+        return self
+
+
+class Ator(_Modelo):
+    id: Ident
+    nome: Curto
+    tipo: Literal["estado", "organizacao", "instituicao", "grupo"]
+    iso3: ISO3 | None = None
+    papel: Longo
+    interesses: list[Afirmacao] = Field(default_factory=list)
+
+
+class Forca(_Modelo):
+    """Força de mudança ou tendência (vira `Variavel` na interface)."""
+
+    id: Ident
+    nome: Curto
+    descricao: Afirmacao
+    por_que_importa: Longo
+    tendencia: Literal["sobe", "estavel", "cai", "oscila"] | None = None
+
+
+class Incerteza(_Modelo):
+    id: Ident
+    nome: Curto
+    pergunta: Curto
+    polos: tuple[Curto, Curto]
+    por_que: Afirmacao
+
+
+class Marco(_Modelo):
+    ano: int = Field(ge=1900, le=2200)
+    texto: Longo
+    tipo: Literal["inferencia", "hipotese"]
+
+
+class Implicacao(_Modelo):
+    texto: Longo
+    tipo: Literal["inferencia", "hipotese"]
+    atores: list[Ident] = Field(default_factory=list)
+
+
+class SinalAObservar(_Modelo):
+    id: Ident
+    sinal: Curto
+    forca: Ident | None = None
+    favorece: list[PapelDoCenario] = Field(default_factory=list)
+    enfraquece: list[PapelDoCenario] = Field(default_factory=list)
+    leitura: Longo
+    onde_acompanhar: Curto
+    quando: Curto
+
+
+class CenarioProspectivo(_Modelo):
+    papel: PapelDoCenario
+    nome: Curto
+    ideia: Longo
+    narrativa: Longo
+    premissas: list[Afirmacao] = Field(default_factory=list)
+    linha_do_tempo: list[Marco] = Field(default_factory=list)
+    sinais: list[Ident] = Field(default_factory=list)
+    implicacoes: list[Implicacao] = Field(default_factory=list)
+    evidencias_a_favor: list[Afirmacao] = Field(default_factory=list)
+    evidencias_contra: list[Afirmacao] = Field(default_factory=list)
+    gatilhos: list[Longo] = Field(default_factory=list)
+    posicao: dict[Ident, Literal[0, 1] | None] = Field(default_factory=dict)
+    direcao_das_forcas: dict[Ident, Longo] = Field(default_factory=dict)
+    plausibilidade: Plausibilidade
+    confianca_da_analise: Avaliacao
+    qualidade_das_evidencias: Avaliacao
+
+    @property
+    def rotulo(self) -> str:
+        return ROTULO_DO_PAPEL[self.papel]
+
+    @property
+    def arquetipo(self) -> str:
+        return ARQUETIPO_DO_PAPEL[self.papel]
+
+    @property
+    def cor(self) -> str:
+        return COR_DO_PAPEL[self.papel]
+
+    def para_cenario_compartilhado(self, horizonte) -> Cenario:
+        """O cenário no formato de `shared.esquemas.Cenario` (o contrato das Fases 1 e 2)."""
+        refs = {c.ref for a in self.evidencias_a_favor for c in a.citacoes}
+        return Cenario(
+            papel=self.papel,
+            nome=self.nome,
+            narrativa=self.narrativa,
+            plausibilidade=self.plausibilidade,
+            confianca_da_analise=self.confianca_da_analise,
+            qualidade_das_evidencias=self.qualidade_das_evidencias,
+            horizonte=horizonte,
+            premissas=[p.texto for p in self.premissas],
+            gatilhos=list(self.gatilhos),
+            evidencias=sorted(refs),
+        )
+
+
+class FonteCitada(_Modelo):
+    id: uuid.UUID
+    tipo: Literal["pdf", "noticia"]
+    titulo: str
+    veiculo: str = ""
+    url: str | None = None
+    publicada_em: datetime | None = None
+
+
+class AnaliseProspectiva(_Modelo):
+    id: uuid.UUID
+    delimitacao: Delimitacao
+    estado: Literal["pronta", "evidencia_insuficiente"]
+    evidencia_suficiente: bool
+    sintese: TextoProspectivo
+    problema: Afirmacao | None = None
+    relevancia: Afirmacao | None = None
+    conjuntura: list[Afirmacao] = Field(default_factory=list)
+    atores: list[Ator] = Field(default_factory=list)
+    forcas: list[Forca] = Field(default_factory=list)
+    incertezas: list[Incerteza] = Field(default_factory=list)
+    premissas_comuns: list[Afirmacao] = Field(default_factory=list)
+    sinais: list[SinalAObservar] = Field(default_factory=list)
+    cenarios: list[CenarioProspectivo] = Field(default_factory=list)
+    limitacoes: list[Longo] = Field(default_factory=list)
+    fontes: list[FonteCitada] = Field(default_factory=list)
+    descartes: dict[str, int] = Field(default_factory=dict)
+    modelos: dict[str, str] = Field(default_factory=dict)
+    gerada_em: datetime
+    versao_do_motor: str = VERSAO_DO_MOTOR
+
+    @model_validator(mode="after")
+    def _coerente(self) -> AnaliseProspectiva:
+        papeis = sorted(c.papel for c in self.cenarios)
+        if self.estado == "pronta" and papeis != ["A", "B", "C"]:
+            raise ValueError("uma análise pronta tem os cenários A, B e C, uma vez cada")
+        if self.estado == "evidencia_insuficiente" and self.evidencia_suficiente:
+            raise ValueError("estado evidencia_insuficiente com evidencia_suficiente=true")
+        self.cenarios.sort(key=lambda c: c.papel)
+        return self
+
+
+def textos_com_probabilidade(valor, caminho: str = "") -> list[str]:
+    """Caminhos (ex.: "cenarios.0.narrativa") de todo texto que expressa probabilidade em número.
+    Varredura final: nada sai do motor sem passar por aqui."""
+    achados: list[str] = []
+    if isinstance(valor, str):
+        if not sem_probabilidade_numerica(valor):
+            achados.append(caminho)
+    elif isinstance(valor, dict):
+        for chave, item in valor.items():
+            achados += textos_com_probabilidade(item, f"{caminho}.{chave}" if caminho else chave)
+    elif isinstance(valor, list | tuple):
+        for i, item in enumerate(valor):
+            achados += textos_com_probabilidade(item, f"{caminho}.{i}" if caminho else str(i))
+    return achados

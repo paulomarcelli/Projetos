@@ -1,0 +1,281 @@
+"""Motor de cenários prospectivos: do dossiê à `AnaliseProspectiva`, em duas etapas pelo ClienteLLM.
+
+    etapa "estrutura": tarefa `extracao` → deepseek-flash, sem raciocínio, JSON
+    etapa "cenarios":  tarefa `raciocinio` → deepseek-v4-pro, com raciocínio, JSON
+
+Cada etapa passa por TokenGuard → cache versionado → provedor → Monitor (shared/llm). A resposta é
+conferida (`validacao`) dentro do `validar` do cliente: o que não passa não entra no cache e é
+pedido de novo uma vez. Antes de cada etapa, o custo máximo dela (preço de pico, sem cache, saída
+máxima) mais o já gasto precisa caber no teto por análise (`teto_usd`).
+
+Sem nenhum trecho relevante nem relação do grafo, nada é chamado: a análise sai com estado
+`evidencia_insuficiente`. Depois de montada, a análise inteira passa pela varredura
+`textos_com_probabilidade`: nada sai com probabilidade em número.
+"""
+
+from __future__ import annotations
+
+import time
+import uuid
+from dataclasses import dataclass, field
+from datetime import UTC, datetime
+
+from optimizer.precos import custo_estimado
+from optimizer.token_guard import OrcamentoExcedido
+from prospective_engine import prompts
+from prospective_engine.dossie import Dossie
+from prospective_engine.esquema import VERSAO_DO_MOTOR, AnaliseProspectiva, textos_com_probabilidade
+from prospective_engine.validacao import (
+    ErroDeAnalise,
+    interpretar_cenarios,
+    interpretar_estrutura,
+)
+from shared.llm.provedores import ClienteLLM, modelo_da_tarefa
+from shared.llm.tokens import estimar_mensagens
+
+SAIDA_ESTRUTURA = 4000
+SAIDA_CENARIOS = 16000  # inclui o raciocínio
+PROVAVEL_ESTRUTURA = 2500
+PROVAVEL_CENARIOS = 9000
+TENTATIVAS = 2
+TETO_PADRAO_USD = 0.25
+MOMENTO_DE_PICO = datetime(2026, 12, 7, 2, tzinfo=UTC)  # segunda-feira, 02:00 UTC
+ETAPAS = {"estrutura": "extracao", "cenarios": "raciocinio"}
+
+
+@dataclass(frozen=True)
+class Chamada:
+    etapa: str
+    modelo: str
+    tokens_entrada: int
+    tokens_saida: int
+    tokens_raciocinio: int
+    custo_usd: float
+    de_cache: bool
+    duracao_ms: float
+    valida: bool = True
+
+
+@dataclass(frozen=True)
+class Estimativa:
+    entrada_estrutura: int
+    entrada_cenarios: int
+    custo_provavel_usd: float
+    custo_maximo_usd: float
+
+
+@dataclass
+class Geracao:
+    analise: AnaliseProspectiva
+    chamadas: list[Chamada] = field(default_factory=list)
+
+    @property
+    def custo_usd(self) -> float:
+        return sum(c.custo_usd for c in self.chamadas)
+
+
+def _custo(provedor: str, modelo: str, entrada: int, saida: int) -> float:
+    return custo_estimado(provedor, modelo, 0, entrada, saida, momento=MOMENTO_DE_PICO) or 0.0
+
+
+def _fontes_citadas(valor, achadas: set[str]) -> set[str]:
+    if isinstance(valor, dict):
+        if valor.get("fonte_id"):
+            achadas.add(str(valor["fonte_id"]))
+        for item in valor.values():
+            _fontes_citadas(item, achadas)
+    elif isinstance(valor, list):
+        for item in valor:
+            _fontes_citadas(item, achadas)
+    return achadas
+
+
+def _limitacoes_da_base(dossie: Dossie) -> list[str]:
+    saida = []
+    if not dossie.evidencia_suficiente:
+        saida.append(
+            "Análise exploratória: a busca não achou evidência suficiente (trechos relevantes de "
+            "pelo menos duas fontes) para a pergunta; as conclusões se apoiam em poucas fontes."
+        )
+    datas = sorted(i.data.date() for i in dossie.trechos + dossie.relacoes if i.data)
+    periodo = f", publicadas entre {datas[0]:%d/%m/%Y} e {datas[-1]:%d/%m/%Y}" if datas else ""
+    saida.append(
+        f"Base usada: {len(dossie.trechos)} trechos e {len(dossie.relacoes)} relações do grafo, "
+        f"de {len(dossie.fontes())} fontes{periodo}. O que não está na base não entrou."
+    )
+    saida.append(
+        "Plausibilidade, confiança e qualidade da evidência estão em palavras: a Iris não atribui "
+        "probabilidade numérica a cenários."
+    )
+    return saida
+
+
+class MotorProspectivo:
+    def __init__(self, cliente: ClienteLLM, *, teto_usd: float = TETO_PADRAO_USD) -> None:
+        self.cliente = cliente
+        self.teto_usd = teto_usd
+        self.modelos = {e: modelo_da_tarefa(cliente.settings, t) for e, t in ETAPAS.items()}
+
+    # ------------------------------------------------------------------ estimativa
+
+    def estimar(self, dossie: Dossie) -> Estimativa:
+        sistema, usuario = prompts.mensagens_estrutura(dossie)
+        e1 = estimar_mensagens(
+            [{"role": "system", "content": sistema}, {"role": "user", "content": usuario}]
+        )
+        e2 = (
+            estimar_mensagens(
+                [
+                    {"role": "system", "content": prompts.SISTEMA_CENARIOS},
+                    {"role": "user", "content": usuario},
+                ]
+            )
+            + PROVAVEL_ESTRUTURA
+        )
+        p = self.cliente.provedor.nome
+        m1, m2 = self.modelos["estrutura"], self.modelos["cenarios"]
+        provavel = _custo(p, m1, e1, PROVAVEL_ESTRUTURA) + _custo(p, m2, e2, PROVAVEL_CENARIOS)
+        maximo = _custo(p, m1, e1, SAIDA_ESTRUTURA) + _custo(p, m2, e2, SAIDA_CENARIOS)
+        return Estimativa(e1, e2, provavel, maximo)
+
+    # ------------------------------------------------------------------ geração
+
+    def _etapa(self, etapa, sistema, usuario, saida_maxima, interpretar, chamadas):
+        modelo = self.modelos[etapa]
+        entrada = estimar_mensagens(
+            [{"role": "system", "content": sistema}, {"role": "user", "content": usuario}]
+        )
+        gasto = sum(c.custo_usd for c in chamadas)
+        maximo = _custo(self.cliente.provedor.nome, modelo, entrada, saida_maxima)
+        if gasto + maximo > self.teto_usd:
+            raise OrcamentoExcedido(
+                f"{etapa}: o custo máximo (US$ {gasto + maximo:.4f}) passaria do teto da análise "
+                f"(US$ {self.teto_usd:.4f})."
+            )
+        ultimo_erro: ErroDeAnalise | None = None
+        for _ in range(TENTATIVAS):
+            inicio = time.perf_counter()
+            try:
+                r = self.cliente.completar(
+                    usuario,
+                    tarefa=ETAPAS[etapa],
+                    system=sistema,
+                    max_tokens=saida_maxima,
+                    json=True,
+                    pensar=etapa == "cenarios",
+                    versao_pipeline=f"{VERSAO_DO_MOTOR}/{etapa}",
+                    validar=interpretar,
+                )
+                valido, resposta = True, r
+            except ErroDeAnalise as erro:
+                ultimo_erro, valido, resposta = erro, False, None
+            duracao = (time.perf_counter() - inicio) * 1000
+            if resposta is None:
+                # A chamada foi paga mas a resposta não serve: o custo conta (estimado no pico).
+                chamadas.append(
+                    Chamada(etapa, modelo, entrada, saida_maxima, 0, maximo, False, duracao, False)
+                )
+                continue
+            entrada_real, saida_real = resposta.tokens_entrada or 0, resposta.tokens_saida or 0
+            custo = 0.0
+            if not resposta.de_cache:
+                custo = (
+                    custo_estimado(
+                        self.cliente.provedor.nome,
+                        resposta.modelo,
+                        resposta.tokens_cache_acerto,
+                        resposta.tokens_cache_falha,
+                        saida_real,
+                    )
+                    or 0.0
+                )
+            chamadas.append(
+                Chamada(
+                    etapa,
+                    resposta.modelo,
+                    entrada_real,
+                    saida_real,
+                    resposta.tokens_raciocinio,
+                    custo,
+                    resposta.de_cache,
+                    duracao,
+                    valido,
+                )
+            )
+            return interpretar(resposta.texto)
+        raise ultimo_erro or ErroDeAnalise(f"{etapa}: sem resposta válida")
+
+    def gerar(
+        self,
+        dossie: Dossie,
+        *,
+        id: uuid.UUID | None = None,
+        hoje: datetime | None = None,
+    ) -> Geracao:
+        hoje = hoje or datetime.now(UTC)
+        ident = id or uuid.uuid4()
+        if dossie.vazio:
+            analise = AnaliseProspectiva(
+                id=ident,
+                delimitacao=dossie.delimitacao,
+                estado="evidencia_insuficiente",
+                evidencia_suficiente=False,
+                sintese=(
+                    "A base não tem evidência sobre esta pergunta: a busca não achou nenhum trecho "
+                    "relevante nem relação do grafo. A Iris não monta cenários sem evidência."
+                ),
+                limitacoes=[
+                    "Nenhum trecho relevante e nenhuma relação do grafo para a pergunta e os "
+                    "atores indicados.",
+                    "Para analisar, acrescente à base documentos ou notícias sobre o tema e gere "
+                    "a análise de novo.",
+                ],
+                gerada_em=hoje,
+            )
+            return Geracao(analise=analise)
+
+        chamadas: list[Chamada] = []
+        sistema, usuario = prompts.mensagens_estrutura(dossie, hoje=hoje)
+        estrutura = self._etapa(
+            "estrutura",
+            sistema,
+            usuario,
+            SAIDA_ESTRUTURA,
+            lambda texto: interpretar_estrutura(texto, dossie),
+            chamadas,
+        )
+        sistema, usuario = prompts.mensagens_cenarios(dossie, estrutura, hoje=hoje)
+        cenarios = self._etapa(
+            "cenarios",
+            sistema,
+            usuario,
+            SAIDA_CENARIOS,
+            lambda texto: interpretar_cenarios(texto, dossie, estrutura),
+            chamadas,
+        )
+
+        analise = AnaliseProspectiva(
+            id=ident,
+            delimitacao=dossie.delimitacao,
+            estado="pronta",
+            evidencia_suficiente=dossie.evidencia_suficiente,
+            sintese=estrutura.sintese,
+            problema=estrutura.problema,
+            relevancia=estrutura.relevancia,
+            conjuntura=estrutura.conjuntura,
+            atores=estrutura.atores,
+            forcas=estrutura.forcas,
+            incertezas=estrutura.incertezas,
+            premissas_comuns=cenarios.premissas_comuns,
+            sinais=cenarios.sinais,
+            cenarios=cenarios.cenarios,
+            limitacoes=_limitacoes_da_base(dossie) + cenarios.limitacoes,
+            descartes=dict(estrutura.descartes + cenarios.descartes),
+            modelos=dict(self.modelos),
+            gerada_em=hoje,
+        )
+        citadas = _fontes_citadas(analise.model_dump(mode="json"), set())
+        analise.fontes = [f for f in dossie.fontes() if str(f.id) in citadas]
+        if textos_com_probabilidade(analise.model_dump(mode="json")):
+            raise ErroDeAnalise("a análise montada ainda tem probabilidade em número")
+        return Geracao(analise=analise, chamadas=chamadas)

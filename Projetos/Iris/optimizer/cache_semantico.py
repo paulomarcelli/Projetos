@@ -53,15 +53,6 @@ VAZIAS = frozenset(
         "uma",
         "uns",
         "umas",
-        "para",
-        "pra",
-        "por",
-        "pelo",
-        "pela",
-        "pelos",
-        "pelas",
-        "com",
-        "sem",
         "sobre",
         "isso",
         "isto",
@@ -108,7 +99,6 @@ VAZIAS = frozenset(
         "vai",
         "ao",
         "aos",
-        "mais",
         "muito",
         "ja",
         "entao",
@@ -126,7 +116,7 @@ VAZIAS = frozenset(
         "do",
     ]
 )
-_CENARIO = re.compile(r"\bcen[aá]rios?\s+([ABC])\b")
+_CENARIO = re.compile(r"\bcen[aá]rios?\s+([ABC])\b", re.I)
 _PALAVRA = re.compile(r"[a-z0-9_]+")
 
 
@@ -157,9 +147,26 @@ def palavras(texto: str) -> set[str]:
     return saida
 
 
+def _em_ordem(texto: str) -> list[str]:
+    texto = _CENARIO.sub(lambda m: f" cenario_{m.group(1).lower()} ", texto)
+    saida: list[str] = []
+    for p in _PALAVRA.findall(_sem_acento(texto).casefold()):
+        if p in VAZIAS:
+            continue
+        p = p if p.startswith("cenario_") or p.isdigit() else p[:5]
+        if p not in saida:
+            saida.append(p)
+    return saida
+
+
 def semelhanca_lexical(a: str, b: str) -> float:
+    """Jaccard das palavras; 0 se as palavras em comum aparecem em outra ordem ("a Alemanha
+    pressiona a Rússia" não é "a Rússia pressiona a Alemanha")."""
     x, y = palavras(a), palavras(b)
-    return len(x & y) / len(x | y) if x | y else 0.0
+    comuns = x & y
+    if [p for p in _em_ordem(a) if p in comuns] != [p for p in _em_ordem(b) if p in comuns]:
+        return 0.0
+    return len(comuns) / len(x | y) if x | y else 0.0
 
 
 def cosseno(u: list[float], v: list[float]) -> float:

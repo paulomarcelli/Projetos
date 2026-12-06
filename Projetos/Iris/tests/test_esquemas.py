@@ -382,3 +382,36 @@ def test_probabilidade_sem_porcentagem_ou_com_rotulo_de_cenario(frase):
 )
 def test_numero_perto_de_palavra_de_chance_mas_sem_ligacao_passa(frase):
     assert sem_probabilidade_numerica(frase), frase
+
+
+# --- revisão da Sabrina (Fases 4 e 5, M5)
+
+
+@pytest.mark.parametrize(
+    "frase",
+    [
+        "Três em cada quatro chances de o acordo sair.",
+        "O cenário A tem peso 0.6 na análise.",
+        "Peso de 0,4 para o cenário B.",
+        "Cenário A: 60/40 contra o B.",
+        "É quase certo (90%) que a tarifa venha.",
+        "Com 80% de certeza, a tarifa vem.",
+        "Provavelmente (75%) haverá acordo.",
+    ],
+)
+def test_probabilidade_por_extenso_peso_razao_e_certeza(frase):
+    assert not sem_probabilidade_numerica(frase), frase
+
+
+@pytest.mark.parametrize(
+    "frase",
+    [
+        "O agronegócio tem peso de 25% nas exportações.",
+        "É certo que a tarifa subiu 25% em 2025.",
+        "O cenário B cobre 2/3 do comércio bilateral até 2030.",
+        "Três em cada quatro exportadores usam o porto.",
+        "A cúpula de 2026/2027 adiou a decisão.",
+    ],
+)
+def test_numeros_comuns_perto_dessas_palavras_passam(frase):
+    assert sem_probabilidade_numerica(frase), frase

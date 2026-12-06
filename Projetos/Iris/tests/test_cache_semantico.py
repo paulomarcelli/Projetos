@@ -48,6 +48,15 @@ def test_reformulacoes_proximas_casam(a, b):
         ("Qual a história do conflito?", "Quais os indicadores do conflito?"),
         ("Como isso afeta o Brasil?", "Como isso afeta a China?"),
         ("Quais são os interesses da Alemanha?", "Quais são os interesses da Ucrânia?"),
+        # revisão da Sabrina (M1): ordem, com/sem, mais, cenário em minúscula
+        ("Como a Alemanha pressiona a Rússia?", "Como a Rússia pressiona a Alemanha?"),
+        ("Como fica a Europa com a OTAN?", "Como fica a Europa sem a OTAN?"),
+        (
+            "O que muda para a Ucrânia se houver mais sanções?",
+            "O que muda para a Ucrânia se houver sanções?",
+        ),
+        ("O que acontece no cenário a?", "O que acontece no cenário?"),
+        ("O que acontece antes do acordo?", "O que acontece depois do acordo?"),
     ],
 )
 def test_perguntas_diferentes_nao_casam(a, b):

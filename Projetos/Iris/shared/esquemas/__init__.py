@@ -51,7 +51,8 @@ _QUANTIDADE = (
     rf"(?:{_PCT}"
     r"|\b\d+\s*/\s*\d+\b"  # 1/3
     r"|(?<![\d.,])(?:0?[.,]\d+|1[.,]0+)(?![\d%])"  # 0,7  .7  1,0
-    rf"|\b(?:\d+|{_EXTENSO})\s+(?:em|in|en|de\s+cada|para|to|a|contra|against)\s+"
+    rf"|\b(?:\d+|{_EXTENSO})\s+(?:em(?:\s+cada)?|in(?:\s+every)?|en(?:\s+cada)?|de\s+cada|para|to|a|"
+    r"contra|against)\s+"
     rf"(?:\d+|{_EXTENSO})\b)"  # 1 em 4, 3 para 1, odds of 3 to 1, tres em quatro
 )
 _FORTES = (
@@ -92,6 +93,24 @@ _PADROES_DE_PROBABILIDADE = [
     # "estimamos 65% para o cenário B"
     re.compile(
         rf"{_PCT}\s*(?:para|for|al|ao|a)\s+(?:o\s+|the\s+|el\s+)?(?:cenario|scenario|escenario)"
+    ),
+    # "O cenário A tem peso 0.6", "peso de 0,4 para o cenário B" (peso de cenário é probabilidade)
+    re.compile(
+        rf"\b(?:cenarios?|scenarios?|escenarios?)\b[^.;\n]{{0,30}}?\b(?:peso|weight)s?\b"
+        rf"[^.;\n\d]{{0,15}}?(?:{_DECIMAL}|{_PCT})"
+    ),
+    re.compile(
+        rf"\b(?:peso|weight)s?\b[^.;\n\d]{{0,15}}?(?:{_DECIMAL}|{_PCT})[^.;\n]{{0,25}}?"
+        r"\b(?:cenarios?|scenarios?|escenarios?)\b"
+    ),
+    # "Cenário A: 60/40 contra o B" (razão entre cenários)
+    re.compile(
+        r"\b(?:cenarios?|scenarios?|escenarios?)\b[^.;\n]{0,15}?\b\d{1,3}\s*/\s*\d{1,3}\b(?!\s*d)"
+    ),
+    # "quase certo (90%)", "provavelmente (75%)": certeza com porcentagem colada
+    re.compile(
+        rf"\b(?:certo|certa|certeza|garantido|garantida|seguro|certain|sure|probably|"
+        rf"provavelmente|probablemente)\b\s*[(\[,:—–-]?\s*{_PCT}"
     ),
     # notação "p = 0.8", "P(ruptura) = 0,2"
     re.compile(r"\bp\s*(?:\([^)]{0,40}\))?\s*[=<>≈]\s*0?[.,]\d+"),

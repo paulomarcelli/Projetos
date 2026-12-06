@@ -100,6 +100,16 @@ aqui.
 - **05/12/2026 · Proteção da camada nova vale em todas as portas?** O TokenGuard e o cache só estavam no
   `ClienteLLM`; as chamadas reais (grafo, resumo, /news/ask) saem pelo `criar_chat` da LangChain, sem eles.
 
+- **06/12/2026 · Iris F3: migração em cópia de dado real.** Restaurei o `pg_dump` 0004 da colega num banco meu,
+  comparei os dados (`pg_dump --data-only --inserts`, ordenado) antes e depois da subida, copiei o grafo do `iris_dev`
+  e fiz retenção + descida + subida. Mais forte que o teste sintético; nunca escrevo no banco da colega.
+- **06/12/2026 · Regra escrita na docstring é teste pronto.** "No mesmo dia não é mudança" estava escrito e o código
+  comparava o instante. Leio as regras do cabeçalho e transformo cada uma num teste de unidade.
+- **06/12/2026 · Filtro da busca vale para tudo que a resposta junta.** O `grafo=true` só herdava o período; tipo,
+  país, idioma e credibilidade ficavam de fora. Ao revisar um anexo novo da resposta, testo cada filtro nele.
+- **06/12/2026 · Concordância com a avaliação da colega.** Peço a lista item a item antes; sem ela só dá para dar
+  faixa (9/10 nos itens conhecidos, 45 a 75% no total).
+
 ## Registro de tarefas
 
 Uma linha por tarefa. Resultado: **perfeito** (sem retrabalho), **com ajustes** (o Paulo pediu mudança) ou **falhou**.
@@ -112,3 +122,4 @@ Uma linha por tarefa. Resultado: **perfeito** (sem retrabalho), **com ajustes** 
 | 18-19/11/2026 | HELA: revisão de segurança e de código da Fase 2 (`docs/revisoes/2026-11-18-fase2.md`): 43 testes de ataque (39 defeitos), concorrência multiprocesso, desempenho com 10 mil memórias, veredito do `--trusted` | aguardando retorno | 2 sessões (o limite de uso interrompeu uma vez) | não medido | Escrever o relatório por partes, para não perder trabalho se o limite de uso cortar a sessão. |
 | 19/11/2026 | HELA: reteste dos 43 ataques (31/12, os 7 altos corrigidos) e revisão da Fase 3 (`docs/revisoes/2026-11-19-fase3.md`): 20 ataques novos, 4 altos, hook medido em 297 a 391 ms | aguardando retorno | 1 sessão | não medido | Rodar a `code-review` na Fase 3 também (desta vez ficou só a revisão manual). |
 | 05/12/2026 | Iris: revisão das Fases 1 e 2 da inteligência (base única, migração 0004, provedores, Optimizer, busca híbrida, GET /search) | aguardando retorno | 1 sessão | sem custo de API (modelos locais em cache, nenhuma chamada à DeepSeek/OpenAI) | Medir cobertura de linhas (não havia `coverage` no lockfile); pedir à Karol para incluir. |
+| 06/12/2026 | Iris: revisão da Fase 3 (grafo temporal; migração 0005, unicidade e mudanças, rotas /graph e /search?grafo, regra da Iris, ataques, 50 relações julgadas) | aguardando retorno | 1 sessão | sem custo de API | Pedir a avaliação item a item da colega antes de medir concordância. |

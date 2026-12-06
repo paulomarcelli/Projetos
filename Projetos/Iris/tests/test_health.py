@@ -121,6 +121,8 @@ def test_documentacao_automatica_lista_saude_e_documentos(make_settings):
         "/news/search",
         "/news/stats",
         "/news/stream",
+        "/prospective/analyses",
+        "/prospective/analyses/{ident}",
         "/search",
     ]
     assert esquema["info"]["title"] == "Projeto Iris"

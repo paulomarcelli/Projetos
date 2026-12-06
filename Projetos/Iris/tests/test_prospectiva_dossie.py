@@ -11,7 +11,7 @@ from datetime import UTC, datetime
 import pytest
 from test_grafo_temporal_db import _noticia, banco, documento_id, fabrica, grafo
 
-from prospective_engine.dossie import Dossie, ItemDoDossie, limpar, montar
+from prospective_engine.dossie import Dossie, ItemDoDossie, cobre, limpar, montar
 from prospective_engine.esquema import Delimitacao
 
 URL = os.environ.get("IRIS_TEST_DATABASE_URL")
@@ -82,6 +82,35 @@ def test_fontes_do_dossie_sem_repetir():
     assert [f.id for f in d.fontes()] == [fonte]
 
 
+@pytest.mark.parametrize(
+    ("ator", "texto", "esperado"),
+    [
+        ("Otan", "would pressure Nato members to spend more", True),
+        ("Rússia", "Ukrainian drones hit Russian tankers", True),
+        ("ONU", "the United Nations said on Monday", True),
+        ("Coreia do Norte", "Kim's first state visit to North Korea", True),
+        ("Mercosul", "69ª Cúpula do Mercosul", True),
+        ("Taiwan", "China e Coreia do Norte prometem laços", False),
+        ("Índia", "A independência do Judiciário", False),  # palavra inteira, sem acento
+    ],
+)
+def test_cobre_reconhece_ator_por_nome_apelido_ou_pais(ator, texto, esperado):
+    assert cobre(ator, texto) is esperado
+
+
+def test_ator_sem_evidencia_deixa_a_evidencia_fina():
+    d = Dossie(
+        delimitacao=D,
+        trechos=[_item(), _item("T2", fonte_id=uuid.uuid4())],
+        evidencia_suficiente=False,
+        atores_sem_evidencia=("Taiwan",),
+    )
+    from prospective_engine import prompts
+
+    _, usuario = prompts.mensagens_estrutura(d, hoje=HOJE)
+    assert "A base não menciona: Taiwan" in usuario
+
+
 # ------------------------------------------------------------------ com banco
 
 
@@ -104,3 +133,32 @@ def test_base_vazia_da_dossie_vazio(banco, fabrica):
     with fabrica() as s:
         d = montar(s, D, embeddings=None, reranqueador=None, hoje=HOJE)
     assert d.vazio and not d.evidencia_suficiente
+
+
+@pytest.mark.integration
+@com_banco
+def test_ator_que_a_base_nao_menciona_deixa_a_evidencia_fina(grafo, fabrica):
+    d_taiwan = Delimitacao(
+        pergunta="Qual o futuro da relação entre China e Taiwan?",
+        horizonte={"inicio": 2027, "fim": 2030},
+        atores=["China", "Taiwan"],
+    )
+    with fabrica() as s:
+        d = montar(s, d_taiwan, embeddings=None, reranqueador=None, hoje=HOJE)
+    assert not d.vazio and d.atores_sem_evidencia == ("Taiwan",)
+    assert not d.evidencia_suficiente
+    assert all(cobre("China", t.texto) for t in d.trechos)  # só trechos que tocam um ator
+
+
+@pytest.mark.integration
+@com_banco
+def test_nenhum_ator_na_base_e_dossie_vazio_mesmo_com_palavras_comuns(grafo, fabrica):
+    d_india = Delimitacao(
+        pergunta="O que vem depois das sanções e da cooperação entre Índia e Paquistão?",
+        horizonte={"inicio": 2027, "fim": 2030},
+        atores=["Índia", "Paquistão"],
+    )
+    with fabrica() as s:
+        d = montar(s, d_india, embeddings=None, reranqueador=None, hoje=HOJE)
+    assert d.vazio and d.trechos == [] and d.relacoes == [] and d.sinais == []
+    assert d.atores_sem_evidencia == ("Índia", "Paquistão")

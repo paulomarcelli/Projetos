@@ -1,0 +1,163 @@
+"""Conversor da análise prospectiva para o `ResultadoDeInvestigacao` do frontend
+(frontend/src/types/investigacao.ts). O frontend não muda: o conversor se adapta a ele."""
+
+from __future__ import annotations
+
+import json
+
+import pytest
+from test_prospectiva_motor import CENARIOS, ESTRUTURA, motor, sdk_em_sequencia
+from test_prospectiva_validacao import dossie
+
+from prospective_engine.dossie import Dossie
+from prospective_engine.esquema import textos_com_probabilidade
+from prospective_engine.frontend import CAMPOS_OBRIGATORIOS, para_resultado
+
+TIPOS_EPISTEMICOS = {
+    "fato",
+    "evidencia",
+    "inferencia",
+    "hipotese",
+    "cenario",
+    "incerteza",
+    "limitacao",
+}
+GRUPOS = {"brasil", "americas", "europa", "asia", "multilateral"}
+REGIOES_DO_FRONT = {
+    "america-norte",
+    "america-sul",
+    "europa",
+    "eurasia",
+    "mena",
+    "africa",
+    "asia-sul",
+    "asia-pacifico",
+}
+
+
+@pytest.fixture
+def analise(make_settings):
+    return motor(sdk_em_sequencia(ESTRUTURA, CENARIOS), make_settings).gerar(dossie()).analise
+
+
+@pytest.fixture
+def resultado(analise):
+    return para_resultado(analise)
+
+
+def _afirmacoes(valor):
+    """Todo objeto com cara de Afirmacao ({tipo, texto, evidencias?})."""
+    if isinstance(valor, dict):
+        if set(valor) <= {"tipo", "texto", "evidencias"} and {"tipo", "texto"} <= set(valor):
+            yield valor
+        for item in valor.values():
+            yield from _afirmacoes(item)
+    elif isinstance(valor, list):
+        for item in valor:
+            yield from _afirmacoes(item)
+
+
+def test_tem_todos_os_campos_obrigatorios_e_e_json(resultado):
+    assert set(resultado) >= CAMPOS_OBRIGATORIOS
+    assert json.loads(json.dumps(resultado)) == resultado
+
+
+def test_cenarios_com_papel_arquetipo_e_plausibilidade_em_palavras(resultado):
+    cs = resultado["cenarios"]
+    assert [c["id"] for c in cs] == ["A", "B", "C"]
+    assert [c["arquetipo"] for c in cs] == ["Continuidade", "Transformação", "Ruptura"]
+    for c in cs:
+        assert "estimativa" not in c  # nunca probabilidade
+        assert c["plausibilidade"]["nivel"] in {
+            "baixa",
+            "baixa a moderada",
+            "moderada",
+            "moderada a alta",
+            "alta",
+        }
+        assert set(c["posicao"]) <= {i["id"] for i in resultado["incertezas"]}
+        assert set(c["indicadores"]) <= {s["id"] for s in resultado["sinais"]}
+        assert c["favoraveis"] and all(a["evidencias"] for a in c["favoraveis"])
+        assert any("Qualidade da evidência" in t for t in c["limitacoes"])
+        assert any("Confiança da análise" in t for t in c["limitacoes"])
+
+
+def test_rastreabilidade_afirmacao_evidencia_fonte(resultado):
+    evidencias = {e["id"]: e for e in resultado["evidencias"]}
+    fontes = {f["id"] for f in resultado["fontes"]}
+    usadas = set()
+    for a in _afirmacoes(resultado):
+        assert a["tipo"] in TIPOS_EPISTEMICOS
+        for e in a.get("evidencias", []):
+            assert e in evidencias
+            usadas.add(e)
+    assert usadas == set(evidencias)  # nenhuma evidência solta
+    for e in evidencias.values():
+        assert e["evidencia"]  # trecho literal
+        assert set(e["fontes"]) <= fontes
+    for f in resultado["fontes"]:
+        assert f["conferencia"] == "conferido" and f["trecho"]
+
+
+def test_fato_sempre_aponta_para_evidencia(resultado):
+    fatos = [a for a in _afirmacoes(resultado) if a["tipo"] == "fato"]
+    assert fatos and all(a.get("evidencias") for a in fatos)
+
+
+def test_atores_no_quadro_com_grupo_e_implicacao_por_cenario(resultado):
+    for a in resultado["atores"]:
+        assert a["grupo"] in GRUPOS
+        assert 0 <= a["pos"]["x"] <= 1000 and 0 <= a["pos"]["y"] <= 640
+        assert 0 <= a["posRetrato"]["x"] <= 600 and 0 <= a["posRetrato"]["y"] <= 860
+        assert set(a["implicacoes"]) == {"A", "B", "C"}
+    brasil = next(a for a in resultado["atores"] if a.get("iso") == "BRA")
+    assert brasil["grupo"] == "brasil" and brasil["isoNum"] == "076"
+
+
+def test_variaveis_sinais_linha_do_tempo_e_horizonte(resultado, analise):
+    assert [v["id"] for v in resultado["variaveis"]] == [f.id for f in analise.forcas]
+    for v in resultado["variaveis"]:
+        assert set(v["direcao"]) == {"A", "B", "C"}
+    assert resultado["horizontes"] == [
+        {"id": "h1", "nome": "Horizonte da análise", "inicio": 2027, "fim": 2030}
+    ]
+    for t in resultado["linhaDoTempo"]:
+        assert t["categoria"] in {"inferido", "projetado"} and len(t["cenarios"]) == 1
+    assert resultado["principalIncerteza"] == resultado["incertezas"][0]["id"]
+    assert resultado["blocos"] == [] and resultado["relacoes"] == []
+
+
+def test_limitacoes_viram_afirmacoes_do_tipo_limitacao(resultado, analise):
+    assert [a["tipo"] for a in resultado["limitacoes"]] == ["limitacao"] * len(analise.limitacoes)
+    assert resultado["avisoDeContexto"]["tipo"] == "limitacao"
+
+
+def test_nada_sai_com_probabilidade_em_numero(resultado):
+    assert textos_com_probabilidade(resultado) == []
+
+
+def test_evidencia_insuficiente_vira_resultado_sem_cenarios(make_settings):
+    vazio = Dossie(delimitacao=dossie().delimitacao)
+    a = motor(sdk_em_sequencia(), make_settings).gerar(vazio).analise
+    r = para_resultado(a)
+    assert set(r) >= CAMPOS_OBRIGATORIOS
+    assert r["cenarios"] == [] and r["principalIncerteza"] == ""
+    assert "não tem evidência" in r["sintese"]
+    assert r["limitacoes"] and r["evidencias"] == [] and r["fontes"] == []
+
+
+@pytest.mark.parametrize(
+    ("regioes", "esperado"),
+    [([], "Não delimitado"), (["africa", "mena"], "África Subsaariana; Oriente Médio")],
+)
+def test_escopo_vem_das_regioes(analise, regioes, esperado):
+    a = analise.model_copy(
+        update={"delimitacao": analise.delimitacao.model_copy(update={"regiao": regioes})}
+    )
+    assert para_resultado(a)["escopo"].startswith(esperado)
+
+
+def test_regioes_do_front_sao_as_mesmas_do_backend():
+    from shared.geografia import REGIOES
+
+    assert set(REGIOES) == REGIOES_DO_FRONT

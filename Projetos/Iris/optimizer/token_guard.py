@@ -27,9 +27,12 @@ class LimitesDeTokens:
         max_entrada_por_chamada: int,
         max_saida_por_chamada: int,
         orcamento: int | None = None,
+        max_saida_por_tarefa: dict[str, int] | None = None,
     ) -> None:
         self.max_entrada = max_entrada_por_chamada
         self.max_saida = max_saida_por_chamada
+        # Teto próprio de uma tarefa (ex.: `raciocinio`, cujo pensamento conta na saída).
+        self.max_saida_por_tarefa = dict(max_saida_por_tarefa or {})
         self.orcamento = orcamento
         self.usados = 0
         self._trava = threading.Lock()
@@ -40,10 +43,11 @@ class LimitesDeTokens:
                 f"{tarefa}: entrada estimada de {entrada_estimada} tokens passa do limite de "
                 f"{self.max_entrada} por chamada."
             )
-        if saida_maxima > self.max_saida:
+        teto = self.max_saida_por_tarefa.get(tarefa, self.max_saida)
+        if saida_maxima > teto:
             raise OrcamentoExcedido(
                 f"{tarefa}: saída máxima de {saida_maxima} tokens passa do limite de "
-                f"{self.max_saida} por chamada."
+                f"{teto} por chamada."
             )
         with self._trava:
             if self.orcamento is not None and (

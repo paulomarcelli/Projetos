@@ -409,6 +409,35 @@ def _confianca(afirmacoes: list[AfirmacaoComFonte]) -> str:
     return "baixa"
 
 
+MAX_FONTES_POR_RELACAO = 10
+
+
+def _fontes_da_relacao(lista: list[AfirmacaoComFonte]) -> list[dict]:
+    """As fontes das afirmações, na ordem delas (mais recente primeiro), sem repetir a mesma
+    citação da mesma fonte. Só o que está gravado: afirmação sem veículo, título, url nem data
+    não vira fonte."""
+    saida, vistas = [], set()
+    for a in lista:
+        if not (a.veiculo or a.titulo or a.url or a.data):
+            continue
+        chave = (a.chave_da_fonte, normalizar(a.evidencia))
+        if chave in vistas:
+            continue
+        vistas.add(chave)
+        data = ""
+        if a.data is not None:
+            data = str(a.data.year) if a.precisao_da_data == "ano" else a.data.date().isoformat()
+        fonte = {"citacao": a.evidencia or None, "veiculo": a.veiculo or "", "data": data}
+        if a.titulo:
+            fonte["titulo"] = a.titulo
+        if a.url:
+            fonte["url"] = a.url
+        saida.append(fonte)
+        if len(saida) == MAX_FONTES_POR_RELACAO:
+            break
+    return saida
+
+
 def relacoes_entre_paises(
     sessao: Session,
     *,
@@ -469,6 +498,7 @@ def relacoes_entre_paises(
                 descricao=(
                     f"{len(lista)} afirmação(ões) de {fontes} fonte(s) ({', '.join(predicados)})."
                 ),
+                fontes=_fontes_da_relacao(lista),
             )
         )
     return saida

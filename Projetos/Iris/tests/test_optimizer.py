@@ -113,3 +113,26 @@ def test_custo_estimado_deepseek():
     ) == pytest.approx(1.98)
     assert custo_estimado("openai", "gpt-x", 1, 1, 1) is None  # sem tabela: não inventa
     assert custo_estimado("deepseek", "modelo-novo", 1, 1, 1) is None
+
+
+def test_teto_de_saida_proprio_por_tarefa():
+    from optimizer.token_guard import LimitesDeTokens, OrcamentoExcedido
+
+    g = LimitesDeTokens(
+        max_entrada_por_chamada=1000,
+        max_saida_por_chamada=16_000,
+        max_saida_por_tarefa={"raciocinio": 32_000},
+    )
+    g.verificar("raciocinio", entrada_estimada=10, saida_maxima=32_000)  # o raciocínio conta
+    with pytest.raises(OrcamentoExcedido):
+        g.verificar("raciocinio", entrada_estimada=10, saida_maxima=32_001)
+    with pytest.raises(OrcamentoExcedido):
+        g.verificar("extracao", entrada_estimada=10, saida_maxima=20_000)
+
+
+def test_guarda_padrao_usa_o_teto_do_raciocinio(make_settings):
+    from shared.llm.provedores import guarda_padrao
+
+    g = guarda_padrao(make_settings(llm_max_output_tokens_raciocinio=24_000))
+    g.verificar("raciocinio", entrada_estimada=10, saida_maxima=24_000)
+    assert g.max_saida == 16_000

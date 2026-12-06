@@ -21,8 +21,10 @@ from datetime import UTC, datetime, timedelta
 from sqlalchemy.orm import Session
 
 from graphrag import temporal
+from graphrag.normalizacao import APELIDOS, nomeia, normalizar
 from prospective_engine.esquema import Delimitacao, FonteCitada
 from rag import busca
+from shared.geografia import detectar_paises
 
 MAX_CARACTERES = 1500
 MAX_TRECHOS = 16
@@ -76,6 +78,8 @@ class Dossie:
     sinais: list[SinalDoDossie] = field(default_factory=list)
     evidencia_suficiente: bool = False
     modo_da_busca: str = ""
+    # Atores da delimitação que nenhum trecho nem relação do dossiê menciona.
+    atores_sem_evidencia: tuple[str, ...] = ()
 
     @property
     def relevantes(self) -> int:
@@ -146,6 +150,31 @@ def _de_afirmacao(ref: str, a: temporal.AfirmacaoComFonte) -> ItemDoDossie:
     )
 
 
+def _variantes(ator: str) -> set[str]:
+    """O nome, a forma canônica e os apelidos que levam a ela (OTAN/NATO, ONU/UN...)."""
+    canonico = normalizar(ator)
+    return {ator, canonico} | {k for k, v in APELIDOS.items() if v == canonico}
+
+
+def cobre(ator: str, texto: str) -> bool:
+    """O texto menciona o ator: pelo nome ou apelido (palavra inteira) ou, se o ator é um país,
+    por qualquer nome ou gentílico dele (pt, en, es)."""
+    if any(nomeia(v, texto) for v in _variantes(ator)):
+        return True
+    paises = set(detectar_paises(ator))
+    return bool(paises) and bool(paises & set(detectar_paises(texto)))
+
+
+def _cobre_entidade(ator: str, e: temporal.EntidadeDoGrafo) -> bool:
+    if e.iso3 and e.iso3 in set(detectar_paises(ator)):
+        return True
+    return normalizar(e.nome) == normalizar(ator) or cobre(ator, e.nome)
+
+
+def _toca(atores: list[str], a: temporal.AfirmacaoComFonte) -> bool:
+    return any(_cobre_entidade(x, e) for x in atores for e in (a.origem, a.destino))
+
+
 def montar(
     sessao: Session,
     delimitacao: Delimitacao,
@@ -167,6 +196,14 @@ def montar(
         k_maximo=k_maximo,
         max_por_fonte=max_por_fonte,
     )
+    atores = list(delimitacao.atores)
+    # Com atores na delimitação, só vale trecho que menciona algum deles: a busca lexical casa
+    # palavras comuns ("futuro", "relação") e traria a base inteira para qualquer pergunta.
+    usados = [
+        r
+        for r in rec.resultados
+        if r.relevante and (not atores or any(cobre(x, f"{r.titulo}\n{r.texto}") for x in atores))
+    ]
     trechos = [
         ItemDoDossie(
             ref=f"T{i}",
@@ -178,16 +215,24 @@ def montar(
             url=r.url,
             data=r.publicada_em,
             texto=r.texto,
-            relevante=r.relevante,
+            relevante=True,
         )
-        for i, r in enumerate(rec.resultados[:MAX_TRECHOS], start=1)
+        for i, r in enumerate(usados[:MAX_TRECHOS], start=1)
     ]
 
     afirmacoes = temporal.evidencias_para_busca(
-        sessao, consulta, [r.chunk_id for r in rec.resultados], limite=MAX_RELACOES
+        sessao, consulta, [r.chunk_id for r in usados], limite=MAX_RELACOES * 2
     )
+    if atores:
+        afirmacoes = [a for a in afirmacoes if _toca(atores, a)]
+    afirmacoes = afirmacoes[:MAX_RELACOES]
     por_id = {a.id: a for a in afirmacoes}
-    entidades = {e for a in afirmacoes for e in (a.origem.id, a.destino.id)}
+    entidades = {
+        e.id
+        for a in afirmacoes
+        for e in (a.origem, a.destino)
+        if not atores or any(_cobre_entidade(x, e) for x in atores)
+    }
 
     hoje = hoje or datetime.now(UTC)
     achados = temporal.sinais(sessao, desde=hoje - timedelta(days=DIAS_DE_SINAIS), ate=hoje)
@@ -219,11 +264,19 @@ def montar(
             ref = f"S{len(sinais) + 1}"
             sinais.append(SinalDoDossie(ref, f"{texto} (ver {', '.join(refs)})", data, refs))
 
+    sem_evidencia = tuple(
+        x
+        for x in atores
+        if not any(cobre(x, f"{t.titulo}\n{t.texto}") for t in trechos)
+        and not any(_cobre_entidade(x, e) for a in por_id.values() for e in (a.origem, a.destino))
+    )
+    fontes_relevantes = {t.fonte_id for t in trechos if t.fonte_id is not None}
     return Dossie(
         delimitacao=delimitacao,
         trechos=trechos,
         relacoes=relacoes,
         sinais=sinais,
-        evidencia_suficiente=rec.suficiente,
+        evidencia_suficiente=rec.suficiente and len(fontes_relevantes) >= 2 and not sem_evidencia,
         modo_da_busca=rec.modo,
+        atores_sem_evidencia=sem_evidencia,
     )

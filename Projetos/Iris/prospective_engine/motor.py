@@ -34,9 +34,9 @@ from shared.llm.provedores import ClienteLLM, modelo_da_tarefa
 from shared.llm.tokens import estimar_mensagens
 
 SAIDA_ESTRUTURA = 4000
-SAIDA_CENARIOS = 16000  # inclui o raciocínio
+SAIDA_CENARIOS = 32000  # inclui o raciocínio (com 16000, o JSON vinha cortado)
 PROVAVEL_ESTRUTURA = 2500
-PROVAVEL_CENARIOS = 9000
+PROVAVEL_CENARIOS = 13000
 TENTATIVAS = 2
 TETO_PADRAO_USD = 0.25
 MOMENTO_DE_PICO = datetime(2026, 12, 7, 2, tzinfo=UTC)  # segunda-feira, 02:00 UTC
@@ -97,6 +97,11 @@ def _limitacoes_da_base(dossie: Dossie) -> list[str]:
             "Análise exploratória: a busca não achou evidência suficiente (trechos relevantes de "
             "pelo menos duas fontes) para a pergunta; as conclusões se apoiam em poucas fontes."
         )
+    if dossie.atores_sem_evidencia:
+        saida.append(
+            f"A base não menciona: {', '.join(dossie.atores_sem_evidencia)}. O que a análise diz "
+            "sobre esses atores não tem apoio em fonte."
+        )
     datas = sorted(i.data.date() for i in dossie.trechos + dossie.relacoes if i.data)
     periodo = f", publicadas entre {datas[0]:%d/%m/%Y} e {datas[-1]:%d/%m/%Y}" if datas else ""
     saida.append(
@@ -153,10 +158,11 @@ class MotorProspectivo:
                 f"(US$ {self.teto_usd:.4f})."
             )
         ultimo_erro: ErroDeAnalise | None = None
+        invalidas: list[str] = []
         for _ in range(TENTATIVAS):
             inicio = time.perf_counter()
             try:
-                r = self.cliente.completar(
+                resposta = self.cliente.completar(
                     usuario,
                     tarefa=ETAPAS[etapa],
                     system=sistema,
@@ -166,17 +172,19 @@ class MotorProspectivo:
                     versao_pipeline=f"{VERSAO_DO_MOTOR}/{etapa}",
                     validar=interpretar,
                 )
-                valido, resposta = True, r
+                valido = True
             except ErroDeAnalise as erro:
-                ultimo_erro, valido, resposta = erro, False, None
+                ultimo_erro, valido = erro, False
+                resposta = getattr(erro, "resposta", None)
+                if resposta is not None:
+                    invalidas.append(resposta.texto)
             duracao = (time.perf_counter() - inicio) * 1000
             if resposta is None:
-                # A chamada foi paga mas a resposta não serve: o custo conta (estimado no pico).
+                # Sem a resposta não há tokens reais: conta o máximo (preço de pico).
                 chamadas.append(
                     Chamada(etapa, modelo, entrada, saida_maxima, 0, maximo, False, duracao, False)
                 )
                 continue
-            entrada_real, saida_real = resposta.tokens_entrada or 0, resposta.tokens_saida or 0
             custo = 0.0
             if not resposta.de_cache:
                 custo = (
@@ -185,7 +193,7 @@ class MotorProspectivo:
                         resposta.modelo,
                         resposta.tokens_cache_acerto,
                         resposta.tokens_cache_falha,
-                        saida_real,
+                        resposta.tokens_saida or 0,
                     )
                     or 0.0
                 )
@@ -193,8 +201,8 @@ class MotorProspectivo:
                 Chamada(
                     etapa,
                     resposta.modelo,
-                    entrada_real,
-                    saida_real,
+                    resposta.tokens_entrada or 0,
+                    resposta.tokens_saida or 0,
                     resposta.tokens_raciocinio,
                     custo,
                     resposta.de_cache,
@@ -202,8 +210,11 @@ class MotorProspectivo:
                     valido,
                 )
             )
-            return interpretar(resposta.texto)
-        raise ultimo_erro or ErroDeAnalise(f"{etapa}: sem resposta válida")
+            if valido:
+                return interpretar(resposta.texto)
+        erro_final = ultimo_erro or ErroDeAnalise(f"{etapa}: sem resposta válida")
+        erro_final.respostas_invalidas = invalidas  # type: ignore[attr-defined]
+        raise erro_final
 
     def gerar(
         self,
@@ -235,24 +246,29 @@ class MotorProspectivo:
             return Geracao(analise=analise)
 
         chamadas: list[Chamada] = []
-        sistema, usuario = prompts.mensagens_estrutura(dossie, hoje=hoje)
-        estrutura = self._etapa(
-            "estrutura",
-            sistema,
-            usuario,
-            SAIDA_ESTRUTURA,
-            lambda texto: interpretar_estrutura(texto, dossie),
-            chamadas,
-        )
-        sistema, usuario = prompts.mensagens_cenarios(dossie, estrutura, hoje=hoje)
-        cenarios = self._etapa(
-            "cenarios",
-            sistema,
-            usuario,
-            SAIDA_CENARIOS,
-            lambda texto: interpretar_cenarios(texto, dossie, estrutura),
-            chamadas,
-        )
+        try:
+            sistema, usuario = prompts.mensagens_estrutura(dossie, hoje=hoje)
+            estrutura = self._etapa(
+                "estrutura",
+                sistema,
+                usuario,
+                SAIDA_ESTRUTURA,
+                lambda texto: interpretar_estrutura(texto, dossie),
+                chamadas,
+            )
+            sistema, usuario = prompts.mensagens_cenarios(dossie, estrutura, hoje=hoje)
+            cenarios = self._etapa(
+                "cenarios",
+                sistema,
+                usuario,
+                SAIDA_CENARIOS,
+                lambda texto: interpretar_cenarios(texto, dossie, estrutura),
+                chamadas,
+            )
+        except Exception as erro:
+            # Quem chama registra o que já foi pago mesmo quando a análise não sai.
+            erro.chamadas = list(chamadas)  # type: ignore[attr-defined]
+            raise
 
         analise = AnaliseProspectiva(
             id=ident,

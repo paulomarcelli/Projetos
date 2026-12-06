@@ -163,3 +163,35 @@ def test_resposta_com_probabilidade_escondida_nao_passa(make_settings):
     sdk = sdk_em_sequencia(ESTRUTURA, json.dumps(ruim), json.dumps(ruim))
     with pytest.raises(ErroDeAnalise):
         motor(sdk, make_settings).gerar(dossie())
+
+
+def test_erro_leva_as_chamadas_ja_pagas(make_settings):
+    ruim = json.dumps(cenarios_brutos(cenario_bruto("A"), cenario_bruto("B")))
+    sdk = sdk_em_sequencia(ESTRUTURA, ruim, ruim)
+    with pytest.raises(ErroDeAnalise) as erro:
+        motor(sdk, make_settings).gerar(dossie())
+    assert [c.etapa for c in erro.value.chamadas] == ["estrutura", "cenarios", "cenarios"]
+    assert sum(c.custo_usd for c in erro.value.chamadas) > 0
+
+
+def test_ator_sem_evidencia_vira_limitacao(make_settings):
+    from dataclasses import replace
+
+    d = replace(dossie(False), atores_sem_evidencia=("Taiwan",))
+    a = motor(sdk_em_sequencia(ESTRUTURA, CENARIOS), make_settings).gerar(d).analise
+    assert any("A base não menciona: Taiwan" in t for t in a.limitacoes)
+
+
+def test_tentativa_recusada_conta_o_custo_real_e_guarda_o_motivo(make_settings):
+    ruim = json.dumps(cenarios_brutos(cenario_bruto("A"), cenario_bruto("B")))
+    sdk = sdk_em_sequencia(ESTRUTURA, ruim, ruim)
+    with pytest.raises(ErroDeAnalise) as erro:
+        motor(sdk, make_settings).gerar(dossie())
+    recusadas = [c for c in erro.value.chamadas if not c.valida]
+    assert len(recusadas) == 2
+    for c in recusadas:
+        # tokens reais da resposta (o SDK falso devolve 8000 de entrada e 2000 de saída)
+        assert (c.tokens_entrada, c.tokens_saida, c.tokens_raciocinio) == (8000, 2000, 3000)
+        assert c.modelo == "deepseek-v4-pro" and 0 < c.custo_usd < 0.05
+    assert erro.value.respostas_invalidas == [ruim, ruim]
+    assert "C" in str(erro.value)  # o motivo: falta o cenário C

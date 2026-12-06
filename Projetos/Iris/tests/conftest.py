@@ -29,6 +29,7 @@ PREFIXOS_DE_CONFIG = (
     "EMBEDDINGS_",
     "RERANK_",
     "RAG_",
+    "PROSPECTIVE_",
 )
 
 

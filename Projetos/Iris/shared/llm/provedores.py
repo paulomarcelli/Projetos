@@ -285,7 +285,12 @@ class ClienteLLM:
             )
         )
         if validar is not None:
-            validar(r.texto)
+            try:
+                validar(r.texto)
+            except Exception as erro:
+                # A chamada foi paga: quem chama conta o custo real e pode guardar a resposta.
+                erro.resposta = r  # type: ignore[attr-defined]
+                raise
         if chave is not None:
             self.cache.guardar(chave, {k: v for k, v in vars(r).items() if k != "de_cache"})
         return r
@@ -310,6 +315,7 @@ def guarda_padrao(settings: Settings) -> LimitesDeTokens:
         max_entrada_por_chamada=settings.llm_max_input_tokens,
         max_saida_por_chamada=settings.llm_max_output_tokens,
         orcamento=settings.llm_token_budget,
+        max_saida_por_tarefa={"raciocinio": settings.llm_max_output_tokens_raciocinio},
     )
 
 

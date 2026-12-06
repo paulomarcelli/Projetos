@@ -1,0 +1,130 @@
+"""Persistência das análises prospectivas (tabela `prospective_analyses`, migração 0007).
+
+Ciclo: `criar` (estado `gerando`) → `concluir` (`pronta` ou `evidencia_insuficiente`) ou `falhar`
+(`falhou`, com um código fixo). Cada passo é uma transação curta: se o processo morrer no meio da
+geração, a linha fica em `gerando`, e quem lê a vê como `falhou` (`tempo_esgotado`) passados
+`PRAZO_DA_GERACAO`. Nada é apagado.
+"""
+
+from __future__ import annotations
+
+import uuid
+from dataclasses import asdict
+from datetime import UTC, datetime, timedelta
+
+from sqlalchemy import func, select, update
+from sqlalchemy.orm import Session
+
+from database.models import ProspectiveAnalysis
+from prospective_engine.esquema import VERSAO_DO_MOTOR, Delimitacao
+from prospective_engine.motor import Geracao
+
+PRAZO_DA_GERACAO = timedelta(minutes=30)
+
+# Códigos de erro e a mensagem fixa de cada um (nunca o texto interno da exceção).
+ERROS = {
+    "orcamento_excedido": "O custo máximo da análise passaria do teto configurado.",
+    "resposta_invalida": "O modelo não devolveu uma análise válida depois de duas tentativas.",
+    "llm_indisponivel": "O provedor de IA não respondeu. Tente de novo mais tarde.",
+    "tempo_esgotado": "A geração não terminou no prazo (o processo pode ter sido interrompido).",
+    "erro_interno": "Erro interno ao gerar a análise.",
+}
+
+
+def _agora() -> datetime:
+    return datetime.now(UTC)
+
+
+def criar(sessao: Session, delimitacao: Delimitacao) -> uuid.UUID:
+    """Registra o pedido em `gerando`. Quem chama faz o commit."""
+    linha = ProspectiveAnalysis(
+        id=uuid.uuid4(),
+        question=delimitacao.pergunta,
+        scope=delimitacao.model_dump(mode="json"),
+        status="gerando",
+        engine_version=VERSAO_DO_MOTOR,
+        models={},
+        calls=[],
+        cost_usd=0.0,
+    )
+    sessao.add(linha)
+    sessao.flush()
+    return linha.id
+
+
+def _vencida(linha: ProspectiveAnalysis, agora: datetime) -> bool:
+    return linha.status == "gerando" and linha.created_at < agora - PRAZO_DA_GERACAO
+
+
+def obter(sessao: Session, ident: uuid.UUID) -> ProspectiveAnalysis | None:
+    """A linha, com `gerando` vencido lido como `falhou` (`tempo_esgotado`), sem gravar."""
+    linha = sessao.get(ProspectiveAnalysis, ident)
+    if linha is not None and _vencida(linha, _agora()):
+        sessao.expunge(linha)
+        linha.status, linha.error_code = "falhou", "tempo_esgotado"
+    return linha
+
+
+def listar(sessao: Session, *, limite: int, deslocamento: int = 0) -> list[ProspectiveAnalysis]:
+    linhas = list(
+        sessao.scalars(
+            select(ProspectiveAnalysis)
+            .order_by(ProspectiveAnalysis.created_at.desc(), ProspectiveAnalysis.id)
+            .limit(limite)
+            .offset(deslocamento)
+        )
+    )
+    agora = _agora()
+    for linha in linhas:
+        if _vencida(linha, agora):
+            sessao.expunge(linha)
+            linha.status, linha.error_code = "falhou", "tempo_esgotado"
+    return linhas
+
+
+def em_andamento(sessao: Session) -> int:
+    """Quantas estão em `gerando` dentro do prazo."""
+    return sessao.scalar(
+        select(func.count())
+        .select_from(ProspectiveAnalysis)
+        .where(
+            ProspectiveAnalysis.status == "gerando",
+            ProspectiveAnalysis.created_at >= _agora() - PRAZO_DA_GERACAO,
+        )
+    )
+
+
+def concluir(fabrica, ident: uuid.UUID, geracao: Geracao) -> None:
+    a = geracao.analise
+    with fabrica() as sessao, sessao.begin():
+        sessao.execute(
+            update(ProspectiveAnalysis)
+            .where(ProspectiveAnalysis.id == ident, ProspectiveAnalysis.status == "gerando")
+            .values(
+                status=a.estado,
+                analysis=a.model_dump(mode="json"),
+                engine_version=a.versao_do_motor,
+                models=dict(a.modelos),
+                calls=[asdict(c) for c in geracao.chamadas],
+                cost_usd=geracao.custo_usd,
+                error_code=None,
+                finished_at=_agora(),
+            )
+        )
+
+
+def falhar(fabrica, ident: uuid.UUID, codigo: str, *, chamadas=(), custo_usd: float = 0.0) -> None:
+    if codigo not in ERROS:
+        codigo = "erro_interno"
+    with fabrica() as sessao, sessao.begin():
+        sessao.execute(
+            update(ProspectiveAnalysis)
+            .where(ProspectiveAnalysis.id == ident, ProspectiveAnalysis.status == "gerando")
+            .values(
+                status="falhou",
+                error_code=codigo,
+                calls=[asdict(c) for c in chamadas],
+                cost_usd=custo_usd,
+                finished_at=_agora(),
+            )
+        )

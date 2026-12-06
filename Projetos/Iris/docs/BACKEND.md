@@ -257,7 +257,9 @@ agregado; protege a rota pública). Resposta: lista de objetos, um por (par de p
 ```json
 {"origem": "BRA", "destino": "CHN", "tipo": "cooperacao", "intensidade": "moderada",
  "direcao": "bidirecional", "confianca": "alta", "evidencias": ["rel:12", "rel:40"],
- "cenario": "presente", "descricao": "2 afirmação(ões) de 2 fonte(s) (coopera_com)."}
+ "cenario": "presente", "descricao": "2 afirmação(ões) de 2 fonte(s) (coopera_com).",
+ "fontes": [{"citacao": "Brasil e China assinaram um acordo de cooperação", "veiculo": "n.example",
+             "data": "2026-12-01", "titulo": "Brasil e China", "url": "https://n.example/a"}]}
 ```
 
 - `origem`/`destino`: ISO 3166-1 alfa-3, sempre diferentes; `tipo`: `cooperacao`, `competicao`,
@@ -269,6 +271,14 @@ agregado; protege a rota pública). Resposta: lista de objetos, um por (par de p
   em duas fontes conta uma vez); um predicado cuja afirmação mais recente diz "encerrada" sai do
   par, e os outros predicados do par ficam.
 - `evidencias`: ids `rel:<id>` das afirmações, que `GET /graph/evolution` detalha.
+- `fontes` (acrescentado em 06/12/2026, pedido do mapa da Sofia): sempre presente, lista
+  possivelmente vazia, com até 10 itens na ordem das afirmações (mais recente primeiro).
+  - Cada item tem `citacao`, `veiculo` e `data`, e `titulo` e `url` quando existem.
+  - `citacao` é a evidência literal gravada na afirmação.
+  - `data` é "AAAA-MM-DD", "AAAA" quando só o ano é conhecido, ou "" sem data.
+  - A mesma citação da mesma fonte aparece uma vez.
+  - Nada é inventado: uma afirmação sem veículo, título, url e data não vira fonte, e
+    campo ausente fica fora do objeto (nunca `null`).
 - Mudanças só acrescentam campos opcionais; nenhum campo acima muda de nome ou de sentido sem
   combinar com a interface.
 
@@ -279,6 +289,47 @@ Datas sem fuso são UTC; período invertido → 422 `invalid_period`; entidade i
 **Execução real (05/12/2026):** 132 trechos de 69 notícias (nenhum PDF na base), 137 relações,
 108 entidades, 9 mudanças, US$ 0,021 no Monitor (estimativa máxima antes de chamar: US$ 0,35).
 Avaliação, casos e limitações: `agentes/relatorios/karol/2026-12-05-grafo-temporal.md`.
+
+## Motor prospectivo (Fase 4, 06/12/2026)
+
+Da pergunta e da delimitação (horizonte, região, atores) a uma análise com conjuntura, atores,
+forças, incertezas e os cenários A continuidade, B transformação e C ruptura. Toda afirmação diz
+o tipo (fato, inferência ou hipótese) e cita trechos literais conferidos no código. A
+plausibilidade sai só em palavras. Como funciona, mapeamento para o frontend e diferenças:
+[`prospective_engine/README.md`](../prospective_engine/README.md).
+
+| Rota | O que faz |
+|---|---|
+| `POST /prospective/analyses` | Corpo = `Delimitacao` (`pergunta` 10–500, `horizonte` {inicio, fim}, `regiao` [ids], `atores` [até 12]). Registra e gera em segundo plano → **202** com o envelope em `gerando`. 422 pedido inválido (inclusive pergunta com probabilidade em número); 429 `too_many_analyses` (mais que `PROSPECTIVE_MAX_SIMULTANEOUS` gerando); 503 `llm_not_configured`. **Gasta crédito.** |
+| `GET /prospective/analyses/{id}` | O envelope. `?formato=prospectiva` (padrão: `AnaliseProspectiva`) ou `frontend` (`ResultadoDeInvestigacao`). 404 `analysis_not_found`; 422 id ou formato inválido. |
+| `GET /prospective/analyses` | As mais recentes primeiro (`limite` 1–100, `deslocamento`), sem o resultado. |
+
+Envelope:
+
+```json
+{"id": "…", "pergunta": "…", "estado": "pronta", "criada_em": "…", "concluida_em": "…",
+ "versao_do_motor": "prospectiva-1", "modelos": {"estrutura": "deepseek-flash",
+ "cenarios": "deepseek-v4-pro"}, "custo_usd": 0.026, "chamadas": [{"etapa": "estrutura", …}],
+ "erro": null, "delimitacao": {…}, "formato": "prospectiva", "analise": {…}}
+```
+
+Estados:
+- `gerando`;
+- `pronta`;
+- `evidencia_insuficiente`: a base não tem nada sobre os atores; nenhum modelo é chamado;
+- `falhou`.
+
+Com `falhou`, `erro` = {`codigo`, `mensagem`}, sempre com mensagem fixa (nunca o texto da
+exceção). Códigos:
+- `orcamento_excedido`;
+- `resposta_invalida`;
+- `llm_indisponivel`;
+- `tempo_esgotado`: "gerando" há mais de 30 minutos (o processo pode ter morrido) é lido assim;
+- `erro_interno`.
+
+Tabela `prospective_analyses` (migração `0007`, só cria a tabela). Teto de custo por análise:
+`PROSPECTIVE_MAX_USD` (padrão 0,25, preço de pico com saída máxima). Sem autenticação: não
+exponha a API.
 
 ## Interface web
 

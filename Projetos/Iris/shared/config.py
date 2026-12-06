@@ -51,6 +51,9 @@ class Settings(BaseSettings):
     # TokenGuard (optimizer/token_guard.py): conferido antes de cada chamada.
     llm_max_input_tokens: int = Field(default=200_000, ge=1000, le=1_048_576)
     llm_max_output_tokens: int = Field(default=16_000, ge=100, le=393_216)
+    # A tarefa `raciocinio` (deepseek-v4-pro com thinking) conta o pensamento na saída: 16 mil
+    # cortava o JSON dos cenários (avaliação da Fase 4, 06/12/2026).
+    llm_max_output_tokens_raciocinio: int = Field(default=32_000, ge=100, le=393_216)
     llm_token_budget: int | None = Field(
         default=5_000_000,
         ge=1000,
@@ -122,6 +125,11 @@ class Settings(BaseSettings):
         description="Feeds RSS/Atom (no .env, uma lista JSON).",
     )
     graph_extraction_enabled: bool = True
+
+    # Motor prospectivo (prospective_engine/, Fase 4): teto de custo de UMA análise (preço de pico,
+    # saída máxima) e quantas podem estar sendo geradas ao mesmo tempo.
+    prospective_max_usd: float = Field(default=0.25, gt=0, le=2)
+    prospective_max_simultaneous: int = Field(default=2, ge=1, le=10)
 
     # Notícias sob demanda (daily_intelligence/sob_demanda.py): buscadas só quando uma análise é
     # criada, sobre o tema dela. É o modo principal; a coleta contínua (worker) é opcional.

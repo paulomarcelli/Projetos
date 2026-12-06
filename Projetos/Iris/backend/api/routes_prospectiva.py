@@ -1,0 +1,172 @@
+"""Rotas do motor prospectivo (Fase 4).
+
+    POST /prospective/analyses          registra o pedido e gera em segundo plano → 202
+    GET  /prospective/analyses/{id}     estado e resultado (?formato=prospectiva|frontend)
+    GET  /prospective/analyses          lista as mais recentes (sem o resultado)
+
+SEGURANÇA: sem autenticação, como as demais. O POST gasta crédito do provedor de IA: há um teto
+por análise (`PROSPECTIVE_MAX_USD`) e um limite de análises ao mesmo tempo
+(`PROSPECTIVE_MAX_SIMULTANEOUS`), mas não exponha a API sem autenticação e limite de requisições.
+"""
+
+from __future__ import annotations
+
+import uuid
+from collections.abc import Callable
+from datetime import datetime
+from typing import Annotated, Any, Literal
+
+from fastapi import APIRouter, BackgroundTasks, Depends, Query, Request
+from pydantic import BaseModel
+
+from backend.api.routes_news import ERROS, SessaoDep, SettingsDep, llm_nao_configurado
+from database.models import ProspectiveAnalysis
+from ingestion import errors
+from ingestion.errors import ErroDocumento
+from optimizer.cache import CacheNoBanco
+from prospective_engine import armazenamento, servico
+from prospective_engine.esquema import AnaliseProspectiva, Delimitacao
+from prospective_engine.frontend import para_resultado
+from shared.config import Settings
+from shared.llm.provedores import ClienteLLM, criar_cliente
+
+router = APIRouter(tags=["prospectiva"])
+ERROS_POST: dict[int | str, dict] = ERROS | {429: ERROS[422]}
+
+FabricaDeCliente = Callable[[Settings, Any], ClienteLLM]
+
+
+def _cliente_real(settings: Settings, fabrica) -> ClienteLLM:
+    """ClienteLLM com o cache no banco: o que já foi pago não é pago de novo."""
+    return criar_cliente(settings, cache=CacheNoBanco(fabrica))
+
+
+def fabrica_de_cliente_dep() -> FabricaDeCliente:
+    """Troca-se nos testes (`app.dependency_overrides`) por um cliente com SDK falso."""
+    return _cliente_real
+
+
+class Erro(BaseModel):
+    codigo: str
+    mensagem: str
+
+
+class Analise(BaseModel):
+    id: uuid.UUID
+    pergunta: str
+    estado: Literal["gerando", "pronta", "evidencia_insuficiente", "falhou"]
+    criada_em: datetime
+    concluida_em: datetime | None
+    versao_do_motor: str
+    modelos: dict[str, str]
+    custo_usd: float
+    chamadas: list[dict[str, Any]]
+    erro: Erro | None
+    delimitacao: dict[str, Any]
+    formato: Literal["prospectiva", "frontend"]
+    # AnaliseProspectiva (formato=prospectiva) ou ResultadoDeInvestigacao (formato=frontend);
+    # null enquanto gera ou se falhou.
+    analise: dict[str, Any] | None
+
+
+class ResumoDaAnalise(BaseModel):
+    id: uuid.UUID
+    pergunta: str
+    estado: str
+    criada_em: datetime
+    concluida_em: datetime | None
+    custo_usd: float
+
+
+def _erro(linha: ProspectiveAnalysis) -> Erro | None:
+    if linha.status != "falhou":
+        return None
+    codigo = linha.error_code if linha.error_code in armazenamento.ERROS else "erro_interno"
+    return Erro(codigo=codigo, mensagem=armazenamento.ERROS[codigo])
+
+
+def _resposta(linha: ProspectiveAnalysis, formato: str) -> Analise:
+    analise = None
+    if linha.analysis and linha.status in ("pronta", "evidencia_insuficiente"):
+        analise = linha.analysis
+        if formato == "frontend":
+            analise = para_resultado(AnaliseProspectiva.model_validate(linha.analysis))
+    return Analise(
+        id=linha.id,
+        pergunta=linha.question,
+        estado=linha.status,
+        criada_em=linha.created_at,
+        concluida_em=linha.finished_at,
+        versao_do_motor=linha.engine_version,
+        modelos=linha.models or {},
+        custo_usd=round(linha.cost_usd or 0.0, 6),
+        chamadas=linha.calls or [],
+        erro=_erro(linha),
+        delimitacao=linha.scope,
+        formato=formato,
+        analise=analise,
+    )
+
+
+@router.post(
+    "/prospective/analyses",
+    status_code=202,
+    response_model=Analise,
+    responses=ERROS_POST,
+    summary="Gera uma análise prospectiva (em segundo plano; gasta crédito do provedor de IA)",
+)
+def gerar(
+    request: Request,
+    sessao: SessaoDep,
+    settings: SettingsDep,
+    corpo: Delimitacao,
+    tarefas: BackgroundTasks,
+    fabrica_de_cliente: Annotated[FabricaDeCliente, Depends(fabrica_de_cliente_dep)],
+) -> Analise:
+    if not settings.llm_configured:
+        raise llm_nao_configurado()
+    fabrica = request.app.state.session_factory
+    if fabrica is None:
+        raise errors.banco_nao_configurado()
+    if armazenamento.em_andamento(sessao) >= settings.prospective_max_simultaneous:
+        raise ErroDocumento(
+            429,
+            "too_many_analyses",
+            "Já há análises sendo geradas. Espere uma terminar e tente de novo.",
+        )
+    ident = armazenamento.criar(sessao, corpo)
+    sessao.commit()
+    cliente = fabrica_de_cliente(settings, fabrica)
+    tarefas.add_task(servico.executar, fabrica, settings, ident, cliente)
+    return _resposta(armazenamento.obter(sessao, ident), "prospectiva")
+
+
+@router.get("/prospective/analyses/{ident}", response_model=Analise, responses=ERROS)
+def consultar(
+    sessao: SessaoDep,
+    ident: uuid.UUID,
+    formato: Literal["prospectiva", "frontend"] = "prospectiva",
+) -> Analise:
+    linha = armazenamento.obter(sessao, ident)
+    if linha is None:
+        raise ErroDocumento(404, "analysis_not_found", "Análise não encontrada.")
+    return _resposta(linha, formato)
+
+
+@router.get("/prospective/analyses", response_model=list[ResumoDaAnalise], responses=ERROS)
+def listar(
+    sessao: SessaoDep,
+    limite: Annotated[int, Query(ge=1, le=100)] = 20,
+    deslocamento: Annotated[int, Query(ge=0, le=100_000)] = 0,
+) -> list[ResumoDaAnalise]:
+    return [
+        ResumoDaAnalise(
+            id=x.id,
+            pergunta=x.question,
+            estado=x.status,
+            criada_em=x.created_at,
+            concluida_em=x.finished_at,
+            custo_usd=round(x.cost_usd or 0.0, 6),
+        )
+        for x in armazenamento.listar(sessao, limite=limite, deslocamento=deslocamento)
+    ]

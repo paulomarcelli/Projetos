@@ -78,6 +78,12 @@ Formato (afirmação como na estrutura; use os ids da estrutura):
      "justificativa": "..."}},
    "confianca": {{"nivel": "baixa|moderada|alta", "justificativa": "..."}}}}],
  "limitacoes": ["o que a análise não cobre ou onde a evidência é fina"]}}
+Tamanho (a resposta tem limite de tokens; JSON cortado é perdido):
+- narrativa com até 120 palavras; citações com até 25 palavras;
+- por cenário: no máximo 3 premissas, no máximo 4 marcos, no máximo 3 implicações, no máximo
+  3 evidências a favor e 2 contra, no máximo 3 gatilhos;
+- no total: no máximo 6 sinais e no máximo 3 premissas comuns.
+Pense de forma objetiva: o raciocínio também conta no limite.
 Plausibilidade é o quanto o cenário é coerente com as evidências e as tendências; confiança é o
 quanto a análise se apoia em boas fontes. São coisas diferentes. Evidência contrária é parte do
 método: procure no dossiê o que enfraquece cada cenário."""
@@ -96,6 +102,11 @@ def _cabecalho(dossie: Dossie, hoje: datetime | None) -> str:
             "Diga isso nas limitações, prefira hipótese a inferência e não complete o que falta."
         )
     )
+    if dossie.atores_sem_evidencia:
+        aviso += (
+            f" A base não menciona: {', '.join(dossie.atores_sem_evidencia)}. Não afirme nada "
+            "sobre esses atores como fato; diga a lacuna nas limitações."
+        )
     return (
         f"Data de hoje: {hoje}\n"
         f"Pergunta: {d.pergunta}\n"

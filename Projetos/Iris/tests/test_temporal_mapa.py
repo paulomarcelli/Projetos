@@ -69,3 +69,47 @@ def test_nota_de_agencia_repetida_conta_uma_fonte():
     outra = af(3, "coopera_com", "em_vigor", 2, evidencia="Pequim confirmou o acordo com o Brasil.")
     assert _fontes_independentes([*lista, outra]) == 2
     assert _confianca([*lista, outra]) == "alta"
+
+
+# ---------------------------------------------------- fontes de cada relação (pedido da Sofia)
+
+
+def test_fontes_da_relacao_vem_das_evidencias_sem_inventar():
+    from dataclasses import replace
+
+    from graphrag.temporal import _fontes_da_relacao
+
+    fonte = uuid.uuid4()
+    a1 = replace(
+        af(1, "coopera_com", "em_vigor", 4, fonte=fonte),
+        url="https://n.example/a",
+        veiculo="Agência X",
+        titulo="Brasil e China",
+    )
+    repetida = replace(a1, id=2)  # a mesma citação da mesma fonte: uma entrada só
+    sem_metadado = replace(
+        af(3, "coopera_com", "em_vigor", 2), veiculo=None, titulo=None, url=None, data=None
+    )
+    no_ano = replace(af(4, "coopera_com", "em_vigor", 1), precisao_da_data="ano", url=None)
+    fontes = _fontes_da_relacao([a1, repetida, sem_metadado, no_ano])
+    assert fontes[0] == {
+        "citacao": a1.evidencia,
+        "veiculo": "Agência X",
+        "data": "2026-12-04",
+        "titulo": "Brasil e China",
+        "url": "https://n.example/a",
+    }
+    assert len(fontes) == 2  # a sem veículo, título, url e data não vira fonte inventada
+    assert fontes[1]["data"] == "2026" and "url" not in fontes[1]
+    assert _fontes_da_relacao([sem_metadado]) == []
+
+
+def test_fonte_da_relacao_omite_campos_ausentes_no_json():
+    from shared.esquemas import FonteDaRelacao
+
+    f = FonteDaRelacao(citacao="O Brasil e a China cooperam", veiculo="v", data="2026")
+    assert f.model_dump(mode="json") == {
+        "citacao": "O Brasil e a China cooperam",
+        "veiculo": "v",
+        "data": "2026",
+    }

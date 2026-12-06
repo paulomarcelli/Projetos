@@ -337,3 +337,11 @@ def test_id_do_modelo_igual_a_um_canonico_nao_colide():
         ("s2", "Outro sinal"),
     ]
     assert r.cenarios[0].sinais == ["s2"]  # o "s1" do modelo é o segundo sinal
+
+
+def test_prompt_dos_cenarios_limita_o_tamanho_da_saida():
+    # Na avaliação real, 3 de 7 respostas bateram o teto de 16000 tokens e o JSON veio cortado.
+    s = prompts.SISTEMA_CENARIOS
+    for limite in ("no máximo 3 premissas", "no máximo 4 marcos", "no máximo 6 sinais"):
+        assert limite in s
+    assert "120 palavras" in s and "25 palavras" in s

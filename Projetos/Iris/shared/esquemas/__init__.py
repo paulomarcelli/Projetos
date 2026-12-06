@@ -25,6 +25,7 @@ from pydantic import (
     ConfigDict,
     Field,
     StringConstraints,
+    model_serializer,
     model_validator,
 )
 
@@ -350,6 +351,22 @@ class Cenario(_Modelo):
         return ROTULO_DO_PAPEL[self.papel]
 
 
+class FonteDaRelacao(_Modelo):
+    """Uma fonte de uma relação do mapa: a citação literal gravada no grafo, o veículo, a data
+    ("2026-12-01", ou "2026" quando só o ano é conhecido), o título e a url."""
+
+    citacao: str | None = None
+    veiculo: str
+    data: str
+    titulo: str | None = None
+    url: str | None = None
+
+    @model_serializer(mode="wrap")
+    def _sem_nulos(self, serializar):
+        # O frontend tipa citacao, titulo e url como opcionais (ausentes), não como null.
+        return {k: v for k, v in serializar(self).items() if v is not None}
+
+
 class RelacaoEntrePaises(_Modelo):
     """Relação bilateral num cenário. Intensidade mede a força da relação; não é plausibilidade."""
 
@@ -362,6 +379,8 @@ class RelacaoEntrePaises(_Modelo):
     evidencias: list[str] = Field(min_length=1)
     cenario: PapelDoCenario | Literal["presente"]
     descricao: TextoProspectivo | None = None
+    # Opcional: as fontes das afirmações (GET /graph/countries); lista vazia se não houver.
+    fontes: list[FonteDaRelacao] = Field(default_factory=list)
 
     @model_validator(mode="after")
     def _paises_diferentes(self) -> RelacaoEntrePaises:
@@ -376,6 +395,7 @@ __all__ = [
     "Credibilidade",
     "Entidade",
     "Evidencia",
+    "FonteDaRelacao",
     "Fonte",
     "Horizonte",
     "NivelDaBase",

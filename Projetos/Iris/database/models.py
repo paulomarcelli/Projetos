@@ -19,6 +19,7 @@ from sqlalchemy import (
     Computed,
     Date,
     DateTime,
+    Float,
     ForeignKey,
     Index,
     Integer,
@@ -556,3 +557,34 @@ class GraphCommunity(Base):
     generated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
+
+
+class ProspectiveAnalysis(Base):
+    """Análise prospectiva (Fase 4): pedido, estado da geração e resultado. Migração 0007.
+
+    `analysis` guarda a `AnaliseProspectiva` inteira (JSON conferido pelo motor); `error_code` é um
+    código fixo (nunca a mensagem interna da exceção)."""
+
+    __tablename__ = "prospective_analyses"
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('gerando', 'pronta', 'evidencia_insuficiente', 'falhou')",
+            name="estado_valido",
+        ),
+        CheckConstraint("cost_usd >= 0", name="custo_nao_negativo"),
+        Index("ix_prospective_analyses_criada", "created_at"),
+        Index("ix_prospective_analyses_estado", "status"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    question: Mapped[str] = mapped_column(Text)
+    scope: Mapped[dict] = mapped_column(JSONB)  # Delimitacao
+    status: Mapped[str] = mapped_column(String(32), default="gerando")
+    analysis: Mapped[dict | None] = mapped_column(JSONB)
+    engine_version: Mapped[str] = mapped_column(String(40))
+    models: Mapped[dict] = mapped_column(JSONB, default=dict)
+    calls: Mapped[list] = mapped_column(JSONB, default=list)
+    cost_usd: Mapped[float] = mapped_column(Float, default=0.0)
+    error_code: Mapped[str | None] = mapped_column(String(40))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

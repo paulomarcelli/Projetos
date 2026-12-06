@@ -36,6 +36,10 @@ pytestmark = [
 ]
 
 
+def grafo_fabrica(cliente):
+    return cliente.app.state.session_factory()
+
+
 @pytest.fixture
 def cliente(make_settings, tmp_path, banco):
     app = create_app(make_settings(database_url=URL, storage_dir=tmp_path / "pdfs"))
@@ -96,6 +100,14 @@ def test_relacoes_entre_paises_pela_api_sem_numero_de_probabilidade(cliente, gra
     conflito = chave[("BRA", "CHN", "conflito")]
     assert conflito["intensidade"] in {"baixa", "moderada", "alta"}
     assert "plausibilidade" not in conflito or conflito["plausibilidade"] is None
+    # fontes de cada relação (pedido da Sofia): citação literal gravada, veículo, data e url
+    assert conflito["fontes"], conflito
+    for f in conflito["fontes"]:
+        assert set(f) <= {"citacao", "veiculo", "data", "titulo", "url"}
+        assert f["citacao"] and f["veiculo"] is not None and f["data"]
+    with grafo_fabrica(cliente) as s:
+        evidencias = set(s.scalars(select(GraphRelation.evidence)))
+    assert {f["citacao"] for f in conflito["fontes"]} <= evidencias  # nada inventado
     so_novembro = cliente.get(
         "/graph/countries", params={"desde": "2026-11-01T00:00:00Z", "ate": "2026-11-30T00:00:00Z"}
     ).json()

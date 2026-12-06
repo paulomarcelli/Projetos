@@ -48,6 +48,7 @@ MENSAGENS = {
     "ocupado": "Já há análises sendo geradas. Espere uma terminar e tente de novo.",
     "complemento_invalido": "O modelo não devolveu uma resposta válida. Tente reformular.",
     "erro_interno": "Erro interno ao processar a pergunta.",
+    "sem_evidencia": "A base não tem evidência sobre esta pergunta; a Iris não monta cenários.",
 }
 _FIM = object()
 
@@ -146,6 +147,11 @@ def _investigacao(pedido: PedidoDeConversa, s: Servicos, hoje: datetime | None) 
     with s.fabrica() as sessao:
         linha = armazenamento.obter(sessao, ident)
         estado, codigo = linha.status, linha.error_code
+        analise = linha.analysis or {}
+    if estado == "evidencia_insuficiente" and not analise.get("cenarios"):
+        # B1: sem cenários não há o que dizer "prontos"; a síntese da análise diz o que faltou
+        yield _erro(analise.get("sintese") or MENSAGENS["sem_evidencia"])
+        return
     if estado in ("pronta", "evidencia_insuficiente"):
         yield _resposta(
             {

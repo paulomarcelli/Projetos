@@ -101,5 +101,19 @@ def executar(
         except Exception:
             logger.exception("Não deu para registrar a falha da análise %s", ident)
         return "falhou"
-    armazenamento.concluir(fabrica, ident, geracao)
+    try:
+        armazenamento.concluir(fabrica, ident, geracao)
+    except Exception as erro:  # B4: "nunca levanta"; a linha não fica presa em `gerando`
+        logger.exception("Não deu para gravar a análise %s (%s)", ident, type(erro).__name__)
+        try:
+            armazenamento.falhar(
+                fabrica,
+                ident,
+                "erro_interno",
+                chamadas=geracao.chamadas,
+                custo_usd=geracao.custo_usd,
+            )
+        except Exception:
+            logger.exception("Não deu para registrar a falha da análise %s", ident)
+        return "falhou"
     return geracao.analise.estado

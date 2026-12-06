@@ -294,3 +294,11 @@ def test_limite_de_analises_simultaneas_vale_sob_corrida(
             select(OptimizerReservation).where(OptimizerReservation.released_at.is_(None))
         ).all()
     assert abertas == []  # as recusadas não deixam reserva
+
+
+def test_b1_evidencia_insuficiente_vira_erro_com_a_limitacao(make_settings, tmp_path, limpo):
+    """B1: base vazia → a análise sai sem cenários; a conversa não diz "prontos"."""
+    with TestClient(_app(make_settings, tmp_path, sdk_em_sequencia())) as c:
+        final = _perguntar(c, PRIMEIRA)[-1]["resposta"]
+    assert final["tipo"] == "erro", final
+    assert "evid" in final["mensagem"].lower()

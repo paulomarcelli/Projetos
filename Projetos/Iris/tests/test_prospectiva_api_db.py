@@ -258,3 +258,25 @@ def test_consulta_404_422_e_lista(make_settings, tmp_path, limpo, fabrica):
         assert [x["id"] for x in lista] == [str(ids[2]), str(ids[1])]
         assert lista[0]["pergunta"] == PEDIDO["pergunta"] and "analise" not in lista[0]
         assert c.get("/prospective/analyses", params={"limite": 0}).status_code == 422
+
+
+def test_b4_falha_ao_gravar_o_resultado_vira_falhou(
+    make_settings, tmp_path, limpo, fabrica, monkeypatch
+):
+    """B4: `executar` nunca levanta; se `concluir` falhar, a linha cai em `falhou`."""
+    from prospective_engine import servico
+
+    with fabrica() as s:
+        ident = armazenamento.criar(s, Delimitacao(**PEDIDO))
+        s.commit()
+
+    def quebra(*a, **k):
+        raise RuntimeError("banco caiu")
+
+    monkeypatch.setattr(armazenamento, "concluir", quebra)
+    settings = make_settings(database_url=URL, storage_dir=tmp_path / "pdfs")
+    cliente = ClienteLLM(criar_provedor(settings, sdk=sdk_em_sequencia()), settings=settings)
+    assert servico.executar(fabrica, settings, ident, cliente) == "falhou"
+    with fabrica() as s:
+        r = armazenamento.obter(s, ident)
+        assert r.status == "falhou" and r.error_code == "erro_interno"

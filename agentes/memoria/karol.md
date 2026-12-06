@@ -224,6 +224,17 @@ aqui.
   descartes), então um fake com `confianca="media"` deu 0 relações sem falha. Conferir os descartes no teste.
 - **05/12/2026 · Estimativa x real na DeepSeek.** Estimativa de pico sem cache saiu ~5× o real: fora do pico paga a
   metade e o prompt de sistema igual vira acerto de cache (66% da entrada). Estimar no pico continua certo como teto.
+- **06/12/2026 · Raciocínio conta no `max_tokens`.** No `deepseek-v4-pro` com thinking, 16 mil de saída acabavam no
+  raciocínio e o JSON vinha cortado (3 de 7 casos com exatamente 16.000). Pedir texto curto não bastou: teto de saída
+  por tarefa (`raciocinio` = 32 mil) no TokenGuard. Desconfie de saída igual ao limite.
+- **06/12/2026 · Dossiê filtrado por ator.** A busca lexical casava palavras genéricas e Taiwan saía "suficiente" sem
+  falar de Taiwan. Trecho, relação e sinal só entram se nomeiam um dos atores; ator sem nada vira limitação.
+- **06/12/2026 · Tentativa recusada tem custo real.** Prenda a resposta na exceção de validação (`erro.resposta`) para
+  contar os tokens reais, não o máximo.
+- **06/12/2026 · `read` sem `-r` no shell.** Estraga `\u00fa` e parece não determinismo do modelo. Sempre `read -r`.
+- **06/12/2026 · Commit de uma fase com a seguinte já no disco.** `git stash push --keep-index -u` para testar só o
+  índice; o `stash pop` depois de commitar dá conflito em tudo: resolver com `git checkout stash@{0} -- <arquivos>`.
+  E o banco de teste migrado para a revisão nova quebra a suíte antiga ("No such revision"): voltar o banco de teste.
 
 ## Registro de tarefas
 
@@ -246,6 +257,8 @@ Uma linha por tarefa. Resultado: **perfeito** (sem retrabalho), **com ajustes** 
 | 04/12/2026 | Iris: exportar policy brief (gerador puro, ABNT, .md, visão de impressão A4 com window.print, botão na barra da análise) + delimitação com horizonte em intervalo, região e atores como tags (sugestões só com confirmação) + vocabulário de RI no brief | a avaliar | ~3 h | sem crédito pago | Conferir o PDF gerado logo no primeiro teste: o defeito do PDF era do script (emulateMedia), não do CSS |
 | 04/12/2026 | Iris, inteligência Fases 1 e 2 (worktree iris-int, branch iris/inteligencia): base documental única (migração 0004 reversível), DeepSeek + OpenAI em shared/llm, IRIS Optimizer (cache, TokenGuard, Monitor), esquemas sem probabilidade numérica, BM25 + e5-base + RRF + rerank mmarco, filtros, adaptativa, GET /search, avaliação pt/en/es | a avaliar | ~1 dia de sessão (com troca de contexto) | 1 chamada real DeepSeek (US$ 0,000002) | Dois defeitos achados só pelos números (BM25 em base pequena; adaptativa) e um pela leitura da FK (CASCADE do grafo): rodar o avaliador e olhar as FKs logo no começo |
 | 05/12/2026 | Iris, inteligência Fase 3 (worktree iris-int, branch iris/inteligencia): correções da revisão da Sabrina (I-1 a I-5, M-2, M-3); grafo temporal sobre PDFs e notícias (migração 0005, predicados fechados, asserção e vigência, ISO3, retrato da fonte, incremental), mudanças no tempo, consultas e rotas /graph, /search?grafo, coletor, CLI graphrag.extrair; execução real em 132 trechos | a avaliar | ~1 dia de sessão (com troca de contexto) | US$ 0,021 (DeepSeek, Monitor) | Avaliação manual de 20 relações só por mim (60% certas): pedir segunda avaliadora e conjunto-ouro antes de mexer no prompt |
+| 06/12/2026 | Iris, inteligência Fase 4 (motor de cenários: API /prospective/analyses, formato do frontend, CLIs gerar/avaliar, 8 casos reais) + `fontes` em /graph/countries | a avaliar | ~1 dia de sessão (com troca de contexto) | ≈ US$ 0,68 (teto conservador 0,96) | Rodar 1 caso real cedo com o teto de saída de verdade: o corte do JSON só apareceu na avaliação completa |
+| 06/12/2026 | Iris, inteligência Fase 5 (conversa POST /conversation/ask em SSE, complemento com afirmações, cache semântico, orçamento por usuário com reserva, Monitor no banco, /optimizer/monitor e /optimizer/budget) | a avaliar | ~3 h | US$ 0,038 | Separar a fase seguinte em outro worktree enquanto a anterior não está commitada, para não precisar de stash |
 
 - 01/12/2026: no exemplo da Iris (Flávio 2026), o cenário de referência/tendencial é o A (Continuidade), decisão do Paulo. A interface segue o dado (referência = continuidade), não a letra B do Figma.
 

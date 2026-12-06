@@ -1,0 +1,238 @@
+# ruff: noqa: F401, F811  (fixtures do pytest importadas de outro módulo de teste)
+"""Conversa (Fase 5) com PostgreSQL de verdade e LLM falso: POST /conversation/ask em SSE, o
+orçamento por usuário, o Monitor no banco e as rotas /optimizer/monitor e /optimizer/budget."""
+
+from __future__ import annotations
+
+import json
+import os
+import uuid
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import select
+from test_grafo_temporal_db import _noticia, banco, documento_id, fabrica, grafo
+from test_prospectiva_api_db import _respostas_para_o_grafo, limpo
+from test_prospectiva_motor import sdk_em_sequencia
+
+from backend.api import routes_conversa, routes_prospectiva
+from backend.main import create_app
+from database.models import OptimizerEvent, OptimizerReservation, ProspectiveAnalysis
+from optimizer.cache import CacheEmMemoria
+from optimizer.cache_semantico import CacheSemanticoEmMemoria
+from prospective_engine.esquema import AnaliseProspectiva
+from prospective_engine.frontend import para_resultado
+from shared.llm.provedores import ClienteLLM, criar_provedor
+
+URL = os.environ.get("IRIS_TEST_DATABASE_URL")
+pytestmark = [
+    pytest.mark.integration,
+    pytest.mark.skipif(not URL, reason="defina IRIS_TEST_DATABASE_URL"),
+]
+
+PRIMEIRA = {
+    "pergunta": "O que vem depois das sanções entre Brasil e China?",
+    "contexto": {
+        "anteriores": [],
+        "horizonte": 3,
+        "delimitacao": {"recorte": "América do Sul e Ásia-Pacífico", "atores": ["Brasil", "China"]},
+    },
+}
+ANA = {"X-Iris-Usuario": "ana"}
+
+
+def _app(make_settings, tmp_path, sdk, **config):
+    settings = make_settings(
+        database_url=URL,
+        storage_dir=tmp_path / "pdfs",
+        deepseek_api_key="proxy-injected",
+        **config,
+    )
+    app = create_app(settings)
+
+    def cliente_falso(settings_, fabrica_, monitor_=None):
+        return ClienteLLM(
+            criar_provedor(settings_, sdk=sdk),
+            settings=settings_,
+            cache=CacheEmMemoria(),
+            monitor=monitor_,
+        )
+
+    app.dependency_overrides[routes_conversa.fabrica_de_cliente_dep] = lambda: cliente_falso
+    app.dependency_overrides[routes_prospectiva.fabrica_de_cliente_dep] = lambda: cliente_falso
+    cache = CacheSemanticoEmMemoria()
+    app.dependency_overrides[routes_conversa.cache_semantico_dep] = lambda: cache
+    return app
+
+
+def _eventos(resposta) -> list[dict]:
+    assert resposta.status_code == 200, resposta.text
+    assert resposta.headers["content-type"].startswith("text/event-stream")
+    blocos = [b for b in resposta.text.split("\n\n") if b]
+    assert all(b.startswith("data: ") for b in blocos)
+    return [json.loads(b[6:]) for b in blocos]
+
+
+def _perguntar(c, corpo, cabecalhos=ANA):
+    return _eventos(c.post("/conversation/ask", json=corpo, headers=cabecalhos))
+
+
+def _complemento(*afirmacoes):
+    return json.dumps({"afirmacoes": list(afirmacoes)})
+
+
+def test_primeira_pergunta_abre_a_investigacao_com_etapas(
+    make_settings, tmp_path, limpo, grafo, fabrica
+):
+    sdk = sdk_em_sequencia(*_respostas_para_o_grafo())
+    with TestClient(_app(make_settings, tmp_path, sdk)) as c:
+        eventos = _perguntar(c, PRIMEIRA)
+        etapas = [e["etapa"] for e in eventos if e["tipo"] == "etapa"]
+        assert etapas == ["pergunta", "evidencias", "atores", "cenarios"]
+        final = eventos[-1]["resposta"]
+        assert final["tipo"] == "analise" and final["cenarios"] == "prontos", final
+        assert final["versao"] == 1 and final["demonstracao"] is False
+        r = c.get(
+            f"/prospective/analyses/{final['investigacaoId']}", params={"formato": "frontend"}
+        )
+        assert r.json()["estado"] == "pronta"
+        assert r.json()["delimitacao"]["atores"] == ["Brasil", "China"]
+        assert sorted(r.json()["delimitacao"]["regiao"]) == ["america-sul", "asia-pacifico"]
+    with fabrica() as s:
+        eventos_bd = s.scalars(select(OptimizerEvent)).all()
+        reservas = s.scalars(select(OptimizerReservation)).all()
+    assert {(e.user_id, e.origin, e.task) for e in eventos_bd} == {
+        ("ana", "conversa", "extracao"),
+        ("ana", "conversa", "raciocinio"),
+    }
+    assert len(reservas) == 1 and reservas[0].released_at is not None
+
+
+@pytest.fixture
+def investigacao(make_settings, tmp_path, limpo, grafo):
+    """Uma investigação pronta, gerada pela conversa; devolve (app, id, ids de evidência, sdk)."""
+    sdk = sdk_em_sequencia(*_respostas_para_o_grafo())
+    app = _app(make_settings, tmp_path, sdk)
+    with TestClient(app) as c:
+        ident = _perguntar(c, PRIMEIRA)[-1]["resposta"]["investigacaoId"]
+        analise = c.get(f"/prospective/analyses/{ident}").json()["analise"]
+    ids = sorted(
+        e["id"] for e in para_resultado(AnaliseProspectiva.model_validate(analise))["evidencias"]
+    )
+    return app, ident, ids, sdk
+
+
+def _seguinte(ident, pergunta="Como isso afeta o Brasil?", **contexto):
+    return {
+        "pergunta": pergunta,
+        "contexto": {"investigacaoId": ident, "anteriores": []} | contexto,
+    }
+
+
+def test_pergunta_seguinte_vira_complemento_e_a_reformulacao_vem_do_cache(investigacao):
+    app, ident, ids, sdk = investigacao
+    sdk_fila = sdk.chamadas
+    resposta = _complemento(
+        {"texto": "As sanções pesam no comércio.", "tipo": "fato", "evidencias": [ids[0]]},
+        {"texto": "A análise não cobre o agronegócio.", "tipo": "limitacao"},
+    )
+    novo = sdk_em_sequencia(resposta)
+    sdk.chat = novo.chat
+    with TestClient(app) as c:
+        eventos = _perguntar(c, _seguinte(ident))
+        assert [e["tipo"] for e in eventos] == ["etapa", "resposta"]
+        assert eventos[0]["etapa"] == "evidencias"
+        r = eventos[-1]["resposta"]
+        assert r["tipo"] == "complemento" and r["intencao"] == "brasil", r
+        assert r["investigacaoId"] == ident and r["demonstracao"] is False
+        assert r["afirmacoes"][0] == {
+            "tipo": "fato",
+            "texto": "As sanções pesam no comércio.",
+            "evidencias": [ids[0]],
+        }
+        # reformulação próxima: cache semântico, sem chamar o modelo de novo
+        r2 = _perguntar(c, _seguinte(ident, "E como isso afeta o Brasil?"))[-1]["resposta"]
+        assert r2["afirmacoes"] == r["afirmacoes"]
+    assert len(novo.chamadas) == 1
+    assert novo.chamadas[0]["model"] == "deepseek-flash"
+    assert len(sdk_fila) == 2  # as duas da investigação, nenhuma a mais
+
+
+def test_complemento_invalido_vira_erro_fixo(investigacao):
+    app, ident, _, sdk = investigacao
+    sdk.chat = sdk_em_sequencia('{"afirmacoes": [{"texto": "70% de chance", "tipo": "fato"}]}').chat
+    with TestClient(app) as c:
+        r = _perguntar(c, _seguinte(ident))[-1]["resposta"]
+    assert r == {
+        "tipo": "erro",
+        "mensagem": "O modelo não devolveu uma resposta válida. Tente reformular.",
+    }
+
+
+@pytest.mark.parametrize("ident", ["nao-e-uuid", str(uuid.uuid4())])
+def test_investigacao_inexistente(make_settings, tmp_path, limpo, ident):
+    with TestClient(_app(make_settings, tmp_path, sdk_em_sequencia())) as c:
+        r = _perguntar(c, _seguinte(ident))[-1]["resposta"]
+    assert r["tipo"] == "erro" and "não encontrada" in r["mensagem"]
+
+
+def test_orcamento_do_usuario_esgotado_nao_cria_nem_chama(make_settings, tmp_path, limpo, fabrica):
+    sdk = sdk_em_sequencia()
+    app = _app(make_settings, tmp_path, sdk, optimizer_user_daily_usd=0.1)
+    with TestClient(app) as c:
+        r = _perguntar(c, PRIMEIRA)[-1]["resposta"]
+        assert r["tipo"] == "erro" and "usuário" in r["mensagem"]
+        p = c.post(
+            "/prospective/analyses",
+            json={
+                "pergunta": PRIMEIRA["pergunta"],
+                "horizonte": {"inicio": 2027, "fim": 2029},
+            },
+            headers=ANA,
+        )
+        assert p.status_code == 429 and p.json()["code"] == "budget_exceeded"
+    with fabrica() as s:
+        assert s.scalars(select(ProspectiveAnalysis)).all() == []
+    assert sdk.chamadas == []
+
+
+def test_sem_llm_configurado_responde_indisponivel(make_settings, tmp_path, limpo):
+    app = create_app(make_settings(database_url=URL, storage_dir=tmp_path / "pdfs"))
+    with TestClient(app) as c:
+        eventos = _perguntar(c, PRIMEIRA)
+    assert eventos == [{"tipo": "resposta", "resposta": {"tipo": "indisponivel"}}]
+
+
+@pytest.mark.parametrize(
+    ("corpo", "cabecalhos"),
+    [
+        (PRIMEIRA | {"pergunta": "oi"}, ANA),
+        (PRIMEIRA | {"extra": 1}, ANA),
+        ({"pergunta": "Qual o futuro?", "contexto": {"anteriores": [], "horizonte": 7}}, ANA),
+        (PRIMEIRA, {"X-Iris-Usuario": "ana; drop"}),
+    ],
+)
+def test_pedido_invalido_da_422(make_settings, tmp_path, limpo, corpo, cabecalhos):
+    with TestClient(_app(make_settings, tmp_path, sdk_em_sequencia())) as c:
+        r = c.post("/conversation/ask", json=corpo, headers=cabecalhos)
+    assert r.status_code == 422
+
+
+def test_monitor_e_orcamento_depois_de_uma_investigacao(investigacao):
+    app, *_ = investigacao
+    with TestClient(app) as c:
+        m = c.get("/optimizer/monitor", params={"por": "usuario"}).json()
+        assert [g["grupo"] for g in m["grupos"]] == ["ana"]
+        assert m["total_chamadas"] == 2 and m["total_custo_usd"] > 0
+        t = c.get("/optimizer/monitor", params={"por": "tarefa", "usuario": "ana"}).json()
+        assert {g["grupo"] for g in t["grupos"]} == {"extracao", "raciocinio"}
+        o = c.get("/optimizer/budget", headers=ANA).json()
+        assert o["usuario"] == "ana" and o["gasto_usd"] == pytest.approx(m["total_custo_usd"])
+        assert o["reservado_usd"] == 0 and o["disponivel_usd"] < o["limite_usuario_usd"]
+        assert c.get("/optimizer/budget").json()["gasto_usd"] == 0  # anonimo
+        assert c.get("/optimizer/monitor", params={"por": "senha"}).status_code == 422
+        r = c.get(
+            "/optimizer/monitor",
+            params={"desde": "2026-12-06T00:00:00Z", "ate": "2026-12-05T00:00:00Z"},
+        )
+        assert r.status_code == 422 and r.json()["code"] == "invalid_period"

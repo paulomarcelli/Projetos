@@ -588,3 +588,49 @@ class ProspectiveAnalysis(Base):
     error_code: Mapped[str | None] = mapped_column(String(40))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class OptimizerEvent(Base):
+    """Uma chamada de modelo (Fase 5): só números e rótulos, nunca pedido, resposta ou chave.
+    Fonte do painel do Monitor e do gasto do dia no orçamento. Migração 0008."""
+
+    __tablename__ = "optimizer_events"
+    __table_args__ = (
+        Index("ix_optimizer_events_momento", "at"),
+        Index("ix_optimizer_events_usuario_momento", "user_id", "at"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    provider: Mapped[str] = mapped_column(String(40))
+    model: Mapped[str] = mapped_column(String(80))
+    task: Mapped[str] = mapped_column(String(40))
+    input_tokens: Mapped[int] = mapped_column(Integer, default=0)
+    output_tokens: Mapped[int] = mapped_column(Integer, default=0)
+    cache_hit_tokens: Mapped[int] = mapped_column(Integer, default=0)
+    cache_miss_tokens: Mapped[int] = mapped_column(Integer, default=0)
+    reasoning_tokens: Mapped[int] = mapped_column(Integer, default=0)
+    duration_ms: Mapped[float] = mapped_column(Float, default=0.0)
+    cost_usd: Mapped[float | None] = mapped_column(Float)
+    from_cache: Mapped[bool] = mapped_column(Boolean, default=False)
+    success: Mapped[bool] = mapped_column(Boolean, default=True)
+    error: Mapped[str | None] = mapped_column(String(80))
+    user_id: Mapped[str] = mapped_column(String(64), default="anonimo")
+    origin: Mapped[str] = mapped_column(String(60), default="")
+
+
+class OptimizerReservation(Base):
+    """Reserva do custo máximo de uma ação paga antes de gastar (Fase 5). Migração 0008."""
+
+    __tablename__ = "optimizer_reservations"
+    __table_args__ = (
+        CheckConstraint("amount_usd >= 0", name="valor_nao_negativo"),
+        Index("ix_optimizer_reservations_abertas", "user_id", "created_at"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[str] = mapped_column(String(64))
+    origin: Mapped[str] = mapped_column(String(60), default="")
+    amount_usd: Mapped[float] = mapped_column(Float)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    released_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

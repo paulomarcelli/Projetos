@@ -30,6 +30,7 @@ PREFIXOS_DE_CONFIG = (
     "RERANK_",
     "RAG_",
     "PROSPECTIVE_",
+    "OPTIMIZER_",
 )
 
 

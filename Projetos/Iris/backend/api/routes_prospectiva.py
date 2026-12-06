@@ -5,8 +5,10 @@
     GET  /prospective/analyses          lista as mais recentes (sem o resultado)
 
 SEGURANÇA: sem autenticação, como as demais. O POST gasta crédito do provedor de IA: há um teto
-por análise (`PROSPECTIVE_MAX_USD`) e um limite de análises ao mesmo tempo
-(`PROSPECTIVE_MAX_SIMULTANEOUS`), mas não exponha a API sem autenticação e limite de requisições.
+por análise (`PROSPECTIVE_MAX_USD`), um limite de análises ao mesmo tempo
+(`PROSPECTIVE_MAX_SIMULTANEOUS`) e, desde a Fase 5, o orçamento diário por usuário (cabeçalho
+`X-Iris-Usuario`) e global; mesmo assim, não exponha a API sem autenticação e limite de
+requisições.
 """
 
 from __future__ import annotations
@@ -19,11 +21,13 @@ from typing import Annotated, Any, Literal
 from fastapi import APIRouter, BackgroundTasks, Depends, Query, Request
 from pydantic import BaseModel
 
+from backend.api.routes_conversa import UsuarioDep, monitor_de, orcamento_de
 from backend.api.routes_news import ERROS, SessaoDep, SettingsDep, llm_nao_configurado
 from database.models import ProspectiveAnalysis
 from ingestion import errors
 from ingestion.errors import ErroDocumento
 from optimizer.cache import CacheNoBanco
+from optimizer.token_guard import OrcamentoExcedido
 from prospective_engine import armazenamento, servico
 from prospective_engine.esquema import AnaliseProspectiva, Delimitacao
 from prospective_engine.frontend import para_resultado
@@ -33,12 +37,13 @@ from shared.llm.provedores import ClienteLLM, criar_cliente
 router = APIRouter(tags=["prospectiva"])
 ERROS_POST: dict[int | str, dict] = ERROS | {429: ERROS[422]}
 
-FabricaDeCliente = Callable[[Settings, Any], ClienteLLM]
+# (settings, fábrica de sessões, monitor) → cliente.
+FabricaDeCliente = Callable[[Settings, Any, Any], ClienteLLM]
 
 
-def _cliente_real(settings: Settings, fabrica) -> ClienteLLM:
+def _cliente_real(settings: Settings, fabrica, monitor) -> ClienteLLM:
     """ClienteLLM com o cache no banco: o que já foi pago não é pago de novo."""
-    return criar_cliente(settings, cache=CacheNoBanco(fabrica))
+    return criar_cliente(settings, cache=CacheNoBanco(fabrica), monitor=monitor)
 
 
 def fabrica_de_cliente_dep() -> FabricaDeCliente:
@@ -121,6 +126,7 @@ def gerar(
     settings: SettingsDep,
     corpo: Delimitacao,
     tarefas: BackgroundTasks,
+    usuario: UsuarioDep,
     fabrica_de_cliente: Annotated[FabricaDeCliente, Depends(fabrica_de_cliente_dep)],
 ) -> Analise:
     if not settings.llm_configured:
@@ -134,10 +140,26 @@ def gerar(
             "too_many_analyses",
             "Já há análises sendo geradas. Espere uma terminar e tente de novo.",
         )
-    ident = armazenamento.criar(sessao, corpo)
-    sessao.commit()
-    cliente = fabrica_de_cliente(settings, fabrica)
-    tarefas.add_task(servico.executar, fabrica, settings, ident, cliente)
+    orcamento = orcamento_de(settings, fabrica)
+    try:
+        reserva = orcamento.reservar(usuario, settings.prospective_max_usd, origem="analise")
+    except OrcamentoExcedido as erro:
+        raise ErroDocumento(429, "budget_exceeded", str(erro)) from None
+    try:
+        ident = armazenamento.criar(sessao, corpo)
+        sessao.commit()
+        cliente = fabrica_de_cliente(settings, fabrica, monitor_de(fabrica, usuario, "analise"))
+    except Exception:
+        orcamento.liberar(reserva)
+        raise
+
+    def gerar_e_liberar() -> None:
+        try:
+            servico.executar(fabrica, settings, ident, cliente)
+        finally:
+            orcamento.liberar(reserva)
+
+    tarefas.add_task(gerar_e_liberar)
     return _resposta(armazenamento.obter(sessao, ident), "prospectiva")
 
 

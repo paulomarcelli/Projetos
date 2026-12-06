@@ -1,0 +1,122 @@
+"""Orçamento por usuário, em US$ por dia (UTC), com reserva antes de gastar (Fase 5).
+
+Antes de uma ação paga (uma análise, uma resposta da conversa), quem chama reserva o custo MÁXIMO
+dela. A reserva só passa se, somando o gasto do dia (eventos do Monitor no banco), as reservas
+abertas e o valor pedido, cabem os dois limites:
+- o do usuário (`OPTIMIZER_USER_DAILY_USD`);
+- o global (`OPTIMIZER_DAILY_USD`).
+
+A conferência roda sob uma trava consultiva do PostgreSQL: duas requisições simultâneas não
+passam juntas do limite. Ao terminar, a reserva é liberada e o gasto real fica nos eventos. Uma
+reserva aberta há mais de `PRAZO_DA_RESERVA` não conta (o processo morreu no meio).
+
+**Usuário:** vem do cabeçalho `X-Iris-Usuario`. NÃO é autenticação: só reparte o orçamento
+enquanto a API roda em ambiente controlado. O limite global protege de quem troca o cabeçalho.
+"""
+
+from __future__ import annotations
+
+import re
+import uuid
+from collections.abc import Callable
+from datetime import UTC, datetime, timedelta
+
+from sqlalchemy import func, select, text, update
+
+from database.models import OptimizerEvent, OptimizerReservation
+from optimizer.token_guard import OrcamentoExcedido
+
+PRAZO_DA_RESERVA = timedelta(minutes=30)
+ANONIMO = "anonimo"
+_USUARIO = re.compile(r"^[A-Za-z0-9_.-]{1,64}$")
+
+
+def usuario_valido(bruto: str | None) -> str:
+    if bruto is None or not bruto.strip():
+        return ANONIMO
+    if not _USUARIO.match(bruto.strip()):
+        raise ValueError("X-Iris-Usuario: de 1 a 64 caracteres entre letras, números, _ . -")
+    return bruto.strip()
+
+
+class Orcamento:
+    def __init__(
+        self,
+        fabrica_de_sessoes,
+        *,
+        limite_usuario_usd: float,
+        limite_global_usd: float,
+        agora: Callable[[], datetime] | None = None,
+    ) -> None:
+        self._fabrica = fabrica_de_sessoes
+        self.limite_usuario = limite_usuario_usd
+        self.limite_global = limite_global_usd
+        self._agora = agora or (lambda: datetime.now(UTC))
+
+    def _somas(self, sessao, usuario: str, agora: datetime) -> dict:
+        inicio_do_dia = agora.astimezone(UTC).replace(hour=0, minute=0, second=0, microsecond=0)
+        e, r = OptimizerEvent, OptimizerReservation
+        gasto = func.coalesce(func.sum(e.cost_usd), 0.0)
+        periodo = (e.at >= inicio_do_dia, e.at <= agora)
+        reservado = func.coalesce(func.sum(r.amount_usd), 0.0)
+        abertas = (r.released_at.is_(None), r.created_at >= agora - PRAZO_DA_RESERVA)
+        return {
+            "gasto_usd": float(sessao.scalar(select(gasto).where(*periodo, e.user_id == usuario))),
+            "gasto_global_usd": float(sessao.scalar(select(gasto).where(*periodo))),
+            "reservado_usd": float(
+                sessao.scalar(select(reservado).where(*abertas, r.user_id == usuario))
+            ),
+            "reservado_global_usd": float(sessao.scalar(select(reservado).where(*abertas))),
+            "dia": inicio_do_dia.date().isoformat(),
+        }
+
+    def situacao(self, usuario: str) -> dict:
+        agora = self._agora()
+        with self._fabrica() as sessao:
+            s = self._somas(sessao, usuario, agora)
+        livre_usuario = self.limite_usuario - s["gasto_usd"] - s["reservado_usd"]
+        livre_global = self.limite_global - s["gasto_global_usd"] - s["reservado_global_usd"]
+        valores = {k: round(v, 6) for k, v in s.items() if isinstance(v, float)}
+        return (
+            s
+            | valores
+            | {
+                "usuario": usuario,
+                "limite_usuario_usd": self.limite_usuario,
+                "limite_global_usd": self.limite_global,
+                "disponivel_usd": round(max(0.0, min(livre_usuario, livre_global)), 6),
+            }
+        )
+
+    def reservar(self, usuario: str, valor_usd: float, *, origem: str) -> uuid.UUID:
+        agora = self._agora()
+        with self._fabrica() as sessao, sessao.begin():
+            sessao.execute(text("SELECT pg_advisory_xact_lock(hashtextextended('orcamento', 0))"))
+            s = self._somas(sessao, usuario, agora)
+            if s["gasto_usd"] + s["reservado_usd"] + valor_usd > self.limite_usuario:
+                raise OrcamentoExcedido(
+                    f"O orçamento diário do usuário (US$ {self.limite_usuario:.2f}) não comporta "
+                    "esta ação agora."
+                )
+            if s["gasto_global_usd"] + s["reservado_global_usd"] + valor_usd > self.limite_global:
+                raise OrcamentoExcedido(
+                    f"O orçamento diário global (US$ {self.limite_global:.2f}) não comporta esta "
+                    "ação agora."
+                )
+            reserva = OptimizerReservation(
+                id=uuid.uuid4(),
+                user_id=usuario,
+                origin=origem[:60],
+                amount_usd=valor_usd,
+                created_at=agora,
+            )
+            sessao.add(reserva)
+            return reserva.id
+
+    def liberar(self, reserva: uuid.UUID) -> None:
+        with self._fabrica() as sessao, sessao.begin():
+            sessao.execute(
+                update(OptimizerReservation)
+                .where(OptimizerReservation.id == reserva)
+                .values(released_at=self._agora())
+            )

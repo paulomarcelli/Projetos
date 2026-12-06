@@ -15,8 +15,10 @@ Sem nenhum trecho relevante nem relação do grafo, nada é chamado: a análise 
 
 from __future__ import annotations
 
+import logging
 import time
 import uuid
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 
@@ -32,6 +34,8 @@ from prospective_engine.validacao import (
 )
 from shared.llm.provedores import ClienteLLM, modelo_da_tarefa
 from shared.llm.tokens import estimar_mensagens
+
+logger = logging.getLogger(__name__)
 
 SAIDA_ESTRUTURA = 4000
 SAIDA_CENARIOS = 32000  # inclui o raciocínio (com 16000, o JSON vinha cortado)
@@ -222,8 +226,19 @@ class MotorProspectivo:
         *,
         id: uuid.UUID | None = None,
         hoje: datetime | None = None,
+        ao_iniciar_etapa: Callable[[str], None] | None = None,
     ) -> Geracao:
+        """`ao_iniciar_etapa("estrutura" | "cenarios")` avisa o progresso (a conversa mostra as
+        etapas); uma falha nele não derruba a geração."""
         hoje = hoje or datetime.now(UTC)
+
+        def avisar(etapa: str) -> None:
+            if ao_iniciar_etapa is not None:
+                try:
+                    ao_iniciar_etapa(etapa)
+                except Exception:
+                    logger.warning("Aviso de etapa falhou (%s)", etapa)
+
         ident = id or uuid.uuid4()
         if dossie.vazio:
             analise = AnaliseProspectiva(
@@ -247,6 +262,7 @@ class MotorProspectivo:
 
         chamadas: list[Chamada] = []
         try:
+            avisar("estrutura")
             sistema, usuario = prompts.mensagens_estrutura(dossie, hoje=hoje)
             estrutura = self._etapa(
                 "estrutura",
@@ -256,6 +272,7 @@ class MotorProspectivo:
                 lambda texto: interpretar_estrutura(texto, dossie),
                 chamadas,
             )
+            avisar("cenarios")
             sistema, usuario = prompts.mensagens_cenarios(dossie, estrutura, hoje=hoje)
             cenarios = self._etapa(
                 "cenarios",

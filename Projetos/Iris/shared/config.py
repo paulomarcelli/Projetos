@@ -131,6 +131,11 @@ class Settings(BaseSettings):
     prospective_max_usd: float = Field(default=0.25, gt=0, le=2)
     prospective_max_simultaneous: int = Field(default=2, ge=1, le=10)
 
+    # Optimizer (Fase 5): orçamento diário em US$ (dia UTC) por usuário (cabeçalho X-Iris-Usuario,
+    # que NÃO é autenticação) e global. Ações pagas reservam o custo máximo antes de gastar.
+    optimizer_user_daily_usd: float = Field(default=1.0, gt=0, le=100)
+    optimizer_daily_usd: float = Field(default=5.0, gt=0, le=1000)
+
     # Notícias sob demanda (daily_intelligence/sob_demanda.py): buscadas só quando uma análise é
     # criada, sobre o tema dela. É o modo principal; a coleta contínua (worker) é opcional.
     news_context_cache_minutes: int = Field(default=180, ge=0, le=1440)

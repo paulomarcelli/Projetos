@@ -195,3 +195,21 @@ def test_tentativa_recusada_conta_o_custo_real_e_guarda_o_motivo(make_settings):
         assert c.modelo == "deepseek-v4-pro" and 0 < c.custo_usd < 0.05
     assert erro.value.respostas_invalidas == [ruim, ruim]
     assert "C" in str(erro.value)  # o motivo: falta o cenário C
+
+
+def test_avisa_o_inicio_de_cada_etapa(make_settings):
+    etapas = []
+    motor(sdk_em_sequencia(ESTRUTURA, CENARIOS), make_settings).gerar(
+        dossie(), ao_iniciar_etapa=etapas.append
+    )
+    assert etapas == ["estrutura", "cenarios"]
+
+
+def test_aviso_que_falha_nao_derruba_a_geracao(make_settings):
+    def quebra(_):
+        raise RuntimeError("fila fechada")
+
+    g = motor(sdk_em_sequencia(ESTRUTURA, CENARIOS), make_settings).gerar(
+        dossie(), ao_iniciar_etapa=quebra
+    )
+    assert g.analise.estado == "pronta"

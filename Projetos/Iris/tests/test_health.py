@@ -101,6 +101,7 @@ def test_documentacao_automatica_lista_saude_e_documentos(make_settings):
     assert c.get("/docs").status_code == 200
     esquema = c.get("/openapi.json").json()
     assert sorted(esquema["paths"]) == [
+        "/conversation/ask",
         "/documents",
         "/documents/upload",
         "/documents/{document_id}",
@@ -121,6 +122,8 @@ def test_documentacao_automatica_lista_saude_e_documentos(make_settings):
         "/news/search",
         "/news/stats",
         "/news/stream",
+        "/optimizer/budget",
+        "/optimizer/monitor",
         "/prospective/analyses",
         "/prospective/analyses/{ident}",
         "/search",

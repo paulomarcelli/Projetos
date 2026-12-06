@@ -40,6 +40,7 @@ PEDIDO = {
     "regiao": ["america-sul", "asia-pacifico"],
     "atores": ["Brasil", "China"],
 }
+LIMPAR = "TRUNCATE prospective_analyses, optimizer_events, optimizer_reservations"
 SANCAO = ("T1", "O Brasil impôs sanções à China")
 
 
@@ -89,10 +90,10 @@ def _respostas_para_o_grafo() -> tuple[str, str]:
 @pytest.fixture
 def limpo(banco):
     with banco.begin() as conn:
-        conn.execute(text("TRUNCATE prospective_analyses"))
+        conn.execute(text(LIMPAR))
     yield banco
     with banco.begin() as conn:
-        conn.execute(text("TRUNCATE prospective_analyses"))
+        conn.execute(text(LIMPAR))
 
 
 def _app(make_settings, tmp_path, sdk=None, **config):
@@ -105,7 +106,7 @@ def _app(make_settings, tmp_path, sdk=None, **config):
     app = create_app(settings)
     if sdk is not None:
 
-        def cliente_falso(settings_, fabrica_):
+        def cliente_falso(settings_, fabrica_, monitor_=None):
             return ClienteLLM(
                 criar_provedor(settings_, sdk=sdk),
                 settings=settings_,

@@ -17,6 +17,7 @@ from sqlalchemy.exc import InterfaceError, OperationalError
 from backend import __version__
 from backend.api import (
     routes_busca,
+    routes_conversa,
     routes_documents,
     routes_grafo,
     routes_health,
@@ -111,4 +112,5 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(routes_busca.router)
     app.include_router(routes_grafo.router)
     app.include_router(routes_prospectiva.router)
+    app.include_router(routes_conversa.router)
     return app

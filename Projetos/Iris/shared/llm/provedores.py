@@ -320,11 +320,16 @@ def guarda_padrao(settings: Settings) -> LimitesDeTokens:
 
 
 def criar_cliente(
-    settings: Settings, *, cache: RegistroDeCache | None = None, sdk: Any | None = None
+    settings: Settings,
+    *,
+    cache: RegistroDeCache | None = None,
+    sdk: Any | None = None,
+    monitor: Monitor | None = None,
 ) -> ClienteLLM:
     return ClienteLLM(
         criar_provedor(settings, sdk=sdk),
         settings=settings,
         cache=cache if cache is not None else CacheEmMemoria(),
         guarda=guarda_padrao(settings),
+        monitor=monitor,
     )

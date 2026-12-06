@@ -331,6 +331,40 @@ Tabela `prospective_analyses` (migração `0007`, só cria a tabela). Teto de cu
 `PROSPECTIVE_MAX_USD` (padrão 0,25, preço de pico com saída máxima). Sem autenticação: não
 exponha a API.
 
+Desde a Fase 5, o POST também reserva `PROSPECTIVE_MAX_USD` no orçamento diário do usuário
+(cabeçalho `X-Iris-Usuario`): sem espaço, **429** `budget_exceeded`.
+
+## Conversa e IRIS Optimizer (Fase 5, 06/12/2026)
+
+O servidor da conversa do frontend (`frontend/src/services/conversa.ts`, que hoje responde
+"indisponivel"). Detalhes do Optimizer: [`optimizer/README.md`](../optimizer/README.md).
+
+| Rota | O que faz |
+|---|---|
+| `POST /conversation/ask` | Corpo `{pergunta (3–500), contexto: ContextoDaPergunta}` (o mesmo tipo do frontend: `investigacaoId`, `anteriores`, `horizonte` 1/3/5/10/25, `delimitacao` {recorte, atores, objetivo, ano, inicio, documentos}, `foco`). Resposta: **Server-Sent Events**, uma linha `data: {EventoDaPergunta}` por evento. 422 corpo ou `X-Iris-Usuario` inválido. **Gasta crédito.** |
+| `GET /optimizer/monitor` | Chamadas, do cache, falhas, tokens, custo e duração média por `tarefa`, `modelo`, `usuario`, `origem` ou `dia`. 422 `invalid_period`. |
+| `GET /optimizer/budget` | Orçamento do dia (UTC) do usuário do cabeçalho e o global. |
+
+Fluxo de eventos:
+- **sem `investigacaoId`** (abre a investigação): `etapa` `pergunta` → `evidencias` → `atores` →
+  `cenarios` e, por último, `{"tipo":"resposta","resposta":{"tipo":"analise","investigacaoId":
+  "<uuid>","versao":1,"cenarios":"prontos","demonstracao":false}}`. A análise é a do motor
+  prospectivo (horizonte = do ano que vem até o ano atual + `horizonte`; atores e recorte da
+  `delimitacao`), lida em `GET /prospective/analyses/{id}?formato=frontend`. Base sem evidência:
+  as etapas param em `evidencias` e a análise vem em `evidencia_insuficiente`.
+- **com `investigacaoId`** (aprofunda): `etapa` `evidencias` e `{"tipo":"resposta","resposta":
+  {"tipo":"complemento","investigacaoId","intencao","demonstracao":false,"afirmacoes":[{"tipo":
+  "fato|inferencia|hipotese|limitacao","texto","evidencias":["e-t1-1"]}]}}`. O campo
+  `afirmacoes` é **novo** (proposta para a Sofia: o tipo `Resposta` do frontend ainda não o tem).
+  Responde só com a análise gravada; ids de evidência são os do `ResultadoDeInvestigacao`; fato
+  sem evidência e número de probabilidade são descartados.
+- **erros** viram o último evento, com texto fixo: `{"tipo":"resposta","resposta":{"tipo":
+  "erro","mensagem":"…"}}` (orçamento, investigação não encontrada ou não pronta, resposta
+  inválida, provedor fora). Sem LLM configurado: `{"tipo":"indisponivel"}`.
+
+Se a pessoa fechar a página no meio, a análise termina e fica gravada (o que foi pago não se
+perde). A mudança no frontend é só em `perguntar` (ler o SSE com `fetch` e o `AbortSignal`).
+
 ## Interface web
 
 ![Projeto Iris](../frontend/docs/capturas/landing-desktop.png)
@@ -583,9 +617,9 @@ Esta fase é para **desenvolvimento local**. Antes de expor a API:
 
 Feito: segmentação com posição exata, embeddings locais com modelo e dimensão por vetor, busca híbrida com rerank e base única de PDFs e notícias (ver [Inteligência](#inteligência-base-única-provedores-e-rag-híbrido-04122026)).
 
-1. **Fase 3:** grafo temporal sobre a base única (relações com `RelacaoTemporal`, vigência e tipo de asserção; PDFs também no grafo).
-2. **Fase 4:** motor de cenários (`prospective_engine/`) com `Cenario` e evidências da busca adaptativa; validadores sem probabilidade numérica na saída.
-3. **Fase 5:** conversa e Optimizer completo (cache semântico, orçamento por usuário, painel do Monitor).
+1. ~~Fase 3: grafo temporal~~ (feito); ~~Fase 4: motor de cenários~~ (feito); ~~Fase 5: conversa e Optimizer completo~~ (feito, 06/12/2026).
+2. Frontend: ligar `perguntar` ao `POST /conversation/ask` e mostrar `afirmacoes` no complemento (com a Sofia).
+3. Autenticação de verdade no lugar do cabeçalho `X-Iris-Usuario`.
 4. OCR para PDFs escaneados e extrator com reconstrução de layout para artigos em duas colunas.
 5. Fila/worker para o processamento, com reprocessamento de documentos presos em `processing`.
 

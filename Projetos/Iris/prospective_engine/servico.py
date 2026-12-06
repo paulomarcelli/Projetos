@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import logging
 import uuid
+from collections.abc import Callable
 from datetime import datetime
 
 from daily_intelligence.servicos import embeddings_ou_nada
@@ -25,6 +26,9 @@ from shared.llm.erros import LLMError
 from shared.llm.provedores import ClienteLLM
 
 logger = logging.getLogger(__name__)
+
+# Etapa do motor → etapa que a conversa mostra (`Etapa` em frontend/src/types/conversa.ts).
+ETAPA_NA_CONVERSA = {"estrutura": "atores", "cenarios": "cenarios"}
 
 
 def _codigo(erro: Exception) -> str:
@@ -44,14 +48,27 @@ def executar(
     cliente: ClienteLLM,
     *,
     hoje: datetime | None = None,
+    progresso: Callable[[str], None] | None = None,
 ) -> str:
-    """Gera e grava a análise `ident`. Devolve o estado final. Nunca levanta."""
+    """Gera e grava a análise `ident`. Devolve o estado final. Nunca levanta.
+
+    `progresso`, se vier, recebe as etapas da conversa: "evidencias" (antes do dossiê), "atores"
+    e "cenarios" (no início de cada etapa do motor)."""
+
+    def avisar(etapa: str) -> None:
+        if progresso is not None:
+            try:
+                progresso(etapa)
+            except Exception:
+                logger.warning("Aviso de progresso falhou (%s)", etapa)
+
     try:
         with fabrica() as sessao:
             linha = sessao.get(ProspectiveAnalysis, ident)
             if linha is None or linha.status != "gerando":
                 return linha.status if linha else "inexistente"
             delimitacao = Delimitacao(**linha.scope)
+            avisar("evidencias")
             dossie = montar(
                 sessao,
                 delimitacao,
@@ -60,7 +77,12 @@ def executar(
                 hoje=hoje,
             )
         motor = MotorProspectivo(cliente, teto_usd=settings.prospective_max_usd)
-        geracao = motor.gerar(dossie, id=ident, hoje=hoje)
+        geracao = motor.gerar(
+            dossie,
+            id=ident,
+            hoje=hoje,
+            ao_iniciar_etapa=lambda etapa: avisar(ETAPA_NA_CONVERSA[etapa]),
+        )
     except Exception as erro:
         codigo = _codigo(erro)
         chamadas = getattr(erro, "chamadas", [])

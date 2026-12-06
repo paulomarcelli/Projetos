@@ -1,7 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, useLocation } from "react-router";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { App } from "../app/App";
 import { ProvedorDeNotificacoes } from "../app/provedores/ProvedorDeNotificacoes";
 import { detectarIntencao, montarComplemento, SUGESTOES } from "../components/analysis/conversa/complementos";
@@ -17,6 +17,7 @@ import { armazenamentoLocal } from "../hooks/useArmazenamentoLocal";
 import { ANO_ATUAL, deduzirAno, deduzirAtores, falaDoFuturo, prazoDoAno, reformular } from "../components/research/consulta/delimitacao";
 
 afterEach(() => {
+  vi.unstubAllGlobals();
   window.localStorage.clear();
   armazenamentoLocal.gravar(armazenamentoLocal.chaves.conversas, []);
   armazenamentoLocal.gravar(armazenamentoLocal.chaves.rascunhos, []);
@@ -213,6 +214,8 @@ describe("conversa de delimitação (D2–D4)", () => {
   const ANO = ANO_ATUAL + 4;
 
   it("o que veio da pergunta é só sugestão: o aluno confirma cada campo; uma coisa por vez; chips só na última mensagem; cartão e gerar", async () => {
+    // servidor sem a rota da conversa (404): a Iris diz que a conversa não está ligada
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("", { status: 404 })));
     const u = userEvent.setup();
     montar("/app/nova");
     await u.type(screen.getByRole("textbox", { name: "Sua pergunta sobre o futuro" }), `Como uma escalada entre China e Estados Unidos pode afetar o Brasil até ${ANO}?{Enter}`);

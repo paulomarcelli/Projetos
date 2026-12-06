@@ -86,6 +86,13 @@ async function processar(conversaId: string, turnoId: string, pergunta: string) 
   }
 }
 
+// Quem sai (fecha a aba, recarrega, vai para outro site) interrompe o que está em andamento: a leitura do fluxo
+// para, e a pergunta fica marcada como interrompida em vez de "processando" para sempre.
+if (typeof window !== "undefined")
+  window.addEventListener("pagehide", (e) => {
+    if (!(e as PageTransitionEvent).persisted) emAndamento.forEach(({ controle }) => controle.abort());
+  });
+
 function assinar(f: () => void) {
   ouvintes.add(f);
   return () => ouvintes.delete(f);

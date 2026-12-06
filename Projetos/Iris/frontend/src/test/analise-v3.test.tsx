@@ -23,6 +23,7 @@ import { INVESTIGACAO_EXEMPLO as r } from "../previa/investigacao-exemplo";
 import type { Parada } from "../components/analysis/v3/prospectiva";
 
 afterEach(() => {
+  vi.unstubAllGlobals();
   window.localStorage.clear();
   armazenamentoLocal.gravar(armazenamentoLocal.chaves.conversas, []);
   armazenamentoLocal.gravar(armazenamentoLocal.chaves.rascunhos, []);
@@ -217,6 +218,7 @@ describe("leitura prospectiva (funções puras)", () => {
 
 describe("um chat só: a conversa da investigação ao lado do painel", () => {
   it("sem barra superior nem chat separado; a pergunta vai pelo motor com o contexto da parada e, sem servidor, a Iris diz isso", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("", { status: 404 })));
     const u = userEvent.setup();
     analise({ parada: "futuros" });
     expect(screen.queryByRole("complementary", { name: "Chat da investigação" })).not.toBeInTheDocument();

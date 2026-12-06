@@ -22,6 +22,9 @@ export interface DocumentoAnexado {
 }
 
 const LINHA = 26; // px por linha de texto (v3-leitura)
+/** Tamanho máximo da pergunta (o servidor recusa acima disso, POST /conversation/ask). */
+export const MAXIMO_DA_PERGUNTA = 500;
+const AVISO_A_PARTIR_DE = 420;
 
 export function CaixaDePergunta({
   valor,
@@ -116,6 +119,8 @@ export function CaixaDePergunta({
           ref={campo}
           rows={1}
           value={valor}
+          maxLength={MAXIMO_DA_PERGUNTA}
+          aria-describedby={valor.length >= AVISO_A_PARTIR_DE ? `${id}-n` : undefined}
           onChange={(e) => aoMudar(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === "Enter" && !e.shiftKey) enviar(e);
@@ -132,6 +137,11 @@ export function CaixaDePergunta({
           <ArrowUp size={20} strokeWidth={2.25} aria-hidden="true" />
         </button>
       </div>
+      {valor.length >= AVISO_A_PARTIR_DE && (
+        <p id={`${id}-n`} className="m-0 mt-2 text-right v3-legenda text-v3-texto-3" aria-live="polite">
+          {valor.length} de {MAXIMO_DA_PERGUNTA} caracteres
+        </p>
+      )}
       {descricao && (
         <p id={`${id}-d`} className="m-0 mt-2 text-center v3-legenda text-v3-texto-3" role="status">
           {descricao}

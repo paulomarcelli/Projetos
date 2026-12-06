@@ -17,12 +17,13 @@ import { METODO } from "../../../config/metodo";
 import { ROTAS } from "../../../config/rotas";
 import { useRascunhos } from "../../../hooks/useArmazenamentoLocal";
 import type { CenarioId } from "../../../types/cenario";
-import type { ContextoDoTurno, Conversa, Etapa, Turno } from "../../../types/conversa";
+import type { AfirmacaoDaResposta, ContextoDoTurno, Conversa, Etapa, Turno } from "../../../types/conversa";
 import type { ResultadoDeInvestigacao } from "../../../types/investigacao";
 import { MarcaDaPlataforma } from "../../common/Marca";
 import { BotaoTema } from "../../common/SeletorTema";
 import { CaixaDePergunta } from "../../v3/CaixaDePergunta";
-import { COR_CENARIO, LetraCenario } from "../../v3/primitivos";
+import { ChipEpistemico, COR_CENARIO, LetraCenario } from "../../v3/primitivos";
+import { VerEvidencia } from "./pecas";
 import { ANO_ATUAL, textoDoHorizonte } from "../../research/consulta/delimitacao";
 import { continuarConversa, iniciarChatDaInvestigacao, interromper, tentarDeNovo, useEtapas } from "../conversa/motor";
 import { ROTULO_FOCO, useChatDaAnalise } from "./chatContexto";
@@ -298,6 +299,14 @@ function Resposta({ turno, conversaId, r }: { turno: Turno; conversaId: string; 
         </p>
       </MensagemIris>
     );
+  // resposta do servidor (Fase 5): afirmação por afirmação, cada uma com o tipo e a fonte
+  if (res.afirmacoes)
+    return (
+      <MensagemIris>
+        {chip}
+        <RespostaComAfirmacoes afirmacoes={res.afirmacoes} />
+      </MensagemIris>
+    );
   const opcoes = { cenario: turno.contexto?.cenario as CenarioId | undefined, foco: turno.contexto };
   const corpo = respostaCompacta(r, res.intencao, opcoes);
   const alvos = alvosDaResposta(r, res.intencao, opcoes);
@@ -352,6 +361,51 @@ function Resposta({ turno, conversaId, r }: { turno: Turno; conversaId: string; 
         </div>
       )}
     </MensagemIris>
+  );
+}
+
+// ------------------------------------------------------------------ afirmações (POST /conversation/ask, Figma página 08)
+
+/**
+ * A resposta do servidor, afirmação por afirmação: o chip diz o tipo, "Ver fonte e trecho" abre a evidência sem sair
+ * do lugar. Quando a base não sustenta nada (só limitações, ou nenhuma afirmação), a Iris diz isso numa frase neutra:
+ * não é erro, é até onde as fontes vão.
+ */
+export function RespostaComAfirmacoes({ afirmacoes }: { afirmacoes: AfirmacaoDaResposta[] }) {
+  const soLimitacao = afirmacoes.every((a) => a.tipo === "limitacao");
+  const itens = afirmacoes.map((a, i) => <ItemDeAfirmacao key={`${i}-${a.texto}`} a={a} />);
+  if (!soLimitacao)
+    return (
+      <ul aria-label="Afirmações da resposta" className="m-0 flex list-none flex-col gap-4 p-0">
+        {itens}
+      </ul>
+    );
+  return (
+    <>
+      <p className="m-0">A base desta análise não sustenta uma resposta a esta pergunta.</p>
+      {itens.length > 0 && (
+        <ul aria-label="Limites da base" className="m-0 flex list-none flex-col gap-4 rounded-[10px] bg-v3-recuo p-4">
+          {itens}
+        </ul>
+      )}
+      <p className="m-0 v3-legenda text-v3-texto-3">A pergunta vai além das fontes reunidas nesta análise, e a Iris não preenche a lacuna com suposições.</p>
+    </>
+  );
+}
+
+function ItemDeAfirmacao({ a }: { a: AfirmacaoDaResposta }) {
+  return (
+    <li className="flex flex-col items-start gap-1.5" data-afirmacao={a.tipo}>
+      <ChipEpistemico tipo={a.tipo} />
+      <p className={`m-0 ${a.tipo === "limitacao" ? "text-v3-texto-2" : ""}`}>{a.texto}</p>
+      {a.evidencias.length > 0 ? (
+        <div className="flex w-full flex-wrap items-center">
+          <VerEvidencia evidencias={a.evidencias} rotulo="Ver fonte e trecho" />
+        </div>
+      ) : (
+        <p className="m-0 v3-legenda text-v3-texto-3">{a.tipo === "limitacao" ? "A base não tem fonte para este ponto." : "Sem fonte ligada"}</p>
+      )}
+    </li>
   );
 }
 

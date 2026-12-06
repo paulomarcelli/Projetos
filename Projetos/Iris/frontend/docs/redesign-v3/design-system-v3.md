@@ -1269,3 +1269,62 @@ Contraste medido (WCAG 2.x): linhas sobre terra ≥ 3,9:1 nos dois temas; botõe
 - Rótulos colidem quando a base trouxer dezenas de países: a colocação gulosa esconde o nome que não cabe (continua no
   leitor de tela, no detalhe e na lista); avaliar com dados reais.
 - Figma: o estado de seleção e o detalhe com fontes estão só no código; desenhar na página 07.
+
+## 24. Conversa com o servidor: afirmações e o tipo "limitação" (Sofia, 06/12/2026)
+
+Fase 5 da Karol (`POST /conversation/ask`, Server-Sent Events). **A ideia:** a resposta a uma pergunta seguinte chega
+afirmação por afirmação, cada uma com o seu tipo e a sua fonte. Quando a base não sustenta a resposta, a Iris diz isso
+com calma: é até onde as fontes vão, não um erro.
+
+- **Figma:** arquivo Iris · Horizonte, página **08 · Conversa: afirmações e limitação** (`19:2`):
+  https://www.figma.com/design/VIijbz0fIKE02WetjbjexC?node-id=19-2. Conjunto **Afirmação/Chip epistêmico** (`19:28`),
+  com 5 tipos (Limitação é novo); quadros C1 resposta com afirmações (`20:20` escuro, `20:59` claro), C2 só limitação
+  (`20:98`, `20:117`) e M1 celular 390 (`20:136`, `20:175`).
+- **Código:** `src/services/conversa.ts` (o fluxo SSE), `src/types/conversa.ts` (`AfirmacaoDaResposta`, campo
+  `afirmacoes` no complemento), `src/components/v3/primitivos.tsx` (estatuto e glifo `limitacao`),
+  `src/components/analysis/v3/ConversaDaInvestigacao.tsx` (`RespostaComAfirmacoes`), `src/components/v3/CaixaDePergunta.tsx`
+  (`maxLength` 500), `src/components/analysis/conversa/motor.ts` (interrompe ao sair da página).
+
+### 24.1 O tipo "limitação"
+
+| | Como |
+|---|---|
+| Sentido | A base desta análise não sustenta este ponto. Não é erro nem alerta. |
+| Chip | Fundo `recuo`, borda `linha-forte` sólida, rótulo "Limitação" em `texto-2` (8,7:1 a 9,1:1). Nem âmbar (hipótese e incerteza = atenção) nem vermelho (erro). |
+| Glifo | "Fim da base": uma barra (até onde a base vai) e três pontos (o que fica além), em `texto-2`. Forma própria: o tipo não depende só da cor. |
+| Texto da afirmação | `texto-2`. Sem fonte ligada, a linha "A base não tem fonte para este ponto." (`texto-3`, ≥ 5,4:1). |
+| Resposta só com limitações | Frase em `texto`: "A base desta análise não sustenta uma resposta a esta pergunta."; as limitações numa caixa `recuo` (raio 10, 16 px); legenda `texto-3`: "A pergunta vai além das fontes reunidas nesta análise, e a Iris não preenche a lacuna com suposições." Sem ícone de erro, sem `role="alert"`. |
+
+Antes, `limitacao` caía no estatuto "incerteza" (âmbar tracejado). Agora tem o seu, e as limitações de Fundamentos
+também passam a usá-lo.
+
+### 24.2 Afirmações na conversa
+
+- Cada item: chip do tipo, o texto e, com evidência, **"Ver fonte e trecho [n]"** (o mesmo `VerEvidencia` da análise:
+  o que a fonte mostra, o trecho, veículo e data). Sem evidência: "Sem fonte ligada" (ou a frase da limitação).
+- Segunda trava no navegador (o servidor já faz a primeira): fato sem evidência e probabilidade em número não entram.
+- Sem `afirmacoes` (a demonstração da prévia), a resposta continua montada com os campos da análise, como antes.
+
+### 24.3 O fluxo e os erros
+
+| Situação | O que a pessoa vê |
+|---|---|
+| Etapas (pergunta → evidências → atores → cenários) | As mesmas etapas do progresso de antes. |
+| 404, 405 ou 501 (servidor sem a rota) e `{"tipo":"indisponivel"}` | "A conversa com a Iris ainda não está ligada no servidor…" |
+| 422 em JSON antes do fluxo | "O servidor recusou a pergunta." e o motivo, quando vem em texto; sem motivo: "Confira se ela tem entre 3 e 500 caracteres." |
+| 503 em JSON | "O servidor da Iris está fora do ar agora:" e o motivo. |
+| 2xx em JSON, fora do SSE | Lido como resposta; fora do contrato, "O servidor mandou uma resposta que a interface não reconhece. Nada foi mostrado, para não exibir dado errado." |
+| Sem rede | "Não foi possível falar com o servidor da Iris. Confira a conexão e tente de novo." |
+| Sem cabeçalhos em 30 s / sem evento por 3 min | "não respondeu a tempo" / "ficou mais de três minutos sem dar sinal…; se a análise já tinha começado, o servidor a termina e guarda". |
+| Fluxo termina sem resposta | "A conexão caiu antes da resposta." |
+| A pessoa interrompe ou fecha a página | "A pergunta foi interrompida antes da resposta." (a leitura para pelo `AbortController`). |
+
+Todos com "Tentar de novo" e "A pergunta ficou guardada.". Limites do servidor respeitados antes de enviar: pergunta até
+500 caracteres (o campo mostra "N de 500 caracteres" a partir de 420), só as **50 perguntas anteriores mais recentes**,
+rótulos e textos até 500.
+
+### 24.4 O que falta
+
+- A resposta "analise" do servidor traz um `investigacaoId` novo, e a interface ainda só sabe carregar a investigação de
+  exemplo: ler `GET /prospective/analyses/{id}?formato=frontend` fica para a próxima fase.
+- Teste com o servidor de verdade (não está hospedado): os testes usam um `fetch` falso com o formato do contrato.

@@ -27,10 +27,30 @@ export type Resposta =
       /** Dado de demonstração (prévia): a interface avisa e mostra qual pergunta o exemplo responde. */
       demonstracao: boolean;
     }
-  | { tipo: "complemento"; investigacaoId: string; intencao: Intencao; demonstracao: boolean }
+  | {
+      tipo: "complemento";
+      investigacaoId: string;
+      intencao: Intencao;
+      demonstracao: boolean;
+      /**
+       * A resposta do servidor (POST /conversation/ask), afirmação por afirmação, cada uma com o seu tipo e os ids de
+       * evidência do ResultadoDeInvestigacao. Ausente na demonstração (que monta a resposta com os campos da análise).
+       */
+      afirmacoes?: AfirmacaoDaResposta[];
+    }
   /** Sem motor de investigação no servidor: a pergunta não foi processada. */
   | { tipo: "indisponivel" }
   | { tipo: "erro"; mensagem: string };
+
+/**
+ * Uma afirmação da resposta a uma pergunta seguinte. "limitacao": a base desta análise não sustenta o ponto (não é
+ * erro; o desenho é neutro). Fato sempre tem evidência; nenhuma traz probabilidade em número.
+ */
+export interface AfirmacaoDaResposta {
+  tipo: "fato" | "inferencia" | "hipotese" | "limitacao";
+  texto: string;
+  evidencias: string[];
+}
 
 /** Em que parte da análise a pergunta foi feita (chat contextual, camada 3): parada, cenário ou elemento. */
 export interface ContextoDoTurno {

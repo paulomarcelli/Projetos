@@ -245,7 +245,9 @@ def test_pedido_invalido_da_422(make_settings, tmp_path, limpo, pedido):
 
 def test_consulta_404_422_e_lista(make_settings, tmp_path, limpo, fabrica):
     with fabrica() as s:
-        ids = [armazenamento.criar(s, Delimitacao(**PEDIDO)) for _ in range(3)]
+        ids = [
+            armazenamento.criar(s, Delimitacao(**PEDIDO), "anonimo@testclient") for _ in range(3)
+        ]
         for i, ident in enumerate(ids):
             s.get(ProspectiveAnalysis, ident).created_at = datetime(2026, 12, 1 + i, tzinfo=UTC)
         s.commit()

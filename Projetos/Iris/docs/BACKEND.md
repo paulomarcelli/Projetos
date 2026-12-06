@@ -341,8 +341,8 @@ O servidor da conversa do frontend (`frontend/src/services/conversa.ts`, que hoj
 
 | Rota | O que faz |
 |---|---|
-| `POST /conversation/ask` | Corpo `{pergunta (3–500), contexto: ContextoDaPergunta}` (o mesmo tipo do frontend: `investigacaoId`, `anteriores`, `horizonte` 1/3/5/10/25, `delimitacao` {recorte, atores, objetivo, ano, inicio, documentos}, `foco`). Resposta: **Server-Sent Events**, uma linha `data: {EventoDaPergunta}` por evento. 422 corpo ou `X-Iris-Usuario` inválido. **Gasta crédito.** |
-| `GET /optimizer/monitor` | Chamadas, do cache, falhas, tokens, custo e duração média por `tarefa`, `modelo`, `usuario`, `origem` ou `dia`. 422 `invalid_period`. |
+| `POST /conversation/ask` | Corpo `{pergunta (3–500), contexto: ContextoDaPergunta}` (o mesmo tipo do frontend: `investigacaoId`, `anteriores`, `horizonte` 1/3/5/10/25, `delimitacao` {recorte, atores, objetivo, ano, inicio, documentos}, `foco`). Resposta: **Server-Sent Events**, uma linha `data: {EventoDaPergunta}` por evento. Erros (422, 413, 429, 503) também em SSE. **Gasta crédito.** |
+| `GET /optimizer/monitor` | Chamadas, do cache, falhas, tokens, custo e duração média por `tarefa`, `modelo`, `usuario`, `origem` ou `dia`, só do usuário que pede (todos com `X-Iris-Admin`). 422 `invalid_period`, 403 `admin_required`. |
 | `GET /optimizer/budget` | Orçamento do dia (UTC) do usuário do cabeçalho e o global. |
 
 Fluxo de eventos:
@@ -364,6 +364,45 @@ Fluxo de eventos:
 
 Se a pessoa fechar a página no meio, a análise termina e fica gravada (o que foi pago não se
 perde). A mudança no frontend é só em `perguntar` (ler o SSE com `fetch` e o `AbortSignal`).
+
+### Usuário, dono e limites (revisão das Fases 4 e 5)
+
+**Não é autenticação, só separação.** O usuário vem do cabeçalho `X-Iris-Usuario`; quem troca o
+cabeçalho vira outro usuário. A autenticação de verdade vem com o login (decisão do Paulo).
+
+- **Sem o cabeçalho** (o frontend de hoje não o envia), o usuário é `anonimo@<ip do cliente>`.
+  Os anônimos **não** dividem um dono: cada IP é um anônimo, com as suas análises e o seu
+  orçamento. Pessoas atrás do mesmo IP (NAT, proxy) se enxergam entre si.
+- **Dono das análises** (`prospective_analyses.owner`, migração `0009`; as antigas ficaram com
+  `anonimo`): `GET /prospective/analyses` lista só as do usuário; `GET /prospective/analyses/{id}`
+  e o complemento da conversa dão **404** / "Investigação não encontrada" para a de outro, sem
+  revelar que existe.
+- **Monitor:** `GET /optimizer/monitor` mostra só o gasto de quem pede; `?usuario=<outro>` dá
+  **403** `admin_required`.
+- **Visão global:** cabeçalho `X-Iris-Admin` igual a `OPTIMIZER_ADMIN_TOKEN` (comparação em tempo
+  constante) lista todas as análises e o Monitor de todos. Sem a variável, fica desligada.
+- **Orçamento:** além do limite por usuário e do global, há o **limite por IP**
+  (`OPTIMIZER_IP_DAILY_USD`, vazio = o mesmo do usuário). Trocar o nome no mesmo IP não multiplica o
+  limite. Sem IP (CLI), tudo cai no balde `local`. Atrás de proxy reverso, rode o uvicorn com
+  `--proxy-headers --forwarded-allow-ips=<ip do proxy>`, senão todos parecem um IP só.
+- **Reserva:** vence em 45 min (a geração tem 30). Evento do Monitor que o banco recusou fica
+  pendente na memória, conta no orçamento e é gravado na próxima chamada.
+
+### Contrato SSE e carga
+
+- **Todo erro é SSE**, inclusive antes do fluxo: corpo inválido (**422**), cabeçalho inválido
+  (**422**), corpo acima de 1 MB (**413**), muitas perguntas em curso (**429**, "Já há análises
+  sendo geradas…") e banco não configurado (**503**) chegam como um evento
+  `{"tipo":"resposta","resposta":{"tipo":"erro","mensagem":"…"}}` em `text/event-stream`. A
+  mensagem é fixa e não ecoa o corpo. O frontend deve ler o fluxo mesmo com `!res.ok`.
+- `anteriores` aceita qualquer tamanho: ficam as **50 últimas**, cada uma cortada em 2 mil
+  caracteres. `foco.rotulo` é cortado em 500. A pergunta continua limitada a 3–500 caracteres.
+- Base sem evidência: em vez de "cenários prontos", vem um `erro` com a síntese da análise
+  ("A base não tem evidência sobre esta pergunta…").
+- A rota é `async`: o trabalho de cada pergunta roda numa thread própria e os eventos chegam por
+  uma `asyncio.Queue`; nenhuma pergunta prende uma thread do pool que atende as outras rotas.
+  Limites: `CONVERSATION_MAX_STREAMS` (16) no processo e `CONVERSATION_MAX_STREAMS_PER_USER` (2)
+  por usuário.
 
 ## Interface web
 

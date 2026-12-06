@@ -17,7 +17,7 @@ import re
 from datetime import UTC, datetime
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, StringConstraints
 
 from prospective_engine.esquema import Delimitacao
 from shared.geografia import REGIOES, sem_acento
@@ -84,17 +84,35 @@ class DelimitacaoDaConversa(_Modelo):
     )
 
 
+MAXIMO_DE_ANTERIORES = 50
+MAXIMO_POR_ANTERIOR = 2000
+MAXIMO_DO_ROTULO = 500
+
+
+def _cortar(maximo: int):
+    """M4 da revisão: texto longo é cortado, não recusado (um 422 vira silêncio na conversa)."""
+    return lambda v: v[:maximo] if isinstance(v, str) else v
+
+
+def _ultimas_anteriores(v):
+    """O frontend manda todas as perguntas anteriores: fica com as 50 últimas, cada uma cortada."""
+    if not isinstance(v, list):
+        return v
+    return [_cortar(MAXIMO_POR_ANTERIOR)(x) for x in v[-MAXIMO_DE_ANTERIORES:]]
+
+
 class FocoDoTurno(_Modelo):
     tipo: Literal["parada", "cenario", "ator", "sinal", "fator", "evidencia", "trecho"]
-    rotulo: Texto
+    rotulo: Annotated[Texto, BeforeValidator(_cortar(MAXIMO_DO_ROTULO))]
     cenario: Literal["A", "B", "C"] | None = None
 
 
 class ContextoDaPergunta(_Modelo):
     investigacao_id: str | None = Field(default=None, alias="investigacaoId", max_length=100)
-    anteriores: list[Annotated[str, StringConstraints(max_length=2000)]] = Field(
-        default_factory=list, max_length=50
-    )
+    anteriores: Annotated[
+        list[Annotated[str, StringConstraints(max_length=MAXIMO_POR_ANTERIOR)]],
+        BeforeValidator(_ultimas_anteriores),
+    ] = Field(default_factory=list, max_length=MAXIMO_DE_ANTERIORES)
     horizonte: Literal[1, 3, 5, 10, 25] | None = None
     delimitacao: DelimitacaoDaConversa | None = None
     foco: FocoDoTurno | None = None

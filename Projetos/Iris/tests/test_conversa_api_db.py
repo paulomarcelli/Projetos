@@ -215,10 +215,15 @@ def test_sem_llm_configurado_responde_indisponivel(make_settings, tmp_path, limp
         (PRIMEIRA, {"X-Iris-Usuario": "ana; drop"}),
     ],
 )
-def test_pedido_invalido_da_422(make_settings, tmp_path, limpo, corpo, cabecalhos):
+def test_pedido_invalido_da_422_em_sse(make_settings, tmp_path, limpo, corpo, cabecalhos):
+    """M4: o erro antes do fluxo também chega como evento SSE (o frontend só lê `data: `)."""
     with TestClient(_app(make_settings, tmp_path, sdk_em_sequencia())) as c:
         r = c.post("/conversation/ask", json=corpo, headers=cabecalhos)
     assert r.status_code == 422
+    assert r.headers["content-type"].startswith("text/event-stream")
+    [evento] = [json.loads(b[6:]) for b in r.text.split("\n\n") if b]
+    assert evento["resposta"]["tipo"] == "erro" and evento["resposta"]["mensagem"]
+    assert "drop" not in r.text and "extra" not in r.text  # não ecoa o que veio
 
 
 def test_monitor_e_orcamento_depois_de_uma_investigacao(investigacao):
@@ -358,3 +363,144 @@ def test_b3_visao_global_com_o_token_de_admin(investigacao):
         assert [g["grupo"] for g in m["grupos"]] == ["ana"] and m["usuario"] is None
         errado = {"X-Iris-Admin": TOKEN + "y"}
         assert c.get("/prospective/analyses", headers=BIA | errado).json() == []
+
+
+# --- revisão da Sabrina (Fases 4 e 5): M4 contrato SSE e M3 vagas sem prender thread
+
+
+def test_m4_anteriores_longas_e_rotulo_longo_nao_dao_422(investigacao):
+    app, ident, ids, sdk = investigacao
+    novo = sdk_em_sequencia(
+        _complemento({"texto": "A análise não cobre o agronegócio.", "tipo": "limitacao"})
+    )
+    sdk.chat = novo.chat
+    corpo = _seguinte(
+        ident,
+        anteriores=[f"pergunta {i} " + "x" * 3000 for i in range(60)],
+        foco={"tipo": "trecho", "rotulo": "y" * 800},
+    )
+    with TestClient(app) as c:
+        r = c.post("/conversation/ask", json=corpo, headers=ANA)
+    assert r.status_code == 200, r.text[:300]
+    assert _eventos(r)[-1]["resposta"]["tipo"] == "complemento"
+    prompt = json.dumps(novo.chamadas[0]["messages"], ensure_ascii=False)
+    assert "pergunta 59" in prompt and "y" * 501 not in prompt
+
+
+def test_m4_banco_fora_vira_evento_sse_503(make_settings, tmp_path):
+    app = create_app(
+        make_settings(storage_dir=tmp_path / "pdfs", deepseek_api_key="proxy-injected")
+    )
+    with TestClient(app) as c:
+        r = c.post("/conversation/ask", json=PRIMEIRA, headers=ANA)
+    assert r.status_code == 503 and r.headers["content-type"].startswith("text/event-stream")
+    assert json.loads(r.text.strip()[6:])["resposta"]["tipo"] == "erro"
+
+
+def test_m3_vagas_por_usuario_respondem_ocupado_na_hora(investigacao):
+    import threading
+    import time
+
+    app, ident, *_ = investigacao
+    app.state.settings = app.state.settings.model_copy(
+        update={"conversation_max_streams_per_user": 1}
+    )
+    liberar = threading.Event()
+    original = conversa_servico.perguntar
+
+    def lento(pedido, s, **k):
+        liberar.wait(10)
+        yield from original(pedido, s, **k)
+
+    conversa_servico.perguntar = lento
+    try:
+        with TestClient(app) as c:
+            primeira = threading.Thread(
+                target=lambda: c.post("/conversation/ask", json=_seguinte(ident), headers=ANA)
+            )
+            primeira.start()
+            time.sleep(0.5)
+            inicio = time.monotonic()
+            r = c.post("/conversation/ask", json=_seguinte(ident), headers=ANA)
+            demora = time.monotonic() - inicio
+            liberar.set()
+            primeira.join(10)
+    finally:
+        conversa_servico.perguntar = original
+    assert r.status_code == 429 and demora < 2
+    assert _eventos_sem_status(r) == [
+        {
+            "tipo": "resposta",
+            "resposta": {"tipo": "erro", "mensagem": conversa_servico.MENSAGENS["ocupado"]},
+        }
+    ]
+
+
+def _eventos_sem_status(r):
+    return [json.loads(b[6:]) for b in r.text.split("\n\n") if b]
+
+
+def test_m3_perguntas_em_curso_nao_prendem_o_pool_de_threads(investigacao):
+    """Pool do AnyIO com 2 threads e 4 perguntas paradas no modelo: /health ainda responde."""
+    import threading
+    import time
+
+    import anyio.to_thread
+
+    app, ident, *_ = investigacao
+    liberar = threading.Event()
+    original = conversa_servico.perguntar
+
+    def lento(pedido, s, **k):
+        liberar.wait(10)
+        yield from original(pedido, s, **k)
+
+    conversa_servico.perguntar = lento
+    try:
+        with TestClient(app) as c:
+
+            def limitar():
+                anyio.to_thread.current_default_thread_limiter().total_tokens = 2
+
+            c.portal.call(limitar)
+            nomes = ["u1", "u2", "u3", "u4"]
+            threads = [
+                threading.Thread(
+                    target=lambda n=n: c.post(
+                        "/conversation/ask", json=_seguinte(ident), headers={"X-Iris-Usuario": n}
+                    )
+                )
+                for n in nomes
+            ]
+            for t in threads:
+                t.start()
+            time.sleep(1.0)
+            inicio = time.monotonic()
+            saude = c.get("/health")
+            demora = time.monotonic() - inicio
+            liberar.set()
+            for t in threads:
+                t.join(10)
+    finally:
+        conversa_servico.perguntar = original
+    assert saude.status_code == 200 and demora < 2, demora
+
+
+def test_b3_anonimos_nao_dividem_dono_cada_ip_e_um(make_settings, tmp_path, limpo, grafo, fabrica):
+    """Sem X-Iris-Usuario (o frontend de hoje), o dono é `anonimo@<ip>`: outro IP sem cabeçalho
+    não vê a análise, nem na lista, nem pelo id, nem no complemento, nem no Monitor."""
+    app = _app(make_settings, tmp_path, sdk_em_sequencia(*_respostas_para_o_grafo()))
+    with TestClient(app, client=("10.0.0.1", 5000)) as c:
+        ident = _perguntar(c, PRIMEIRA, {})[-1]["resposta"]["investigacaoId"]
+        assert c.get(f"/prospective/analyses/{ident}").status_code == 200
+        assert [a["id"] for a in c.get("/prospective/analyses").json()] == [ident]
+        assert c.get("/optimizer/budget").json()["usuario"] == "anonimo@10.0.0.1"
+    with TestClient(app, client=("10.0.0.2", 5000)) as c:
+        assert c.get("/prospective/analyses").json() == []
+        assert c.get(f"/prospective/analyses/{ident}").status_code == 404
+        final = _perguntar(c, _seguinte(ident), {})[-1]["resposta"]
+        assert final["mensagem"] == conversa_servico.MENSAGENS["nao_encontrada"]
+        assert c.get("/optimizer/monitor").json()["grupos"] == []
+        assert c.get("/optimizer/budget").json()["gasto_usd"] == 0
+    with fabrica() as s:
+        assert s.get(ProspectiveAnalysis, uuid.UUID(ident)).owner == "anonimo@10.0.0.1"

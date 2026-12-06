@@ -366,6 +366,10 @@ aqui.
   de outra versão: `git worktree add --detach` + symlink do node_modules + vite em outra porta; tire com
   `git worktree remove --force` (não apaga o alvo do symlink). Figma: clonar uma seção com conjunto de componentes
   DUPLICA os componentes; para a referência no outro tema, faça um quadro com instâncias.
+- 06/12/2026 · Antes de commitar, confira o resultado do vitest num passo separado: `vitest | grep ... && git commit`
+  commita mesmo com teste falhando. Teste de tela que agora chama a API: o `fetch` falso precisa responder só à rota
+  testada (a caixa de pergunta também chama GET /documents). Polling de estado do servidor: intervalo crescente,
+  pausa com a aba escondida, sem contagem regressiva ao vivo (role=status lê cada mudança).
 
 ## Registro de tarefas
 
@@ -406,6 +410,7 @@ Uma linha por tarefa. Resultado: **perfeito** (sem retrabalho), **com ajustes** 
 | 04/12/2026 | Iris pendências v4: 9 módulos do cenário limpos (cabeçalho único, tipo uma vez, linha do tempo neutra), Figma 03/04 na v4 · cor + login dividido e biblioteca em colunas, legado do acervo migrado; 4 commits locais (1af93cf…0fc5314) | aguardando o retorno do Paulo | cerca de 1 h 30 | sem créditos de IA | Telas 03/04 do Figma ainda na composição antiga; celular do login e da biblioteca não desenhado. |
 | 06/12/2026 | Iris v4 · mapa de relações entre países no painel da análise (Conjuntura e atores): Hoje/A/B/C, período, tipo, toque mostra fontes, lista em texto, 390 sem rolagem lateral; Figma Horizonte página 07; 2 commits locais (247301e, 1584dda) | aguardando o retorno do Paulo | cerca de 3 h | sem créditos de IA | Rota real ainda sem texto das fontes (pedido à Karol); seleção e detalhe não desenhados no Figma; sem teste em aparelho real. |
 | 06/12/2026 | Iris v4 · conversa em SSE (POST /conversation/ask), afirmações com chip e "Ver fonte e trecho", tipo "limitação" novo (Figma página 08, depois código); achados M4/B2 da Sabrina; 2 commits locais (9367e9d, 9dc7dd5) | aguardando o retorno do Paulo | cerca de 2 h | sem créditos de IA | Resposta "analise" do servidor ainda não abre a investigação nova; sem teste com o servidor real. |
+| 06/12/2026 | Iris v4 · abrir a análise real (GET /prospective/analyses/{id}?formato=frontend) com 7 estados e consulta em intervalo crescente; atencao-suave no Figma; commit local 0292d8c | aguardando o retorno do Paulo | cerca de 1 h | sem créditos de IA | Commitei uma vez com teste falhando (o `&&` depois de um grep não para); corrigi com amend. |
 
 - 01/12/2026: o Paulo APROVOU a logo nova da Iris (3 estrelas, redesenho no Affinity), em petróleo dentro do app (papel no tema escuro, simplificada até 24 px). O roxo fica só em peças de marca. A landing continua com a logo antiga até nova decisão.
 

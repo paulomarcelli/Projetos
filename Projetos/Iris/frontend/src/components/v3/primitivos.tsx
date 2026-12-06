@@ -17,9 +17,10 @@ import cenariosEscuro from "../../assets/grafismos/grafismo-cenarios-escuro.svg"
 
 // ------------------------------------------------------------------ chip epistêmico (2:130)
 
-/** Os quatro estatutos do v3. Evidência documental conta como fato; cenário condicional e limitação, como hipótese e
- *  incerteza (a forma diz o estatuto, a palavra também). */
-type Estatuto = "fato" | "inferencia" | "hipotese" | "incerteza";
+/** Os cinco estatutos do v3. Evidência documental conta como fato; cenário condicional, como hipótese (a forma diz o
+ *  estatuto, a palavra também). Limitação (06/12/2026, Figma página 08): a base não sustenta o ponto. É neutra de
+ *  propósito, nem âmbar (atenção) nem vermelha (erro), com o glifo "fim da base": uma barra e três pontos. */
+type Estatuto = "fato" | "inferencia" | "hipotese" | "incerteza" | "limitacao";
 const ESTATUTO: Record<TipoEpistemico, Estatuto> = {
   fato: "fato",
   evidencia: "fato",
@@ -27,7 +28,7 @@ const ESTATUTO: Record<TipoEpistemico, Estatuto> = {
   hipotese: "hipotese",
   cenario: "hipotese",
   incerteza: "incerteza",
-  limitacao: "incerteza",
+  limitacao: "limitacao",
 };
 const ROTULO: Record<TipoEpistemico, string> = {
   fato: "Fato",
@@ -43,6 +44,7 @@ const DESCRICAO: Record<Estatuto, string> = {
   inferencia: "Conclusão tirada das evidências; pode ser revista.",
   hipotese: "Proposição plausível, não comprovada.",
   incerteza: "Ponto em que as evidências divergem ou faltam.",
+  limitacao: "A base desta análise não sustenta este ponto. Não é erro: é até onde as fontes vão.",
 };
 
 export function GlifoV3({ estatuto, tamanho = 8 }: { estatuto: Estatuto; tamanho?: number }) {
@@ -51,6 +53,15 @@ export function GlifoV3({ estatuto, tamanho = 8 }: { estatuto: Estatuto; tamanho
     return <span aria-hidden="true" className="inline-block shrink-0 rounded-full border border-dashed border-v3-texto-2" style={{ width: tamanho + 1, height: tamanho + 1 }} />;
   if (estatuto === "hipotese")
     return <span aria-hidden="true" className="inline-block shrink-0 rotate-45 border-[1.5px] border-v3-atencao" style={{ width: tamanho - 1, height: tamanho - 1 }} />;
+  if (estatuto === "limitacao")
+    return (
+      <svg aria-hidden="true" width={tamanho + 4} height={tamanho + 2} viewBox="0 0 12 10" className="shrink-0 text-v3-texto-2" data-glifo="limitacao">
+        <rect x="1" y="0.5" width="1.5" height="9" rx="0.75" fill="currentColor" />
+        <circle cx="5" cy="5" r="0.85" fill="currentColor" />
+        <circle cx="7.75" cy="5" r="0.85" fill="currentColor" />
+        <circle cx="10.5" cy="5" r="0.85" fill="currentColor" />
+      </svg>
+    );
   return (
     <svg aria-hidden="true" width={tamanho + 4} height={tamanho} viewBox="0 0 12 8" className="shrink-0 text-v3-atencao">
       <path d="M1 3c1.5-2 3-2 4.5 0S8.5 5 10 3M1 6.5c1.5-2 3-2 4.5 0s3 2 4.5 0" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
@@ -66,7 +77,11 @@ export function ChipEpistemico({ tipo, compacto = false }: { tipo: TipoEpistemic
       title={DESCRICAO[e]}
       data-estatuto={e}
       className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border py-[2px] pr-2.5 pl-2 v3-legenda font-medium whitespace-nowrap ${
-        ambar ? "border-v3-atencao bg-v3-atencao-suave text-v3-atencao" : e === "inferencia" ? "border-dashed border-v3-linha-forte text-v3-texto" : "border-v3-linha-forte text-v3-texto"
+        ambar
+          ? "border-v3-atencao bg-v3-atencao-suave text-v3-atencao"
+          : e === "limitacao"
+            ? "border-v3-linha-forte bg-v3-recuo text-v3-texto-2"
+            : e === "inferencia" ? "border-dashed border-v3-linha-forte text-v3-texto" : "border-v3-linha-forte text-v3-texto"
       } ${e === "incerteza" ? "border-dashed" : ""} ${compacto ? "py-0" : ""}`}
     >
       <GlifoV3 estatuto={e} />

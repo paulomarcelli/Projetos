@@ -59,7 +59,7 @@ def montar_servicos():
     """Fábrica de sessões, configuração e ClienteLLM (cache no banco) a partir do ambiente."""
     from database.session import build_engine, build_session_factory
     from optimizer.cache import CacheNoBanco
-    from optimizer.monitor import MonitorEmMemoria
+    from optimizer.monitor_bd import MonitorComBanco
     from shared.config import get_settings
     from shared.llm.provedores import ClienteLLM, criar_provedor, guarda_padrao
 
@@ -75,7 +75,7 @@ def montar_servicos():
         settings=settings,
         cache=CacheNoBanco(fabrica),
         guarda=guarda_padrao(settings),
-        monitor=MonitorEmMemoria(),
+        monitor=MonitorComBanco(fabrica, usuario="sistema", origem="cli:gerar"),  # B6
     )
     return fabrica, settings, cliente
 

@@ -6,6 +6,7 @@ from langchain_core.embeddings import Embeddings
 
 from graphrag.extracao_temporal import ExtratorTemporal
 from optimizer.cache import CacheNoBanco
+from optimizer.monitor_bd import MonitorComBanco
 from shared.config import Settings
 from shared.llm.provedores import criar_cliente
 
@@ -23,5 +24,10 @@ def extrator_ou_nada(settings: Settings, fabrica_de_sessoes=None) -> ExtratorTem
     de novo depois de reiniciar o processo."""
     if not (settings.llm_configured and settings.graph_extraction_enabled):
         return None
-    cache = CacheNoBanco(fabrica_de_sessoes) if fabrica_de_sessoes is not None else None
-    return ExtratorTemporal(criar_cliente(settings, cache=cache))
+    if fabrica_de_sessoes is None:
+        return ExtratorTemporal(criar_cliente(settings))
+    # B6 da revisão: o gasto do grafo vai para optimizer_events e conta no limite global do dia
+    monitor = MonitorComBanco(fabrica_de_sessoes, usuario="sistema", origem="grafo")
+    return ExtratorTemporal(
+        criar_cliente(settings, cache=CacheNoBanco(fabrica_de_sessoes), monitor=monitor)
+    )

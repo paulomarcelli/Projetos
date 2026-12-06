@@ -313,7 +313,9 @@ def test_api_lista_busca_grafo_e_pergunta(coleta, settings, monkeypatch):
         "O Brasil e a União Europeia retomaram as negociações [1]. Fonte inventada [9]."
     )
     monkeypatch.setattr(
-        routes_news, "criar_chat", lambda _s: FakeListChatModel(responses=[resposta_falsa])
+        routes_news,
+        "criar_chat",
+        lambda _s, **_k: FakeListChatModel(responses=[resposta_falsa]),
     )
     with TestClient(app) as c:
         lista = c.get("/news").json()
@@ -336,6 +338,40 @@ def test_api_lista_busca_grafo_e_pergunta(coleta, settings, monkeypatch):
         assert r["citadas"] == [1] and r["citacoes_invalidas_removidas"] == 1
         assert "[9]" not in r["resposta"] and r["fontes"][0]["veiculo"] == "reuters.example"
         assert r["relacoes"] and r["modo_da_busca"] == "hibrida"
+
+
+def test_b6_pergunta_reserva_no_orcamento_e_recusa_sem_espaco(coleta, settings, monkeypatch):
+    """B6 da revisão: /news/ask reserva no orçamento (origem "news") e passa o Monitor no banco."""
+    from database.models import OptimizerReservation
+
+    with create_engine(settings.database_url.get_secret_value()).begin() as conn:
+        conn.execute(text("TRUNCATE optimizer_events, optimizer_reservations"))
+    monitores = []
+
+    def chat(_s, **k):
+        monitores.append(k.get("monitor"))
+        return FakeListChatModel(responses=["O Brasil negocia [1]."])
+
+    monkeypatch.setattr(routes_news, "embeddings_ou_nada", lambda _s: EmbeddingsFalsos())
+    monkeypatch.setattr(routes_news, "criar_chat", chat)
+    app = create_app(settings.model_copy(update={"deepseek_api_key": "proxy-injected"}))
+    pergunta = {"pergunta": "O Brasil negocia com a União Europeia?"}
+    with TestClient(app) as c:
+        assert (
+            c.post("/news/ask", json=pergunta, headers={"X-Iris-Usuario": "ana"}).status_code == 200
+        )
+    with sessionmaker(create_engine(settings.database_url.get_secret_value()))() as s:
+        [reserva] = s.scalars(select(OptimizerReservation)).all()
+    assert (reserva.user_id, reserva.origin, reserva.ip) == ("ana", "news", "testclient")
+    assert reserva.released_at is not None and monitores[0] is not None
+
+    pobre = settings.model_copy(
+        update={"deepseek_api_key": "proxy-injected", "optimizer_user_daily_usd": 0.001}
+    )
+    with TestClient(create_app(pobre)) as c:
+        r = c.post("/news/ask", json=pergunta, headers={"X-Iris-Usuario": "bia"})
+    assert r.status_code == 429 and r.json()["code"] == "budget_exceeded"
+    assert len(monitores) == 1  # sem espaço, nem cria o chat
 
 
 def test_sem_chave_a_pergunta_responde_503(coleta, settings):

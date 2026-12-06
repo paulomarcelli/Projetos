@@ -33,6 +33,7 @@ from graphrag.normalizacao import normalizar
 from ingestion import errors
 from ingestion.errors import ErroDocumento
 from ingestion.schemas import ErroResposta
+from optimizer.precos import custo_para_orcamento
 from optimizer.token_guard import OrcamentoExcedido
 from rag import busca, resposta
 from rag.modelos_locais import reranqueador_ou_nada
@@ -45,6 +46,7 @@ from shared.llm.erros import (
     traduzir_erro,
 )
 from shared.llm.langchain import criar_chat
+from shared.llm.provedores import SAIDA_PADRAO
 
 logger = logging.getLogger(__name__)
 
@@ -419,10 +421,48 @@ def pesquisar(
     )
 
 
+# B6 da revisão: o máximo de uma pergunta, que se reserva no orçamento antes de chamar o modelo.
+# Até 20 trechos (~30 mil tokens de entrada, sem acerto de cache) e a saída padrão, no pior preço
+# da tabela (o modelo de raciocínio no pico): cerca de US$ 0,048.
+RESERVA_DA_PERGUNTA_USD = round(custo_para_orcamento("", "", 0, 30_000, SAIDA_PADRAO), 4)
+
+
 @router.post("/news/ask", response_model=RespostaComFontes, responses=ERROS)
-def perguntar(sessao: SessaoDep, settings: SettingsDep, corpo: Pergunta) -> RespostaComFontes:
+def perguntar(
+    request: Request, sessao: SessaoDep, settings: SettingsDep, corpo: Pergunta
+) -> RespostaComFontes:
+    """Gasta crédito: reserva `RESERVA_DA_PERGUNTA_USD` no orçamento do usuário (cabeçalho
+    `X-Iris-Usuario`), do IP e global; sem espaço, 429 `budget_exceeded`."""
+    from backend.api.routes_conversa import identidade, ip_de, monitor_de, orcamento_de
+
     if not settings.llm_configured:
         raise llm_nao_configurado()
+    try:
+        usuario = identidade(request, request.headers.get("x-iris-usuario"))
+    except ValueError as erro:
+        raise ErroDocumento(422, "invalid_user", str(erro)) from None
+    fabrica = request.app.state.session_factory
+    if fabrica is None:
+        raise errors.banco_nao_configurado()
+    orcamento = orcamento_de(settings, fabrica)
+    try:
+        reserva = orcamento.reservar(
+            usuario, RESERVA_DA_PERGUNTA_USD, origem="news", ip=ip_de(request)
+        )
+    except OrcamentoExcedido as erro:
+        raise ErroDocumento(429, "budget_exceeded", str(erro)) from None
+    try:
+        return _responder(
+            sessao, settings, corpo, monitor_de(fabrica, usuario, "news", ip_de(request))
+        )
+    finally:
+        try:
+            orcamento.liberar(reserva)
+        except Exception as erro:  # a reserva vence sozinha
+            logger.warning("Não deu para liberar a reserva (%s)", type(erro).__name__)
+
+
+def _responder(sessao, settings: Settings, corpo: Pergunta, monitor) -> RespostaComFontes:
     embeddings = embeddings_ou_nada(settings)
     # Adaptativa: poucos trechos primeiro (menos tokens no prompt); mais só se faltar evidência.
     resultados = busca.recuperar(
@@ -439,7 +479,9 @@ def perguntar(sessao: SessaoDep, settings: SettingsDep, corpo: Pergunta) -> Resp
         sessao, corpo.pergunta, chunk_ids=[r.chunk_id for r in resultados]
     )
     try:
-        r = resposta.responder(corpo.pergunta, resultados, contexto, criar_chat(settings))
+        r = resposta.responder(
+            corpo.pergunta, resultados, contexto, criar_chat(settings, monitor=monitor)
+        )
     except OrcamentoExcedido:
         raise ErroDocumento(
             429, "token_budget_exceeded", "O limite de tokens da IA para este processo acabou."

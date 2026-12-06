@@ -217,3 +217,24 @@ def test_b5_evento_que_o_banco_recusou_fica_pendente_e_conta_no_orcamento(limpo,
     with fabrica() as s:
         assert len(s.scalars(select(OptimizerEvent)).all()) == 2
     assert o.situacao("ana")["gasto_usd"] == pytest.approx(0.96)
+
+
+def test_b6_cli_e_coletor_gravam_o_gasto_no_banco(limpo, fabrica, make_settings):
+    """O grafo (coletor e CLI) e a CLI `gerar` não reservam (têm o --teto-usd), mas o gasto vai
+    para `optimizer_events` e entra no limite global do dia."""
+    from daily_intelligence.servicos import extrator_ou_nada
+    from optimizer.monitor_bd import MonitorComBanco
+
+    m = MonitorComBanco(fabrica, usuario="sistema", origem="cli:gerar")
+    m.registrar(_evento(0.02))
+    assert len(m.eventos) == 1
+    with fabrica() as s:
+        e = s.scalars(select(OptimizerEvent)).one()
+    assert (e.user_id, e.origin, e.ip) == ("sistema", "cli:gerar", "local")
+    o = Orcamento(fabrica, limite_usuario_usd=1.0, limite_global_usd=5.0, agora=lambda: AGORA)
+    assert o.situacao("ana")["gasto_global_usd"] == pytest.approx(0.02)
+
+    settings = make_settings(deepseek_api_key="proxy-injected")
+    extrator = extrator_ou_nada(settings, fabrica)
+    assert isinstance(extrator.cliente.monitor, MonitorComBanco)
+    assert extrator.cliente.monitor.origem == "grafo"

@@ -71,7 +71,14 @@ def test_erro_do_provedor_na_pergunta_vira_erro_limpo_sem_a_chave(
     monkeypatch.setattr(busca, "recuperar", lambda *a, **k: busca.Recuperacao([], 0, 0, False, "x"))
     monkeypatch.setattr(routes_news.grafo_consulta, "contexto", lambda *a, **k: None)
     monkeypatch.setattr(routes_news.resposta, "responder", falha)
+    from types import SimpleNamespace
+
+    from backend.api import routes_conversa
+
+    orcamento_falso = SimpleNamespace(reservar=lambda *a, **k: "r", liberar=lambda r: None)
+    monkeypatch.setattr(routes_conversa, "orcamento_de", lambda *a: orcamento_falso)
     app = create_app(make_settings(storage_dir=tmp_path, deepseek_api_key=chave))
+    app.state.session_factory = lambda: None  # sem banco: a sessão e o orçamento são falsos
     app.dependency_overrides[routes_news.sessao_dep] = lambda: None
     with TestClient(app, raise_server_exceptions=False) as c:
         r = c.post("/news/ask", json={"pergunta": "O que mudou nas sanções?"})

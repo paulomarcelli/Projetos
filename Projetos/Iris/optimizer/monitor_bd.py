@@ -20,7 +20,7 @@ from sqlalchemy import Date, Integer, case, cast, func, select
 from sqlalchemy.orm import Session
 
 from database.models import OptimizerEvent
-from optimizer.monitor import EventoDeChamada
+from optimizer.monitor import EventoDeChamada, MonitorEmMemoria
 
 logger = logging.getLogger(__name__)
 
@@ -115,6 +115,20 @@ class MonitorNoBanco:
                 type(erro).__name__,
                 len(PENDENTES),
             )
+
+
+class MonitorComBanco(MonitorEmMemoria):
+    """Guarda na memória (para o relatório de uma CLI) e grava no banco (para o orçamento do dia).
+    Usado onde não há reserva: o coletor e a CLI do grafo e a CLI `gerar` (B6 da revisão)."""
+
+    def __init__(self, fabrica_de_sessoes, *, usuario: str = "sistema", origem: str = "") -> None:
+        super().__init__()
+        self.banco = MonitorNoBanco(fabrica_de_sessoes, usuario=usuario, origem=origem)
+        self.origem = origem
+
+    def registrar(self, evento: EventoDeChamada) -> None:
+        super().registrar(evento)
+        self.banco.registrar(evento)
 
 
 def agregar(

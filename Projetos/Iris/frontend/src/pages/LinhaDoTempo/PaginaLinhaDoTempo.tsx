@@ -13,6 +13,7 @@ import { SeletorNativo } from "../../components/ui/native-select";
 import { ChipEpistemico, EstadoV3, MarcaCenario } from "../../components/v3/primitivos";
 import { cenarioDeReferencia } from "../../components/analysis/v3/prospectiva";
 import { TrendingUp } from "lucide-react";
+import LinhaDoTempoPipeline from "../../components/ui/linha-do-tempo-pipeline";
 import { ROTAS } from "../../config/rotas";
 import type { EventoTempo } from "../../types/evento";
 import type { ResultadoDeInvestigacao } from "../../types/investigacao";
@@ -187,6 +188,7 @@ export function PaginaLinhaDoTempo() {
               <ChipEpistemico tipo="hipotese" />
             </span>
           </div>
+          <LinhaDoTempoPipeline r={r} referencia={cenarioDeReferencia(r)?.id} hoje={DATA_HOJE} />
           <Linha r={r} filtro={filtro} />
           <p className="m-0 v3-legenda text-v3-texto-3">
             Os eventos vêm da investigação aberta.{" "}

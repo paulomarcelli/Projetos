@@ -1197,3 +1197,75 @@ em Fundamentos. O resto continua na língua da Iris.
 `EnvioDeDocumento.tsx` e `ListaDeDocumentos.tsx` não usam mais `botao`, `campo`, `numeros`, `ciano`, `grafite`,
 `abismo`, `rounded-padrao`, `text-corpo/legenda/micro` nem `Esqueleto`: usam `v3-botao`, `v3-campo`, `v3-dados`,
 `v3-corpo`, `v3-legenda`, `v3-link`, `v3-esqueleto`, `v3-entra` e os tokens `v3-*`. O favorito tem alvo de 44 px.
+
+## 23. Mapa de relações entre países no painel (Sofia, 06/12/2026)
+
+Pedido do Paulo (fases da evolução da Iris): o "Geopolitical Visualization Engine" mora **dentro do painel da
+análise**, onde ela fala de atores e relações, e não numa página separada. **A ideia:** quem lê a análise vê, no mesmo
+lugar, quem se relaciona com quem hoje e em cada futuro, e chega à fonte com um toque.
+
+- **Figma:** arquivo Iris · Horizonte, página **07 · Mapa de relações (painel)** (`16:6`):
+  https://www.figma.com/design/VIijbz0fIKE02WetjbjexC?node-id=16-6. Componentes (`16:7`): 6 traços (`Mapa/Traço/*`) e
+  o conjunto **Mapa/Opção de filtro** (7 estados). Quadros: D1 Hoje (`17:35` escuro, `17:226` claro), D2 cenário B
+  (`17:101`, `17:279`), M1 celular 390 (`17:160`, `17:332`). Variáveis novas em **v4 · cor**: `color-v3/areia` e
+  `color-v3/cenario-a|b|c-suave` (os valores já existiam no CSS).
+- **Código:** `src/components/relations/motor/` (`MapaDeRelacoes.tsx`, `dados.ts`, `layout.ts`,
+  `useRelacoesEntrePaises.ts`, `mapa-relacoes.css`), `src/services/grafo.ts`, `src/types/grafo.ts`,
+  `src/previa/grafoDeExemplo.ts`, `scripts/gerar-paises-iso3.mjs` → `geo/paises-iso3.json`. Entra em
+  `ParadaEntender › ConjunturaEAtores` (carregado sob demanda). O mapa detalhado antigo (blocos, hachura, `/app/relacoes`)
+  continua igual em Fundamentos › Sistema e atores; o link virou "Ver os N atores e o mapa detalhado".
+
+### 23.1 Dados
+
+| Vista | De onde vem | Formato |
+|---|---|---|
+| Hoje | `GET /graph/countries?desde&ate` (Karol, contrato estável em `docs/BACKEND.md`) | `RelacaoEntrePaises`: ISO alfa-3, `tipo`, `intensidade` e `confianca` em palavras, `direcao`, `evidencias` |
+| A, B, C | os cenários da própria análise (`r.relacoes[].cenarios`), convertidos para o mesmo formato | intensidade parte da de hoje: reforçada sobe um degrau, enfraquecida desce, nova começa baixa, mudança de natureza fica moderada; confiança pelas fontes do cenário (sem fonte = baixa) |
+
+- **Fontes:** campo opcional `fontes` (citação, veículo, data, título, url). A rota ainda só manda os ids das
+  afirmações; sem `fontes`, o detalhe diz quantas afirmações a base tem. **Pedido à Karol:** acrescentar `fontes`
+  (o contrato permite campo opcional novo).
+- **Prévia:** sem servidor, a resposta é montada do próprio exemplo (só pares de países com fonte; confiança pela regra
+  do backend; intensidade ilustrativa, com o motivo anotado no código) e a tela diz "Dados de exemplo".
+- Nunca número de plausibilidade, intensidade ou confiança. Os únicos números são contagens e o que a fonte cita.
+
+### 23.2 Gramática
+
+| O que | Como |
+|---|---|
+| Tipo de relação | traço: cooperação contínuo · competição `7 5` · conflito `12 3 2 3` · dependência contínuo + seta · influência `6 4` + seta · fluxo pontilhado `0.1 6` |
+| Intensidade | espessura: baixa 1,4 · moderada 2,4 · alta 3,8 px |
+| Vista | cor: Hoje `texto-2`; A `cenario-a`; B `cenario-b`; C `cenario-c` (as cores mantêm o significado) |
+| Sentido | seta no destino quando `direcao` não é bidirecional |
+| País | ponto `texto` (5,5 px o país em foco, 4,5 os outros) com contorno `superficie`; nome em Inter 12,5/500 `texto-2` com halo `superficie`; fora do recorte: ponto a 40%, nome em `texto-3` (continua AA) |
+| Terra | `recuo` (claro: `areia`); países envolvidos `areia` (claro: `linha-forte`); escolhido com 28% de `acao` |
+| Seleção | halo `acao` a 20% sob a ligação; anel `acao` em volta do país; o resto apaga |
+| Foco do teclado | anel `foco` desenhado no SVG (`.mapa-rel-anel`); o retângulo global de `:focus-visible` fica desligado no `<g>` |
+
+Contraste medido (WCAG 2.x): linhas sobre terra ≥ 3,9:1 nos dois temas; botões de cenário (cor sobre o suave)
+5,2 a 8,3:1; texto-3 6,2 a 6,4:1.
+
+### 23.3 Comportamento
+
+- **Filtros:** Vista (Hoje, A, B, C; no celular só a letra, o nome vai no `aria-label`), Período (só em Hoje: "Todo o
+  período" e os anos com fonte; em cenário, a linha "projeção da análise para 2027 a 2030, não previsão") e Tipo
+  (só os tipos presentes; ligado neutro, desligado risca). Botões de 44 px no toque, 36 com mouse.
+- **Quadro sem zoom nem arraste:** o mapa se enquadra sozinho (`layout.ts`). Abaixo de 560 px de largura, só a região do
+  país em foco entra no quadro; os outros viram marca na borda (círculo tracejado + "China →"), ainda tocáveis. Não há
+  gesto próprio: `touch-action: pan-y` deixa a página rolar. Altura: 320 px no celular; metade da largura (300 a 440)
+  no resto.
+- **Toque/clique:** num país, o detalhe lista as relações dele; numa ligação, só ela. Cada relação: par, tipo,
+  "Intensidade alta · confiança moderada", o que muda no cenário, o texto e as fontes (citação entre aspas, veículo
+  com link, data "out. 2026"). Tocar de novo ou "Fechar" desfaz.
+- **Alternativa em texto:** "Ver as N relações em lista" (`<details>`), com o mesmo item e as fontes.
+- **Movimento:** as ligações aparecem por opacidade (200 ms) ao trocar de vista; nada com "reduzir movimento" (mídia
+  do sistema ou `data-movimento="reduzido"`).
+- **Estados:** carregando, erro com "Tentar de novo", vazio ("A base não registra relações entre países neste
+  período", "O cenário X não traz relações entre países", "Nenhum tipo de relação marcado").
+
+### 23.4 O que falta
+
+- `fontes` na rota `/graph/countries` (Karol) e o teste com a API de verdade (o backend não está hospedado).
+- Rótulos colidem quando a base trouxer dezenas de países: a colocação gulosa esconde o nome que não cabe (continua no
+  leitor de tela, no detalhe e na lista); avaliar com dados reais.
+- Figma: o estado de seleção e o detalhe com fontes estão só no código; desenhar na página 07.

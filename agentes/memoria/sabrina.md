@@ -110,6 +110,18 @@ aqui.
 - **06/12/2026 · Concordância com a avaliação da colega.** Peço a lista item a item antes; sem ela só dá para dar
   faixa (9/10 nos itens conhecidos, 45 a 75% no total).
 
+- **06/12/2026 · Iris F4/F5: chave de cache = tudo que entra no prompt.** O cache semântico ignorava `anteriores`
+  (que entram no prompt): virou envenenamento entre usuários. Ao revisar um cache, listo cada parte do prompt e confiro
+  se está na chave; e testo pares de sentido oposto (direção invertida, com/sem, mais/menos).
+- **06/12/2026 · Limite contado fora da trava é corrida.** "Conta e depois cria" sem a mesma trava deixou 8 de 8
+  passarem com limite 2. Teste: `threading.Barrier` + `TestClient` por thread + modelo falso lento.
+- **06/12/2026 · Orçamento falha aberto?** Preço `None` virou custo NULL e o `sum` ignorou. Sempre testar com um nome de
+  modelo fora da tabela de preços.
+- **06/12/2026 · Teste da dona que afirma o defeito.** `evidencias_contra == []` estava num teste verde. Leio as
+  asserções dos testes da colega contra as regras do produto.
+- **06/12/2026 · DoS em rota síncrona:** uvicorn real em thread (porta livre em 127.0.0.1), N pedidos com modelo falso
+  lento e a latência de `/health`. Injeção real custa < US$ 0,001 com o flash: vale para confirmar.
+
 ## Registro de tarefas
 
 Uma linha por tarefa. Resultado: **perfeito** (sem retrabalho), **com ajustes** (o Paulo pediu mudança) ou **falhou**.
@@ -123,3 +135,4 @@ Uma linha por tarefa. Resultado: **perfeito** (sem retrabalho), **com ajustes** 
 | 19/11/2026 | HELA: reteste dos 43 ataques (31/12, os 7 altos corrigidos) e revisão da Fase 3 (`docs/revisoes/2026-11-19-fase3.md`): 20 ataques novos, 4 altos, hook medido em 297 a 391 ms | aguardando retorno | 1 sessão | não medido | Rodar a `code-review` na Fase 3 também (desta vez ficou só a revisão manual). |
 | 05/12/2026 | Iris: revisão das Fases 1 e 2 da inteligência (base única, migração 0004, provedores, Optimizer, busca híbrida, GET /search) | aguardando retorno | 1 sessão | sem custo de API (modelos locais em cache, nenhuma chamada à DeepSeek/OpenAI) | Medir cobertura de linhas (não havia `coverage` no lockfile); pedir à Karol para incluir. |
 | 06/12/2026 | Iris: revisão da Fase 3 (grafo temporal; migração 0005, unicidade e mudanças, rotas /graph e /search?grafo, regra da Iris, ataques, 50 relações julgadas) | aguardando retorno | 1 sessão | sem custo de API | Pedir a avaliação item a item da colega antes de medir concordância. |
+| 06/12/2026 | Iris: revisão das Fases 4 e 5 (motor de cenários, conversa SSE, Optimizer, fontes no mapa) | aguardando retorno | 1 sessão | US$ 0,00083 (3 chamadas ao flash) | Registrar a configuração da avaliação da colega antes de tentar reproduzir o dossiê. |

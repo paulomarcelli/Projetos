@@ -49,3 +49,24 @@ def test_casos_da_avaliacao_sao_validos():
     assert len(casos) >= 6 and len({c.id for c in casos}) == len(casos)
     assert {c.espera for c in casos} == {"suficiente", "fina", "vazia"}
     json.dumps([c.delimitacao.model_dump(mode="json") for c in casos])
+
+
+def test_configuracao_da_rodada_vai_para_a_avaliacao_sem_credenciais(make_settings):
+    """Revisão das Fases 4 e 5: sem a configuração, a avaliação não se reproduz (M6, pendência)."""
+    from prospective_engine.avaliar import configuracao_da_rodada
+
+    settings = make_settings(
+        database_url="postgresql+psycopg://iris:segredo123@127.0.0.1:5545/iris_karol_f3b",
+        deepseek_api_key="proxy-injected",
+        embeddings_backend="desligado",
+        rag_k_inicial=6,
+    )
+    c = configuracao_da_rodada(settings)
+    assert c["banco"] == "iris_karol_f3b"
+    assert c["embeddings"] == {"backend": "desligado", "modelo": settings.embedding_model}
+    assert c["rerank"]["backend"] == settings.rerank_backend
+    assert c["rag"] == {"k_inicial": 6, "k_maximo": settings.rag_k_maximo, "max_por_fonte": 2}
+    assert c["modelos"]["raciocinio"] == "deepseek-v4-pro" and c["provedor"] == "deepseek"
+    assert c["versao_do_motor"] and c["data"]
+    texto = json.dumps(c)
+    assert "segredo123" not in texto and "proxy-injected" not in texto and "iris:" not in texto

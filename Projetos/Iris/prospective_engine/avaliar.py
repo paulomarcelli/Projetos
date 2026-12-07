@@ -145,6 +145,42 @@ def _argumentos(argv):
     return args
 
 
+def configuracao_da_rodada(settings) -> dict:
+    """O que é preciso para reproduzir a rodada (revisão das Fases 4 e 5): modelos, provedor,
+    embeddings, reranqueador, parâmetros da busca, versões e o NOME do banco (sem usuário, senha
+    nem host). Nenhuma chave."""
+    from datetime import UTC, datetime
+
+    from sqlalchemy.engine import make_url
+
+    from prospective_engine.complemento import VERSAO_DO_COMPLEMENTO
+    from prospective_engine.esquema import VERSAO_DO_MOTOR
+    from shared.llm.provedores import modelo_da_tarefa
+
+    banco = None
+    if settings.database_url is not None:
+        banco = make_url(settings.database_url.get_secret_value()).database
+    return {
+        "data": datetime.now(UTC).isoformat(timespec="seconds"),
+        "versao_do_motor": VERSAO_DO_MOTOR,
+        "versao_do_complemento": VERSAO_DO_COMPLEMENTO,
+        "provedor": settings.llm_provider,
+        "modelos": {
+            t: modelo_da_tarefa(settings, t)
+            for t in ("extracao", "resposta", "resumo", "raciocinio")
+        },
+        "embeddings": {"backend": settings.embeddings_backend, "modelo": settings.embedding_model},
+        "rerank": {"backend": settings.rerank_backend, "modelo": settings.rerank_model},
+        "rag": {
+            "k_inicial": settings.rag_k_inicial,
+            "k_maximo": settings.rag_k_maximo,
+            "max_por_fonte": settings.rag_max_por_fonte,
+        },
+        "teto_por_analise_usd": settings.prospective_max_usd,
+        "banco": banco,
+    }
+
+
 def main(argv=None, *, fabrica=None, settings=None, cliente=None) -> int:
     from prospective_engine.gerar import dossie_de, montar_servicos, resumo_do_dossie
 
@@ -163,6 +199,7 @@ def main(argv=None, *, fabrica=None, settings=None, cliente=None) -> int:
         preparados.append((caso, dossie, estimativa))
     maximo = sum(e.custo_maximo_usd for _, _, e in preparados if e)
     saida: dict = {
+        "configuracao": configuracao_da_rodada(settings),
         "estimativa": {
             "custo_maximo_usd": round(maximo, 4),
             "custo_provavel_usd": round(
@@ -172,7 +209,7 @@ def main(argv=None, *, fabrica=None, settings=None, cliente=None) -> int:
                 c.id: {"dossie": resumo_do_dossie(d), "estimativa": asdict(e) if e else None}
                 for c, d, e in preparados
             },
-        }
+        },
     }
     if args.estimar:
         return _imprimir(saida, 0)

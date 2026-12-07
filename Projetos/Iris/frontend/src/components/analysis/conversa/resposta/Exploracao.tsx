@@ -11,7 +11,7 @@ import { useResultado } from "../../investigacao/contexto";
 import { Citacoes } from "../../investigacao/pecas";
 import { ancora, CabecalhoDeParte } from "./partes";
 
-const MapaGeopolitico = lazy(() => import("../../../relations/MapaGeopolitico").then((m) => ({ default: m.MapaGeopolitico })));
+const MapaDeRelacoes = lazy(() => import("../../../relations/motor/MapaDeRelacoes").then((m) => ({ default: m.MapaDeRelacoes })));
 const AreaDaTimeline = lazy(() => import("../../../timeline/AreaDaTimeline").then((m) => ({ default: m.AreaDaTimeline })));
 const AreaDeEvidencias = lazy(() => import("../../evidencias/Evidencias").then((m) => ({ default: m.AreaDeEvidencias })));
 
@@ -36,10 +36,7 @@ export function Exploracao({ aberta, aoAbrir }: { aberta: Visualizacao | null; a
           GitBranch,
           "Mapa das relações",
           `${r.atores.length} atores · ${r.relacoes.length} relações`,
-          // .escopo-mapa: o mapa (área protegida) recebe de volta os tokens de antes e fica idêntico.
-          <div className="escopo-mapa h-[max(480px,min(680px,72dvh))]">
-            <MapaGeopolitico />
-          </div>,
+          <MapaDeRelacoes />,
         )}
         {linha("timeline", History, "Timeline", `${r.linhaDoTempo.length} acontecimentos · ${r.horizonte.inicio}–${r.horizonte.fim}`, <AreaDaTimeline />)}
         {linha("fontes", BookOpenCheck, "Evidências e fontes", `${r.evidencias.length} evidências · ${r.fontes.length} fontes`, <AreaDeEvidencias />)}

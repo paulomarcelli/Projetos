@@ -13,7 +13,7 @@
  */
 import { Lock, Mail, MailCheck, User } from "lucide-react";
 import { useId, useState } from "react";
-import { Link } from "react-router";
+import { Link, useNavigate } from "react-router";
 import {
   BotaoEnviar,
   Campo,
@@ -41,6 +41,7 @@ export function PaginaCriarConta() {
   const [vez, setVez] = useState(0);
   const [carregando, setCarregando] = useState(false);
   const [resultado, setResultado] = useState<ResultadoAuth | null>(null);
+  const navegar = useNavigate();
 
   const enviar = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -61,22 +62,20 @@ export function PaginaCriarConta() {
     const r = await autenticacao.criarConta({ nome: nome.trim(), email: email.trim(), senha });
     setCarregando(false);
     if (r.tipo === "erro" && r.campo) setErros({ [r.campo]: r.mensagem });
+    // Conta criada e sessão aberta: vai direto para o app, como a entrada faz.
+    if (r.tipo === "ok" && !r.confirmarEmail) return navegar(ROTAS.inicio);
     setResultado(r);
   };
 
-  // Conta criada (só com confirmação do servidor): a tela vira o próximo passo. Se o servidor
-  // exigir confirmação de e-mail, diz isso; senão, leva direto à entrada.
+  // Conta criada com confirmação de e-mail pendente: a tela vira o próximo passo. Com a sessão
+  // aberta, `enviar` já levou ao app.
   if (resultado?.tipo === "ok") {
     return (
       <div className="flex flex-col gap-6">
         <MailCheck size={28} strokeWidth={1.5} aria-hidden="true" className="text-v3-acao" />
-        {resultado.confirmarEmail ? (
-          <TituloAuth titulo="Confirme o seu e-mail">
-            Enviamos um link de confirmação para <span className="text-v3-texto">{email.trim()}</span>. Abra-o para ativar a conta; depois, entre com o seu e-mail e senha.
-          </TituloAuth>
-        ) : (
-          <TituloAuth titulo="Conta criada">Entre com o seu e-mail e a senha que você acabou de definir.</TituloAuth>
-        )}
+        <TituloAuth titulo="Confirme o seu e-mail">
+          Enviamos um link de confirmação para <span className="text-v3-texto">{email.trim()}</span>. Abra-o para ativar a conta; depois, entre com o seu e-mail e senha.
+        </TituloAuth>
         <Link to={ROTAS.entrar} className="v3-botao v3-botao-secundario w-full">
           Ir para a entrada
         </Link>

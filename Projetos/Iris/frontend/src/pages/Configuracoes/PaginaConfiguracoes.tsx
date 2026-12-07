@@ -4,8 +4,9 @@
  * acervo, a conta (ainda sem serviço, dito assim), o estado do sistema (/health/ready) e as referências.
  */
 import { ChevronRight, RotateCw } from "lucide-react";
-import { useRef, type KeyboardEvent, type ReactNode } from "react";
-import { Link } from "react-router";
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { Link, useNavigate } from "react-router";
+import { autenticacao, situacao, type Situacao } from "../../services/autenticacao";
 import { IndicadorDeslizante, useIndicadorDeslizante } from "../../components/ui/indicador-deslizante";
 import { CabecalhoDePagina } from "../../components/layout/CabecalhoDePagina";
 import { EstadoV3 } from "../../components/v3/primitivos";
@@ -208,7 +209,7 @@ export function PaginaConfiguracoes() {
           </Link>
         </Linha>
         <Linha id="cfg-conta" titulo="Conta" descricao="Entrar, sair e dados da conta.">
-          <p className="m-0 v3-legenda text-v3-texto-2">Ainda não disponível: a autenticação não tem serviço ligado. Nada é enviado. Rascunhos e conversas ficam só neste navegador.</p>
+          <ContaAtual />
         </Linha>
         <Linha id="cfg-sistema" titulo="Estado do sistema" descricao="O que a API responde agora, sem estimativa.">
           <EstadoDoSistema />
@@ -227,6 +228,61 @@ export function PaginaConfiguracoes() {
           </div>
         </Linha>
       </div>
+    </div>
+  );
+}
+
+/**
+ * A conta com a sessão de agora (GET /auth/eu): quem entrou e o botão de sair; sem sessão, o link para entrar; sem
+ * servidor, diz isso. Nada inventado: o nome e o e-mail vêm do servidor.
+ */
+function ContaAtual() {
+  const navegar = useNavigate();
+  const [estado, setEstado] = useState<{ tipo: "carregando" } | { tipo: "pronto"; s: Situacao | null }>({ tipo: "carregando" });
+  const [saindo, setSaindo] = useState(false);
+  const [erro, setErro] = useState("");
+  useEffect(() => {
+    let vivo = true;
+    void situacao().then((s) => vivo && setEstado({ tipo: "pronto", s }));
+    return () => {
+      vivo = false;
+    };
+  }, []);
+  if (estado.tipo === "carregando") return <p className="m-0 v3-legenda text-v3-texto-3">Verificando a sessão…</p>;
+  const u = estado.s?.usuario;
+  if (!estado.s)
+    return <p className="m-0 v3-legenda text-v3-texto-2">Não foi possível falar com o servidor agora. Rascunhos e conversas continuam neste navegador.</p>;
+  if (!u)
+    return (
+      <p className="m-0 v3-legenda text-v3-texto-2">
+        Você não entrou numa conta.{" "}
+        <Link to={ROTAS.entrar} className="v3-link">
+          Entrar
+        </Link>
+      </p>
+    );
+  const sair = async () => {
+    setSaindo(true);
+    setErro("");
+    const r = await autenticacao.sair();
+    setSaindo(false);
+    if (r.tipo === "ok") return navegar(ROTAS.entrar);
+    setErro("Não foi possível sair agora. Tente de novo.");
+  };
+  return (
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+      <p className="m-0 flex min-w-0 flex-col v3-legenda">
+        <span className="v3-corpo text-v3-texto">{u.nome}</span>
+        <span className="break-all text-v3-texto-2">{u.email}</span>
+      </p>
+      <button type="button" className="v3-botao v3-botao-secundario v3-botao-pequeno" onClick={sair} disabled={saindo}>
+        {saindo ? "Saindo…" : "Sair"}
+      </button>
+      {erro && (
+        <p role="alert" className="m-0 w-full v3-legenda text-v3-erro">
+          {erro}
+        </p>
+      )}
     </div>
   );
 }

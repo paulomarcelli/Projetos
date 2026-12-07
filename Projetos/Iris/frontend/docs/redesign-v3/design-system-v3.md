@@ -989,6 +989,9 @@ abaixo, e o convite para começar; o resto da página fala a língua do app.
 handoff-beam (isaiahbjork), ai-agent-pipeline (monolythdev), thinking-prompt-input (dhxwhy), sparkles (manuarora700),
 login-signup (lyanchouss). **Licença não confirmada** nas páginas: usados só como referência de padrão; nenhum código
 copiado, nenhum pacote instalado (framer-motion, radix etc. não foram necessários).
+**Correção 07/12/2026 (revisão jurídica, M5):** dois desses tinham sido copiados como vieram (`ui/sparkles.tsx` e
+`ui/thinking-prompt-input.tsx`). Saíram e viraram código próprio: `landing/PoeiraDeLuz.tsx` e `v3/CriandoAnalise.tsx`
+(§26).
 
 ### 18.10 Discrepância A/B (resolvida em 04/12/2026; ver "Correção 04/12/2026 · A/B")
 A regra (§6, decisão de 01/12) diz: **referência = tendencial, marcada pelo dado** (no exemplo, o **A**). Até 03/12, diziam
@@ -1349,3 +1352,57 @@ v4 · cor e está ligada aos chips de Hipótese e Incerteza.
 | Erro de consulta | rede, 5xx, envelope fora do contrato | "Não foi possível abrir a análise agora", o motivo e **Tentar de novo**. |
 
 Na conversa, os mesmos estados aparecem compactos dentro da mensagem da Iris (sem moldura).
+
+## 26. Auditoria, arco largo, mapa sem cortes e página de relações (Sofia, 07/12/2026)
+
+Figma: página **09 · Página de relações** (R1 desktop escuro e claro, R2 celular, R3 sem análise).
+
+### 26.1 Arco do horizonte em qualquer largura
+
+- No início (chat), o arco ocupa **a área de conteúdo inteira** (a janela menos o menu e o chat), não a coluna de
+  1200 px. O `LayoutDoApp` passa `--hz-largura-area`; a coluna do layout corta a sobra (`overflow-x: clip`).
+- O círculo segue 2,6× a largura (a mesma curva em qualquer tela); a altura do arco é
+  `max(240px, 120px + 10% da largura)`, para a curva chegar às bordas. A luz vai quase até a borda
+  (`--hz-arco-borda: 5%`; nas outras telas, 18%). A atmosfera ocupa a largura toda.
+- Conferido em 390, 834, 1440, 1920×1080, 2560×1440 e 3440×1440, nos dois temas.
+
+### 26.2 Mapa de relações: quadro sem cortes nem sobras
+
+- Na caixa larga (560 px ou mais), o quadro abraça o **território principal** de cada país (o maior polígono do
+  contorno: o Alasca e as ilhas distantes não puxam o quadro), não só o ponto. EUA, China e a ponta da Argentina
+  aparecem inteiros.
+- Sem sobra: o zoom nunca fica menor do que o que cobre a caixa com o mapa-múndi, e o quadro não passa da borda do
+  mundo. Proporção sempre 1:1 (sem distorção). No celular, continua a região do país em foco com marcas na borda.
+- Atribuição no rodapé do mapa: "Mapa: Natural Earth · países: mledoze/countries (ODbL 1.0)". Créditos completos em
+  `CREDITOS-DE-TERCEIROS.md`.
+
+### 26.3 Página Mapa de relações (`/app/relacoes/:id?`)
+
+- Só o mapa novo (o mesmo de Conjuntura, com o título em h2). No topo, `SeletorNativo` "Análise: <pergunta>".
+- As análises vêm de `useResultados`, agora **ligado ao histórico de conversas**: cada conversa do histórico com
+  `investigacaoId` traz a sua análise pronta; excluir a conversa tira a análise do seletor (e da Linha do tempo). O
+  chat lateral de uma análise não conta. Na prévia, o exemplo entra sempre.
+- Sem análise: `EstadoV3` "O mapa se monta a partir das suas análises", com "Começar uma investigação".
+- O mapa detalhado antigo (`MapaGeopolitico` e as peças só dele) e o `.fundo-cartografico` saíram. `.escopo-mapa`
+  continua só no mapa-múndi do detalhe do cenário (`MapaMundo`).
+
+### 26.4 Conta, aviso de IA e código próprio
+
+- Criar conta com a sessão aberta leva direto para `/app` (como Entrar). A tela "Confirme o seu e-mail" fica só
+  quando o servidor pede confirmação.
+- Configurações › Conta mostra quem entrou (nome e e-mail do servidor) e **Sair**; sem sessão, "Entrar"; sem
+  servidor, diz isso.
+- Aviso de IA (`v3/avisoDeIA.tsx`): "Texto gerado com IA a partir das fontes citadas; pode conter erros. Confira as
+  fontes." Uma linha `v3-legenda texto-3`: no cabeçalho da análise, no fim do cenário aberto e sob o campo da
+  conversa (também em "Criando a análise").
+- `CriandoAnalise` é código próprio: balão da pergunta, `PilulaPensando` com as etapas, tempo, "Interromper a
+  análise" e a `CaixaDePergunta`. `PoeiraDeLuz` (canvas próprio) substitui o sparkles na landing; o fio do horizonte
+  usa `--hz-ia-1` e `--hz-ia-2`. Saíram `@tsparticles/*` e o Font Awesome (sem uso).
+
+### 26.5 O que falta
+
+- Origem e licença do código-base do `ui/particle-title.tsx` (trazido pelo Paulo).
+- Avisos de licença no build (`THIRD-PARTY-NOTICES`) e a licença do projeto.
+- `analysis/conversa/Conversa.tsx`, `Turno.tsx` e `resposta/Exploracao.tsx` não são usados por nenhuma tela (código
+  morto antigo); ficaram, com o mapa trocado para o novo, até alguém decidir removê-los.
+

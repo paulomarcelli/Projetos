@@ -75,13 +75,6 @@ body {
   border-radius: var(--radius-fino);
 }
 
-/* Grade de pontos (a mesma ideia da landing): só no fundo da área principal, quase imperceptível. */
-.fundo-cartografico {
-  background-color: var(--color-abismo);
-  background-image: radial-gradient(circle, color-mix(in srgb, var(--color-texto-3) 16%, transparent) 1px, transparent 1.5px);
-  background-size: 32px 32px;
-  background-position: -16px -16px;
-}
 
 }
 
@@ -805,8 +798,7 @@ body {
   @page {
     margin: 16mm 14mm;
   }
-  body,
-  .fundo-cartografico {
+  body {
     background: #ffffff !important;
   }
   /* Seções <details> recolhidas são abertas por src/utils/impressao.ts (beforeprint). */

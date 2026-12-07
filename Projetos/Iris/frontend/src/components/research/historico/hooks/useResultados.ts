@@ -1,25 +1,59 @@
 /**
- * Os resultados de investigação disponíveis para as telas que reúnem várias investigações (Monitoramento e Linha do
- * tempo). Ainda não há API de investigações: fora da prévia, a lista é vazia (e as telas dizem isso); na prévia, o
- * exemplo, carregado sob demanda (não entra no build normal). Quando a API existir, ela entra aqui.
+ * As análises prontas das conversas do histórico, para as telas que reúnem várias análises (Linha do tempo, Mapa de
+ * relações, Monitoramento). Ligadas ao histórico (07/12/2026): cada conversa do histórico com `investigacaoId` traz a
+ * sua análise (`GET /prospective/analyses/{id}?formato=frontend`); excluir a conversa tira a análise da lista na hora.
+ * O chat lateral de uma análise (canal "analise") não conta: ele pertence à análise, não ao histórico.
+ *
+ * Só entram análises prontas (ou com evidência insuficiente, mas com resultado). As que ainda geram, falharam ou não
+ * foram achadas ficam de fora; a tela de cada análise diz o estado dela.
+ *
+ * Na prévia, o exemplo entra sempre (ele não é uma conversa e não pode ser excluído), carregado sob demanda: não vai
+ * para o build normal.
  */
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { buscarAnalise } from "../../../../services/analises";
 import type { ResultadoDeInvestigacao } from "../../../../types/investigacao";
+import { useConversas } from "../../../analysis/conversa/historico";
 
 // Condição escrita aqui (e não via PREVIA) para o build normal descartar o exemplo.
 const carregarExemplo = import.meta.env.MODE === "previa" ? () => import("../../../../previa/investigacao-exemplo") : null;
 
+type Lida = ResultadoDeInvestigacao | "fora";
+
 export function useResultados(): { carregando: boolean; resultados: ResultadoDeInvestigacao[] } {
-  const [estado, setEstado] = useState<{ carregando: boolean; resultados: ResultadoDeInvestigacao[] }>({ carregando: !!carregarExemplo, resultados: [] });
+  const conversas = useConversas();
+  // a ordem do histórico (a mais recente primeiro), sem repetir a mesma análise
+  const ids = useMemo(() => [...new Set(conversas.filter((c) => c.canal !== "analise" && c.investigacaoId).map((c) => c.investigacaoId!))], [conversas]);
+  const [exemplo, setExemplo] = useState<ResultadoDeInvestigacao | null | undefined>(carregarExemplo ? undefined : null);
+  const [lidas, setLidas] = useState<Record<string, Lida>>({});
+
   useEffect(() => {
     if (!carregarExemplo) return;
     let vivo = true;
-    carregarExemplo().then(({ INVESTIGACAO_EXEMPLO }) => vivo && setEstado({ carregando: false, resultados: [INVESTIGACAO_EXEMPLO] }));
+    carregarExemplo().then(({ INVESTIGACAO_EXEMPLO }) => vivo && setExemplo(INVESTIGACAO_EXEMPLO));
     return () => {
       vivo = false;
     };
   }, []);
-  return estado;
+
+  const faltam = ids.filter((id) => !(id in lidas) && id !== exemplo?.id);
+  const chave = faltam.join("|");
+  useEffect(() => {
+    if (!chave || exemplo === undefined) return;
+    const ctrl = new AbortController();
+    for (const id of chave.split("|"))
+      buscarAnalise(id, ctrl.signal)
+        .then((env): Lida => (env.estado === "pronta" ? env.r : env.estado === "evidencia_insuficiente" && env.r ? env.r : "fora"))
+        .catch((e): Lida | null => (e instanceof DOMException && e.name === "AbortError" ? null : "fora"))
+        .then((x) => x && setLidas((l) => ({ ...l, [id]: x })));
+    return () => ctrl.abort();
+  }, [chave, exemplo]);
+
+  return useMemo(() => {
+    const daConversa = ids.map((id) => lidas[id]).filter((x): x is ResultadoDeInvestigacao => !!x && x !== "fora");
+    const resultados = [...(exemplo ? [exemplo] : []), ...daConversa.filter((r) => r.id !== exemplo?.id)];
+    return { carregando: exemplo === undefined || faltam.length > 0, resultados };
+  }, [ids, lidas, exemplo, faltam.length]);
 }
 
 /** A pergunta encurtada para rótulos ("O que aconteceria se…" → primeiras palavras). */

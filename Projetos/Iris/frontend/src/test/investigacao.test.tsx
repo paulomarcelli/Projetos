@@ -3,16 +3,12 @@
  * Fundamentos → Sistema e atores) e os estados vazios honestos fora da prévia. As regras da análise v3 estão em
  * analise-v3.test.tsx.
  */
-import { render, screen, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import { render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { describe, expect, it, vi } from "vitest";
-import { ProvedorDoResultado, relacaoNaVista } from "../components/analysis/investigacao/contexto";
 import { PaginaAnalise } from "../pages/Analysis/PaginaAnalise";
 import { PaginaCenario } from "../pages/Analysis/PaginaCenario";
 import { INVESTIGACAO_EXEMPLO as r } from "../previa/investigacao-exemplo";
-import { MapaGeopolitico } from "../components/relations/MapaGeopolitico";
-import { paisesNoMapa, relacoesDesenhaveis } from "../components/relations/apoioDoMapa";
 
 describe("integridade do exemplo (rastreabilidade)", () => {
   const evidencias = new Set(r.evidencias.map((e) => e.id));
@@ -78,101 +74,6 @@ describe("integridade do exemplo (rastreabilidade)", () => {
       if (f.conferencia === "conferido") expect(f.trecho, f.id).toBeTruthy();
       else expect(f.limitacoes, f.id).toBeTruthy();
     }
-  });
-});
-
-describe("mapa de relações detalhado (componente; saiu de Fundamentos em 06/12, o painel usa o mapa de Conjuntura)", () => {
-  /** O componente segue em uso fora do painel; aqui ele é montado sozinho. */
-  async function montar() {
-    const v = render(
-      <MemoryRouter>
-        <ProvedorDoResultado r={r}>
-          <MapaGeopolitico painelProprio={false} />
-        </ProvedorDoResultado>
-      </MemoryRouter>,
-    );
-    await screen.findByRole("group", { name: /Vista do mapa/ }, { timeout: 4000 });
-    return v;
-  }
-
-  it("mostra o seletor Hoje / A / B / C da mesma investigação", async () => {
-    await montar();
-    const seletor = screen.getByRole("group", { name: /Vista do mapa/ });
-    expect(
-      within(seletor)
-        .getAllByRole("button")
-        .map((b) => b.textContent?.replace(/\s+/g, " ").trim()),
-    ).toEqual(["Hoje", "Cenário A", "Cenário B", "Cenário C"]);
-  });
-
-  it("trocar de cenário atualiza a identificação, lista as mudanças e preserva o zoom", async () => {
-    await montar();
-    const svg = screen.getByRole("group", { name: /Relações entre países/ });
-    const antes = svg.getAttribute("viewBox");
-    await userEvent.click(within(screen.getByRole("group", { name: /Vista do mapa/ })).getByRole("button", { name: /Cenário B/ }));
-    expect(screen.getByRole("group", { name: /cenário B: Alinhamento hemisférico/ })).toBeInTheDocument();
-    expect(svg.getAttribute("viewBox")).toBe(antes);
-    await userEvent.click(screen.getByRole("button", { name: /O que mudou em relação a hoje/ }));
-    // agrupado pelo tipo de mudança, com o mesmo glifo do mapa
-    expect(screen.getByRole("region", { name: "Mudam de natureza" })).toHaveTextContent(/competição.*→.*cooperação/);
-    expect(screen.getByText("Brasil entra no Escudo das Américas")).toBeInTheDocument();
-  });
-
-  it("com largura, a leitura do mapa fica ao lado: conta as relações, ordena os mais conectados e lista o que mudou", async () => {
-    render(
-      <MemoryRouter>
-        <ProvedorDoResultado r={r}>
-          <MapaGeopolitico painelProprio={false} largo />
-        </ProvedorDoResultado>
-      </MemoryRouter>,
-    );
-    const paises = paisesNoMapa(r);
-    const ehPais = new Set(paises.map((p) => p.a.id));
-    const desenhaveis = relacoesDesenhaveis(r, ehPais, new Map(r.blocos.map((b) => [b.ator, b])));
-    const leitura = screen.getByRole("complementary", { name: "Leitura do mapa" });
-    const hoje = desenhaveis.filter((x) => relacaoNaVista(x, "presente").visivel).length;
-    expect(leitura).toHaveTextContent(`${hoje} relações entre`);
-    // mais conectados em ordem decrescente de relações (contagem, não força)
-    const contagens = within(within(leitura).getByRole("region", { name: "Mais conectados" }))
-      .getAllByRole("button")
-      .map((b) => Number(/: (\d+) rela/.exec(b.getAttribute("aria-label") ?? "")?.[1]));
-    expect(contagens.length).toBeGreaterThan(0);
-    expect([...contagens].sort((a, b) => b - a)).toEqual(contagens);
-    expect(leitura).toHaveTextContent("não mede força nem importância");
-    // num cenário, "O que mudou" fica no painel, sempre aberto (sem o cartão sobre o mapa)
-    await userEvent.click(within(screen.getByRole("group", { name: /Vista do mapa/ })).getByRole("button", { name: /Cenário B/ }));
-    const mudou = within(leitura).getByRole("region", { name: "O que mudou em relação a hoje" });
-    expect(within(mudou).getByRole("region", { name: "Mudam de natureza" })).toHaveTextContent(/competição.*→.*cooperação/);
-    expect(screen.queryByRole("button", { name: /O que mudou em relação a hoje/ })).not.toBeInTheDocument();
-  });
-
-  it("a legenda compacta também filtra as categorias de relação", async () => {
-    await montar();
-    const coop = screen.getByRole("button", { name: /^Cooperação/ });
-    expect(coop).toHaveAttribute("aria-pressed", "true");
-    await userEvent.click(coop);
-    expect(coop).toHaveAttribute("aria-pressed", "false");
-  });
-
-  it("a legenda permite destacar os blocos com países do mapa e mostra quem entra no cenário", async () => {
-    await montar();
-    const blocos = screen.getByRole("group", { name: /^Blocos/ });
-    expect(
-      within(blocos)
-        .getAllByRole("button")
-        .map((b) => b.textContent?.replace(/\d|[+−]/g, "").trim()),
-    ).toEqual(["Escudo", "Mercosul", "BRICS"]);
-    const brics = within(blocos).getByRole("button", { name: /BRICS/ });
-    await userEvent.click(brics);
-    expect(brics).toHaveAttribute("aria-pressed", "true");
-    await userEvent.click(within(screen.getByRole("group", { name: /Vista do mapa/ })).getByRole("button", { name: /Cenário B/ }));
-    expect(within(blocos).getByRole("button", { name: /Escudo/ })).toHaveTextContent("+1");
-  });
-
-  it("a lista em texto é a alternativa acessível ao mapa", async () => {
-    await montar();
-    await userEvent.click(screen.getByRole("button", { name: /Lista/ }));
-    expect(screen.getByText(/relações hoje/)).toBeInTheDocument();
   });
 });
 

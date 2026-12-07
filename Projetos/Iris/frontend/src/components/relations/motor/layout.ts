@@ -7,7 +7,7 @@
  * - Rótulos: colocação gulosa em quatro posições (direita, esquerda, acima, abaixo); sem lugar livre, o rótulo some
  *   (o nome continua no leitor de tela, na lista e no detalhe) e volta quando o país é escolhido.
  */
-import { prepararMapa } from "../geo/mundo";
+import { ALTURA, LARGURA, prepararMapa } from "../geo/mundo";
 import type { InfoPais } from "./dados";
 
 export interface NoDoMapa {
@@ -29,6 +29,43 @@ export interface Quadro {
 
 const LARGURA_DO_CARACTERE = 6.9; // Inter 12,5 px, média
 const ALTURA_DO_ROTULO = 15;
+
+type Retangulo = { x0: number; y0: number; x1: number; y1: number };
+let caixas: Map<string, Retangulo> | null = null;
+
+/**
+ * O território principal de cada país (unidades do mapa 960 × 470): o retângulo do maior polígono do contorno. O
+ * maior, e não todos: assim ilhas distantes (Alasca, Havaí, territórios ultramarinos) não puxam o quadro.
+ */
+export function territorioDoPais(isoNum: string): Retangulo | null {
+  if (!caixas) {
+    caixas = new Map();
+    for (const p of prepararMapa().paises) {
+      let melhor: Retangulo | null = null;
+      let area = -1;
+      for (const parte of p.d.split("M")) {
+        const nums = parte.match(/-?\d+(?:\.\d+)?/g);
+        if (!nums || nums.length < 4) continue;
+        const r = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
+        for (let i = 0; i + 1 < nums.length; i += 2) {
+          const x = +nums[i];
+          const y = +nums[i + 1];
+          r.x0 = Math.min(r.x0, x);
+          r.x1 = Math.max(r.x1, x);
+          r.y0 = Math.min(r.y0, y);
+          r.y1 = Math.max(r.y1, y);
+        }
+        const a = (r.x1 - r.x0) * (r.y1 - r.y0);
+        if (a > area) {
+          area = a;
+          melhor = r;
+        }
+      }
+      if (melhor) caixas.set(p.id, melhor);
+    }
+  }
+  return caixas.get(isoNum) ?? null;
+}
 
 /** Distância (em unidades do mapa 960 × 470) que conta como "a mesma região" no celular. */
 const RAIO_DA_REGIAO = 190;
@@ -58,8 +95,11 @@ export function montarQuadro(
   // Folga em pixels: rótulos dos lados, marcas de borda no celular.
   const margemX = estreito ? 64 : 84;
   const margemY = estreito ? 34 : 36;
-  const xs = base.map((p) => p.ux);
-  const ys = base.map((p) => p.uy);
+  // Na caixa larga, o quadro abraça o território inteiro de cada país (sem cortar os EUA, a China ou a ponta da
+  // Argentina); no celular, só a capital, para a região em foco não ficar pequena demais.
+  const terras = estreito ? [] : base.map((p) => territorioDoPais(p.info.isoNum)).filter((r): r is Retangulo => !!r);
+  const xs = [...base.map((p) => p.ux), ...terras.flatMap((r) => [r.x0, r.x1])];
+  const ys = [...base.map((p) => p.uy), ...terras.flatMap((r) => [r.y0, r.y1])];
   // Pontos muito próximos não viram um zoom exagerado.
   const minW = 150;
   const minH = 110;
@@ -79,9 +119,13 @@ export function montarQuadro(
   }
   const uw = Math.max(40, w - margemX * 2);
   const uh = Math.max(40, h - margemY * 2);
-  const k = Math.min(uw / (x1 - x0), uh / (y1 - y0));
-  const tx = w / 2 - ((x0 + x1) / 2) * k;
-  const ty = h / 2 - ((y0 + y1) / 2) * k;
+  // Sem sobras: o zoom nunca fica menor do que o que cobre a caixa com o mapa-múndi, e o quadro não passa das bordas
+  // do mundo (nada de faixa vazia em cima, embaixo ou dos lados). A proporção do mapa é sempre 1:1 (sem distorção).
+  const cobre = Math.max(w / LARGURA, h / ALTURA);
+  const k = Math.max(cobre, Math.min(uw / (x1 - x0), uh / (y1 - y0)));
+  const limitar = (t: number, tela: number, mundo: number) => Math.min(0, Math.max(tela - mundo * k, t));
+  const tx = limitar(w / 2 - ((x0 + x1) / 2) * k, w, LARGURA);
+  const ty = limitar(h / 2 - ((y0 + y1) / 2) * k, h, ALTURA);
 
   const borda = 18;
   const nos: NoDoMapa[] = proj.map(({ info, ux, uy }) => {

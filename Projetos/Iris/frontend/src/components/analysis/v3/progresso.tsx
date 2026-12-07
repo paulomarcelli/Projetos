@@ -2,7 +2,7 @@
  * Progresso da análise pelo método (direção v4, design-system-v3 §18.4). Três formas, um só dado (as etapas emitidas
  * pelo motor), sempre em palavras e nunca em porcentagem:
  *   - `PilulaPensando`: a linha "Criando a análise · <etapa>" que abre e fecha a lista (padrão "thinking" de chat de IA,
- *     referência 21st.dev thinking-prompt-input, reescrita com os tokens v3);
+ *     código próprio com os tokens v3);
  *   - `ListaDeEtapas`: a lista vertical ligada por um trilho (o que foi feito, o que está em andamento, o que falta);
  *   - `PipelineDoMetodo`: as 5 etapas em nós ligados por um fio pontilhado, com um ponto que corre só na etapa em
  *     andamento (referência 21st.dev ai-agent-pipeline). Fica no lugar da análise enquanto ela não existe.

@@ -15,7 +15,7 @@ if (!("IntersectionObserver" in globalThis)) {
   Object.assign(globalThis, { IntersectionObserver: IntersectionObserverDeTeste });
 }
 
-// O jsdom também não tem ResizeObserver, que o ThinkingPromptInput (components/ui) usa.
+// O jsdom também não tem ResizeObserver, que alguns componentes usam.
 if (!("ResizeObserver" in globalThis)) {
   class ResizeObserverDeTeste {
     observe() {}

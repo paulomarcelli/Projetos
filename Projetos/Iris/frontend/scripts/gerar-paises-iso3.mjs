@@ -1,3 +1,6 @@
+// Dados: pacote world-countries (mledoze/countries), licença ODbL 1.0 (https://opendatacommons.org/licenses/odbl/1.0/).
+// O JSON gerado é uma base derivada e fica sob a mesma licença; a atribuição aparece no mapa e em
+// CREDITOS-DE-TERCEIROS.md.
 // Gera src/components/relations/geo/paises-iso3.json: ISO 3166-1 alfa-3 → [ISO numérico, nome em português, nome
 // curto para o mapa, longitude, latitude]. O mapa de relações entre países (GET /graph/countries devolve alfa-3) põe
 // o nó no centro aproximado do país (campo `latlng` do pacote world-countries), não na capital.

@@ -348,7 +348,7 @@ describe("escopos protegidos", () => {
     expect(claro).not.toMatch(/var\(--color-v3/);
   });
 
-  it("/app/relacoes (área protegida) fica dentro de .escopo-mapa na moldura nova", () => {
+  it("/app/relacoes usa o mapa novo, com os tokens v3 (fora de .escopo-mapa)", () => {
     const { container } = render(
       <MemoryRouter initialEntries={["/app/relacoes"]}>
         <LayoutDoApp>
@@ -356,7 +356,7 @@ describe("escopos protegidos", () => {
         </LayoutDoApp>
       </MemoryRouter>,
     );
-    expect(screen.getByText("conteúdo do mapa").closest(".escopo-mapa")).not.toBeNull();
+    expect(screen.getByText("conteúdo do mapa").closest(".escopo-mapa")).toBeNull();
     expect(container.querySelector(".iris-v3")).not.toBeNull();
   });
 });

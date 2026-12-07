@@ -601,7 +601,7 @@ button.v3-pilula {
   }
 }
 
-/* Texto que "pensa": o brilho atravessa a palavra enquanto a etapa roda (ref. thinking-prompt-input). */
+/* Texto que "pensa": o brilho atravessa a palavra enquanto a etapa roda (padrão "pensando" de chat de IA). */
 .v3-brilho-texto {
   background: linear-gradient(90deg, var(--color-v3-texto-2) 0%, var(--color-v3-texto-2) 40%, var(--color-v3-texto) 50%, var(--color-v3-texto-2) 60%, var(--color-v3-texto-2) 100%);
   background-size: 250% 100%;

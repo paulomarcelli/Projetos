@@ -95,7 +95,7 @@ antigos `?area=visao|cenarios|evidencias` continuam funcionando).
 | Área | O que mostra |
 |---|---|
 | **Análise** (`AreaDeAnalise.tsx`, entrada) | O fenômeno (síntese) ao lado do que ainda não se sabe (incertezas); fatores determinantes; atores (fichas que abrem no painel); para onde pode ir (os três futuros, uma linha cada, que abrem a timeline); evidências e fontes recolhidas no fim, com busca |
-| **Mapa de relações** (`MapaGeopolitico.tsx`) | O mapa na altura útil da tela; cabeçalho de uma linha |
+| **Mapa de relações** (`relations/motor/MapaDeRelacoes.tsx`) | O mapa de relações entre países (Hoje, A, B e C), o mesmo na seção Conjuntura e na página `/app/relacoes`, que tem o seletor das análises do histórico. O mapa detalhado antigo (`MapaGeopolitico`) saiu em 07/12/2026 |
 | **Timeline prospectiva** (`TimelineProspectiva.tsx` + `Cenarios.tsx`) | Visualização: o passado numa linha, o "Hoje" e a abertura em três faixas tracejadas (A, B, C) até o horizonte, mais uma faixa de calendário comum. Eventos com forma por tipo, focáveis e clicáveis; "Percorrer o tempo" move uma linha pelo eixo. Abaixo: o cenário em foco (detalhe ou comparação) e o que separa os futuros. "Ver como lista" é a alternativa em texto |
 
 **Menu lateral:** Nova investigação, Base científica, **Minhas investigações** (título, data e
@@ -103,7 +103,7 @@ acesso direto; rascunhos marcados como "rascunho"; até 6 itens e "Ver todas") e
 
 - **Método, premissas, limitações e revisões** não ocupam uma aba: abrem no painel lateral pelo botão "Como esta análise foi feita".
 - **Painel contextual:** selecionar país, conexão, evento ou citação abre o painel com o essencial e a cadeia de rastreabilidade.
-- **Relações (seção própria, `MapaGeopolitico`):**
+- **Relações (histórico: a seção própria com o `MapaGeopolitico`, removido em 07/12/2026):**
   - Cartografia real (Natural Earth): cada país fica na sua capital, e a orientação nunca muda. Só países no mapa.
   - Seletor Hoje | A | B | C sobre o mapa, deixando claro que são cenários da mesma investigação.
   - A troca de cenário:

@@ -210,7 +210,7 @@ describe("criar conta", () => {
     expect(screen.queryByTestId("local")).not.toBeInTheDocument();
   });
 
-  it("conta nova com sessão aberta: mostra 'Conta criada'", async () => {
+  it("conta nova com sessão aberta: vai direto para /app", async () => {
     servidor({
       "/auth/criar-conta": { status: 200, corpo: { ok: true, confirmar_email: false } },
       "/auth/eu": { status: 200, corpo: { ...EU_SEM_SESSAO, usuario: { id: "1", nome: "Ana", email: "ana@instituicao.org", google: false } } },
@@ -222,7 +222,7 @@ describe("criar conta", () => {
     await u.type(screen.getByLabelText("Senha"), "relacoes2026");
     await u.type(screen.getByLabelText("Confirmar senha"), "relacoes2026");
     await u.click(screen.getByRole("button", { name: "Criar conta" }));
-    expect(await screen.findByRole("heading", { level: 1, name: "Conta criada" })).toBeInTheDocument();
+    expect(await screen.findByTestId("local")).toHaveTextContent("/app");
   });
 });
 

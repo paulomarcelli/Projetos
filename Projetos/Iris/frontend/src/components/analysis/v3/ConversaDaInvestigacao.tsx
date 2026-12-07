@@ -34,6 +34,7 @@ import { CriandoAnalise } from "./CriandoAnalise";
 import { etapasDoProgresso, ListaDeEtapas, PilulaPensando, type EstadoEtapa } from "./progresso";
 import { alvosDaResposta, respostaCompacta } from "./respostaDoChat";
 import { CLASSE_CITADO, SeloCitado, useVisao, type Alvo } from "./visao";
+import { TEXTO_AVISO_DE_IA } from "./avisoDeIA";
 
 export type ModoDaConversa = "pagina" | "coluna" | "aba";
 const HORA = new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit" });
@@ -638,12 +639,13 @@ export function ConversaDaInvestigacao({
   );
 
   const rodape = (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-2">
       {caixa}
+      <p className="m-0 text-center v3-legenda text-v3-texto-3">{TEXTO_AVISO_DE_IA}</p>
     </div>
   );
 
-  // criando a análise (antes de qualquer outra pergunta): a tela "pensando" com o ThinkingPromptInput (CriandoAnalise)
+  // criando a análise (antes de qualquer outra pergunta): a tela "pensando" (CriandoAnalise)
   const criando = !!primeiro && !daAnalise && seguintes.length === 0 && (processando || primeiro.resposta.tipo === "processando");
   const telaCriando = primeiro && criando && <CriandoAnalise pergunta={primeiro.pergunta} etapas={etapas} aoInterromper={() => interromper(primeiro.id)} texto={texto} aoMudarTexto={setTexto} />;
 

@@ -1,32 +1,67 @@
-import { Waypoints } from "lucide-react";
-import { Link, Navigate, useParams } from "react-router";
-import { EstadoVazio } from "../../components/common/EstadoVazio";
-import { LinhasEsqueleto } from "../../components/common/Carregando";
-import { ROTAS } from "../../config/rotas";
-import { useInvestigacao } from "../../components/analysis/investigacao/hooks/useInvestigacao";
-
 /**
- * `/app/relacoes/:id?` continua válido (links antigos e favoritos): leva ao endereço canônico
- * `/app/investigacoes/:id?area=relacoes`. Sem id, usa a investigação principal.
+ * Mapa de relações (/app/relacoes/:id?; Figma "09 · Página de relações", Sofia, 07/12/2026): só o mapa de relações
+ * entre países, o mesmo da seção Conjuntura da análise (Hoje, A, B e C).
+ *
+ * No topo, o seletor escolhe uma das análises do histórico de conversas (useResultados, o mesmo caminho da Linha do
+ * tempo): excluir a conversa tira a análise do seletor. O id na rota guarda a escolha (links e favoritos); um id que
+ * não está mais no histórico cai na primeira análise. Sem nenhuma análise, um estado vazio honesto com o link para
+ * começar. O mapa detalhado antigo (MapaGeopolitico) saiu.
  */
+import { lazy, Suspense } from "react";
+import { Link, useNavigate, useParams } from "react-router";
+import { ProvedorDoResultado } from "../../components/analysis/investigacao/contexto";
+import { CabecalhoDePagina } from "../../components/layout/CabecalhoDePagina";
+import { rotuloCurto, useResultados } from "../../components/research/historico/hooks/useResultados";
+import { SeletorNativo } from "../../components/ui/native-select";
+import { EstadoV3 } from "../../components/v3/primitivos";
+import { ROTAS } from "../../config/rotas";
+
+const MapaDeRelacoes = lazy(() => import("../../components/relations/motor/MapaDeRelacoes").then((m) => ({ default: m.MapaDeRelacoes })));
+
 export function PaginaRelacoes() {
   const { id } = useParams();
-  const estado = useInvestigacao(id);
-  if (estado.tipo === "carregando") return <LinhasEsqueleto linhas={6} />;
-  if (estado.tipo === "pronto") return <Navigate to={`${ROTAS.investigacao(estado.r.id)}?area=relacoes`} replace />;
+  const navegar = useNavigate();
+  const { resultados, carregando } = useResultados();
+  const r = resultados.find((x) => x.id === id) ?? resultados[0];
   return (
-    <EstadoVazio
-      icone={<Waypoints size={22} strokeWidth={1.5} aria-hidden="true" />}
-      titulo="Nenhuma investigação com relações"
-      marcador={{ tipo: "limitacao", rotulo: "Motor de investigação ainda não implementado" }}
-      acao={
-        <Link to={ROTAS.investigacoes} className="botao botao-secundario botao-pequeno">
-          Ir para Investigações
-        </Link>
-      }
-    >
-      O mapa mostra as relações entre países de uma investigação processada, em cada cenário. Ainda não há investigações processadas.
-    </EstadoVazio>
+    <>
+      <CabecalhoDePagina rotulo="Mapa de relações" titulo="Mapa de relações">
+        As relações entre países de cada análise sua, hoje e em cada cenário (A, B e C).
+      </CabecalhoDePagina>
+      {carregando && !r ? (
+        <EstadoV3 tipo="carregando" titulo="Buscando as suas análises" moldura={false} />
+      ) : !r ? (
+        <EstadoV3
+          titulo="O mapa se monta a partir das suas análises"
+          acao={
+            <Link to={ROTAS.novaComParametros} className="v3-botao v3-botao-secundario v3-botao-pequeno">
+              Começar uma investigação
+            </Link>
+          }
+        >
+          Ainda não há análise pronta no seu histórico de conversas. Quando houver, escolha uma aqui e veja quem se relaciona com quem, hoje e em cada cenário. Se
+          você excluir a conversa, a análise sai daqui também.
+        </EstadoV3>
+      ) : (
+        <div className="flex flex-col gap-8">
+          <label className="flex w-full max-w-[30rem] flex-col gap-1.5 v3-legenda text-v3-texto-2">
+            <span className="sr-only">Análise</span>
+            <SeletorNativo value={r.id} onChange={(e) => navegar(ROTAS.relacoesDe(e.target.value), { replace: true })} className="py-2">
+              {resultados.map((x) => (
+                <option key={x.id} value={x.id}>
+                  Análise: {rotuloCurto(x)}
+                </option>
+              ))}
+            </SeletorNativo>
+          </label>
+          <ProvedorDoResultado key={r.id} r={r}>
+            <Suspense fallback={<p className="m-0 v3-legenda text-v3-texto-3">Carregando o mapa de relações…</p>}>
+              <MapaDeRelacoes nivel={2} />
+            </Suspense>
+          </ProvedorDoResultado>
+        </div>
+      )}
+    </>
   );
 }
 

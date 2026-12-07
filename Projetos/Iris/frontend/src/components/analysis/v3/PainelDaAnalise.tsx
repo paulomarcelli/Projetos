@@ -24,6 +24,7 @@ import { ParadaEntender, ParadaFundamentos, ParadaFuturos } from "./paradas";
 import { etapasDoProgresso, PipelineDoMetodo } from "./progresso";
 import { PARADAS, type Parada } from "./prospectiva";
 import { useVisao } from "./visao";
+import { AvisoDeIA } from "./avisoDeIA";
 
 /** Títulos das seções da leitura contínua: o nome da antiga parada abre o título, para quem chega por ?parada=. */
 export const SECOES: Record<Parada, { titulo: string; apoio: string }> = {
@@ -226,6 +227,7 @@ export function PainelDaAnalise({
           {visao.cenario && !imprimindo ? (
             <div key={visao.cenario} className="v3-entra">
               <ModulosDoCenario id={visao.cenario} />
+              <AvisoDeIA className="mt-12" />
             </div>
           ) : (
             <div className="flex flex-col gap-16">
@@ -239,6 +241,7 @@ export function PainelDaAnalise({
                 <p className="m-0 v3-legenda text-v3-texto-2">
                   Recorte: {r.escopo} · {r.fontes.length} fontes · {r.natureza.toLowerCase()}
                 </p>
+                <AvisoDeIA />
                 {exemplo && <p className="m-0 w-fit rounded-[10px] bg-v3-atencao-suave px-3 py-2 v3-legenda text-v3-texto">Exemplo da prévia: esta análise não responde à sua pergunta.</p>}
               </header>
               <Secao id="entender" numero={1}>
@@ -315,3 +318,4 @@ export function AnaliseEmPreparo({ conversa, preparando, aoIrParaConversa }: { c
     </section>
   );
 }
+

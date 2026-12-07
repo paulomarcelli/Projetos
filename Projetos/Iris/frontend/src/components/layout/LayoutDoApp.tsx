@@ -7,11 +7,11 @@
  * - O chat da análise (quando a página tem) abre à direita: em ≥ 1280 empurra o conteúdo; abaixo, sobrepõe.
  * - A área de trabalho da investigação (§18) pede a tela inteira: no desktop esconde a barra (painel aberto); no celular
  *   e no tablet a barra fica (menu e tema) e só as margens da coluna saem (areaCheia).
- * - /app/relacoes (área protegida) fica dentro de .escopo-mapa: o conteúdo dele continua exatamente como era.
+ * - /app/relacoes usa o mapa de relações novo, com os tokens v3 (desde 07/12/2026 não é mais área protegida).
  * - O favicon da plataforma é a marca nova simplificada; ao sair de /app, volta o da landing.
  */
 import { X } from "lucide-react";
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { useLocation } from "react-router";
 import { useMidia } from "../../hooks/useMidia";
 import { PainelLateral, usePreCarregarPainelLateral } from "../ui/painel-lateral-preguicoso";
@@ -136,7 +136,6 @@ export function LayoutDoApp({ children }: { children: ReactNode }) {
     window.scrollTo?.({ top: 0 });
   }, [local.pathname]);
 
-  const mapaProtegido = local.pathname === "/app/relacoes" || local.pathname.startsWith("/app/relacoes/");
   const empurraChat = chatDisponivel && chatAberto && largo;
 
   return (
@@ -157,10 +156,15 @@ export function LayoutDoApp({ children }: { children: ReactNode }) {
       )}
       {!desktop && <Gaveta aberta={gaveta} aoFechar={fecharGaveta} aoNavegar={navegarPelaGaveta} aoDevolverFoco={devolverFocoDaGaveta} />}
 
-      <div className={`v3-transicao-largura flex min-w-0 flex-1 flex-col ${empurraChat ? "pr-[360px] print:pr-0" : ""}`}>
+      {/* --hz-largura-area: a largura da área de conteúdo (a janela menos o menu e o chat), para o arco do horizonte
+          ocupar a área inteira; overflow-x: clip corta a sobra da barra de rolagem sem criar rolagem. */}
+      <div
+        className={`v3-transicao-largura flex min-w-0 flex-1 flex-col overflow-x-clip ${empurraChat ? "pr-[360px] print:pr-0" : ""}`}
+        style={{ "--hz-largura-area": `calc(100vw - ${desktop ? (recolhido ? 72 : 264) : 0}px - ${empurraChat ? 360 : 0}px)` } as CSSProperties}
+      >
         {/* Com o painel da análise aberto, a barra superior sai: a conversa e o painel têm os seus cabeçalhos. */}
         {!painelAberto && <Cabecalho ref={topo} desktop={desktop} gavetaAberta={gaveta} aoAbrirGaveta={() => setGaveta(true)} />}
-        <ConteudoPrincipal ref={principal} cheio={painelAberto || areaCheia}>{mapaProtegido ? <div className="escopo-mapa fundo-cartografico -mx-4 min-h-[60vh] px-4 py-6 sm:-mx-8 sm:px-8">{children}</div> : children}</ConteudoPrincipal>
+        <ConteudoPrincipal ref={principal} cheio={painelAberto || areaCheia}>{children}</ConteudoPrincipal>
       </div>
     </div>
   );

@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, useLocation } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -88,10 +88,31 @@ describe("rotas", () => {
     expect(screen.getByText("Nada em andamento")).toBeInTheDocument();
   });
 
-  it("gestão do acervo fica em Configurações; a conta diz que ainda não há serviço", async () => {
+  it("gestão do acervo fica em Configurações; sem sessão, a conta oferece entrar", async () => {
     em("/app/configuracoes");
     expect(await screen.findByRole("link", { name: /Gerenciar acervo/ })).toHaveAttribute("href", "/app/configuracoes/acervo");
-    expect(screen.getByText(/a autenticação não tem serviço ligado/)).toBeInTheDocument();
+    expect(await screen.findByText(/Você não entrou numa conta/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Entrar" })).toHaveAttribute("href", "/entrar");
+  });
+
+  it("com sessão, a conta mostra quem entrou e Sair encerra a sessão e leva à entrada", async () => {
+    const chamadas: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init?: RequestInit) => {
+        chamadas.push(`${init?.method ?? "GET"} ${url}`);
+        if (String(url).endsWith("/auth/eu"))
+          return new Response(JSON.stringify({ usuario: { id: "1", nome: "Ana Pesquisadora", email: "ana@instituicao.org", google: false }, login_exigido: false, google: false, email_envio: false }), { status: 200 });
+        if (String(url).endsWith("/auth/sair")) return new Response("{}", { status: 200 });
+        return new Response(JSON.stringify({ items: [], total: 0, limit: 20, offset: 0 }), { status: 200 });
+      }),
+    );
+    em("/app/configuracoes");
+    expect(await screen.findByText("Ana Pesquisadora")).toBeInTheDocument();
+    expect(screen.getByText("ana@instituicao.org")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Sair" }));
+    expect(chamadas.some((c) => c.startsWith("POST") && c.endsWith("/auth/sair"))).toBe(true);
+    await waitFor(() => expect(screen.getByTestId("local")).toHaveTextContent("/entrar"));
   });
 
   it("a busca da barra superior leva à base de conhecimento, com o termo", async () => {

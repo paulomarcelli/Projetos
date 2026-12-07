@@ -510,11 +510,11 @@
   pointer-events: none;
   /* o brilho se dissolve nas laterais e no alto, sem bordas retas de caixa */
   -webkit-mask:
-    linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent),
+    linear-gradient(90deg, transparent, #000 var(--hz-arco-borda, 18%), #000 calc(100% - var(--hz-arco-borda, 18%)), transparent),
     linear-gradient(180deg, transparent, #000 40%);
   -webkit-mask-composite: source-in;
   mask:
-    linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent),
+    linear-gradient(90deg, transparent, #000 var(--hz-arco-borda, 18%), #000 calc(100% - var(--hz-arco-borda, 18%)), transparent),
     linear-gradient(180deg, transparent, #000 40%);
   mask-composite: intersect;
 }
@@ -534,11 +534,11 @@
     linear-gradient(var(--color-v3-fundo), var(--color-v3-fundo)) padding-box,
     linear-gradient(
         90deg,
-        transparent 30%,
-        var(--hz-amanhecer) 40%,
-        var(--hz-ia-1) 46%,
+        transparent 29%,
+        var(--hz-amanhecer) 34%,
+        var(--hz-ia-1) 44%,
         var(--hz-ia-2) 56%,
-        color-mix(in srgb, var(--hz-ia-3) 45%, transparent) 64%,
+        color-mix(in srgb, var(--hz-ia-3) 45%, transparent) 66%,
         transparent 72%
       )
       border-box;
@@ -549,7 +549,7 @@
   left: 50%;
   width: 100%;
   border: 8px solid transparent;
-  background: linear-gradient(90deg, transparent 32%, var(--hz-amanhecer) 40%, var(--hz-ia-1) 46%, var(--hz-ia-2) 56%, transparent 70%) border-box;
+  background: linear-gradient(90deg, transparent 30%, var(--hz-amanhecer) 36%, var(--hz-ia-1) 44%, var(--hz-ia-2) 56%, transparent 70%) border-box;
   -webkit-mask:
     linear-gradient(#000 0 0) padding-box exclude,
     linear-gradient(#000 0 0);
@@ -563,7 +563,7 @@
   position: absolute;
   left: 50%;
   top: calc(var(--hz-arco-crista, 46%) - 120px);
-  width: min(1500px, 140%);
+  width: 100%;
   height: 260px;
   transform: translateX(-50%);
   border-radius: 999px;
@@ -656,15 +656,19 @@
 }
 
 /* onde o arco aparece (uma vez por tela) */
+/* Início (chat): o arco ocupa a largura inteira da área de conteúdo, não só a coluna de 1200 px, em qualquer tela
+   (de 390 a ultrawide). --hz-largura-area vem do LayoutDoApp (a janela menos o menu e o chat); a coluna do layout
+   corta o que passar dela (overflow-x: clip). O círculo continua 2,6× a largura, então a curva tem a mesma forma em
+   toda largura; a altura cresce com a largura (crista + 10% da largura) para a curva chegar às bordas sem sair por
+   baixo antes delas. A luz vai quase até as bordas (--hz-arco-borda: 5%). */
 .hz-arco-inicio {
-  --hz-arco-altura: 240px;
-  --hz-arco-crista: 52%;
-  inset-inline: 0;
-}
-@media (min-width: 768px) {
-  .hz-arco-inicio {
-    inset-inline: -48px;
-  }
+  --hz-arco-crista: 120px;
+  --hz-arco-altura: max(240px, calc(120px + var(--hz-largura-area, 100%) * 0.1));
+  --hz-arco-borda: 5%;
+  inset-inline: auto;
+  left: 50%;
+  width: var(--hz-largura-area, 100%);
+  transform: translateX(-50%);
 }
 .hz-arco-conta {
   --hz-arco-altura: 36vh;

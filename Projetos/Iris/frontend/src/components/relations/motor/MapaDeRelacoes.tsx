@@ -120,8 +120,10 @@ type Selecao =
   | null;
 type Vista = CenarioDaRelacao;
 
-export function MapaDeRelacoes() {
+/** `nivel`: o nível do título "Relações entre países" (h4 dentro da análise; h2 na página Mapa de relações). */
+export function MapaDeRelacoes({ nivel = 4 }: { nivel?: 2 | 4 } = {}) {
   const { r } = useResultado();
+  const Titulo = nivel === 2 ? "h2" : "h4";
   const idTitulo = useId();
   const [vista, setVista] = useState<Vista>("presente");
   const [periodo, setPeriodo] = useState<Periodo>(null);
@@ -244,9 +246,9 @@ export function MapaDeRelacoes() {
   return (
     <section aria-labelledby={idTitulo} className="flex min-w-0 flex-col gap-4">
       <div className="flex flex-col gap-1">
-        <h4 id={idTitulo} className="m-0 v3-subtitulo text-v3-texto">
+        <Titulo id={idTitulo} className="m-0 v3-subtitulo text-v3-texto">
           Relações entre países
-        </h4>
+        </Titulo>
         <p className="m-0 v3-legenda text-v3-texto-2">
           Quem se relaciona com quem, hoje e em cada cenário. Toque num país ou
           numa ligação para ver as fontes.
@@ -634,6 +636,14 @@ export function MapaDeRelacoes() {
             largura={26}
           />
           sentido documentado
+        </span>
+        {/* atribuição exigida pela ODbL (paises-iso3.json); créditos completos em CREDITOS-DE-TERCEIROS.md */}
+        <span className="sm:ml-auto">
+          Mapa: Natural Earth · países:{" "}
+          <a href="https://github.com/mledoze/countries" target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-v3-texto-2">
+            mledoze/countries
+          </a>{" "}
+          (ODbL 1.0)
         </span>
       </div>
 

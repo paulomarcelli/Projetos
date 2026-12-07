@@ -625,3 +625,21 @@ def test_recalculo_concorrente_do_mesmo_par_nao_duplica(grafo, fabrica):
     for f in fios:
         f.join()
     assert erros == []
+
+
+def test_so_com_atores_pula_trecho_com_menos_de_dois_atores(documento_id, fabrica):  # noqa: F811
+    """Fase 7: o grafo só paga a extração de trechos que citam dois atores ou mais."""
+    sozinho = _noticia(fabrica, titulo="Safra", excerpt="O Brasil anunciou o plano da safra.")
+    todos = temporal_bd.estimar(fabrica, ExtratorFalso())
+    filtrados = temporal_bd.estimar(fabrica, ExtratorFalso(), so_com_atores=True)
+    assert todos.trechos - filtrados.trechos == 1
+    rel = temporal_bd.extrair_pendentes(fabrica, ExtratorFalso(), so_com_atores=True)
+    assert rel.trechos == filtrados.trechos
+    with fabrica() as s:
+        fonte = s.scalar(select(Source).where(Source.news_article_id == sozinho))
+        extraidos = s.scalars(
+            select(GraphExtraction.chunk_id)
+            .join(SourceChunk, SourceChunk.id == GraphExtraction.chunk_id)
+            .where(SourceChunk.source_id == fonte.id)
+        ).all()
+        assert extraidos == []

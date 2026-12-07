@@ -1,0 +1,45 @@
+"""Conjunto de avaliação da busca no acervo (Fase 7, passo 5) e as métricas do script."""
+
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+
+RAIZ = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(RAIZ / "scripts"))
+
+from avaliar_acervo import medir, posicao  # noqa: E402
+
+DADOS = json.loads((RAIZ / "tests/fixtures/avaliacao_acervo.json").read_text("utf-8"))
+
+
+def test_conjunto_tem_20_a_30_perguntas_com_gabarito():
+    ps = DADOS["perguntas"]
+    assert 20 <= len(ps) <= 30
+    assert len({p["id"] for p in ps}) == len(ps)
+    for p in ps:
+        assert p["texto"].strip() and p["doc"] and p["ordinais"]
+        assert p["idioma"] in ("pt", "en", "es")
+
+
+def test_posicao_e_o_primeiro_trecho_esperado_da_lista():
+    p = {"doc": "Doutrina Truman", "ordinais": [6, 11]}
+    achados = [
+        ("Carta do Atlântico", 0),
+        ("Doutrina Truman (mensagem)", 11),
+        ("Doutrina Truman", 6),
+    ]
+    assert posicao(p, achados) == 2
+    assert posicao(p, [("Doutrina Monroe", 6)]) is None
+
+
+def test_medir_recall_e_mrr():
+    m = medir([1, 3, None, 9])
+    assert m == {
+        "recall@1": 0.25,
+        "recall@4": 0.5,
+        "recall@8": 0.5,
+        "recall@10": 0.75,
+        "mrr": 0.361,
+    }

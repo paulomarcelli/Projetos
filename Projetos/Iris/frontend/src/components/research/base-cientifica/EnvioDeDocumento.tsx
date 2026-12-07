@@ -7,6 +7,32 @@ import { tamanho, tituloDoDocumento } from "../../../utils/formatadores";
 import { Aviso } from "../../common/Aviso";
 import { useNotificar } from "../../../app/provedores/ProvedorDeNotificacoes";
 import { ROTAS } from "../../../config/rotas";
+import { SeletorNativo } from "../../ui/native-select";
+
+/** Formatos aceitos pelo servidor (ingestion/validation.py). */
+const EXTENSOES = [".pdf", ".epub", ".html", ".htm", ".txt", ".md", ".srt", ".vtt"];
+
+/** Licenças aceitas no acervo: só o que não depende de direito autoral. "Não sei" fica em quarentena. */
+const LICENCAS: { valor: string; rotulo: string }[] = [
+  { valor: "dominio_publico", rotulo: "Domínio público" },
+  { valor: "documento_oficial", rotulo: "Documento oficial (governo ou organização internacional)" },
+  { valor: "licenca_aberta", rotulo: "Licença aberta" },
+  { valor: "nao_sei", rotulo: "Não sei" },
+];
+
+const TIPOS: { valor: string; rotulo: string }[] = [
+  { valor: "documento_oficial", rotulo: "Documento oficial" },
+  { valor: "tratado", rotulo: "Tratado" },
+  { valor: "discurso", rotulo: "Discurso" },
+  { valor: "relatorio", rotulo: "Relatório" },
+  { valor: "artigo", rotulo: "Artigo" },
+  { valor: "livro", rotulo: "Livro" },
+  { valor: "historia", rotulo: "História" },
+  { valor: "depoimento", rotulo: "Depoimento" },
+  { valor: "transcricao", rotulo: "Transcrição" },
+  { valor: "arquivo_de_jornal", rotulo: "Arquivo de jornal" },
+  { valor: "outro", rotulo: "Outro" },
+];
 
 const CAMPOS: { campo: keyof MetadadosUpload; rotulo: string; dica?: string; tipo?: string; largo?: boolean }[] = [
   { campo: "title", rotulo: "Título", largo: true },
@@ -17,10 +43,13 @@ const CAMPOS: { campo: keyof MetadadosUpload; rotulo: string; dica?: string; tip
   { campo: "publisher", rotulo: "Editora" },
   { campo: "institution", rotulo: "Instituição" },
   { campo: "doi", rotulo: "DOI", dica: "10.xxxx/…" },
-  { campo: "source_url", rotulo: "URL de origem", tipo: "url", largo: true },
+  { campo: "event_date", rotulo: "Data do fato", dica: "AAAA, AAAA-MM ou AAAA-MM-DD" },
+  { campo: "publication_date", rotulo: "Data da publicação", dica: "AAAA, AAAA-MM ou AAAA-MM-DD" },
+  { campo: "source_url", rotulo: "URL do arquivo", tipo: "url", largo: true },
 ];
 
-/** Envio de PDF com progresso real. A validação definitiva é sempre a do servidor. */
+/** Envio de documento do acervo com progresso real. Origem e licença são obrigatórias; a validação
+ *  definitiva é sempre a do servidor. */
 export function EnvioDeDocumento({ aoConcluir }: { aoConcluir: (doc: RespostaUpload) => void }) {
   const id = useId();
   const notificar = useNotificar();
@@ -32,13 +61,25 @@ export function EnvioDeDocumento({ aoConcluir }: { aoConcluir: (doc: RespostaUpl
   const [progresso, setProgresso] = useState<number | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [resultado, setResultado] = useState<RespostaUpload | null>(null);
+  const [faltando, setFaltando] = useState<Set<string>>(new Set());
+  const licenca = metadados.license ?? "";
+  const mudar = (campo: keyof MetadadosUpload, valor: string) => {
+    setMetadados((m) => ({ ...m, [campo]: valor }));
+    setFaltando((f) => {
+      if (!f.has(campo)) return f;
+      const novo = new Set(f);
+      novo.delete(campo);
+      return novo;
+    });
+  };
 
   const escolher = (f: File | undefined | null) => {
     setResultado(null);
     setErro(null);
     if (!f) return;
-    if (!f.name.toLowerCase().endsWith(".pdf")) {
-      setErro("Escolha um arquivo .pdf.");
+    const nome = f.name.toLowerCase();
+    if (!EXTENSOES.some((ext) => nome.endsWith(ext))) {
+      setErro("Formatos aceitos: PDF, EPUB, HTML, TXT, MD, SRT ou VTT.");
       return;
     }
     if (f.size === 0) {
@@ -51,20 +92,33 @@ export function EnvioDeDocumento({ aoConcluir }: { aoConcluir: (doc: RespostaUpl
   const enviar = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!arquivo) {
-      setErro("Escolha um PDF para enviar.");
+      setErro("Escolha um arquivo para enviar.");
       entrada.current?.focus();
+      return;
+    }
+    const sem = new Set<string>();
+    if (!metadados.origin?.trim()) sem.add("origin");
+    if (!licenca) sem.add("license");
+    if (licenca === "licenca_aberta" && !metadados.license_name?.trim()) sem.add("license_name");
+    if (sem.size) {
+      setFaltando(sem);
+      setErro("Preencha a origem e a licença do documento (com o nome da licença aberta, se for o caso).");
+      document.getElementById(`${id}-${[...sem][0]}`)?.focus();
       return;
     }
     setErro(null);
     setProgresso(0);
     cancelador.current = new AbortController();
     try {
-      const doc = await enviarDocumento(arquivo, metadados, setProgresso, cancelador.current.signal);
+      const enviados = licenca === "licenca_aberta" ? metadados : { ...metadados, license_name: undefined };
+      const doc = await enviarDocumento(arquivo, enviados, setProgresso, cancelador.current.signal);
       setResultado(doc);
       setArquivo(null);
       setMetadados({});
       if (entrada.current) entrada.current.value = "";
       if (doc.duplicate) notificar("info", "Este arquivo já estava no acervo; nada novo foi gravado.");
+      else if (doc.review_status === "quarentena")
+        notificar("info", "Documento recebido. Fica em quarentena até um administrador confirmar a licença.");
       else if (doc.status === "failed") notificar("erro", "O documento foi recebido, mas o processamento falhou.");
       else notificar("sucesso", "Documento recebido e processado.");
       aoConcluir(doc);
@@ -98,14 +152,16 @@ export function EnvioDeDocumento({ aoConcluir }: { aoConcluir: (doc: RespostaUpl
       >
         <FileUp size={22} strokeWidth={1.5} aria-hidden="true" className={arrastando ? "text-v3-acao" : "text-v3-texto-3"} />
         <span className="v3-corpo text-v3-texto">
-          {arquivo ? "Trocar o arquivo" : "Arraste um PDF aqui ou clique para escolher"}
+          {arquivo ? "Trocar o arquivo" : "Arraste um arquivo aqui ou clique para escolher"}
         </span>
-        <span className="v3-legenda text-v3-texto-3">PDF com texto. PDFs escaneados são aceitos, mas sem OCR o texto não é extraído.</span>
+        <span className="v3-legenda text-v3-texto-3">
+          PDF, EPUB, HTML, TXT, MD ou legendas (SRT, VTT). PDFs escaneados são aceitos, mas sem OCR o texto não é extraído.
+        </span>
         <input
           ref={entrada}
           id={`${id}-arquivo`}
           type="file"
-          accept="application/pdf,.pdf"
+          accept={EXTENSOES.join(",")}
           className="sr-only"
           disabled={enviando}
           onChange={(e) => escolher(e.target.files?.[0])}
@@ -128,10 +184,91 @@ export function EnvioDeDocumento({ aoConcluir }: { aoConcluir: (doc: RespostaUpl
         </div>
       )}
 
+      <fieldset className="flex min-w-0 flex-col gap-3 [&_.hz-seletor]:w-full sm:[&_.hz-seletor]:w-full" disabled={enviando}>
+        <legend className="mb-2 v3-legenda text-v3-texto-2">
+          O acervo aceita só documentos sem direitos autorais: domínio público, documentos oficiais ou com licença aberta.
+        </legend>
+        <div>
+          <label htmlFor={`${id}-origin`} className="mb-1 block v3-legenda text-v3-texto-2">
+            Origem (obrigatório)
+          </label>
+          <input
+            id={`${id}-origin`}
+            type="text"
+            className="v3-campo"
+            required
+            aria-invalid={faltando.has("origin") || undefined}
+            aria-describedby={`${id}-origin-dica`}
+            value={metadados.origin ?? ""}
+            onChange={(e) => mudar("origin", e.target.value)}
+          />
+          <p id={`${id}-origin-dica`} className="mt-1 v3-legenda text-v3-texto-3">
+            Link de onde veio ou uma referência (ex.: Arquivo Nacional, fundo X, caixa 3).
+          </p>
+        </div>
+        <div>
+          <label htmlFor={`${id}-license`} className="mb-1 block v3-legenda text-v3-texto-2">
+            Licença (obrigatório)
+          </label>
+          <SeletorNativo
+            id={`${id}-license`}
+            required
+            aria-invalid={faltando.has("license") || undefined}
+            value={licenca}
+            onChange={(e) => mudar("license", e.target.value)}
+          >
+            <option value="">Escolha…</option>
+            {LICENCAS.map((l) => (
+              <option key={l.valor} value={l.valor}>
+                {l.rotulo}
+              </option>
+            ))}
+          </SeletorNativo>
+        </div>
+        {licenca === "licenca_aberta" && (
+          <div>
+            <label htmlFor={`${id}-license_name`} className="mb-1 block v3-legenda text-v3-texto-2">
+              Qual licença aberta
+            </label>
+            <input
+              id={`${id}-license_name`}
+              type="text"
+              className="v3-campo"
+              required
+              maxLength={60}
+              placeholder="CC BY 4.0"
+              aria-invalid={faltando.has("license_name") || undefined}
+              value={metadados.license_name ?? ""}
+              onChange={(e) => mudar("license_name", e.target.value)}
+            />
+          </div>
+        )}
+        <div>
+          <label htmlFor={`${id}-item_type`} className="mb-1 block v3-legenda text-v3-texto-2">
+            Tipo
+          </label>
+          <SeletorNativo id={`${id}-item_type`} value={metadados.item_type ?? ""} onChange={(e) => mudar("item_type", e.target.value)}>
+            <option value="">Não informar</option>
+            {TIPOS.map((t) => (
+              <option key={t.valor} value={t.valor}>
+                {t.rotulo}
+              </option>
+            ))}
+          </SeletorNativo>
+        </div>
+        {licenca === "nao_sei" && (
+          <div>
+            <Aviso tom="atencao">
+              Sem a licença, o documento fica em quarentena: não entra na busca até um administrador confirmar que ele pode ser usado.
+            </Aviso>
+          </div>
+        )}
+      </fieldset>
+
       <details className="group rounded-[10px] border border-v3-linha">
         <summary className="cursor-pointer list-none px-3 py-2.5 v3-legenda text-v3-texto-2 select-none hover:text-v3-texto">
           <span className="inline-block w-4 transition-transform duration-150 group-open:rotate-90" aria-hidden="true">›</span>
-          Dados bibliográficos (opcional) — têm prioridade sobre os do PDF
+          Dados bibliográficos e datas (opcional) — têm prioridade sobre os do arquivo
         </summary>
         <div className="grid gap-3 border-t border-v3-linha p-3 sm:grid-cols-2">
           {CAMPOS.map((c) => (
@@ -147,7 +284,7 @@ export function EnvioDeDocumento({ aoConcluir }: { aoConcluir: (doc: RespostaUpl
                 value={metadados[c.campo] ?? ""}
                 disabled={enviando}
                 aria-describedby={c.dica ? `${id}-${c.campo}-dica` : undefined}
-                onChange={(e) => setMetadados((m) => ({ ...m, [c.campo]: e.target.value }))}
+                onChange={(e) => mudar(c.campo, e.target.value)}
               />
               {c.dica && (
                 <p id={`${id}-${c.campo}-dica`} className="mt-1 v3-legenda text-v3-texto-3">
@@ -183,7 +320,13 @@ export function EnvioDeDocumento({ aoConcluir }: { aoConcluir: (doc: RespostaUpl
       {resultado && !enviando && (
         <div className="v3-entra">
         <Aviso tom={resultado.status === "failed" ? "erro" : resultado.duplicate ? "neutro" : "sucesso"}>
-          {resultado.duplicate ? "Já estava no acervo: " : resultado.status === "failed" ? "Recebido, mas falhou: " : "Processado: "}
+          {resultado.duplicate
+            ? "Já estava no acervo: "
+            : resultado.status === "failed"
+              ? "Recebido, mas falhou: "
+              : resultado.review_status === "quarentena"
+                ? "Em quarentena (aguarda a revisão da licença): "
+                : "Processado: "}
           <Link to={ROTAS.acervoDocumento(resultado.id)} className="v3-link [overflow-wrap:anywhere]">
             {tituloDoDocumento(resultado).texto}
           </Link>

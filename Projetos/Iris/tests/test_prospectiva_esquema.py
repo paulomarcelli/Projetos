@@ -163,3 +163,18 @@ def test_analise_com_evidencia_insuficiente_pode_vir_sem_cenarios():
 def test_varredura_acha_probabilidade_em_dict_qualquer():
     assert textos_com_probabilidade({"a": ["ok", {"b": "30% de chance"}]}) == ["a.1.b"]
     assert textos_com_probabilidade(_analise().model_dump(mode="json")) == []
+
+
+def test_citacao_longa_e_cortada_no_codigo_em_25_palavras_e_200_caracteres():
+    """Revisão jurídica (B4): o limite de citação vale no código, não só no prompt."""
+    from prospective_engine.esquema import MAX_CARACTERES_CITACAO, MAX_PALAVRAS_CITACAO, Citacao
+
+    longa = " ".join(f"palavra{i}" for i in range(60))
+    c = Citacao(ref="T1", citacao=longa)
+    assert len(c.citacao.split()) <= MAX_PALAVRAS_CITACAO == 25
+    assert len(c.citacao) <= MAX_CARACTERES_CITACAO == 200
+    assert longa.startswith(c.citacao)  # continua literal: é o começo do trecho
+    curta = "O Brasil e a China assinaram um acordo."
+    assert Citacao(ref="T1", citacao=curta).citacao == curta
+    sem_espaco = "x" * 500
+    assert Citacao(ref="T1", citacao=sem_espaco).citacao == "x" * 200

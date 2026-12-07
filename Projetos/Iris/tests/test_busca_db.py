@@ -89,7 +89,13 @@ def corpus(fabrica, make_settings, tmp_path):
         r = c.post(
             "/documents/upload",
             files={"file": ("sudao.pdf", gerar_pdf(PDF), "application/pdf")},
-            data={"title": "Relatório Sudão", "publication_year": "2024", "language": "pt"},
+            data={
+                "origin": "https://exemplo.org/teste",
+                "license": "dominio_publico",
+                "title": "Relatório Sudão",
+                "publication_year": "2024",
+                "language": "pt",
+            },
         )
     ids["pdf"] = uuid.UUID(r.json()["id"])
     with fabrica() as s:
@@ -139,7 +145,8 @@ def test_resultado_do_pdf_traz_pagina_e_posicao(corpus, fabrica):
     ids, emb = corpus
     with fabrica() as s:
         r = busca.buscar(s, "cessar-fogo Conselho de Segurança", embeddings=emb, k=1)[0]
-        assert r.tipo == "pdf" and r.pagina == 2 and r.url is None
+        # sem source_url, o link da origem informada no envio vira o link do resultado
+        assert r.tipo == "pdf" and r.pagina == 2 and r.url == "https://exemplo.org/teste"
         assert r.publicada_em.year == 2024 and "SDN" in r.paises
         assert set(r.origens) == {"lexical", "vetorial"}
 

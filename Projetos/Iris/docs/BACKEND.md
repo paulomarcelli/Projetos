@@ -426,6 +426,8 @@ Contrato em `backend/api/routes_auth.py`; regras em `backend/auth/`.
 | `GET /auth/google/inicio` | 302 para o Google; 503 `indisponivel` sem configuração |
 | `GET /auth/google/retorno?code&state` | 302 para `/app`, ou `/entrar?erro=google` |
 | `POST /auth/recuperar-senha`, `/redefinir-senha`, `/confirmar-email` | 503 `indisponivel` (sem envio de e-mail; `IRIS_EMAIL_ENVIO=desligado`) |
+| `GET /auth/meus-dados` | 200, JSON para baixar (`Content-Disposition: attachment`, `no-store`) com conta, sessões, análises, documentos, eventos e reservas do Monitor; **401** sem sessão |
+| `POST /auth/apagar-conta` `{confirmar: "apagar minha conta", apagar_documentos?}` (com `X-Iris-CSRF`) | 200 `{ok, documentos_apagados, documentos_mantidos}` e fecha a sessão; **422** sem a frase; **401** sem sessão |
 
 - **Senha:** Argon2id (`argon2-cffi`, a única biblioteca nova). E-mail inexistente também paga o
   Argon2, então o tempo de resposta não revela se a conta existe.
@@ -443,6 +445,16 @@ Contrato em `backend/api/routes_auth.py`; regras em `backend/auth/`.
   - atraso crescente a partir da 6ª no total, até `AUTH_ATRASO_MAX_S` (3 s).
   A tentativa é **gravada antes** de conferir a senha, numa transação com travas consultivas do IP
   e do e-mail; por isso chutes em paralelo não furam o limite. Criar conta também conta.
+- **Direitos do titular (LGPD, art. 18):** `meus-dados` exporta o que o servidor guarda da pessoa
+  (sem senha, token ou CSRF; as conversas ficam só no navegador e a exportação diz isso).
+  `apagar-conta` apaga a conta, as sessões, as análises e as tentativas de login. Os documentos
+  ficam no acervo sem dono, ou saem com `apagar_documentos: true`. Os eventos de custo do Monitor
+  ficam, mas com `user_id` `excluido` e sem IP (`backend/titular.py`).
+- **Prazo para IPs:** `backend/retencao.py` apaga as tentativas de login mais velhas que
+  `IRIS_RETENCAO_IP_DIAS` (90), esvazia o IP de eventos, reservas e sessões mais antigos que isso
+  e apaga as sessões vencidas. Roda a cada 24 h no servidor (`IRIS_RETENCAO_AUTOMATICA`) ou à mão
+  com `python -m backend.retencao`. O e-mail das tentativas é guardado como HMAC-SHA256 com
+  `IRIS_HASH_SECRET` (ou `IRIS_SESSION_SECRET`), não como SHA-256 puro.
 - **IP do cliente:** com `IRIS_PROXY_SALTOS=N`, é o N-ésimo item a partir do fim do
   `X-Forwarded-For` (`backend/seguranca.py`). Com 0 (padrão), é o IP da conexão.
 - **Cabeçalhos:** HSTS (com `IRIS_COOKIE_SEGURO`), CSP (scripts só da origem, mais o hash do script

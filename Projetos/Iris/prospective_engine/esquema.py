@@ -17,7 +17,7 @@ import uuid
 from datetime import datetime
 from typing import Annotated, Literal
 
-from pydantic import Field, StringConstraints, model_validator
+from pydantic import Field, StringConstraints, field_validator, model_validator
 
 from shared.esquemas import (
     ISO3,
@@ -69,6 +69,28 @@ class Delimitacao(_Modelo):
         return self
 
 
+# Revisão jurídica (B4): a citação é curta POR CÓDIGO, não só pelo prompt. Cortar no começo do
+# trecho mantém a citação literal (a validação confere que ela está no texto da fonte).
+MAX_PALAVRAS_CITACAO = 25
+MAX_CARACTERES_CITACAO = 200
+
+
+def cortar_citacao(texto: str) -> str:
+    """Até 25 palavras e 200 caracteres, cortando entre palavras quando há espaço."""
+    palavras = texto.split()
+    if len(palavras) > MAX_PALAVRAS_CITACAO:
+        # posição do fim da 25ª palavra no texto original (preserva os espaços de dentro)
+        fim = 0
+        for palavra in palavras[:MAX_PALAVRAS_CITACAO]:
+            fim = texto.index(palavra, fim) + len(palavra)
+        texto = texto[:fim]
+    if len(texto) > MAX_CARACTERES_CITACAO:
+        corte = texto[:MAX_CARACTERES_CITACAO]
+        espaco = corte.rfind(" ")
+        texto = corte[:espaco] if espaco > MAX_CARACTERES_CITACAO // 2 else corte
+    return texto.rstrip()
+
+
 class Citacao(_Modelo):
     """Trecho literal de um item do dossiê (T = trecho da base, G = relação do grafo)."""
 
@@ -76,6 +98,11 @@ class Citacao(_Modelo):
     fonte_id: uuid.UUID | None = None
     chunk_id: int | None = None
     citacao: Annotated[str, StringConstraints(strip_whitespace=True, min_length=8, max_length=1000)]
+
+    @field_validator("citacao")
+    @classmethod
+    def _curta(cls, valor: str) -> str:
+        return cortar_citacao(valor)
 
 
 class Afirmacao(_Modelo):
@@ -196,6 +223,57 @@ class FonteCitada(_Modelo):
     publicada_em: datetime | None = None
 
 
+TipoDaRelacao = Literal[
+    "cooperacao", "competicao", "conflito", "dependencia", "influencia", "fluxo"
+]
+TemaDaRelacao = Literal["politica", "economia", "seguranca", "diplomacia", "instituicoes"]
+MudancaDaRelacao = Literal[
+    "mantida", "reforcada", "enfraquecida", "transformada", "nova", "ausente"
+]
+MAX_RELACOES_DA_ANALISE = 6
+
+
+class EstadoDaRelacao(_Modelo):
+    """Como um cenário muda a relação (Fase 7). É projeção: texto curto, sem citação."""
+
+    mudanca: MudancaDaRelacao
+    tipo: TipoDaRelacao | None = None  # só quando o cenário muda a natureza da relação
+    texto: Curto
+
+
+class RelacaoProspectiva(_Modelo):
+    """Relação entre dois atores da estrutura, hoje e em cada cenário (Fase 7). Vai para o mapa
+    (`relacoes` no formato do frontend; o mapa usa as que ligam dois estados com ISO3)."""
+
+    de: Ident
+    para: Ident
+    tipo: TipoDaRelacao
+    tema: TemaDaRelacao
+    hoje: Afirmacao | None = None  # o estado observado, com citação
+    mecanismo: Curto
+    cenarios: dict[Literal["A", "B", "C"], EstadoDaRelacao]
+
+    @model_validator(mode="after")
+    def _coerente(self) -> RelacaoProspectiva:
+        if self.de == self.para:
+            raise ValueError("relação de um ator com ele mesmo")
+        if set(self.cenarios) != {"A", "B", "C"}:
+            raise ValueError("a relação precisa dizer o que acontece em A, B e C")
+        return self
+
+
+class NoticiaRecente(_Modelo):
+    """Notícia da semana do tema (Fase 7). Só título, lide curto, veículo, data e link: nunca o
+    texto da matéria (direito autoral). É CONTEXTO marcado, não evidência citável."""
+
+    titulo: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=300)]
+    veiculo: Annotated[str, StringConstraints(strip_whitespace=True, max_length=120)] = ""
+    url: Annotated[str, StringConstraints(pattern=r"^https?://\S+$", max_length=2048)]
+    publicada_em: datetime | None = None
+    lide: Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)] | None = None
+    marca: Literal["notícia recente"] = "notícia recente"
+
+
 class AnaliseProspectiva(_Modelo):
     id: uuid.UUID
     delimitacao: Delimitacao
@@ -213,6 +291,10 @@ class AnaliseProspectiva(_Modelo):
     cenarios: list[CenarioProspectivo] = Field(default_factory=list)
     limitacoes: list[Longo] = Field(default_factory=list)
     fontes: list[FonteCitada] = Field(default_factory=list)
+    noticias_recentes: list[NoticiaRecente] = Field(default_factory=list, max_length=5)
+    relacoes: list[RelacaoProspectiva] = Field(
+        default_factory=list, max_length=MAX_RELACOES_DA_ANALISE
+    )
     descartes: dict[str, int] = Field(default_factory=dict)
     modelos: dict[str, str] = Field(default_factory=dict)
     gerada_em: datetime

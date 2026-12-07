@@ -158,7 +158,7 @@ Iris/
 ├── prospective_engine/    # 🟡 motor de inteligência prospectiva
 ├── daily_intelligence/    # 🟡 notícias e inteligência diária
 ├── tests/                 # testes da API (pytest)
-├── docs/                  # BACKEND.md e as imagens deste README
+├── docs/                  # BACKEND.md, ACERVO.md, NOTICIAS.md e as imagens deste README
 └── infra/                 # 🟡 Docker, deploy e infraestrutura
 ```
 

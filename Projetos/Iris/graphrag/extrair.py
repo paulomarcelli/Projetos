@@ -43,6 +43,12 @@ def _argumentos(argv: list[str] | None) -> argparse.Namespace:
         action="store_true",
         help="roda mesmo se a estimativa provável passar do teto (o teto real continua valendo)",
     )
+    p.add_argument(
+        "--so-com-atores",
+        action="store_true",
+        help="só os trechos que citam dois atores ou mais (países ou organizações): o filtro de "
+        "custo da Fase 7 (acervo.grafo.vale_extrair)",
+    )
     p.add_argument("--eventos", metavar="ARQUIVO", help="grava os eventos do Monitor em JSON")
     args = p.parse_args(argv)
     for nome in ("amostra", "limite"):
@@ -77,8 +83,14 @@ def main(argv: list[str] | None = None, *, fabrica=None, extrator=None, monitor=
     monitor = monitor if monitor is not None else MonitorEmMemoria()
     limite = args.amostra or args.limite
 
-    estimativa = temporal_bd.estimar(fabrica, extrator, limite=limite)
-    saida: dict = {"extrator": extrator.nome, "estimativa": asdict(estimativa)}
+    estimativa = temporal_bd.estimar(
+        fabrica, extrator, limite=limite, so_com_atores=args.so_com_atores
+    )
+    saida: dict = {
+        "extrator": extrator.nome,
+        "so_com_atores": args.so_com_atores,
+        "estimativa": asdict(estimativa),
+    }
     if args.estimar:
         return _imprimir(saida, 0)
     if (
@@ -106,6 +118,7 @@ def main(argv: list[str] | None = None, *, fabrica=None, extrator=None, monitor=
         teto_usd=args.teto_usd,
         monitor=monitor,
         depois=recalcular,
+        so_com_atores=args.so_com_atores,
     )
     segundos = time.monotonic() - comeco
     eventos = monitor.eventos[inicio_do_monitor:]

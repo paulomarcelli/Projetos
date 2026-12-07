@@ -61,9 +61,61 @@ def _valores(enum: type[StrEnum]) -> str:
     return ", ".join(f"'{v.value}'" for v in enum)
 
 
+class TipoDoAcervo(StrEnum):
+    HISTORIA = "historia"
+    ARTIGO = "artigo"
+    LIVRO = "livro"
+    DISCURSO = "discurso"
+    DEPOIMENTO = "depoimento"
+    TRANSCRICAO = "transcricao"
+    DOCUMENTO_OFICIAL = "documento_oficial"
+    TRATADO = "tratado"
+    RELATORIO = "relatorio"
+    ARQUIVO_DE_JORNAL = "arquivo_de_jornal"
+    OUTRO = "outro"
+
+
+class Licenca(StrEnum):
+    """Licença declarada no envio (Fase 7). "não sei" fica em quarentena até a aprovação."""
+
+    DOMINIO_PUBLICO = "dominio_publico"
+    DOCUMENTO_OFICIAL = "documento_oficial"  # ato oficial (Lei 9.610/98, art. 8º, IV etc.)
+    LICENCA_ABERTA = "licenca_aberta"  # qual: `license_name` (CC BY 4.0, CC0...)
+    NAO_SEI = "nao_sei"
+
+
+class Revisao(StrEnum):
+    APROVADO = "aprovado"
+    QUARENTENA = "quarentena"
+
+
+_DATA_PARCIAL = "~ '^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$'"
+
+
 class Document(Base):
     __tablename__ = "documents"
     __table_args__ = (
+        CheckConstraint(
+            f"item_type IS NULL OR item_type IN ({_valores(TipoDoAcervo)})", name="tipo_do_item"
+        ),
+        CheckConstraint(
+            f"license IS NULL OR license IN ({_valores(Licenca)})", name="licenca_valida"
+        ),
+        CheckConstraint(
+            "license IS DISTINCT FROM 'licenca_aberta' OR license_name IS NOT NULL",
+            name="licenca_aberta_nomeada",
+        ),
+        CheckConstraint(f"review_status IN ({_valores(Revisao)})", name="revisao_valida"),
+        CheckConstraint(
+            "license IS DISTINCT FROM 'nao_sei' OR review_status = 'quarentena' "
+            "OR reviewed_by IS NOT NULL",
+            name="nao_sei_revisado",
+        ),
+        CheckConstraint(
+            f"(event_date IS NULL OR event_date {_DATA_PARCIAL}) AND "
+            f"(publication_date IS NULL OR publication_date {_DATA_PARCIAL})",
+            name="datas_parciais",
+        ),
         CheckConstraint(f"status IN ({_valores(DocumentStatus)})", name="status_valido"),
         CheckConstraint("sha256 ~ '^[0-9a-f]{64}$'", name="sha256_hex"),
         CheckConstraint("size_bytes > 0", name="tamanho_positivo"),
@@ -117,6 +169,20 @@ class Document(Base):
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
     )
     processed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    # Acervo (Fase 7, migração 0011)
+    owner: Mapped[str | None] = mapped_column(String(64), index=True)  # quem enviou (u-<id>)
+    item_type: Mapped[str | None] = mapped_column(String(30))
+    origin: Mapped[str | None] = mapped_column(Text)  # link ou referência
+    license: Mapped[str | None] = mapped_column(String(20))
+    license_name: Mapped[str | None] = mapped_column(String(60))
+    review_status: Mapped[str] = mapped_column(
+        String(12), default=Revisao.APROVADO.value, server_default="aprovado", index=True
+    )
+    reviewed_by: Mapped[str | None] = mapped_column(String(64))
+    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    event_date: Mapped[str | None] = mapped_column(String(10))  # data do fato (parcial)
+    publication_date: Mapped[str | None] = mapped_column(String(10))
 
     pages: Mapped[list[DocumentPage]] = relationship(
         back_populates="document",

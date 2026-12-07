@@ -30,7 +30,7 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, ValidationError
 
 from backend import auth
-from backend.api.routes_news import ERROS, SessaoDep, SettingsDep
+from backend.api.routes_news import ERROS, SessaoDep, SettingsDep, buscador_dep
 from ingestion import errors
 from ingestion.errors import ErroDocumento
 from optimizer.cache import CacheNoBanco
@@ -276,6 +276,7 @@ async def perguntar(
         usuario=usuario,
         cache_semantico=cache_semantico,
         ip=ip,
+        buscar_noticias=buscador_dep(request).buscar if settings.news_analysis_max else None,
     )
     return StreamingResponse(
         _fluxo_em_thread(

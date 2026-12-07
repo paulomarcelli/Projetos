@@ -62,6 +62,7 @@ class Servicos:
     usuario: str
     cache_semantico: CacheSemantico | None = None
     ip: str | None = None  # M2: o orçamento também limita por IP
+    buscar_noticias: Callable | None = None  # Fase 7: notícias recentes do tema
 
 
 def _etapa(etapa: str) -> dict:
@@ -130,7 +131,15 @@ def _investigacao(pedido: PedidoDeConversa, s: Servicos, hoje: datetime | None) 
 
     def trabalhar() -> None:
         try:
-            servico.executar(s.fabrica, s.settings, ident, cliente, hoje=hoje, progresso=fila.put)
+            servico.executar(
+                s.fabrica,
+                s.settings,
+                ident,
+                cliente,
+                hoje=hoje,
+                progresso=fila.put,
+                buscar_noticias=s.buscar_noticias,
+            )
         finally:
             _liberar(s, reserva)
             fila.put(_FIM)

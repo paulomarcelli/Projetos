@@ -358,3 +358,63 @@ def test_cenario_sem_argumento_contra_conferido_e_recusado(contra):
     )
     with pytest.raises(ErroDeAnalise, match="contra"):
         _cenarios(bruto)
+
+
+# ------------------------------------------------------------------ relações por cenário (Fase 7)
+
+
+def rel_bruta(de="a1", para="a2", **extra):
+    estado = {"mudanca": "mantida", "texto": "A disputa segue.", "tipo_da_afirmacao": "inferencia"}
+    base = {
+        "de": de,
+        "para": para,
+        "tipo": "conflito",
+        "tema": "economia",
+        "hoje": af("O Brasil impôs sanções à China.", "fato", SANCAO),
+        "mecanismo": "Sanções e retaliação comercial.",
+        "cenarios": {
+            "A": estado,
+            "B": {**estado, "mudanca": "enfraquecida", "texto": "Acordo reduz a tensão."},
+            "C": {
+                **estado,
+                "mudanca": "transformada",
+                "tipo": "competicao",
+                "texto": "Vira disputa.",
+            },
+        },
+    }
+    return base | extra
+
+
+def test_relacoes_entre_atores_por_cenario_saem_da_chamada_de_cenarios():
+    c = _cenarios(cenarios_brutos(relacoes=[rel_bruta()]))
+    (r,) = c.relacoes
+    assert (r.de, r.para, r.tipo, r.tema) == ("a1", "a2", "conflito", "economia")
+    assert r.hoje is not None and r.hoje.citacoes[0].ref == "T1"
+    assert {p: e.mudanca for p, e in r.cenarios.items()} == {
+        "A": "mantida",
+        "B": "enfraquecida",
+        "C": "transformada",
+    }
+    assert r.cenarios["C"].tipo == "competicao"
+
+
+@pytest.mark.parametrize(
+    "ruim",
+    [
+        {"de": "a9"},
+        {"para": "a1"},
+        {"tipo": "amizade"},
+        {"cenarios": {"A": {"mudanca": "mantida", "texto": "x"}}},
+        {"cenarios": "nada"},
+    ],
+)
+def test_relacao_invalida_e_descartada_sem_derrubar_a_analise(ruim):
+    c = _cenarios(cenarios_brutos(relacoes=[rel_bruta(**ruim), rel_bruta(de="a2", para="a1")]))
+    assert [(r.de, r.para) for r in c.relacoes] == [("a2", "a1")]
+    assert c.descartes["relacao_invalida"] == 1
+
+
+def test_no_maximo_seis_relacoes():
+    c = _cenarios(cenarios_brutos(relacoes=[rel_bruta() for _ in range(9)]))
+    assert len(c.relacoes) == 6

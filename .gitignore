@@ -1,0 +1,6 @@
+# Entregas em PDF e currículos não entram no repositório público (revisão jurídica, B5).
+# Arquivos já versionados continuam versionados; esta regra vale para os novos.
+entregas/*.pdf
+*-CV-*.pdf
+*-CV.pdf
+*[Cc]urr[ií]culo*.pdf

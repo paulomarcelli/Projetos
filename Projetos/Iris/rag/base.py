@@ -110,8 +110,11 @@ def registrar_noticia(sessao: Session, artigo: NewsArticle) -> Source:
 
 
 def registrar_documento(sessao: Session, documento: Document) -> Source | None:
-    """Fonte de um PDF processado. Documento que não terminou (ou falhou) não entra."""
+    """Fonte de um documento processado. Não entra o que não terminou (ou falhou) nem o que
+    está em quarentena (licença "não sei" ainda não aprovada)."""
     if documento.status != DocumentStatus.COMPLETED.value:
+        return None
+    if documento.review_status != "aprovado":
         return None
     fonte = sessao.get(Source, documento.id)
     if fonte is None:
@@ -126,10 +129,19 @@ def registrar_documento(sessao: Session, documento: Document) -> Source | None:
         )
         sessao.add(fonte)
     fonte.title = documento.title or documento.original_filename
-    fonte.url = documento.source_url
+    origem = documento.origin or ""
+    fonte.url = documento.source_url or (
+        origem if origem.startswith(("http://", "https://")) else None
+    )
     fonte.publisher = documento.journal or documento.publisher or documento.institution
     fonte.authors = list(documento.authors or [])
-    if documento.publication_year:
+    data = documento.publication_date
+    if data:
+        partes = [int(x) for x in data.split("-")] + [1, 1]
+        fonte.published_at = datetime(partes[0], partes[1], partes[2], tzinfo=UTC)
+        # a fonte só conhece "dia" ou "ano": AAAA-MM fica com a precisão de ano (conservador)
+        fonte.date_precision = "dia" if data.count("-") == 2 else "ano"
+    elif documento.publication_year:
         # Só o ano é conhecido: 1º de janeiro, com a precisão dita explicitamente.
         fonte.published_at = datetime(documento.publication_year, 1, 1, tzinfo=UTC)
         fonte.date_precision = "ano"

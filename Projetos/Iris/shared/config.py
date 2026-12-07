@@ -109,11 +109,13 @@ class Settings(BaseSettings):
     # Notícias em tempo real (daily_intelligence). Só metadados e um trecho curto de cada matéria
     # são guardados (direito autoral): o texto integral fica no veículo, pelo link.
     news_poll_minutes: int = Field(default=15, ge=1, le=1440)
-    news_excerpt_chars: int = Field(default=1500, ge=200, le=5000)
+    # Revisão jurídica (M1): lide curto (300 a 500 caracteres) e, por padrão, sem baixar a página
+    # da matéria; ligado, o download respeita o robots.txt do veículo.
+    news_excerpt_chars: int = Field(default=400, ge=300, le=500)
     news_fetch_article_text: bool = Field(
-        default=True,
+        default=False,
         description="Baixar a página da matéria para extrair o trecho (trafilatura) quando o feed "
-        "traz só o título.",
+        "traz só o título. Respeita o robots.txt.",
     )
     news_http_timeout_seconds: float = Field(default=15.0, gt=0, le=120)
     gdelt_enabled: bool = True
@@ -168,6 +170,16 @@ class Settings(BaseSettings):
     # Segredo para assinar o cookie do fluxo do Google (state, PKCE e nonce). Obrigatório para o
     # login do Google; gere com `python -c "import secrets; print(secrets.token_urlsafe(48))"`.
     iris_session_secret: SecretStr | None = None
+    # Revisão jurídica M2: chave do HMAC do e-mail nas tentativas de login (o SHA-256 puro dá
+    # para reverter por dicionário). Sem ela, usa IRIS_SESSION_SECRET; sem as duas, uma chave
+    # aleatória por processo (desenvolvimento: as tentativas "esquecem" ao reiniciar).
+    iris_hash_secret: SecretStr | None = None
+    # Revisão jurídica M2: depois deste prazo, as tentativas de login são apagadas e o IP sai do
+    # Monitor, das reservas de orçamento e das sessões (o registro de custo fica, sem IP).
+    iris_retencao_ip_dias: int = Field(default=90, ge=1, le=3650)
+    iris_retencao_automatica: bool = Field(
+        default=True, description="Aplica o prazo na subida da API e a cada 24 h."
+    )
     iris_sessao_dias: int = Field(default=30, ge=1, le=365)
     # Cookies com Secure. Desligue só em http fora de localhost (os navegadores já aceitam Secure
     # em http://localhost).
@@ -204,6 +216,9 @@ class Settings(BaseSettings):
     news_context_use_rss: bool = Field(
         default=True, description="Além da GDELT, filtra os feeds RSS pelo tema."
     )
+    # Fase 7: notícias recentes no dossiê da análise (prospective_engine/noticias_recentes.py).
+    # 0 desliga. Só título, lide curto, veículo, data e link; contexto marcado, não citável.
+    news_analysis_max: int = Field(default=5, ge=0, le=5)
 
     # Contra o inchaço do banco (ver docs/NOTICIAS.md, "Crescimento controlado").
     news_relevance_min: int = Field(

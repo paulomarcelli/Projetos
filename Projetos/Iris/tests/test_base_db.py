@@ -75,7 +75,13 @@ def documento_id(make_settings, banco, tmp_path):
         r = c.post(
             "/documents/upload",
             files={"file": ("relatorio.pdf", gerar_pdf(PAGINAS), "application/pdf")},
-            data={"title": "Relatório Mercosul", "publication_year": "2024", "language": "pt"},
+            data={
+                "origin": "https://exemplo.org/teste",
+                "license": "dominio_publico",
+                "title": "Relatório Mercosul",
+                "publication_year": "2024",
+                "language": "pt",
+            },
         )
     assert r.status_code == 201
     return uuid.UUID(r.json()["id"])
@@ -186,7 +192,11 @@ def test_mesmo_texto_em_outra_fonte_usa_o_vetor_do_cache(
         r = c.post(
             "/documents/upload",
             files={"file": ("outro.pdf", gerar_pdf(outro), "application/pdf")},
-            data={"title": "Outro relatório"},
+            data={
+                "origin": "https://exemplo.org/teste",
+                "license": "dominio_publico",
+                "title": "Outro relatório",
+            },
         )
     with fabrica() as s:
         fonte = s.get(Source, uuid.UUID(r.json()["id"]))
@@ -371,6 +381,8 @@ def test_migracao_0004_preserva_noticias_e_volta(banco):
             )
 
         # A primeira indexação da notícia migrada concilia o trecho: mesmo id, grafo intacto.
+        # (o ORM acompanha o esquema mais novo: sobe até o fim antes de usá-lo)
+        command.upgrade(cfg, "head")
         emb = EmbeddingsFalsos()
         with sessionmaker(bind=banco)() as s:
             r = base.indexar_fonte(s, s.get(Source, artigo), emb, modelo=emb.nome, dimensao=768)

@@ -59,6 +59,17 @@ def sha256(texto: str) -> str:
     return hashlib.sha256(texto.encode()).hexdigest()
 
 
+_CHAVE_DO_PROCESSO = secrets.token_bytes(32)
+
+
+def hash_do_email(email: str, settings) -> str:
+    """HMAC-SHA256 do e-mail com chave secreta (revisão jurídica M2): sem a chave, não dá para
+    descobrir o e-mail por dicionário. Mesmo tamanho do SHA-256 (64 hex), na mesma coluna."""
+    segredo = settings.iris_hash_secret or settings.iris_session_secret
+    chave = segredo.get_secret_value().encode() if segredo is not None else _CHAVE_DO_PROCESSO
+    return hmac.new(chave, email.encode(), hashlib.sha256).hexdigest()
+
+
 def normalizar_email(email: str) -> str:
     return email.strip().casefold()
 
@@ -218,7 +229,7 @@ def reservar_tentativa(request: Request, email: str) -> float:
     """
     settings = request.app.state.settings
     fabrica = request.app.state.session_factory
-    ip, email_sha = _ip(request)[:64], sha256(email)
+    ip, email_sha = _ip(request)[:64], hash_do_email(email, settings)
     desde = datetime.now(UTC) - JANELA_DE_TENTATIVAS
 
     def contar(*filtros) -> int:
@@ -250,7 +261,8 @@ def reservar_tentativa(request: Request, email: str) -> float:
 def esquecer_tentativas(request: Request, email: str) -> None:
     """Depois do login certo, as falhas daquele e-mail deixam de contar."""
     with request.app.state.session_factory() as s, s.begin():
-        s.execute(delete(AuthAttempt).where(AuthAttempt.email_sha256 == sha256(email)))
+        chave = hash_do_email(email, request.app.state.settings)
+        s.execute(delete(AuthAttempt).where(AuthAttempt.email_sha256 == chave))
 
 
 def derrubar_sessoes(s, user_id) -> None:

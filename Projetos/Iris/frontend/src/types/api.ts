@@ -17,6 +17,15 @@ export interface DocumentoResumo {
   language: string | null;
   created_at: string;
   processed_at: string | null;
+  mime_type?: string;
+  item_type?: string | null;
+  origin?: string | null;
+  license?: "dominio_publico" | "documento_oficial" | "licenca_aberta" | "nao_sei" | null;
+  license_name?: string | null;
+  /** "quarentena": licença a confirmar; fora da busca até um administrador aprovar. */
+  review_status?: "aprovado" | "quarentena";
+  event_date?: string | null;
+  publication_date?: string | null;
 }
 
 export interface DocumentoDetalhe extends DocumentoResumo {
@@ -74,6 +83,13 @@ export interface MetadadosUpload {
   doi?: string;
   source_url?: string;
   language?: string;
+  /** Acervo (Fase 7): origem e licença são obrigatórias no servidor. */
+  origin?: string;
+  license?: string;
+  license_name?: string;
+  item_type?: string;
+  event_date?: string;
+  publication_date?: string;
 }
 
 export interface ResumoDaBase {

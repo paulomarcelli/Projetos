@@ -16,7 +16,7 @@ import { useDados } from "../../hooks/useDados";
 const POR_PAGINA = 20;
 const FILTROS: (StatusDocumento | null)[] = [null, "completed", "processing", "pending", "failed"];
 
-/** Gestão do acervo: envio, lista completa e (no detalhe) remoção de PDFs. Área de administração. */
+/** Gestão do acervo: envio, lista completa e (no detalhe) remoção de documentos. Área de administração. */
 export function PaginaAcervo() {
   const [params, setParams] = useSearchParams();
   const status = (params.get("status") as StatusDocumento | null) ?? null;
@@ -40,7 +40,7 @@ export function PaginaAcervo() {
   return (
     <div>
       <CabecalhoDePagina rotulo="Configurações" titulo="Gestão do acervo">
-        Alimente a base científica: envie PDFs, acompanhe o processamento e remova documentos. Quem
+        Alimente a base científica: envie documentos (PDF, EPUB, HTML, texto e legendas), acompanhe o processamento e remova documentos. Quem
         pesquisa consulta as fontes na Base científica; esta área é de administração.
       </CabecalhoDePagina>
 
@@ -79,7 +79,7 @@ export function PaginaAcervo() {
               <EstadoVazio icone={<FileText size={22} strokeWidth={1.5} aria-hidden="true" />} titulo={status ? "Nenhum documento neste estado" : "Nenhum documento ainda"}>
                 {status
                   ? "Troque o filtro para ver os outros documentos."
-                  : "Envie o primeiro PDF. O texto de cada página e os metadados aparecem aqui."}
+                  : "Envie o primeiro documento. O texto e os metadados aparecem aqui."}
               </EstadoVazio>
             </div>
           ) : (
@@ -106,7 +106,7 @@ export function PaginaAcervo() {
         </section>
 
         <div className="order-1 2xl:order-2">
-          <Secao id="titulo-envio" titulo="Enviar PDF" emPainel>
+          <Secao id="titulo-envio" titulo="Enviar documento" emPainel>
             <EnvioDeDocumento aoConcluir={() => lista.recarregar()} />
           </Secao>
         </div>

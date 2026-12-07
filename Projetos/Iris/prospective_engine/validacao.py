@@ -30,14 +30,17 @@ from pydantic import ValidationError
 from graphrag.normalizacao import evidencia_no_texto
 from prospective_engine.dossie import Dossie
 from prospective_engine.esquema import (
+    MAX_RELACOES_DA_ANALISE,
     Afirmacao,
     Ator,
     CenarioProspectivo,
     Citacao,
+    EstadoDaRelacao,
     Forca,
     Implicacao,
     Incerteza,
     Marco,
+    RelacaoProspectiva,
     SinalAObservar,
 )
 from shared.esquemas import Avaliacao, sem_probabilidade_numerica
@@ -185,7 +188,8 @@ class Estrutura:
             "problema": af(self.problema),
             "conjuntura": [af(a) for a in self.conjuntura],
             "atores": [
-                {"id": a.id, "nome": a.nome, "tipo": a.tipo, "papel": a.papel} for a in self.atores
+                {"id": a.id, "nome": a.nome, "tipo": a.tipo, "iso3": a.iso3, "papel": a.papel}
+                for a in self.atores
             ],
             "forcas": [
                 {"id": f.id, "nome": f.nome, "descricao": af(f.descricao), "tendencia": f.tendencia}
@@ -290,6 +294,7 @@ class Cenarios:
     sinais: list[SinalAObservar] = field(default_factory=list)
     cenarios: list[CenarioProspectivo] = field(default_factory=list)
     limitacoes: list[str] = field(default_factory=list)
+    relacoes: list[RelacaoProspectiva] = field(default_factory=list)
     descartes: Counter = field(default_factory=Counter)
 
 
@@ -449,6 +454,49 @@ def interpretar_cenarios(bruto: str, dossie: Dossie, estrutura: Estrutura) -> Ce
             raise ErroDeAnalise(f"o cenário {c['papel']} não tem argumento contra conferido")
         r.cenarios.append(cenario)
     r.cenarios.sort(key=lambda x: x.papel)
+    r.relacoes = _relacoes(dados.get("relacoes"), estrutura, cf)
     r.limitacoes = [t for t in (cf.texto(x) for x in _lista(dados.get("limitacoes"))) if t]
     r.descartes = Counter({k: v for k, v in cf.descartes.items() if v})
     return r
+
+
+def _relacoes(valor, estrutura: Estrutura, cf: _Conferidor) -> list[RelacaoProspectiva]:
+    """Relações entre atores, hoje e em A/B/C (Fase 7). A inválida é descartada (conta em
+    `relacao_invalida`) sem derrubar a análise; no máximo `MAX_RELACOES_DA_ANALISE`."""
+    saida: list[RelacaoProspectiva] = []
+    for bruta in _lista(valor):
+        if len(saida) >= MAX_RELACOES_DA_ANALISE:
+            cf.descartes["relacao_alem_do_limite"] += 1
+            continue
+        try:
+            if not isinstance(bruta, dict) or not isinstance(bruta.get("cenarios"), dict):
+                raise ValueError("relação sem cenários")
+            de = estrutura.ids_atores.get(str(bruta.get("de")))
+            para = estrutura.ids_atores.get(str(bruta.get("para")))
+            if de is None or para is None:
+                raise ValueError("ator que não está na estrutura")
+            estados = {}
+            for papel, e in bruta["cenarios"].items():
+                if papel not in PAPEIS or not isinstance(e, dict):
+                    continue
+                texto = cf.texto(e.get("texto"), limite=300)
+                if texto is None:
+                    raise ValueError("estado sem texto")
+                estados[papel] = EstadoDaRelacao(
+                    mudanca=e.get("mudanca"), tipo=e.get("tipo") or None, texto=texto
+                )
+            hoje = bruta.get("hoje")
+            saida.append(
+                RelacaoProspectiva(
+                    de=de,
+                    para=para,
+                    tipo=bruta.get("tipo"),
+                    tema=bruta.get("tema"),
+                    hoje=cf.afirmacao(hoje) if isinstance(hoje, dict) else None,
+                    mecanismo=cf.texto(bruta.get("mecanismo"), limite=300) or "",
+                    cenarios=estados,
+                )
+            )
+        except (ValueError, ValidationError):
+            cf.descartes["relacao_invalida"] += 1
+    return saida

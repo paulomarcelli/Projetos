@@ -282,3 +282,41 @@ def test_b4_falha_ao_gravar_o_resultado_vira_falhou(
     with fabrica() as s:
         r = armazenamento.obter(s, ident)
         assert r.status == "falhou" and r.error_code == "erro_interno"
+
+
+def test_analise_traz_noticias_recentes_do_buscador(make_settings, tmp_path, limpo, grafo):
+    """Fase 7: a rota passa o buscador da aplicação; a análise guarda até 5 notícias marcadas."""
+    from daily_intelligence.sob_demanda import ContextoDeNoticias, NoticiaDoTema, entender
+
+    pedidos: list[str] = []
+
+    class BuscadorFalso:
+        def buscar(self, tema, *, limite, horas):
+            pedidos.append(tema)
+            n = NoticiaDoTema(
+                titulo="Brasil e China retomam conversa sobre sanções",
+                veiculo="v.example",
+                url="https://v.example/1",
+                publicada_em=datetime(2026, 12, 6, tzinfo=UTC),
+                idioma="pt",
+                origem="gdelt",
+                trecho="O Itamaraty confirmou a reunião com a China.",
+                origem_do_trecho="feed",
+                aderencia=4,
+                pontos=12,
+            )
+            return ContextoDeNoticias(entender(tema), "q", (n,), (), datetime.now(UTC))
+
+    estrutura, cenarios = _respostas_para_o_grafo()
+    app = _app(make_settings, tmp_path, sdk_em_sequencia(estrutura, cenarios), news_analysis_max=5)
+    app.state.buscador_de_noticias = BuscadorFalso()
+    with TestClient(app) as c:
+        ident = c.post("/prospective/analyses", json=PEDIDO).json()["id"]
+        analise = c.get(f"/prospective/analyses/{ident}").json()["analise"]
+        resultado = c.get(f"/prospective/analyses/{ident}", params={"formato": "frontend"}).json()
+    assert pedidos and "Brasil" in pedidos[0]
+    (n,) = analise["noticias_recentes"]
+    assert n["marca"] == "notícia recente" and n["url"] == "https://v.example/1"
+    (f,) = resultado["analise"]["noticiasRecentes"]
+    assert f["marca"] == "notícia recente" and f["lide"].startswith("O Itamaraty")
+    assert set(f) == {"titulo", "lide", "veiculo", "data", "url", "marca"}

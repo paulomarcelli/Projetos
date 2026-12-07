@@ -14,7 +14,7 @@ from fastapi import Depends, FastAPI, Request
 from fastapi.responses import JSONResponse
 from sqlalchemy.exc import InterfaceError, OperationalError
 
-from backend import __version__
+from backend import __version__, retencao
 from backend.api import (
     routes_auth,
     routes_busca,
@@ -86,8 +86,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     engine = build_engine(settings)  # só prepara o pool; a conexão real é feita sob demanda
 
     @asynccontextmanager
-    async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+    async def lifespan(app_: FastAPI) -> AsyncIterator[None]:
+        # Revisão jurídica M2: prazo dos IPs e das tentativas de login (backend/retencao.py).
+        fabrica = app_.state.session_factory
+        parar = (
+            retencao.iniciar(fabrica, settings.iris_retencao_ip_dias)
+            if fabrica is not None and settings.iris_retencao_automatica
+            else None
+        )
         yield
+        if parar is not None:
+            parar.set()
         if engine is not None:
             engine.dispose()
 

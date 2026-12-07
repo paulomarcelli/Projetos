@@ -16,18 +16,29 @@ class ErroDocumento(Exception):
 
 
 def extensao_invalida() -> ErroDocumento:
-    return ErroDocumento(415, "unsupported_extension", "Só são aceitos arquivos com extensão .pdf.")
+    return ErroDocumento(
+        415,
+        "unsupported_extension",
+        "Formatos aceitos: .pdf, .epub, .html, .htm, .txt, .md, .srt e .vtt.",
+    )
 
 
 def tipo_invalido() -> ErroDocumento:
     return ErroDocumento(
-        415, "unsupported_media_type", "O tipo declarado do arquivo deve ser application/pdf."
+        415,
+        "unsupported_media_type",
+        "O tipo declarado não combina com a extensão (um .pdf deve vir como application/pdf).",
     )
 
 
 def assinatura_invalida() -> ErroDocumento:
     return ErroDocumento(
-        415, "invalid_signature", "O conteúdo não é um PDF (falta a assinatura %PDF no início)."
+        415,
+        "invalid_signature",
+        (
+            "O conteúdo não combina com a extensão (PDF sem %PDF no início, EPUB que não é ZIP "
+            "ou arquivo de texto com conteúdo binário)."
+        ),
     )
 
 
@@ -63,6 +74,20 @@ def metadados_invalidos(campos: list[str]) -> ErroDocumento:
     )
 
 
+def sem_permissao() -> ErroDocumento:
+    return ErroDocumento(
+        403, "forbidden", "Só quem enviou o documento ou um administrador pode fazer isto."
+    )
+
+
+def duplicata_em_revisao() -> ErroDocumento:
+    return ErroDocumento(
+        409,
+        "duplicate_under_review",
+        "Este arquivo já foi enviado por outra pessoa e aguarda a revisão da licença.",
+    )
+
+
 def nao_encontrado() -> ErroDocumento:
     return ErroDocumento(404, "not_found", "Documento não encontrado.")
 
@@ -93,4 +118,5 @@ FALHAS_DE_PROCESSAMENTO: dict[str, str] = {
     "pdf_unreadable": "O PDF não pôde ser aberto durante o processamento.",
     "extraction_failed": "A extração de texto falhou em todas as páginas.",
     "processing_error": "Erro inesperado durante o processamento.",
+    "no_text": "O arquivo não tem texto extraível.",
 }

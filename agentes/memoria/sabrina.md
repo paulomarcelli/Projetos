@@ -139,6 +139,16 @@ aqui.
   WebFetch (curl abre). Arquivo ignorado só por `.git/info/exclude` não protege outro clone: sugerir `.gitignore`
   genérico.
 
+- **07/12/2026 · Upload de arquivo compactado: testar a bomba de zip com teto de memória.** EPUB de 299 KB levou o
+  processo a 5,2 GB (sem limite, matou a sessão). Rodar esses testes sempre em subprocesso com `ulimit -v` e `timeout`.
+- **07/12/2026 · "Texto só para o dono" vale em todas as portas?** O `/pages` estava fechado, mas a busca devolvia
+  100% do texto em 12 consultas. Medir quanto outro usuário remonta pela busca.
+- **07/12/2026 · Corrida de fetch abortado no React.** Abort durante `resposta.json()` engolido pelo `catch` vira
+  "resposta inválida" e o item some para sempre. Repetir a abertura 10x e contar; semear o histórico com
+  `addInitScript` + localStorage e uma análise inexistente (404) para provocar.
+- **07/12/2026 · Teto de custo é do coordenador.** Subir o teto do servidor para a reserva caber foi negado: com teto
+  baixo, testar a integração com análises gravadas no banco local (US$ 0).
+
 ## Registro de tarefas
 
 Uma linha por tarefa. Resultado: **perfeito** (sem retrabalho), **com ajustes** (o Paulo pediu mudança) ou **falhou**.
@@ -158,3 +168,4 @@ Uma linha por tarefa. Resultado: **perfeito** (sem retrabalho), **com ajustes** 
 - 2026-12-07 (Iris Fase 6, login): reprovado para juntar até 3 correções. S1: pré-sequestro, a sessão do atacante sobrevive ao login Google. S2: FORWARDED_ALLOW_IPS=* deixa forjar o IP (o uvicorn usa o 1º XFF). S3: corrida no limite por e-mail. Custo US$ 0, banco iris_rev6_test. Lições: sempre testar se a mudança de dono derruba as sessões antigas; os limites de tentativa precisam de teste paralelo (ThreadPool com TestClient); com proxy, ler o código do ProxyHeaders da versão instalada. No httpx, um cookie posto com domain="testserver" convive com o do servidor (testserver.local): a falha de fixação era artefato.
 - 2026-12-07 (Iris Fase 6, reteste c89d492): pode juntar. S1, S2, S3 e B1–B4 confirmados. As 3 falhas que sobraram nos ataques (A2, A12, A14) são esperadas e estão explicadas. CSP sem violação no navegador, servindo o build pelo backend. Lições: limite por IP com XFF se testa com "forjado, real" e IRIS_PROXY_SALTOS; para o teto global, mandar chutes paralelos de muitos IPs; para conferir o hash da CSP, ver se o script em linha rodou (data-tema no <html>) e escutar securitypolicyviolation num addInitScript; buildar o frontend com --outDir no scratchpad, sem mexer no repo.
 - 2026-12-07 (Iris, revisão de direitos autorais, licenças e LGPD, 93dc1bb): aprovado com ressalvas; 3 altas latentes (base de PDFs compartilhada, sem política/termos, transferência à DeepSeek sem base do art. 33), 5 médias, 8 baixas; lista de 16 fontes para o RAG. Só leitura, custo US$ 0. Relatório no scratchpad (juridico/relatorio.md). Melhorar: vários termos de veículos ficaram sem leitura por bloqueio; pedir ao Paulo cópia ou tentar outro caminho antes.
+- 2026-12-07 (Iris rev7, Fase 7 + design, 27e7c0e/5a90c1f): prévia pode publicar; backend público não (D1 bomba de zip ALTA, D2 busca entrega texto inteiro, D3 corrida no useResultados, D4 robots 5xx/redirecionamento; A2/A3 jurídicos abertos). Suítes: 905 backend, 287 frontend. Custo US$ 0. A sessão caiu uma vez no teste da bomba (sem ulimit). Melhorar: testes de DoS sempre com ulimit desde a primeira rodada.

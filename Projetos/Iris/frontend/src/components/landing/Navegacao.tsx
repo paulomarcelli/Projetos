@@ -11,8 +11,9 @@ import { MarcaDaPlataforma } from "../common/Marca";
 import { ROTAS } from "../../config/rotas";
 
 export const ANCORAS = [
+  { alvo: "problema", rotulo: "O problema" },
+  { alvo: "solucao", rotulo: "O que faz" },
   { alvo: "demonstracao", rotulo: "Como funciona" },
-  { alvo: "recursos", rotulo: "Recursos" },
   { alvo: "metodo", rotulo: "Método" },
   { alvo: "projeto", rotulo: "Projeto" },
 ];
@@ -34,7 +35,7 @@ export function Navegacao() {
         <Link to={ROTAS.landing} aria-label="Iris, início" className="flex min-h-11 shrink-0 items-center rounded-[10px]">
           <MarcaDaPlataforma altura={24} />
         </Link>
-        <ul className="m-0 hidden list-none gap-1 p-0 md:flex">
+        <ul className="m-0 hidden list-none gap-1 p-0 lg:flex">
           {ANCORAS.map((a) => (
             <li key={a.alvo}>
               <LinkDeSalto alvo={a.alvo} className="inline-flex min-h-11 items-center rounded-[10px] px-3 v3-legenda font-medium text-v3-texto-2 hover:bg-v3-recuo hover:text-v3-texto">

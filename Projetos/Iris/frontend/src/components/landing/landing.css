@@ -126,7 +126,68 @@
   border-block: 1px solid var(--color-v3-linha);
 }
 
+/* ── v5 (§27): problema e solução ───────────────────────────────────────────────────────────────────────────────── */
+/* O problema: cartão chapado, sem vidro, com um fio de atenção no topo (a dor pesa; a solução ganha o vidro). */
+.lp6-problema {
+  border-radius: var(--radius-v3-painel);
+  background: var(--color-v3-superficie);
+  border: 1px solid var(--color-v3-linha);
+  box-shadow: inset 0 2px 0 var(--color-v3-linha-forte);
+}
+/* Palco das miniaturas da solução: o recuo do app com um brilho de amanhecer no canto (as três estrelas da marca). */
+.lp6-palco {
+  background:
+    radial-gradient(120% 90% at 100% 0%, color-mix(in oklab, var(--hz-ia-2) 14%, transparent), transparent 60%),
+    var(--color-v3-recuo);
+}
+/* Seta que liga o problema à solução: uma linha que desce, com a estrela da Iris no fim. */
+.lp6-ponte {
+  width: 1px;
+  height: 64px;
+  background: linear-gradient(to bottom, transparent, var(--hz-ia-2));
+}
+
+/* ── v6 (§28): profundidade no hover e "digitando" ─────────────────────────────────────────────────────────────── */
+/* A subida (-4 px) é do Motion (whileHover: o cartão já tem transform inline da entrada). Aqui fica só a sombra, numa
+   camada própria que muda de opacidade (sombra animada repinta a cada quadro). */
+.lp6-elevar {
+  position: relative;
+}
+/* O vidro (.hz-cartao-futuro) transiciona transform por CSS; com o Motion movendo o cartão, a transição brigaria com
+   ele a cada quadro. */
+.iris-v3 .lp6-elevar.lp6-elevar {
+  transition-property: border-color, background-color;
+}
+.lp6-elevar::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: 0 18px 40px -18px color-mix(in oklab, var(--hz-ia-2) 45%, transparent);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 260ms var(--ease-saida, cubic-bezier(0.23, 1, 0.32, 1));
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .lp6-elevar:hover::after {
+    opacity: 1;
+  }
+}
+/* Pontos do "digitando": pulsam duas vezes enquanto aparecem e param (nada em laço infinito). */
+.lp6-ponto {
+  animation: lp6-pulsa 0.5s ease-in-out 0.7s 2 both;
+}
+@keyframes lp6-pulsa {
+  50% {
+    transform: translateY(-2px);
+    opacity: 0.5;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .lp6-ponto {
+    animation: none;
+  }
   .lp-cursor::after {
     animation: none;
   }

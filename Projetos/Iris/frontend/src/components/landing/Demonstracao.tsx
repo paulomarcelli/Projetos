@@ -4,10 +4,19 @@
  * ILUSTRAÇÃO, rotulada assim ("Ilustração da interface" e "Dados de exemplo"): o texto da análise aparece como linhas,
  * não como afirmações inventadas, e nenhum cenário recebe probabilidade. A referência é o tendencial (Continuidade),
  * marcado pelo dado do exemplo, não pela letra.
- * A encenação animada de antes saiu: a surpresa da página fica só no herói (centelhas).
+ * v6 (§28): a janela "trabalha" uma vez ao entrar na tela: a pergunta chega, as cinco etapas se marcam uma a uma
+ * enquanto a barra de progresso enche, as linhas da análise ganham as marcas e os cenários entram pela direita. Com
+ * "reduzir movimento", a janela já aparece pronta.
  */
+
+/** Cada etapa: o cartão aparece e o visto "assenta" logo depois. */
+const ETAPA: Variants = { oculto: { opacity: 0, y: 10 }, visivel: { opacity: 1, y: 0, transition: { duration: 0.4, ease: CURVA_SAIDA, delayChildren: 0.15 } } };
+const CENARIO_ENTRA: Variants = { oculto: { opacity: 0, x: 18 }, visivel: { opacity: 1, x: 0, transition: { duration: 0.5, ease: CURVA_SAIDA } } };
 import { Check } from "lucide-react";
+import { m, type Variants } from "motion/react";
 import { MarcaDaPlataforma } from "../common/Marca";
+import { CURVA_SAIDA } from "../common/movimento";
+import { ASSENTA, CRESCE, DESLIZA, SEQ, SURGE, useInicial, VISTA } from "./revela";
 import { ChipEpistemico, COR_CENARIO, LetraCenario } from "../v3/primitivos";
 import { CENARIOS } from "./conteudo";
 
@@ -24,7 +33,7 @@ const LINHAS: { largura: string; marca?: "fato" | "inferencia" | "hipotese"; cit
 
 export function Demonstracao() {
   return (
-    <figure className="m-0 overflow-hidden rounded-[20px] border border-v3-linha-forte bg-v3-superficie shadow-v3-elevada">
+    <m.figure initial={useInicial()} whileInView="visivel" viewport={VISTA} variants={SEQ(0.15, 0)} className="m-0 overflow-hidden rounded-[20px] border border-v3-linha-forte bg-v3-superficie shadow-v3-elevada">
       {/* barra da janela */}
       <div className="flex items-center gap-3 border-b border-v3-linha bg-v3-recuo/60 px-4 py-3">
         <span className="flex gap-1.5" aria-hidden="true">
@@ -37,43 +46,61 @@ export function Demonstracao() {
       </div>
 
       <div className="grid gap-6 p-5 sm:p-7 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)] lg:gap-8">
-        <div className="flex min-w-0 flex-col gap-6">
+        <m.div variants={SEQ(0.35, 0.1)} className="flex min-w-0 flex-col gap-6">
           {/* pergunta, como na conversa */}
-          <div className="flex justify-end">
+          <m.div variants={SURGE} className="flex justify-end">
             <p className="m-0 max-w-[30rem] rounded-[20px] rounded-br-[6px] bg-v3-recuo px-4 py-3 v3-corpo text-v3-texto">{PERGUNTA}</p>
-          </div>
+          </m.div>
 
           {/* etapas do método */}
+          <m.div variants={SEQ(0.22, 0)} className="flex flex-col gap-2">
           <ol className="m-0 grid list-none grid-cols-1 gap-2 p-0 sm:grid-cols-5" aria-label="Etapas do método (ilustração)">
             {ETAPAS.map((e) => (
-              <li key={e} className="flex items-center gap-2 rounded-[12px] border border-v3-linha-forte bg-v3-elevada px-3 py-2 sm:flex-col sm:items-start sm:gap-1">
-                <span aria-hidden="true" className="grid size-5 place-items-center rounded-full bg-v3-texto text-v3-fundo">
+              <m.li variants={ETAPA} key={e} className="flex items-center gap-2 rounded-[12px] border border-v3-linha-forte bg-v3-elevada px-3 py-2 sm:flex-col sm:items-start sm:gap-1">
+                <m.span variants={ASSENTA} aria-hidden="true" className="grid size-5 place-items-center rounded-full bg-v3-texto text-v3-fundo">
                   <Check size={12} strokeWidth={2.5} />
-                </span>
+                </m.span>
                 <span className="v3-legenda font-medium text-v3-texto">{e}</span>
-              </li>
+              </m.li>
             ))}
           </ol>
+          {/* progresso das etapas: enche junto com os vistos */}
+          <span aria-hidden="true" className="block h-1 overflow-hidden rounded-full bg-v3-linha">
+            <m.span
+              className="block h-full origin-left rounded-full bg-v3-acao"
+              variants={{ oculto: { scaleX: 0 }, visivel: { scaleX: 1, transition: { duration: 1.1, ease: CURVA_SAIDA } } }}
+            />
+          </span>
+          </m.div>
 
           {/* análise: linhas com as marcas epistêmicas e as citações */}
-          <div className="flex flex-col gap-3" aria-label="Análise (ilustração: linhas no lugar do texto)">
+          <m.div variants={SEQ(0.18, 0)} className="flex flex-col gap-3" aria-label="Análise (ilustração: linhas no lugar do texto)">
             {LINHAS.map((l, i) => (
-              <div key={i} className="flex items-center gap-2.5">
-                {l.marca && <ChipEpistemico tipo={l.marca} compacto />}
-                <span aria-hidden="true" className="h-2 rounded-full bg-v3-linha-forte" style={{ width: l.largura }} />
-                {l.cita && <span className="shrink-0 v3-dados text-v3-acao">{l.cita}</span>}
-              </div>
+              <m.div key={i} variants={SEQ(0.12, 0)} className="flex items-center gap-2.5">
+                {l.marca && (
+                  <m.span variants={ASSENTA} className="shrink-0">
+                    <ChipEpistemico tipo={l.marca} compacto />
+                  </m.span>
+                )}
+                <m.span variants={CRESCE} aria-hidden="true" className="h-2 origin-left rounded-full bg-v3-linha-forte" style={{ width: l.largura }} />
+                {l.cita && (
+                  <m.span variants={ASSENTA} className="shrink-0 v3-dados text-v3-acao">
+                    {l.cita}
+                  </m.span>
+                )}
+              </m.div>
             ))}
-          </div>
-        </div>
+          </m.div>
+        </m.div>
 
         {/* cenários */}
-        <div className="flex min-w-0 flex-col gap-3">
-          <p className="m-0 v3-rotulo text-v3-texto-3">Futuros possíveis</p>
+        <m.div variants={SEQ(0.2, 0.9)} className="flex min-w-0 flex-col gap-3">
+          <m.p variants={DESLIZA} className="m-0 v3-rotulo text-v3-texto-3">Futuros possíveis</m.p>
           {CENARIOS.map((c) => {
             const referencia = c.tipo === "Continuidade";
             return (
-              <div
+              <m.div
+                variants={CENARIO_ENTRA}
                 key={c.id}
                 className={`flex items-center gap-3 rounded-[14px] border bg-v3-elevada px-3.5 py-3 ${referencia ? `border-[1.5px] ${COR_CENARIO[c.id].borda}` : "border-v3-linha-forte"}`}
               >
@@ -85,18 +112,18 @@ export function Demonstracao() {
                   </span>
                 </span>
                 <span className="shrink-0 v3-legenda text-v3-texto-3">Sem probabilidade</span>
-              </div>
+              </m.div>
             );
           })}
-          <p className="m-0 v3-legenda text-v3-texto-3">
+          <m.p variants={SURGE} className="m-0 v3-legenda text-v3-texto-3">
             A referência é o futuro que continua as tendências de hoje; os outros dizem o que rompem. Plausibilidade só em
             palavras.
-          </p>
-        </div>
+          </m.p>
+        </m.div>
       </div>
       <figcaption className="border-t border-v3-linha px-5 py-3 v3-legenda text-v3-texto-3 sm:px-7">
         Dados de exemplo, só para mostrar a interface. Não é uma análise real.
       </figcaption>
-    </figure>
+    </m.figure>
   );
 }

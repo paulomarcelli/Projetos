@@ -1406,3 +1406,67 @@ Figma: página **09 · Página de relações** (R1 desktop escuro e claro, R2 ce
 - `analysis/conversa/Conversa.tsx`, `Turno.tsx` e `resposta/Exploracao.tsx` não são usados por nenhuma tela (código
   morto antigo); ficaram, com o mapa trocado para o novo, até alguém decidir removê-los.
 
+
+## 27. Landing v5: problema e solução (Sofia, 07/12/2026)
+
+**A ideia:** "veja de onde vem cada resposta". O herói mantém o IRIS grande e as centelhas; logo depois a página
+mostra a dor (análise sem fonte, previsão com cara de certeza) e a resposta da Iris, com miniaturas da interface.
+
+**Figma:** Iris · Horizonte (`VIijbz0fIKE02WetjbjexC`), página "10 · Landing: problema e solução": as 3 opções de
+herói (a escolhida marcada), L1 (1440, herói, problema e solução) e L2 (390, herói e problema), com variáveis v3.
+
+**Herói (opção 3, escolhida):** "Pergunte sobre o mundo. Veja *de onde vem* cada resposta." (o trecho em itálico vai
+em `.lp4-titulo-futuros`). Opções descartadas: "O futuro em hipóteses, com a fonte de cada frase." (abstrata no
+tamanho grande) e "Análise internacional que mostra o caminho." (genérica). A escolhida tem verbo de ação e uma
+promessa que dá para conferir na tela.
+
+**Ordem das seções:** herói → temas → problema (`#problema`) → ponte (linha `.lp6-ponte` + `EstrelaIris` 40) →
+solução (`#solucao`) → como funciona (`#demonstracao`, faixa) → método (`#metodo`, 4 marcas) → projeto (`#projeto`)
+→ chamada final com o arco → rodapé. A navegação mostra as 5 âncoras só a partir de `lg` (em 834 não cabem).
+
+**Componentes novos (src/components/landing):**
+
+| Componente | O que é | Movimento |
+|---|---|---|
+| `Problema` | 4 cartões `.lp6-problema` (superfície chapada, fio no topo, ícone lucide em caixa de 44 px). Textos em `PROBLEMAS` (conteudo.ts). | Entram uma vez ao rolar (opacidade + 16 px, stagger 90 ms). |
+| `Solucao` | Grade de 5 cartões `.hz-cartao-futuro` com palco `.lp6-palco` (recuo + brilho `--hz-ia-2` no canto): frases com `ChipEpistemico` e a fonte com o trecho; 3 caminhos A/B/C a partir de "hoje"; mapa + linha do tempo; conversa; acervo com as 3 licenças. | Uma vez ao entrar na tela (`whileInView`, `once`): marcas e barras, `pathLength` dos caminhos, bolhas da conversa. Com "reduzir movimento", nasce no estado final (`useReducedMotion`). |
+| `EstadoDoProjeto` | Agora lê `ESTADO_PROJETO` (conteudo.ts), tirado do README: Pronto ×4, Desligado por enquanto, Preparada, A fazer. `config/metodo.ts` segue só para o app. | Nenhum. |
+
+**Regras:** as miniaturas usam linhas neutras, sem fato inventado; nenhum cenário tem chance em número; as cores
+A/B/C mantêm o significado. `Camadas` ganhou a Limitação (4 colunas no `lg`); o `GrafismoFuturos` saiu do método
+porque os três caminhos já aparecem na solução. `Recursos.tsx` ficou sem uso (apagar depende de aprovação).
+
+## 28. Landing v6: frase de prospectiva, mais movimento e o mapa do app (Sofia, 07/12/2026)
+
+**Frase do herói (opção 3, escolhida):** "Pense *o amanhã em cenários*, a partir dos sinais de hoje." Subtítulo: "Faça
+uma pergunta sobre Relações Internacionais. A Iris reúne os sinais nas fontes e desenha três futuros possíveis, como
+hipóteses, com a marca e a fonte de cada frase." Descartadas: "Leia os sinais de hoje. Explore os futuros possíveis."
+(perto demais da frase antiga) e "Três futuros possíveis para cada pergunta." (fala da quantidade, não do método).
+Figma: página 10, quadro "Hero v6 · 3 opções de prospectiva"; L1 e L2 com a frase nova.
+
+**Movimento (base em `components/landing/revela.ts`):** tudo toca uma vez ao entrar na tela (`whileInView`, `once`),
+só com transform, opacidade e `pathLength`. `useInicial()` devolve o estado final com "reduzir movimento" (página
+parada). Curva: `CURVA_SAIDA`; entradas de 0,35 a 0,7 s.
+
+| Onde | O que acontece |
+|---|---|
+| Cabeçalho de cada seção | rótulo + título e o texto de apoio sobem em sequência (16 px) |
+| Temas | aparecem um a um (só opacidade) |
+| Problema | cartões sobem escalonados; o ícone chega com um giro curto |
+| Ponte | a linha desce (scaleY) e a estrela da Iris acende com um giro |
+| Solução · frases | frase a frase: a marca assenta, a barra cresce, a nota [n] aparece; depois a fonte |
+| Solução · cenários | os ramos A, B e C se desenham a partir de "hoje" |
+| Solução · mapa | o mapa de Conjuntura (mesma base e gramática): os países aparecem e as linhas ligam uma a uma; a linha do tempo se desenha embaixo |
+| Solução · conversa | a pergunta chega, três pontos "digitando" (pulsam duas vezes e somem) e a resposta marcada |
+| Solução · acervo | os documentos deslizam e as licenças assentam |
+| Como funciona | a pergunta chega, as cinco etapas se marcam uma a uma com a barra de progresso enchendo, as linhas ganham as marcas e os cenários entram pela direita |
+| Método e Projeto | cartões sobem escalonados |
+| Chamada final | título, apoio e botões em sequência |
+| Hover (cartões, só mouse) | sobe 4 px (Motion `whileHover`) e uma sombra violeta em camada própria muda de opacidade |
+
+**Mapa (`MapaVitrine.tsx`, carregado com `lazy`):** usa a base e as funções do `MapaDeRelacoes` (geo/mundo,
+`montarQuadro`, `arco`, `TRACO`, `ESPESSURA`, `.mapa-rel-terra`, `.mapa-rel-rotulo`), com quatro relações de exemplo
+da pergunta da demonstração (EUA × China competição; Brasil–China e Brasil–EUA fluxo; Brasil–Argentina cooperação).
+O componente inteiro não entrou: ele busca a API (sem hospedagem, mostraria erro no build normal) e o exemplo da
+prévia é um caso real com nomes de pessoas, que a landing não mostra. No celular, países distantes viram marca na
+borda, como no app. O cartão do mapa é largo (2 colunas e 2 linhas no desktop).

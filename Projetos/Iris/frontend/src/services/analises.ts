@@ -15,7 +15,7 @@ export type EnvelopeDaAnalise =
   | { estado: "falhou"; mensagem: string };
 
 const SEM_CONEXAO = "Não foi possível falar com o servidor da Iris. Confira a conexão e tente de novo.";
-const FORA_DO_AR = "O servidor da Iris não respondeu. Tente de novo em alguns minutos.";
+const FORA_DO_AR = "O servidor da Iris está fora do ar agora. Tente de novo em alguns minutos.";
 const FORA_DO_CONTRATO = "O servidor mandou a análise num formato que a interface não reconhece. Nada foi mostrado, para não exibir dado errado.";
 const FALHOU_SEM_MOTIVO = "O servidor não informou o motivo.";
 

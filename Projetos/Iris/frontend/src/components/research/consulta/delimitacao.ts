@@ -23,6 +23,31 @@ const ATORES_CONHECIDOS: [RegExp, string][] = [
   [/\bargentina\b/i, "Argentina"],
   [/\bvenezuela\b/i, "Venezuela"],
   [/\bfran[çc]a\b/i, "França"],
+  [/\balemanha\b/i, "Alemanha"],
+  [/\breino unido\b|\bgr[ãa]-bretanha\b|\blondres\b/i, "Reino Unido"],
+  [/\bit[áa]lia\b/i, "Itália"],
+  [/\bespanha\b/i, "Espanha"],
+  [/\bportugal\b/i, "Portugal"],
+  [/\bpol[ôo]nia\b/i, "Polônia"],
+  [/\bturquia\b/i, "Turquia"],
+  [/\bm[ée]xico\b/i, "México"],
+  [/\bcanad[áa]\b/i, "Canadá"],
+  [/\bcol[ôo]mbia\b/i, "Colômbia"],
+  [/\bchile\b/i, "Chile"],
+  [/\bparaguai\b/i, "Paraguai"],
+  [/\buruguai\b/i, "Uruguai"],
+  [/\bbol[íi]via\b/i, "Bolívia"],
+  [/\bperu\b/i, "Peru"],
+  [/\bcoreia do norte\b/i, "Coreia do Norte"],
+  [/\bcoreia do sul\b/i, "Coreia do Sul"],
+  [/\btaiwan\b/i, "Taiwan"],
+  [/\bar[áa]bia saudita\b/i, "Arábia Saudita"],
+  [/\b[áa]frica do sul\b/i, "África do Sul"],
+  [/\bnig[ée]ria\b/i, "Nigéria"],
+  [/\begito\b/i, "Egito"],
+  [/\bpaquist[ãa]o\b/i, "Paquistão"],
+  [/\bindon[ée]sia\b/i, "Indonésia"],
+  [/\baustr[áa]lia\b/i, "Austrália"],
   [/\bjap[ãa]o\b/i, "Japão"],
   [/\bir[ãa]\b/i, "Irã"],
   [/\bisrael\b/i, "Israel"],
@@ -70,7 +95,7 @@ function nucleo(pergunta: string) {
   return pergunta
     .trim()
     .replace(/[?.!]+$/, "")
-    .replace(/^(como (est[áa]|anda|ficou|vai)|o que (é|são|aconteceu (com|em)?|houve (com|em)?)|qual (é|foi) (a situa[çc][ãa]o (de|da|do|em))?|quem (é|são)|onde|quando|por que)\s+/i, "")
+    .replace(/^(como (est[áa]|anda|ficou|vai)|como|de que (forma|maneira)|o que (é|são|aconteceu (com|em)?|houve (com|em)?)|qual (é|foi) (a situa[çc][ãa]o (de|da|do|em))?|quem (é|são)|onde|quando|por que)\s+/i, "")
     .trim();
 }
 
@@ -78,6 +103,9 @@ function nucleo(pergunta: string) {
 export function reformular(pergunta: string): [string, string] {
   const n = nucleo(pergunta) || pergunta.replace(/[?.!]+$/, "");
   const a = n.charAt(0).toLowerCase() + n.slice(1);
+  // "Como a guerra muda a relação…?": o núcleo já tem verbo; o prazo vai no fim, sem repetir o "como"
+  if (/^(como|de que (forma|maneira))\s/i.test(pergunta.trim()) && !/^como (est[áa]|anda|ficou|vai)\s/i.test(pergunta.trim()))
+    return [`Como ${a} até ${ANO_ATUAL + 4}?`, `Como ${a} nos próximos 5 anos?`];
   return [`Como ${a} pode evoluir até ${ANO_ATUAL + 4}?`, `Que futuros são possíveis para ${a} nos próximos 5 anos?`];
 }
 

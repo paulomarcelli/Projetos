@@ -21,6 +21,10 @@ export default defineConfig(({ mode }) => ({
       "^/health(/|$)": { target: API, changeOrigin: true },
       "^/news(/|$|\\?)": { target: API, changeOrigin: true },
       "^/graph(/|$|\\?)": { target: API, changeOrigin: true },
+      // conversa (SSE), motor prospectivo e Optimizer (Fases 4 e 5)
+      "^/conversation(/|$)": { target: API, changeOrigin: true },
+      "^/prospective(/|$|\\?)": { target: API, changeOrigin: true },
+      "^/optimizer(/|$|\\?)": { target: API, changeOrigin: true },
     },
   },
   test: {

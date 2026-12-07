@@ -148,7 +148,7 @@ Pré-requisito: a API rodando em `http://127.0.0.1:8000` (veja o README da raiz)
 ```bash
 cd frontend
 npm install
-npm run dev            # http://localhost:5173 (proxy para a API: /documents e /health)
+npm run dev            # http://localhost:5173 (proxy para a API: /documents, /health, /news, /graph, /conversation, /prospective, /optimizer)
 ```
 
 Para outra porta ou máquina da API: `API_URL=http://host:porta npm run dev`.
@@ -174,8 +174,19 @@ aparece marcado como "simulação ilustrativa" e mostra o formato que o motor de
 Ela mostra um selo de "prévia", e o envio e a remoção ficam desativados. O build normal não inclui
 nada disso.
 
-Em produção, sirva `dist/` e a API **na mesma origem** (por exemplo, atrás de um proxy reverso),
-ou defina `VITE_API_BASE` no build e habilite CORS na API.
+### Como a versão publicada chega à API
+
+A interface chama a API por caminhos relativos (`/conversation/ask`, `/prospective/analyses/{id}`, `/graph/countries`,
+`/documents`…) prefixados por `VITE_API_BASE` (`src/config/env.ts`). Há dois jeitos, e a hospedagem ainda não foi
+decidida (Render ou domínio próprio):
+
+1. **Mesma origem (recomendado):** `VITE_API_BASE` vazio; o servidor que entrega `dist/` repassa esses caminhos para a
+   API (proxy reverso). Não precisa de CORS. A conversa usa Server-Sent Events: o proxy não pode guardar a resposta em
+   buffer (no nginx, `proxy_buffering off`; a API já manda `X-Accel-Buffering: no`).
+2. **Outra origem:** `VITE_API_BASE=https://api.exemplo` no build. **Hoje não funciona**: a API não tem CORS. Exige
+   liberar a origem da interface na API antes.
+
+A prévia publicada (`build:previa`) não chama API nenhuma.
 
 ## Testes e verificações
 

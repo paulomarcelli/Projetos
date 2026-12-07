@@ -26,6 +26,7 @@ export const MENSAGENS = {
   parou:
     "A Iris ficou mais de três minutos sem dar sinal e a espera foi encerrada. Se a análise já tinha começado, o servidor a termina e guarda; tente de novo em alguns minutos.",
   caiu: "A conexão caiu antes da resposta.",
+  foraDoAr: "O servidor da Iris está fora do ar agora. Tente de novo em alguns minutos.",
   invalida: "O servidor mandou uma resposta que a interface não reconhece. Nada foi mostrado, para não exibir dado errado.",
   recusada: "O servidor recusou a pergunta.",
 } as const;
@@ -83,24 +84,23 @@ export async function* perguntarAoServidor(
       return;
     }
 
-    // rota ausente neste servidor (versão sem a Fase 5): a conversa só não está ligada; não é erro da pessoa
-    if (resposta.status === 404 || resposta.status === 405 || resposta.status === 501) {
-      yield { tipo: "resposta", resposta: { tipo: "indisponivel" } };
+    const emFluxo = (resposta.headers.get("Content-Type") ?? "").includes("text/event-stream");
+    if (!emFluxo) {
+      // rota ausente neste servidor (versão sem a Fase 5): a conversa só não está ligada; não é erro da pessoa
+      if (resposta.status === 404 || resposta.status === 405 || resposta.status === 501) {
+        yield { tipo: "resposta", resposta: { tipo: "indisponivel" } };
+        return;
+      }
+      // erro em JSON antes do fluxo (422/503) ou resposta inteira em JSON
+      yield resposta.ok ? await respostaEmJson(resposta) : erro(await mensagemDoErro(resposta));
       return;
     }
-    if (!resposta.ok) {
-      yield erro(await mensagemDoErro(resposta));
-      return;
-    }
-    // erro ou resposta inteira em JSON, fora do fluxo (o servidor ainda manda 422/503 assim)
-    if (!(resposta.headers.get("Content-Type") ?? "").includes("text/event-stream")) {
-      yield await respostaEmJson(resposta);
-      return;
-    }
+    // em SSE, o servidor manda o evento de erro com o texto certo qualquer que seja o status (429, 422, 413, 503)
     if (!resposta.body) {
-      yield erro(MENSAGENS.caiu);
+      yield erro(resposta.ok ? MENSAGENS.caiu : await mensagemDoErro(resposta));
       return;
     }
+    const statusDeErro = !resposta.ok;
 
     armar("eventos");
     const leitor = resposta.body.getReader();
@@ -146,7 +146,7 @@ export async function* perguntarAoServidor(
         yield ultimo;
         if (ultimo.tipo === "resposta") respondeu = true;
       }
-      if (!respondeu) yield erro(MENSAGENS.caiu);
+      if (!respondeu) yield erro(statusDeErro ? mensagemPeloStatus(resposta.status, null) : MENSAGENS.caiu);
     } finally {
       leitor.cancel().catch(() => {});
     }
@@ -200,12 +200,17 @@ async function respostaEmJson(resposta: Response): Promise<EventoDaPergunta> {
 }
 
 async function mensagemDoErro(resposta: Response): Promise<string> {
-  const c = (await lerJson(resposta)) as { detail?: unknown; code?: unknown } | null;
-  const detalhe = c && typeof c.detail === "string" && c.detail.trim() ? c.detail.trim() : null;
-  if (resposta.status === 422 && !detalhe)
-    return `${MENSAGENS.recusada} Confira se ela tem entre 3 e ${LIMITES.pergunta} caracteres e tente de novo.`;
-  if (resposta.status === 503) return detalhe ? `O servidor da Iris está fora do ar agora: ${detalhe}` : MENSAGENS.semResposta;
-  if (resposta.status >= 500) return MENSAGENS.semResposta;
+  const c = (await lerJson(resposta)) as { detail?: unknown } | null;
+  return mensagemPeloStatus(resposta.status, c && typeof c.detail === "string" && c.detail.trim() ? c.detail.trim() : null);
+}
+
+/** Texto do erro pelo status, quando o servidor não mandou um evento de erro. 502/503/504 sem motivo = fora do ar
+ *  (o proxy responde assim quando a API está desligada); "não respondeu a tempo" fica só para o tempo esgotado. */
+function mensagemPeloStatus(status: number, detalhe: string | null): string {
+  if (status === 422 && !detalhe) return `${MENSAGENS.recusada} Confira se ela tem entre 3 e ${LIMITES.pergunta} caracteres e tente de novo.`;
+  if (status === 429) return detalhe ?? "O servidor está ocupado com outras análises agora. Tente de novo em alguns minutos.";
+  if (status === 503 && detalhe) return `O servidor da Iris está fora do ar agora: ${detalhe}`;
+  if (status >= 500) return MENSAGENS.foraDoAr;
   return detalhe ? `${MENSAGENS.recusada} ${detalhe}` : MENSAGENS.recusada;
 }
 

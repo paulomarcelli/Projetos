@@ -129,7 +129,8 @@ O contrato que o servidor precisará cumprir está em `docs/CONTRATO-CONVERSA.md
 | `POST /documents` (upload) | gestão do acervo, com progresso real |
 | `DELETE /documents/{id}` | gestão do acervo |
 
-Em desenvolvimento, o Vite encaminha `/documents` e `/health` para `API_URL` (padrão
+Em desenvolvimento, o Vite encaminha `/documents`, `/health`, `/news`, `/graph`, `/conversation`, `/prospective` e
+`/optimizer` para `API_URL` (padrão
 `http://127.0.0.1:8000`). Nenhuma chave de API existe no frontend.
 
 ## O que depende do backend (fora do escopo do frontend)

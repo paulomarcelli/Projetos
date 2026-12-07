@@ -183,6 +183,18 @@ export function PainelMetodo({ r, aberto, aoFechar }: { r?: ResultadoDeInvestiga
 
 // ------------------------------------------------------------------ evidência inline
 
+/** Texto que o servidor grava no lugar da interpretação quando a afirmação é fato (não é inferência). */
+const SEM_INTERPRETACAO = new Set(["registrado na fonte.", "registrado na fonte"]);
+
+/**
+ * A linha "Inferência: …" só aparece quando há interpretação de verdade: não vazia, não o texto de preenchimento do
+ * servidor para fatos e não a própria afirmação repetida (o servidor copia a afirmação, que pode ser hipótese).
+ */
+export function temInterpretacao(e: { interpretacao?: string; afirmacao?: string }) {
+  const t = (e.interpretacao ?? "").trim();
+  return !!t && !SEM_INTERPRETACAO.has(t.toLowerCase()) && t !== (e.afirmacao ?? "").trim();
+}
+
 /** "Ver evidência" ao lado de uma afirmação: abre a fonte, o trecho e a interpretação, sem sair do lugar. */
 export function VerEvidencia({ evidencias, rotulo = "Ver evidência", perguntar }: { evidencias?: string[]; rotulo?: string; perguntar?: { rotulo: string } }) {
   const { ix } = useResultado();
@@ -221,10 +233,12 @@ export function VerEvidencia({ evidencias, rotulo = "Ver evidência", perguntar 
                   </p>
                 </div>
               ))}
-              <p className="m-0 flex flex-wrap items-center gap-2 v3-legenda text-v3-texto-2">
-                <ChipEpistemico tipo="inferencia" />
-                {e.interpretacao}
-              </p>
+              {temInterpretacao(e) && (
+                <p className="m-0 flex flex-wrap items-center gap-2 v3-legenda text-v3-texto-2">
+                  <ChipEpistemico tipo="inferencia" />
+                  {e.interpretacao}
+                </p>
+              )}
             </div>
           ))}
           {perguntar && (

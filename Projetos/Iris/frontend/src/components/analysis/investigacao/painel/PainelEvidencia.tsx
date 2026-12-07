@@ -1,4 +1,5 @@
 import { CartaoFonte } from "../../evidencias/CartaoFonte";
+import { temInterpretacao } from "../../v3/pecas";
 import { type ReactNode } from "react";
 import { Epistemico } from "../../../common/Epistemico";
 import type { CenarioId } from "../../../../types/cenario";
@@ -36,7 +37,7 @@ export function PainelEvidencia({ id }: { id: string }) {
             })}
           </div>,
         )}
-        {passo(4, "Interpretação", <><Epistemico tipo="inferencia" /><p className="text-legenda text-texto">{e.interpretacao}</p></>)}
+        {temInterpretacao(e) && passo(4, "Interpretação", <><Epistemico tipo="inferencia" /><p className="text-legenda text-texto">{e.interpretacao}</p></>)}
         {passo(5, "Implicação prospectiva", <><Epistemico tipo="cenario" /><p className="text-legenda text-texto">{e.implicacao}</p></>)}
       </ol>
       <Bloco titulo={`Usada em (${usos.length})`}>

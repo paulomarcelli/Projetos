@@ -8,7 +8,8 @@ import zipfile
 import pytest
 from pdfs import gerar_pdf
 
-from acervo.formatos import FormatoNaoSuportado, ler
+from acervo import formatos
+from acervo.formatos import ArquivoGrandeDemais, FormatoNaoSuportado, ler
 from acervo.manifesto import ItemDoManifesto, ler_manifesto
 
 
@@ -89,6 +90,43 @@ def test_epub_na_ordem_da_espinha(tmp_path):
         )
     partes = ler(p)
     assert [t for _, t in partes] == ["Capítulo 1\nPrimeiro.", "Segundo."]
+
+
+def _epub_com(p, capitulos: dict[str, bytes], espinha: list[str]):
+    with zipfile.ZipFile(p, "w", zipfile.ZIP_DEFLATED) as z:
+        z.writestr(
+            "META-INF/container.xml",
+            '<container><rootfiles><rootfile full-path="c.opf"/></rootfiles></container>',
+        )
+        itens = "".join(f'<item id="{i}" href="{i}.xhtml"/>' for i in capitulos)
+        refs = "".join(f'<itemref idref="{i}"/>' for i in espinha)
+        z.writestr("c.opf", f"<package><manifest>{itens}</manifest><spine>{refs}</spine></package>")
+        for i, corpo in capitulos.items():
+            z.writestr(f"{i}.xhtml", corpo)
+
+
+def test_epub_bomba_de_zip_recusado(tmp_path):
+    p = tmp_path / "bomba.epub"
+    _epub_com(p, {"a": b"<p>" + b"A" * (formatos.EPUB_MAX_ITEM + 1) + b"</p>"}, ["a"])
+    assert p.stat().st_size < 100_000  # pequeno no disco, enorme descompactado
+    with pytest.raises(ArquivoGrandeDemais):
+        ler(p)
+
+
+def test_epub_soma_dos_capitulos_limitada(tmp_path, monkeypatch):
+    monkeypatch.setattr(formatos, "EPUB_MAX_TOTAL", 1000)
+    p = tmp_path / "soma.epub"
+    _epub_com(
+        p, {f"c{i}": b"<p>" + b"x" * 400 + b"</p>" for i in range(5)}, [f"c{i}" for i in range(5)]
+    )
+    with pytest.raises(ArquivoGrandeDemais):
+        ler(p)
+
+
+def test_epub_capitulo_repetido_na_espinha_entra_uma_vez(tmp_path):
+    p = tmp_path / "rep.epub"
+    _epub_com(p, {"a": b"<p>Um.</p>"}, ["a"] * 4000)
+    assert [t for _, t in ler(p)] == ["Um."]
 
 
 def test_pdf_por_pagina(tmp_path):

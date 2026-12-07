@@ -39,6 +39,17 @@ class FormatoNaoSuportado(ValueError):
     pass
 
 
+class ArquivoGrandeDemais(ValueError):
+    """EPUB que descompacta além do limite (bomba de zip) ou com espinha enorme."""
+
+
+# Limites do EPUB: um zip pequeno pode descompactar em gigabytes. O tamanho declarado no zip
+# pode mentir, então a leitura também é cortada no limite.
+EPUB_MAX_ITEM = 10 * 1024 * 1024  # bytes descompactados de um arquivo do zip
+EPUB_MAX_TOTAL = 40 * 1024 * 1024  # bytes descompactados somando todos os capítulos
+EPUB_MAX_ESPINHA = 2_000  # itens na espinha (capítulos), sem contar repetições
+
+
 def formato_de(caminho: Path) -> str:
     formato = FORMATOS.get(caminho.suffix.lower())
     if formato is None:
@@ -166,25 +177,47 @@ def _html_principal(html: str) -> str:
     return texto if texto and len(texto) >= 200 else _html_simples(html)
 
 
+def _ler_limitado(z: zipfile.ZipFile, nome: str, limite: int) -> bytes:
+    if z.getinfo(nome).file_size > limite:
+        raise ArquivoGrandeDemais("arquivo do EPUB grande demais")
+    with z.open(nome) as f:
+        dados = f.read(limite + 1)
+    if len(dados) > limite:
+        raise ArquivoGrandeDemais("arquivo do EPUB grande demais")
+    return dados
+
+
 def _epub(caminho: Path) -> Partes:
     with zipfile.ZipFile(caminho) as z:
-        container = ElementTree.fromstring(z.read("META-INF/container.xml"))
+        container = ElementTree.fromstring(_ler_limitado(z, "META-INF/container.xml", 1024 * 1024))
         raiz = next(e for e in container.iter() if e.tag.endswith("rootfile"))
         opf_caminho = raiz.attrib["full-path"]
-        opf = ElementTree.fromstring(z.read(opf_caminho))
+        opf = ElementTree.fromstring(_ler_limitado(z, opf_caminho, 5 * 1024 * 1024))
         base = posixpath.dirname(opf_caminho)
         itens = {
             e.attrib["id"]: e.attrib["href"]
             for e in opf.iter()
             if e.tag.endswith("item") and "href" in e.attrib
         }
-        ordem = [e.attrib["idref"] for e in opf.iter() if e.tag.endswith("itemref")]
+        # Um capítulo repetido na espinha entra uma vez só.
+        ordem = list(
+            dict.fromkeys(e.attrib["idref"] for e in opf.iter() if e.tag.endswith("itemref"))
+        )
+        if len(ordem) > EPUB_MAX_ESPINHA:
+            raise ArquivoGrandeDemais("EPUB com capítulos demais")
         partes: Partes = []
+        lidos: set[str] = set()
+        restante = EPUB_MAX_TOTAL
         for ident in ordem:
             href = itens.get(ident)
             if href is None:
                 continue
             nome = posixpath.normpath(posixpath.join(base, href))
-            texto = _normal(_html_simples(z.read(nome).decode("utf-8", errors="replace")))
+            if nome in lidos:  # dois ids apontando para o mesmo arquivo
+                continue
+            lidos.add(nome)
+            dados = _ler_limitado(z, nome, min(EPUB_MAX_ITEM, restante))
+            restante -= len(dados)
+            texto = _normal(_html_simples(dados.decode("utf-8", errors="replace")))
             partes.extend((None, t) for t in _em_partes(texto))
         return partes

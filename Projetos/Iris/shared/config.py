@@ -70,6 +70,19 @@ class Settings(BaseSettings):
     openai_timeout_seconds: float = Field(default=30.0, gt=0, le=300)
     openai_max_retries: int = Field(default=2, ge=0, le=5)
 
+    # NVIDIA (API do catálogo, compatível com a OpenAI). Opcional: uma tarefa só vai para a NVIDIA
+    # se NVIDIA_MODEL_<TAREFA> estiver definido; se a NVIDIA falhar (429, 5xx, tempo), a mesma
+    # chamada cai no provedor principal (DeepSeek). Os termos do catálogo são de TESTE, não de
+    # produção (ver docs/BACKEND.md); por isso nada vai para a NVIDIA por padrão.
+    nvidia_api_key: SecretStr | None = None
+    nvidia_base_url: str = Field(default="https://integrate.api.nvidia.com/v1", min_length=1)
+    nvidia_timeout_seconds: float = Field(default=120.0, gt=0, le=1800)
+    nvidia_max_retries: int = Field(default=0, ge=0, le=5)  # 0: cai logo na reserva
+    nvidia_model_extracao: str | None = None
+    nvidia_model_resposta: str | None = None
+    nvidia_model_resumo: str | None = None
+    nvidia_model_raciocinio: str | None = None
+
     # Ingestão de documentos (Fase 2). Os PDFs ficam em disco, nunca no banco.
     storage_dir: Path = Field(
         default=Path("data/documents"),
@@ -198,6 +211,11 @@ class Settings(BaseSettings):
     @field_validator(
         "openai_api_key",
         "deepseek_api_key",
+        "nvidia_api_key",
+        "nvidia_model_extracao",
+        "nvidia_model_resposta",
+        "nvidia_model_resumo",
+        "nvidia_model_raciocinio",
         "llm_model_extracao",
         "llm_model_resposta",
         "llm_model_resumo",
@@ -211,7 +229,7 @@ class Settings(BaseSettings):
             return None
         return valor
 
-    @field_validator("deepseek_base_url")
+    @field_validator("deepseek_base_url", "nvidia_base_url")
     @classmethod
     def _deepseek_com_https(cls, valor: str) -> str:
         """A chave vai no cabeçalho: só https (ou a própria máquina, para testes locais)."""
@@ -220,7 +238,7 @@ class Settings(BaseSettings):
         partes = urlsplit(valor.strip())
         local = partes.scheme == "http" and partes.hostname in {"127.0.0.1", "localhost", "::1"}
         if not (partes.scheme == "https" and partes.hostname) and not local:
-            raise ValueError("DEEPSEEK_BASE_URL precisa começar com https://")
+            raise ValueError("a URL do provedor de IA precisa começar com https://")
         return valor.strip()
 
     @field_validator("openai_base_url", mode="before")

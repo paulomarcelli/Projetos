@@ -26,6 +26,7 @@ PREFIXOS_DE_CONFIG = (
     "GRAPH_",
     "LLM_",
     "DEEPSEEK_",
+    "NVIDIA_",
     "EMBEDDINGS_",
     "RERANK_",
     "RAG_",

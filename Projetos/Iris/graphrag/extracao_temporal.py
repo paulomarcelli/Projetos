@@ -28,7 +28,7 @@ from datetime import date
 from graphrag.normalizacao import nomeia, normalizar, trecho_literal
 from graphrag.predicados import PREDICADOS, lista_para_prompt
 from shared.geografia import detectar_paises, iso3_valido, paises
-from shared.llm.provedores import ClienteLLM, modelo_da_tarefa
+from shared.llm.provedores import ClienteLLM, modelo_efetivo
 from shared.llm.tokens import estimar_mensagens
 
 VERSAO_DO_EXTRATOR = "grafo-temporal-2"  # 2: regras de ator da revisão da Sabrina (Fase 3)
@@ -346,7 +346,7 @@ def interpretar(bruto: str, trecho: str, data_do_documento: date | None = None) 
 class ExtratorTemporal:
     def __init__(self, cliente: ClienteLLM) -> None:
         self.cliente = cliente
-        self.modelo = modelo_da_tarefa(cliente.settings, "extracao")
+        self.modelo = modelo_efetivo(cliente.settings, "extracao")
         self.nome = f"{self.modelo}/{VERSAO_DO_EXTRATOR}"
 
     def estimar_entrada(

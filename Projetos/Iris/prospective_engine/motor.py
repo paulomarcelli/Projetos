@@ -32,7 +32,7 @@ from prospective_engine.validacao import (
     interpretar_cenarios,
     interpretar_estrutura,
 )
-from shared.llm.provedores import ClienteLLM, modelo_da_tarefa
+from shared.llm.provedores import ClienteLLM, modelo_efetivo
 from shared.llm.tokens import estimar_mensagens
 
 logger = logging.getLogger(__name__)
@@ -123,7 +123,7 @@ class MotorProspectivo:
     def __init__(self, cliente: ClienteLLM, *, teto_usd: float = TETO_PADRAO_USD) -> None:
         self.cliente = cliente
         self.teto_usd = teto_usd
-        self.modelos = {e: modelo_da_tarefa(cliente.settings, t) for e, t in ETAPAS.items()}
+        self.modelos = {e: modelo_efetivo(cliente.settings, t) for e, t in ETAPAS.items()}
 
     # ------------------------------------------------------------------ estimativa
 
@@ -193,7 +193,7 @@ class MotorProspectivo:
             if not resposta.de_cache:
                 custo = (
                     custo_para_orcamento(
-                        self.cliente.provedor.nome,
+                        resposta.provedor or self.cliente.provedor.nome,
                         resposta.modelo,
                         resposta.tokens_cache_acerto,
                         resposta.tokens_cache_falha,

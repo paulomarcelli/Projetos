@@ -17,15 +17,20 @@ Tabelas `optimizer_events` e `optimizer_reservations`: migração `0008` (só cr
 
 Configuração (`.env`):
 - `OPTIMIZER_USER_DAILY_USD` (padrão 1,00): por usuário, por dia;
-- `OPTIMIZER_DAILY_USD` (padrão 5,00): todos juntos, por dia.
+- `OPTIMIZER_DAILY_USD` (padrão 5,00): todos juntos, por dia;
+- `OPTIMIZER_IP_DAILY_USD` (vazio = o do usuário): por IP, por dia (migração `0009`; sem IP, balde `local`);
+- `OPTIMIZER_ADMIN_TOKEN` (vazio = desligado): cabeçalho `X-Iris-Admin` para ver o Monitor de todos.
 
-**Usuário** = cabeçalho `X-Iris-Usuario` (1–64 caracteres entre letras, números, `_ . -`; sem ele, `anonimo`). Não é
-autenticação: só reparte o orçamento. O limite global protege de quem troca o cabeçalho.
+**Usuário** = cabeçalho `X-Iris-Usuario` (1–64 caracteres entre letras, números, `_ . -`; sem ele, `anonimo@<ip>`).
+**Não é autenticação, só separação:** reparte o orçamento e separa o que cada um vê. O limite por IP e o global
+protegem de quem troca o cabeçalho. A reserva vence em 45 min (a geração tem 30). Evento que o banco recusou fica
+em `monitor_bd.PENDENTES`, conta no orçamento e é gravado na próxima chamada (perde-se só se o processo morrer).
 
 Rotas (`backend/api/routes_conversa.py`), só JSON:
 - `GET /optimizer/monitor?por=tarefa|modelo|usuario|origem|dia&desde&ate&usuario`: período [desde, ate) com fuso,
   padrão últimas 24 h, no máximo 366 dias;
 - `GET /optimizer/budget`: gasto, reservado e disponível hoje para o usuário do cabeçalho, e o global.
 
-Só a conversa e `POST /prospective/analyses` gravam no banco e reservam orçamento. `/news/ask` e a extração do grafo
-seguem com o Monitor do processo (memória e log).
+A conversa, `POST /prospective/analyses` e `POST /news/ask` (origem `news`) reservam orçamento e gravam no banco. A
+extração do grafo (coletor e CLI) e a CLI `gerar` não reservam (têm o `--teto-usd`), mas gravam o gasto no banco
+(usuário `sistema`), que entra no limite global do dia. `GET /optimizer/monitor` mostra só o gasto de quem pede.

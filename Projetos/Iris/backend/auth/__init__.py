@@ -193,35 +193,67 @@ def identidade(request: Request) -> str:
 # ------------------------------------------------------------------ limite de tentativas
 
 
-def conferir_tentativas(request: Request, email: str) -> None:
+def _chave_da_trava(texto: str) -> int:
+    """Chave de pg_advisory_xact_lock (bigint com sinal) a partir de um texto."""
+    return int.from_bytes(hashlib.sha256(texto.encode()).digest()[:8], "big", signed=True)
+
+
+def atraso_de_tentativas(total_do_email: int, *, por_email: int, teto: float) -> float:
+    """Espera antes de conferir a senha: cresce (0,25 s, 0,5 s, 1 s...) quando o e-mail, somando
+    todos os IPs, passou de `por_email` tentativas; nunca passa de `teto`."""
+    excesso = total_do_email - por_email
+    if excesso <= 0 or teto <= 0:
+        return 0.0
+    return min(teto, 0.25 * 2 ** min(excesso - 1, 16))
+
+
+def reservar_tentativa(request: Request, email: str) -> float:
+    """Confere os limites e GRAVA a tentativa antes da senha ser conferida (S3 da rev6).
+
+    Contagem e gravação ficam numa transação com travas consultivas do IP e do e-mail (sempre
+    nessa ordem): pedidos em paralelo esperam a vez e não passam todos pela contagem. Limites
+    (janela de 15 min): por IP; por e-mail vindo deste IP (quem erra de outro IP não tranca o
+    dono, M2); e por e-mail somando todos os IPs (teto maior). Levanta 429 acima de algum deles;
+    senão devolve o atraso, em segundos, que o chamador deve esperar.
+    """
     settings = request.app.state.settings
     fabrica = request.app.state.session_factory
+    ip, email_sha = _ip(request)[:64], sha256(email)
     desde = datetime.now(UTC) - JANELA_DE_TENTATIVAS
-    with fabrica() as s:
-        por_ip = s.scalar(
-            select(func.count())
-            .select_from(AuthAttempt)
-            .where(AuthAttempt.ip == _ip(request)[:64], AuthAttempt.at >= desde)
-        )
-        por_email = s.scalar(
-            select(func.count())
-            .select_from(AuthAttempt)
-            .where(AuthAttempt.email_sha256 == sha256(email), AuthAttempt.at >= desde)
-        )
-    if por_ip >= settings.auth_tentativas_por_ip or por_email >= settings.auth_tentativas_por_email:
-        raise ErroDocumento(
-            429, "too_many_attempts", "Muitas tentativas. Espere alguns minutos e tente de novo."
-        )
 
+    def contar(*filtros) -> int:
+        consulta = select(func.count()).select_from(AuthAttempt).where(AuthAttempt.at >= desde)
+        return s.scalar(consulta.where(*filtros))
 
-def registrar_tentativa(request: Request, email: str) -> None:
-    fabrica = request.app.state.session_factory
     with fabrica() as s, s.begin():
-        s.add(
-            AuthAttempt(
-                id=uuid.uuid4(),
-                ip=_ip(request)[:64],
-                email_sha256=sha256(email),
-                at=datetime.now(UTC),
+        s.execute(select(func.pg_advisory_xact_lock(_chave_da_trava("ip:" + ip))))
+        s.execute(select(func.pg_advisory_xact_lock(_chave_da_trava("email:" + email_sha))))
+        por_ip = contar(AuthAttempt.ip == ip)
+        do_par = contar(AuthAttempt.ip == ip, AuthAttempt.email_sha256 == email_sha)
+        do_email = contar(AuthAttempt.email_sha256 == email_sha)
+        if (
+            por_ip >= settings.auth_tentativas_por_ip
+            or do_par >= settings.auth_tentativas_por_email
+            or do_email >= settings.auth_tentativas_por_email_global
+        ):
+            raise ErroDocumento(
+                429,
+                "too_many_attempts",
+                "Muitas tentativas. Espere alguns minutos e tente de novo.",
             )
-        )
+        s.add(AuthAttempt(id=uuid.uuid4(), ip=ip, email_sha256=email_sha, at=datetime.now(UTC)))
+    return atraso_de_tentativas(
+        do_email + 1, por_email=settings.auth_tentativas_por_email, teto=settings.auth_atraso_max_s
+    )
+
+
+def esquecer_tentativas(request: Request, email: str) -> None:
+    """Depois do login certo, as falhas daquele e-mail deixam de contar."""
+    with request.app.state.session_factory() as s, s.begin():
+        s.execute(delete(AuthAttempt).where(AuthAttempt.email_sha256 == sha256(email)))
+
+
+def derrubar_sessoes(s, user_id) -> None:
+    """Apaga TODAS as sessões de uma conta (dentro da transação `s`); usado quando a conta muda
+    de dono comprovado (S1 da rev6: pré-sequestro)."""
+    s.execute(delete(UserSession).where(UserSession.user_id == user_id))

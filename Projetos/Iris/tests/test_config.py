@@ -122,3 +122,11 @@ def test_endereco_da_deepseek_exige_https(make_settings, endereco):
 def test_endereco_da_deepseek_https_ou_local(make_settings):
     assert make_settings(deepseek_base_url="https://api.deepseek.com/v1").deepseek_base_url
     assert make_settings(deepseek_base_url="http://127.0.0.1:8080").deepseek_base_url
+
+
+def test_producao_exige_endereco_publico(make_settings):
+    """B2 (rev6): sem IRIS_URL_PUBLICA, o retorno do Google sairia do Host do pedido."""
+    with pytest.raises(ValidationError, match="IRIS_URL_PUBLICA"):
+        make_settings(app_env="production")
+    s = make_settings(app_env="production", iris_url_publica="https://iris.example")
+    assert s.iris_url_publica == "https://iris.example"

@@ -33,3 +33,20 @@ def test_sem_build_a_api_segue_sozinha(make_settings, tmp_path):
     )
     with TestClient(app) as c:
         assert c.get("/app").status_code == 404
+
+
+def test_csp_libera_so_o_script_em_linha_do_build(make_settings, tmp_path):
+    """B4 (rev6): o script do tema entra pelo hash; nenhum 'unsafe-inline' para scripts."""
+    import base64
+    import hashlib
+
+    corpo = 'document.documentElement.dataset.tema = "claro";'
+    dist = tmp_path / "dist"
+    dist.mkdir()
+    (dist / "index.html").write_text(f"<!doctype html><script>{corpo}</script>", "utf-8")
+    app = create_app(make_settings(storage_dir=tmp_path / "pdfs", iris_frontend_dist=dist))
+    esperado = base64.b64encode(hashlib.sha256(corpo.encode()).digest()).decode()
+    with TestClient(app) as c:
+        csp = c.get("/entrar").headers["content-security-policy"]
+    script_src = next(p for p in csp.split("; ") if p.startswith("script-src"))
+    assert f"'sha256-{esperado}'" in script_src and "unsafe-inline" not in script_src

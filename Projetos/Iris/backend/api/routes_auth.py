@@ -22,29 +22,30 @@ Não revelar quem tem conta:
 from __future__ import annotations
 
 import logging
+import time
 from typing import Annotated
 
 from fastapi import APIRouter, Request, Response
 from fastapi.responses import RedirectResponse
 from pydantic import BaseModel, ConfigDict, StringConstraints
-from sqlalchemy import delete, select
+from sqlalchemy import select
 
 from backend.api.routes_news import ERROS
 from backend.auth import (
     abrir_sessao,
     conferir_csrf,
-    conferir_tentativas,
+    derrubar_sessoes,
+    esquecer_tentativas,
     fechar_sessao,
     google,
     hash_da_senha,
     ler_sessao,
     nome_do_cookie,
     normalizar_email,
-    registrar_tentativa,
+    reservar_tentativa,
     senha_confere,
-    sha256,
 )
-from database.models import AuthAttempt, User
+from database.models import User
 from ingestion import errors
 from ingestion.errors import ErroDocumento
 
@@ -119,8 +120,7 @@ def _retorno_do_google(request: Request) -> str:
 def criar_conta(request: Request, response: Response, corpo: PedidoDeConta) -> Resultado:
     fabrica = _fabrica(request)
     email = normalizar_email(corpo.email)
-    conferir_tentativas(request, "criar:" + email)
-    registrar_tentativa(request, "criar:" + email)  # conta para o limite por IP
+    time.sleep(reservar_tentativa(request, "criar:" + email))  # conta também para o limite por IP
     senha = hash_da_senha(corpo.senha)  # sempre: o tempo não diz se o e-mail existe
     with fabrica() as s:
         existe = s.scalar(select(User.id).where(User.email == email))
@@ -139,16 +139,15 @@ def criar_conta(request: Request, response: Response, corpo: PedidoDeConta) -> R
 def entrar(request: Request, response: Response, corpo: PedidoDeEntrada) -> Resultado:
     fabrica = _fabrica(request)
     email = normalizar_email(corpo.email)
-    conferir_tentativas(request, email)
+    # A tentativa é gravada ANTES do Argon2 (S3 da rev6): chutes em paralelo não furam o limite.
+    time.sleep(reservar_tentativa(request, email))
     with fabrica() as s:
         usuario = s.scalar(select(User).where(User.email == email))
         if usuario is not None:
             s.expunge(usuario)
     if not senha_confere(usuario.password_hash if usuario else None, corpo.senha):
-        registrar_tentativa(request, email)
         raise ErroDocumento(401, "invalid_credentials", "E-mail ou senha incorretos.")
-    with fabrica() as s, s.begin():
-        s.execute(delete(AuthAttempt).where(AuthAttempt.email_sha256 == sha256(email)))
+    esquecer_tentativas(request, email)
     abrir_sessao(request, response, usuario)
     return Resultado()
 
@@ -233,10 +232,19 @@ def google_retorno(request: Request, code: str | None = None, state: str | None 
             if usuario is None:
                 usuario = User(email=email, name=str(dados.get("name") or "")[:120])
                 s.add(usuario)
-            elif not usuario.email_verified:
-                # Pré-sequestro: quem criou a conta com senha não provou ser dono do e-mail; o
-                # Google provou. A senha de quem não provou deixa de valer.
-                usuario.password_hash = None
+            elif usuario.google_sub is not None:
+                # B1 da rev6: a conta já é de outra identidade Google com este e-mail (endereço
+                # reciclado). Não troca de dono.
+                logger.warning("Login com o Google recusado: e-mail ligado a outro sub")
+                return falha
+            else:
+                if not usuario.email_verified:
+                    # Pré-sequestro: quem criou a conta com senha não provou ser dono do e-mail;
+                    # o Google provou. A senha de quem não provou deixa de valer.
+                    usuario.password_hash = None
+                # S1 da rev6: a conta passa a ter dono comprovado; nenhuma sessão aberta antes
+                # (talvez pelo atacante) continua valendo.
+                derrubar_sessoes(s, usuario.id)
             usuario.google_sub = dados["sub"]
         usuario.email_verified = True
         s.commit()

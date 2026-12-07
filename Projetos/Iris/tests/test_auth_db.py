@@ -331,3 +331,157 @@ def test_cookie_do_fluxo_adulterado_e_recusado():
             state="qualquer",
             code="c",
         )
+
+
+# ------------------------------------------------------------------ revisão da Sabrina (rev6)
+
+
+def _google_com(make_settings, tmp_path, sub="1234567890", email="Ana@Exemplo.org", **config):
+    nonce = {}
+
+    def responder(_pedido):
+        afirmacoes = dict(
+            iss="https://accounts.google.com",
+            aud=CLIENT_ID,
+            exp=time.time() + 300,
+            nonce=nonce["v"],
+            sub=nonce.get("sub", sub),
+            email=email,
+            email_verified=True,
+        )
+        return httpx.Response(200, json={"id_token": _id_token(**afirmacoes)})
+
+    app, _ = _google_app(make_settings, tmp_path, responder)
+
+    def entrar_com_google(c, sub_agora=None):
+        if sub_agora:
+            nonce["sub"] = sub_agora
+        _, q = _iniciar(c)
+        nonce["v"] = q["nonce"]
+        return c.get(f"/auth/google/retorno?code=abc&state={q['state']}", follow_redirects=False)
+
+    return app, entrar_com_google
+
+
+def test_s1_presequestro_derruba_as_sessoes_do_atacante(make_settings, tmp_path, limpo):
+    app, entrar_com_google = _google_com(make_settings, tmp_path)
+    with _cliente(app) as atacante, _cliente(app) as vitima:
+        atacante.post("/auth/criar-conta", json=CONTA)  # e-mail da vítima, sem prova
+        assert atacante.get("/auth/eu").json()["usuario"] is not None
+        assert entrar_com_google(vitima).headers["location"] == "/app"
+        assert vitima.get("/auth/eu").json()["usuario"]["google"] is True
+        assert atacante.get("/auth/eu").json()["usuario"] is None  # a sessão dele morreu
+
+
+def test_b1_conta_ligada_a_um_sub_recusa_outro_sub(make_settings, tmp_path, limpo, fabrica):
+    app, entrar_com_google = _google_com(make_settings, tmp_path)
+    with _cliente(app) as c:
+        assert entrar_com_google(c).headers["location"] == "/app"
+    with _cliente(app) as outro:
+        r = entrar_com_google(outro, sub_agora="999")  # mesmo e-mail (reciclado), outra pessoa
+        assert r.headers["location"] == "/entrar?erro=google"
+        assert outro.get("/auth/eu").json()["usuario"] is None
+    with fabrica() as s:
+        assert s.scalars(select(User)).one().google_sub == "1234567890"
+
+
+def test_s3_chutes_em_paralelo_respeitam_o_limite(make_settings, tmp_path, limpo):
+    from concurrent.futures import ThreadPoolExecutor
+
+    app = _app(make_settings, tmp_path, auth_atraso_max_s=0)
+    with _cliente(app) as c:
+        c.post("/auth/criar-conta", json=CONTA)
+
+        def chute(_):
+            return c.post("/auth/entrar", json={"email": CONTA["email"], "senha": "errada!!"})
+
+        with ThreadPoolExecutor(16) as pool:
+            codigos = [r.status_code for r in pool.map(chute, range(16))]
+    assert codigos.count(401) == 5 and codigos.count(429) == 11
+
+
+def _de_ip(ip):
+    return {"X-Forwarded-For": f"forjado-{ip}, {ip}"}
+
+
+def test_m2_quem_erra_de_outro_ip_nao_tranca_a_vitima(make_settings, tmp_path, limpo):
+    app = _app(make_settings, tmp_path, iris_proxy_saltos=1, auth_atraso_max_s=0)
+    with _cliente(app) as c:
+        c.post("/auth/criar-conta", json=CONTA, headers=_de_ip("198.51.100.7"))
+        errada = {"email": CONTA["email"], "senha": "errada!!"}
+        for _ in range(5):
+            assert (
+                c.post("/auth/entrar", json=errada, headers=_de_ip("203.0.113.66")).status_code
+                == 401
+            )
+        r = c.post("/auth/entrar", json=errada, headers=_de_ip("203.0.113.66"))
+        assert r.status_code == 429  # o atacante, no IP dele, fica limitado
+        certa = {"email": CONTA["email"], "senha": CONTA["senha"]}
+        assert c.post("/auth/entrar", json=certa, headers=_de_ip("198.51.100.7")).status_code == 200
+
+
+def test_m2_limite_global_por_email_existe(make_settings, tmp_path, limpo):
+    app = _app(
+        make_settings,
+        tmp_path,
+        iris_proxy_saltos=1,
+        auth_atraso_max_s=0,
+        auth_tentativas_por_email_global=8,
+    )
+    with _cliente(app) as c:
+        errada = {"email": "alvo@exemplo.org", "senha": "errada!!"}
+        for i in range(8):
+            assert (
+                c.post("/auth/entrar", json=errada, headers=_de_ip(f"203.0.113.{i}")).status_code
+                == 401
+            )
+        r = c.post("/auth/entrar", json=errada, headers=_de_ip("203.0.113.200"))
+        assert r.status_code == 429
+
+
+def test_atraso_cresce_e_tem_teto():
+    from backend.auth import atraso_de_tentativas
+
+    assert atraso_de_tentativas(4, por_email=5, teto=3.0) == 0
+    assert (
+        0
+        < atraso_de_tentativas(6, por_email=5, teto=3.0)
+        < atraso_de_tentativas(9, por_email=5, teto=3.0)
+    )
+    assert atraso_de_tentativas(500, por_email=5, teto=3.0) == 3.0
+
+
+def test_s2_ip_vem_do_salto_do_proxy_nao_do_cliente(make_settings, tmp_path, limpo):
+    app = _app(make_settings, tmp_path, iris_proxy_saltos=1, auth_tentativas_por_ip=3)
+    with _cliente(app) as c:
+        for i in range(3):  # o cliente troca o primeiro item; o Render acrescenta o real no fim
+            h = {"X-Forwarded-For": f"10.0.0.{i}, 203.0.113.9"}
+            c.post("/auth/entrar", json={"email": f"x{i}@exemplo.org", "senha": "x"}, headers=h)
+        h = {"X-Forwarded-For": "10.9.9.9, 203.0.113.9"}
+        r = c.post("/auth/entrar", json={"email": "y@exemplo.org", "senha": "x"}, headers=h)
+        assert r.status_code == 429
+        b = c.get("/optimizer/budget", headers={"X-Forwarded-For": "1.2.3.4, 203.0.113.9"})
+        assert b.json()["usuario"] == "anonimo@203.0.113.9"
+    # sem proxy declarado, o cabeçalho é ignorado
+    with _cliente(_app(make_settings, tmp_path)) as c:
+        b = c.get("/optimizer/budget", headers={"X-Forwarded-For": "1.2.3.4"})
+        assert b.json()["usuario"] == "anonimo@testclient"
+
+
+def test_b3_docs_fechados_com_login_exigido(make_settings, tmp_path, limpo):
+    with _cliente(_app(make_settings, tmp_path, iris_exigir_login=True)) as c:
+        assert c.get("/docs").status_code == 404
+        assert c.get("/openapi.json").status_code == 404
+    with _cliente(_app(make_settings, tmp_path)) as c:
+        assert c.get("/openapi.json").status_code == 200
+
+
+def test_b4_cabecalhos_de_seguranca(make_settings, tmp_path, limpo):
+    with _cliente(_app(make_settings, tmp_path)) as c:
+        r = c.get("/auth/eu")
+    h = r.headers
+    assert h["x-content-type-options"] == "nosniff"
+    assert "frame-ancestors 'none'" in h["content-security-policy"]
+    assert "script-src 'self'" in h["content-security-policy"]
+    assert h["x-frame-options"] == "DENY"
+    assert h["strict-transport-security"].startswith("max-age=")

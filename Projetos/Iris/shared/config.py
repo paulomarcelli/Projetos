@@ -10,7 +10,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
-from pydantic import Field, SecretStr, ValidationError, field_validator
+from pydantic import Field, SecretStr, ValidationError, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy.engine import make_url
 from sqlalchemy.exc import ArgumentError
@@ -180,9 +180,18 @@ class Settings(BaseSettings):
     # Envio de e-mail (recuperação de senha e confirmação): nenhum serviço escolhido ainda.
     # Enquanto for "desligado", essas rotas respondem "indisponivel".
     iris_email_envio: Literal["desligado"] = "desligado"
-    # Tentativas de entrar que falharam, numa janela de 15 minutos, antes do 429.
+    # Tentativas de entrar ou criar conta numa janela de 15 minutos, antes do 429: por IP, por
+    # e-mail vindo de um mesmo IP (quem erra de outro IP não tranca o dono, M2 da rev6) e por
+    # e-mail somando todos os IPs (teto maior). Acima de `auth_tentativas_por_email` no total, cada
+    # tentativa espera um pouco mais, até `auth_atraso_max_s` segundos.
     auth_tentativas_por_ip: int = Field(default=20, ge=1, le=1000)
     auth_tentativas_por_email: int = Field(default=5, ge=1, le=100)
+    auth_tentativas_por_email_global: int = Field(default=50, ge=1, le=10_000)
+    auth_atraso_max_s: float = Field(default=3.0, ge=0, le=30)
+    # Proxies reversos confiáveis à frente da API (S2 da rev6). 0: o IP é o da conexão e o
+    # X-Forwarded-For é ignorado. N: o IP é o N-ésimo item a partir do FIM do X-Forwarded-For
+    # (o que o proxy acrescentou); os itens à esquerda vêm do cliente e não valem. Render: 1.
+    iris_proxy_saltos: int = Field(default=0, ge=0, le=5)
     # Build do frontend servido pela API (mesma origem). Vazio: frontend/dist, se existir.
     iris_frontend_dist: Path | None = Field(
         default_factory=lambda: Path(__file__).resolve().parents[1] / "frontend" / "dist"
@@ -281,6 +290,13 @@ class Settings(BaseSettings):
         if isinstance(valor, str) and not valor.strip():
             return None
         return valor
+
+    @model_validator(mode="after")
+    def _producao_exige_url_publica(self) -> Settings:
+        # B2 da rev6: sem ela, o retorno do Google e a origem aceita viriam do Host do pedido.
+        if self.app_env == "production" and not self.iris_url_publica:
+            raise ValueError("IRIS_URL_PUBLICA é obrigatória com APP_ENV=production")
+        return self
 
     @property
     def max_upload_bytes(self) -> int:

@@ -18,7 +18,7 @@ services:
     region: virginia          # a mesma do banco; não muda depois de criado
     plan: 0.5c-512mb          # basta com embeddings desligados; ver HOSPEDAGEM.md para ligá-los
     healthCheckPath: /health
-    autoDeploy: true
+    autoDeploy: false         # até o Paulo decidir; o deploy é manual (Manual Deploy)
     buildFilter:
       paths:
         - Projetos/Iris/**
@@ -50,9 +50,10 @@ services:
         value: deepseek
       - key: DEEPSEEK_API_KEY
         sync: false
-      # Atrás do proxy do Render: o IP do cliente vem do X-Forwarded-For (limites por IP).
-      - key: FORWARDED_ALLOW_IPS
-        value: "*"
+      # Atrás do proxy do Render: o IP do cliente é o último item do X-Forwarded-For (o que o
+      # Render acrescenta); os anteriores vêm do cliente e não valem. Conferir (HOSPEDAGEM.md).
+      - key: IRIS_PROXY_SALTOS
+        value: "1"
       # Memória: os modelos locais de embeddings e rerank não foram medidos em 512 MB.
       - key: EMBEDDINGS_BACKEND
         value: desligado

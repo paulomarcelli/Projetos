@@ -29,6 +29,12 @@ from backend.api.upload_limit import CorpoGrandeDemais, LimiteDeUpload
 from backend.auth import identidade
 from backend.auth.origem import ConferenciaDeOrigem
 from backend.frontend_estatico import FrontendEstatico
+from backend.seguranca import (
+    CabecalhosDeSeguranca,
+    IpDoProxy,
+    hashes_dos_scripts_em_linha,
+    politica_de_conteudo,
+)
 from database.session import build_engine, build_session_factory
 from ingestion import errors
 from ingestion.storage import Armazenamento, StorageError
@@ -95,6 +101,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "Fase 6: login (e-mail e senha, Google) com sessão em cookie."
         ),
         lifespan=lifespan,
+        # B3 da rev6: o mapa da API fica fechado com login exigido ou em produção.
+        **(
+            {"docs_url": None, "redoc_url": None, "openapi_url": None}
+            if settings.iris_exigir_login or settings.app_env == "production"
+            else {}
+        ),
     )
     # Estado compartilhado, definido já na criação para funcionar também em testes sem lifespan.
     app.state.settings = settings
@@ -110,6 +122,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         max_bytes=settings.max_upload_bytes,
         max_mb=settings.max_upload_mb,
     )
+    # Por fora de tudo (o último adicionado roda primeiro): cabeçalhos em toda resposta, inclusive
+    # nas recusas; e, antes deles, o IP real do cliente atrás do proxy.
+    app.add_middleware(
+        CabecalhosDeSeguranca,
+        csp=politica_de_conteudo(hashes_dos_scripts_em_linha(settings.iris_frontend_dist)),
+        hsts=settings.iris_cookie_seguro,
+    )
+    app.add_middleware(IpDoProxy, saltos=settings.iris_proxy_saltos)
     _registrar_tratadores(app, settings)
     app.include_router(routes_health.router)
     # Fase 6: com IRIS_EXIGIR_LOGIN, documentos, notícias, busca e grafo também pedem sessão; com

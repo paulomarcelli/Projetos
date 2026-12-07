@@ -436,8 +436,19 @@ Contrato em `backend/api/routes_auth.py`; regras em `backend/auth/`.
   cabeçalho `X-Iris-CSRF`, que é exigido nos pedidos que mudam estado com sessão (**403**
   `csrf_invalido`). Além disso, `ConferenciaDeOrigem` recusa POST, PUT, PATCH e DELETE de outra
   origem, por `Origin` ou `Sec-Fetch-Site` (**403** `cross_origin`).
-- **Limite de tentativas** (`auth_attempts`), numa janela de 15 minutos: 20 por IP
-  (`AUTH_TENTATIVAS_POR_IP`) e 5 por e-mail (`AUTH_TENTATIVAS_POR_EMAIL`). Criar conta também conta.
+- **Limite de tentativas** (`auth_attempts`), numa janela de 15 minutos:
+  - 20 por IP (`AUTH_TENTATIVAS_POR_IP`);
+  - 5 por e-mail vindo do mesmo IP (`AUTH_TENTATIVAS_POR_EMAIL`): quem erra de outro IP não tranca o dono;
+  - 50 por e-mail somando todos os IPs (`AUTH_TENTATIVAS_POR_EMAIL_GLOBAL`);
+  - atraso crescente a partir da 6ª no total, até `AUTH_ATRASO_MAX_S` (3 s).
+  A tentativa é **gravada antes** de conferir a senha, numa transação com travas consultivas do IP
+  e do e-mail; por isso chutes em paralelo não furam o limite. Criar conta também conta.
+- **IP do cliente:** com `IRIS_PROXY_SALTOS=N`, é o N-ésimo item a partir do fim do
+  `X-Forwarded-For` (`backend/seguranca.py`). Com 0 (padrão), é o IP da conexão.
+- **Cabeçalhos:** HSTS (com `IRIS_COOKIE_SEGURO`), CSP (scripts só da origem, mais o hash do script
+  em linha do `index.html`), `frame-ancestors 'none'`, `X-Frame-Options: DENY` e `nosniff`.
+  `/docs`, `/redoc` e `/openapi.json` ficam fechados com `IRIS_EXIGIR_LOGIN` ou `APP_ENV=production`,
+  e produção exige `IRIS_URL_PUBLICA`.
 - **Não revelar contas:** entrar dá a mesma mensagem e o mesmo tempo. Criar conta devolve o mesmo
   corpo exista ou não o e-mail, mas só a conta nova recebe o cookie. Essa diferença só se fecha
   com a confirmação por e-mail.
@@ -448,6 +459,9 @@ Contrato em `backend/api/routes_auth.py`; regras em `backend/auth/`.
   - A conta é ligada pelo `sub` ou pelo e-mail.
   - Se o e-mail já tinha conta com senha **não confirmada**, a senha deixa de valer. Isso protege
     contra o pré-sequestro: alguém cadastra o e-mail de outra pessoa antes dela.
+  - Ao ligar o Google a uma conta que já existia, **todas as sessões dela caem**: a do atacante do
+    pré-sequestro também.
+  - Uma conta já ligada a um `sub` recusa outro `sub` com o mesmo e-mail (endereço reciclado).
 - **Quem é o usuário** (`backend.auth.identidade`), em análises, conversa, orçamento, Monitor e
   `/news/ask`:
   - com sessão, `u-<id>`;

@@ -54,7 +54,14 @@ def test_rrf_premia_o_que_aparece_nas_duas_buscas():
 
 def resultado(n: int, artigo: uuid.UUID, texto: str) -> Resultado:
     return Resultado(
-        n, artigo, texto, f"Matéria {n}", "exemplo.org", f"https://exemplo.org/{n}", None
+        chunk_id=n,
+        fonte_id=artigo,
+        tipo="noticia",
+        texto=texto,
+        titulo=f"Matéria {n}",
+        veiculo="exemplo.org",
+        url=f"https://exemplo.org/{n}",
+        publicada_em=None,
     )
 
 

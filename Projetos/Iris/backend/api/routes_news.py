@@ -1,13 +1,15 @@
 """Endpoints das notícias em tempo real, da busca (RAG híbrido), das perguntas e do grafo.
 
 SEGURANÇA: como os de documentos, estes endpoints NÃO têm autenticação. `POST /news/collect` e
-`POST /news/ask` geram custo na OpenAI: não exponha a API sem autenticação e limite de requisições.
+`POST /news/ask` geram custo no provedor de LLM (DeepSeek por padrão): não exponha a API sem
+autenticação e limite de requisições.
 """
 
 from __future__ import annotations
 
 import asyncio
 import json
+import logging
 import uuid
 from collections.abc import AsyncIterator, Iterator
 from datetime import UTC, datetime
@@ -31,9 +33,22 @@ from graphrag.normalizacao import normalizar
 from ingestion import errors
 from ingestion.errors import ErroDocumento
 from ingestion.schemas import ErroResposta
+from optimizer.precos import custo_para_orcamento
+from optimizer.token_guard import OrcamentoExcedido
 from rag import busca, resposta
+from rag.modelos_locais import reranqueador_ou_nada
 from shared.config import Settings
+from shared.llm.erros import (
+    LLMAuthenticationError,
+    LLMError,
+    LLMRateLimitError,
+    LLMUnavailableError,
+    traduzir_erro,
+)
 from shared.llm.langchain import criar_chat
+from shared.llm.provedores import SAIDA_PADRAO
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(tags=["notícias"])
 ERROS: dict[int | str, dict] = {c: {"model": ErroResposta} for c in (404, 422, 500, 503)}
@@ -41,8 +56,22 @@ ERROS: dict[int | str, dict] = {c: {"model": ErroResposta} for c in (404, 422, 5
 
 def llm_nao_configurado() -> ErroDocumento:
     return ErroDocumento(
-        503, "llm_not_configured", "Defina OPENAI_API_KEY para usar perguntas com IA."
+        503,
+        "llm_not_configured",
+        "Configure o provedor de LLM (LLM_PROVIDER e DEEPSEEK_API_KEY ou OPENAI_API_KEY) para usar "
+        "perguntas com IA.",
     )
+
+
+def erro_do_llm(erro: LLMError) -> ErroDocumento:
+    """Erro do provedor de IA em resposta HTTP, só com a mensagem fixa já traduzida."""
+    if isinstance(erro, LLMAuthenticationError):
+        return ErroDocumento(502, "llm_auth_failed", str(erro))
+    if isinstance(erro, LLMRateLimitError):
+        return ErroDocumento(429, "llm_rate_limited", str(erro))
+    if isinstance(erro, LLMUnavailableError):
+        return ErroDocumento(503, "llm_unavailable", str(erro))
+    return ErroDocumento(502, "llm_error", str(erro))
 
 
 def sessao_dep(request: Request) -> Iterator[Session]:
@@ -121,7 +150,9 @@ class Pergunta(BaseModel):
 
 class FonteDaResposta(BaseModel):
     numero: int
-    article_id: uuid.UUID
+    article_id: uuid.UUID | None = Field(
+        description="None quando a matéria já saiu da base e a fonte veio do retrato do grafo."
+    )
     titulo: str
     veiculo: str
     url: str
@@ -159,10 +190,17 @@ class RelacaoDaEntidade(BaseModel):
     tipo: str
     destino: str
     evidencia: str
-    article_id: uuid.UUID
+    article_id: uuid.UUID | None = Field(
+        description="Matéria de origem; None para PDF ou para notícia que já saiu da base."
+    )
+    fonte_id: uuid.UUID | None = None
+    tipo_da_fonte: str | None = None
     titulo: str
     veiculo: str
     url: str
+    data: datetime | None = None
+    assercao: str | None = None
+    vigencia: str | None = None
 
 
 class EntidadeDetalhe(Entidade):
@@ -356,7 +394,14 @@ def pesquisar(
     desde: datetime | None = None,
 ) -> ResultadoDaBusca:
     embeddings = embeddings_ou_nada(settings)
-    resultados = busca.buscar(sessao, q, embeddings=embeddings, k=k, desde=desde)
+    resultados = busca.buscar(
+        sessao,
+        q,
+        embeddings=embeddings,
+        k=k,
+        filtros=busca.Filtros(desde=desde, tipos=("noticia",)),
+        reranqueador=reranqueador_ou_nada(settings),
+    )
     return ResultadoDaBusca(
         modo="hibrida" if embeddings is not None else "lexical",
         itens=[
@@ -376,16 +421,75 @@ def pesquisar(
     )
 
 
+# B6 da revisão: o máximo de uma pergunta, que se reserva no orçamento antes de chamar o modelo.
+# Até 20 trechos (~30 mil tokens de entrada, sem acerto de cache) e a saída padrão, no pior preço
+# da tabela (o modelo de raciocínio no pico): cerca de US$ 0,048.
+RESERVA_DA_PERGUNTA_USD = round(custo_para_orcamento("", "", 0, 30_000, SAIDA_PADRAO), 4)
+
+
 @router.post("/news/ask", response_model=RespostaComFontes, responses=ERROS)
-def perguntar(sessao: SessaoDep, settings: SettingsDep, corpo: Pergunta) -> RespostaComFontes:
+def perguntar(
+    request: Request, sessao: SessaoDep, settings: SettingsDep, corpo: Pergunta
+) -> RespostaComFontes:
+    """Gasta crédito: reserva `RESERVA_DA_PERGUNTA_USD` no orçamento do usuário (cabeçalho
+    `X-Iris-Usuario`), do IP e global; sem espaço, 429 `budget_exceeded`."""
+    from backend.api.routes_conversa import identidade, ip_de, monitor_de, orcamento_de
+
     if not settings.llm_configured:
         raise llm_nao_configurado()
+    try:
+        usuario = identidade(request, request.headers.get("x-iris-usuario"))
+    except ValueError as erro:
+        raise ErroDocumento(422, "invalid_user", str(erro)) from None
+    fabrica = request.app.state.session_factory
+    if fabrica is None:
+        raise errors.banco_nao_configurado()
+    orcamento = orcamento_de(settings, fabrica)
+    try:
+        reserva = orcamento.reservar(
+            usuario, RESERVA_DA_PERGUNTA_USD, origem="news", ip=ip_de(request)
+        )
+    except OrcamentoExcedido as erro:
+        raise ErroDocumento(429, "budget_exceeded", str(erro)) from None
+    try:
+        return _responder(
+            sessao, settings, corpo, monitor_de(fabrica, usuario, "news", ip_de(request))
+        )
+    finally:
+        try:
+            orcamento.liberar(reserva)
+        except Exception as erro:  # a reserva vence sozinha
+            logger.warning("Não deu para liberar a reserva (%s)", type(erro).__name__)
+
+
+def _responder(sessao, settings: Settings, corpo: Pergunta, monitor) -> RespostaComFontes:
     embeddings = embeddings_ou_nada(settings)
-    resultados = busca.buscar(sessao, corpo.pergunta, embeddings=embeddings, k=corpo.k)
+    # Adaptativa: poucos trechos primeiro (menos tokens no prompt); mais só se faltar evidência.
+    resultados = busca.recuperar(
+        sessao,
+        corpo.pergunta,
+        embeddings=embeddings,
+        reranqueador=reranqueador_ou_nada(settings),
+        filtros=busca.Filtros(tipos=("noticia",)),
+        k_inicial=min(settings.rag_k_inicial, corpo.k),
+        k_maximo=corpo.k,
+        max_por_fonte=settings.rag_max_por_fonte,
+    ).resultados
     contexto = grafo_consulta.contexto(
         sessao, corpo.pergunta, chunk_ids=[r.chunk_id for r in resultados]
     )
-    r = resposta.responder(corpo.pergunta, resultados, contexto, criar_chat(settings))
+    try:
+        r = resposta.responder(
+            corpo.pergunta, resultados, contexto, criar_chat(settings, monitor=monitor)
+        )
+    except OrcamentoExcedido:
+        raise ErroDocumento(
+            429, "token_budget_exceeded", "O limite de tokens da IA para este processo acabou."
+        ) from None
+    except Exception as erro:  # erro do SDK pela LangChain: a mensagem original pode ter a chave
+        traduzido = traduzir_erro(erro, "provedor de IA", "LLM_MODEL_RESPOSTA")
+        logger.warning("Pergunta falhou no provedor de IA (%s)", type(traduzido).__name__)
+        raise erro_do_llm(traduzido) from None
     return RespostaComFontes(
         resposta=r.texto,
         fontes=[
@@ -421,7 +525,7 @@ def coletar_agora(request: Request, settings: SettingsDep) -> dict:
         settings,
         fabrica,
         embeddings=embeddings_ou_nada(settings),
-        extrator=extrator_ou_nada(settings),
+        extrator=extrator_ou_nada(settings, fabrica),
     )
     relatorio = coletor.executar()
     return json.loads(json.dumps(relatorio.__dict__))
@@ -459,13 +563,13 @@ def entidade(sessao: SessaoDep, entidade_id: int) -> EntidadeDetalhe:
     if e is None:
         raise errors.nao_encontrado()
     origem, destino = aliased(GraphEntity), aliased(GraphEntity)
+    # Sem juntar news_articles: PDF e notícia apagada pela retenção também aparecem (retrato).
     linhas = sessao.execute(
-        select(GraphRelation, origem.name, destino.name, NewsArticle)
+        select(GraphRelation, origem.name, destino.name)
         .join(origem, origem.id == GraphRelation.source_id)
         .join(destino, destino.id == GraphRelation.target_id)
-        .join(NewsArticle, NewsArticle.id == GraphRelation.article_id)
         .where((GraphRelation.source_id == e.id) | (GraphRelation.target_id == e.id))
-        .order_by(GraphRelation.created_at.desc())
+        .order_by(GraphRelation.doc_date.desc().nulls_last(), GraphRelation.id.desc())
         .limit(100)
     ).all()
     return EntidadeDetalhe(
@@ -481,12 +585,17 @@ def entidade(sessao: SessaoDep, entidade_id: int) -> EntidadeDetalhe:
                 tipo=r.kind,
                 destino=d,
                 evidencia=r.evidence,
-                article_id=a.id,
-                titulo=a.title,
-                veiculo=a.outlet,
-                url=a.url,
+                article_id=r.article_id,
+                fonte_id=r.doc_source_id,
+                tipo_da_fonte=r.doc_kind,
+                titulo=r.doc_title or "",
+                veiculo=r.doc_publisher or "",
+                url=r.doc_url or "",
+                data=r.doc_date,
+                assercao=r.assertion,
+                vigencia=r.validity,
             )
-            for r, o, d, a in linhas
+            for r, o, d in linhas
         ],
     )
 

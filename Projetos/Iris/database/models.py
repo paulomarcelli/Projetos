@@ -6,8 +6,9 @@ O arquivo PDF em si fica no disco (STORAGE_DIR). O banco guarda só a chave rela
 
 from __future__ import annotations
 
+import hashlib
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from enum import StrEnum
 
 from pgvector.sqlalchemy import Vector
@@ -16,7 +17,9 @@ from sqlalchemy import (
     Boolean,
     CheckConstraint,
     Computed,
+    Date,
     DateTime,
+    Float,
     ForeignKey,
     Index,
     Integer,
@@ -26,7 +29,7 @@ from sqlalchemy import (
     Uuid,
     func,
 )
-from sqlalchemy.dialects.postgresql import JSONB, TSVECTOR
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB, TSVECTOR
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from database.base import Base
@@ -166,10 +169,6 @@ class DocumentPage(Base):
 # Notícias em tempo real, RAG e GraphRAG (Fase 3). Migração 0003.
 # --------------------------------------------------------------------------------------------
 
-# A coluna de vetores tem dimensão fixa no banco. Trocar de modelo de embedding com outra dimensão
-# exige uma migração nova e reindexar (decisão 2 de docs/BACKEND.md).
-DIMENSAO_DOS_VETORES = 512
-
 
 class EtapaStatus(StrEnum):
     PENDENTE = "pending"
@@ -209,49 +208,187 @@ class NewsArticle(Base):
     graph_status: Mapped[str] = mapped_column(String(10), default=EtapaStatus.PENDENTE.value)
     error_code: Mapped[str | None] = mapped_column(String(50))
 
-    chunks: Mapped[list[NewsChunk]] = relationship(
-        back_populates="article",
-        order_by="NewsChunk.ordinal",
+
+# --------------------------------------------------------------------------------------------
+# Base documental única (Fase 1 da inteligência). Migração 0004.
+# PDF e notícia viram `sources` com o MESMO id do documento ou da matéria; os trechos de qualquer
+# fonte ficam em `source_chunks` (a antiga `news_chunks`, com os ids preservados) e os vetores em
+# `chunk_embeddings`. Três níveis: original (trecho literal, imutável no banco), sintético (texto
+# derivado, com `derived_from`) e semântico (vetores e grafo).
+# --------------------------------------------------------------------------------------------
+
+# Dimensão dos vetores locais (intfloat/multilingual-e5-base). Outra dimensão exige migração nova.
+DIMENSAO_DOS_VETORES = 768
+
+
+class SourceKind(StrEnum):
+    PDF = "pdf"
+    NOTICIA = "noticia"
+
+
+class Credibility(StrEnum):
+    ALTA = "alta"
+    MEDIA = "media"
+    BAIXA = "baixa"
+    NAO_AVALIADA = "nao_avaliada"
+
+
+class ChunkLevel(StrEnum):
+    ORIGINAL = "original"
+    SINTETICO = "sintetico"
+
+
+class Source(Base):
+    """Uma fonte da base única. `id` = `documents.id` (PDF) ou `news_articles.id` (notícia)."""
+
+    __tablename__ = "sources"
+    __table_args__ = (
+        CheckConstraint(f"kind IN ({_valores(SourceKind)})", name="tipo_valido"),
+        CheckConstraint(f"credibility IN ({_valores(Credibility)})", name="credibilidade_valida"),
+        CheckConstraint(f"index_status IN ({_valores(EtapaStatus)})", name="indexacao_valida"),
+        CheckConstraint(
+            "(kind = 'pdf' AND document_id = id AND news_article_id IS NULL) OR "
+            "(kind = 'noticia' AND news_article_id = id AND document_id IS NULL)",
+            name="origem_coerente",
+        ),
+        CheckConstraint(
+            "date_precision IS NULL OR date_precision IN ('dia', 'ano')", name="precisao_valida"
+        ),
+        Index("ix_sources_countries", "countries", postgresql_using="gin"),
+        Index("ix_sources_regions", "regions", postgresql_using="gin"),
+        Index("ix_sources_themes", "themes", postgresql_using="gin"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True)
+    kind: Mapped[str] = mapped_column(String(10), index=True)
+    document_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("documents.id", ondelete="CASCADE"), unique=True
+    )
+    news_article_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("news_articles.id", ondelete="CASCADE"), unique=True
+    )
+    title: Mapped[str] = mapped_column(Text)
+    url: Mapped[str | None] = mapped_column(Text)
+    publisher: Mapped[str | None] = mapped_column(Text)  # veículo, periódico ou editora
+    authors: Mapped[list[str]] = mapped_column(JSONB, default=list)
+    published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), index=True)
+    # "ano" quando só se sabe o ano (PDF): published_at fica em 1º de janeiro, sem fingir o dia.
+    date_precision: Mapped[str | None] = mapped_column(String(5))
+    language: Mapped[str | None] = mapped_column(String(35), index=True)
+    countries: Mapped[list[str]] = mapped_column(ARRAY(String(3)), default=list)
+    regions: Mapped[list[str]] = mapped_column(ARRAY(String(20)), default=list)
+    themes: Mapped[list[str]] = mapped_column(ARRAY(String(30)), default=list)
+    credibility: Mapped[str] = mapped_column(String(15), default=Credibility.NAO_AVALIADA.value)
+    # Hash do texto original inteiro e versão do pipeline que o indexou: se os dois não mudaram,
+    # a fonte não é reprocessada (ingestão incremental).
+    content_sha256: Mapped[str | None] = mapped_column(String(64))
+    pipeline_version: Mapped[str | None] = mapped_column(String(40))
+    index_status: Mapped[str] = mapped_column(String(10), default=EtapaStatus.PENDENTE.value)
+    index_error: Mapped[str | None] = mapped_column(String(50))
+    indexed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+    chunks: Mapped[list[SourceChunk]] = relationship(
+        back_populates="source",
+        order_by="SourceChunk.ordinal",
         cascade="all, delete-orphan",
         passive_deletes=True,
     )
 
 
-class NewsChunk(Base):
-    """Trecho indexado de uma matéria, com a posição exata no texto de origem (rastreabilidade)."""
+class SourceChunk(Base):
+    """Trecho de uma fonte, com a posição exata no texto de origem (na página, para PDF)."""
 
-    __tablename__ = "news_chunks"
+    __tablename__ = "source_chunks"
     __table_args__ = (
-        UniqueConstraint("article_id", "ordinal", name="uq_news_chunks_artigo_ordem"),
+        UniqueConstraint("source_id", "level", "ordinal", name="uq_source_chunks_fonte_ordem"),
         CheckConstraint("start_char >= 0 AND end_char > start_char", name="posicao_valida"),
-        Index("ix_news_chunks_tsv", "tsv", postgresql_using="gin"),
+        CheckConstraint(f"level IN ({_valores(ChunkLevel)})", name="nivel_valido"),
+        CheckConstraint("page_number IS NULL OR page_number >= 1", name="pagina_positiva"),
+        CheckConstraint(
+            "level <> 'sintetico' OR (derived_from IS NOT NULL AND generator IS NOT NULL)",
+            name="sintetico_rastreavel",
+        ),
+        Index("ix_source_chunks_tsv", "tsv", postgresql_using="gin"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    source_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("sources.id", ondelete="CASCADE"), index=True
+    )
+    level: Mapped[str] = mapped_column(String(10), default=ChunkLevel.ORIGINAL.value)
+    ordinal: Mapped[int] = mapped_column(Integer)
+    page_number: Mapped[int | None] = mapped_column(Integer)
+    text: Mapped[str] = mapped_column(Text)
+    start_char: Mapped[int] = mapped_column(Integer)
+    end_char: Mapped[int] = mapped_column(Integer)
+    text_sha256: Mapped[str] = mapped_column(String(64))
+    splitter_version: Mapped[str] = mapped_column(String(20))
+    language: Mapped[str | None] = mapped_column(String(35))
+    countries: Mapped[list[str]] = mapped_column(ARRAY(String(3)), default=list)
+    derived_from: Mapped[list[int] | None] = mapped_column(JSONB)
+    generator: Mapped[str | None] = mapped_column(String(100))
+    # Tokens lematizados para o BM25 (rag/tokenizacao.py), guardados para não refazer o spaCy.
+    bm25_tokens: Mapped[list[str] | None] = mapped_column(ARRAY(Text))
+    tokenizer_version: Mapped[str | None] = mapped_column(String(20))
+    # Vetores da OpenAI (512) de antes da migração 0004: preservados, mas fora da busca.
+    legacy_embedding: Mapped[list[float] | None] = mapped_column(Vector(512))
+    legacy_embedding_model: Mapped[str | None] = mapped_column(String(100))
+    legacy_embedding_dim: Mapped[int | None] = mapped_column(Integer)
+    # Busca lexical do PostgreSQL (configuração 'simple'): fica como apoio; o ranking é BM25.
+    tsv: Mapped[str] = mapped_column(
+        TSVECTOR, Computed("to_tsvector('simple', text)", persisted=True)
+    )
+
+    source: Mapped[Source] = relationship(back_populates="chunks")
+    embeddings: Mapped[list[ChunkEmbedding]] = relationship(
+        back_populates="chunk", cascade="all, delete-orphan", passive_deletes=True
+    )
+
+
+class ChunkEmbedding(Base):
+    """Vetor de um trecho para um modelo. `text_sha256` permite reaproveitar o vetor de um texto
+    idêntico (cache) e saber se o trecho mudou depois de vetorizado."""
+
+    __tablename__ = "chunk_embeddings"
+    __table_args__ = (
         Index(
-            "ix_news_chunks_embedding_hnsw",
+            "ix_chunk_embeddings_hnsw",
             "embedding",
             postgresql_using="hnsw",
             postgresql_ops={"embedding": "vector_cosine_ops"},
         ),
     )
 
-    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
-    article_id: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey("news_articles.id", ondelete="CASCADE"), index=True
+    chunk_id: Mapped[int] = mapped_column(
+        ForeignKey("source_chunks.id", ondelete="CASCADE"), primary_key=True
     )
-    ordinal: Mapped[int] = mapped_column(Integer)
-    text: Mapped[str] = mapped_column(Text)
-    start_char: Mapped[int] = mapped_column(Integer)
-    end_char: Mapped[int] = mapped_column(Integer)
-    text_sha256: Mapped[str] = mapped_column(String(64))
-    splitter_version: Mapped[str] = mapped_column(String(20))
-    embedding: Mapped[list[float] | None] = mapped_column(Vector(DIMENSAO_DOS_VETORES))
-    embedding_model: Mapped[str | None] = mapped_column(String(100))
-    embedding_dim: Mapped[int | None] = mapped_column(Integer)
-    # Busca lexical, gerada pelo banco: configuração 'simple' (pt, en e es, sem stemming).
-    tsv: Mapped[str] = mapped_column(
-        TSVECTOR, Computed("to_tsvector('simple', text)", persisted=True)
-    )
+    model: Mapped[str] = mapped_column(String(100), primary_key=True)
+    dim: Mapped[int] = mapped_column(Integer)
+    embedding: Mapped[list[float]] = mapped_column(Vector(DIMENSAO_DOS_VETORES))
+    text_sha256: Mapped[str] = mapped_column(String(64), index=True)
+    pipeline_version: Mapped[str] = mapped_column(String(40))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
-    article: Mapped[NewsArticle] = relationship(back_populates="chunks")
+    chunk: Mapped[SourceChunk] = relationship(back_populates="embeddings")
+
+
+class OptimizerCache(Base):
+    """Registro de cache do IRIS Optimizer (optimizer/cache.py), chave versionada."""
+
+    __tablename__ = "optimizer_cache"
+
+    digest: Mapped[str] = mapped_column(String(64), primary_key=True)
+    task: Mapped[str] = mapped_column(String(40))
+    model: Mapped[str] = mapped_column(String(100))
+    pipeline_version: Mapped[str] = mapped_column(String(40))
+    content_sha256: Mapped[str] = mapped_column(String(64))
+    value: Mapped[dict] = mapped_column(JSONB)
+    hits: Mapped[int] = mapped_column(Integer, default=0)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
 class GraphEntity(Base):
@@ -267,6 +404,8 @@ class GraphEntity(Base):
     description: Mapped[str | None] = mapped_column(Text)
     aliases: Mapped[list[str]] = mapped_column(JSONB, default=list)
     mention_count: Mapped[int] = mapped_column(Integer, default=0)
+    # País em ISO 3166-1 alfa-3 (só entidades `pais`), para o mapa. Migração 0005.
+    iso3: Mapped[str | None] = mapped_column(String(3), index=True)
     first_seen_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
@@ -284,19 +423,36 @@ class GraphMention(Base):
         ForeignKey("graph_entities.id", ondelete="CASCADE"), primary_key=True
     )
     chunk_id: Mapped[int] = mapped_column(
-        ForeignKey("news_chunks.id", ondelete="CASCADE"), primary_key=True, index=True
+        ForeignKey("source_chunks.id", ondelete="CASCADE"), primary_key=True, index=True
     )
 
 
+def _sha256(texto: str) -> str:
+    return hashlib.sha256((texto or "").encode("utf-8")).hexdigest()
+
+
 class GraphRelation(Base):
-    """Uma relação afirmada num trecho. `evidence` é uma citação literal do trecho: relação sem
-    evidência no texto é descartada na extração."""
+    """Uma relação afirmada num trecho de uma fonte (PDF ou notícia). `evidence` é uma citação
+    literal do trecho: relação sem evidência no texto é descartada na extração.
+
+    Grafo temporal (migração 0005): o que se afirma (`assertion`: fato, anúncio, intenção,
+    especulação), quando vale (`validity`, `valid_from`/`valid_until` com precisão), intensidade e
+    confiança em palavras, e um retrato da fonte (`doc_*`). Trecho, fonte e matéria são
+    `SET NULL`: a relação já paga não some com a retenção nem com a reindexação. `kind` é o
+    predicado (graphrag/predicados.py); `map_type`, o tipo de relação do mapa.
+    """
 
     __tablename__ = "graph_relations"
     __table_args__ = (
         UniqueConstraint(
-            "source_id", "target_id", "kind", "chunk_id", name="uq_graph_relations_por_trecho"
+            "source_id",
+            "target_id",
+            "kind",
+            "doc_source_id",
+            "evidence_sha256",
+            name="uq_graph_relations_por_evidencia",
         ),
+        Index("ix_graph_relations_par_tipo_data", "source_id", "target_id", "map_type", "doc_date"),
     )
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
@@ -308,12 +464,82 @@ class GraphRelation(Base):
     )
     kind: Mapped[str] = mapped_column(String(40))
     evidence: Mapped[str] = mapped_column(Text)
-    chunk_id: Mapped[int] = mapped_column(ForeignKey("news_chunks.id", ondelete="CASCADE"))
-    article_id: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey("news_articles.id", ondelete="CASCADE"), index=True
+    evidence_sha256: Mapped[str] = mapped_column(  # migração 0006: chave de unicidade
+        String(64), default=lambda ctx: _sha256(ctx.get_current_parameters()["evidence"])
+    )
+    chunk_id: Mapped[int | None] = mapped_column(
+        ForeignKey("source_chunks.id", ondelete="SET NULL", deferrable=True, initially="DEFERRED")
+    )
+    chunk_sha256: Mapped[str] = mapped_column(String(64))
+    article_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("news_articles.id", ondelete="SET NULL", deferrable=True, initially="DEFERRED"),
+        index=True,
+    )
+    doc_source_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("sources.id", ondelete="SET NULL", deferrable=True, initially="DEFERRED"),
+        index=True,
     )
     extractor: Mapped[str] = mapped_column(String(100))  # modelo + versão do prompt
+    map_type: Mapped[str | None] = mapped_column(String(20), index=True)
+    claim_type: Mapped[str | None] = mapped_column(String(25))
+    assertion: Mapped[str | None] = mapped_column(String(12))
+    validity: Mapped[str | None] = mapped_column(String(14))
+    valid_from: Mapped[date | None] = mapped_column(Date)
+    valid_from_precision: Mapped[str | None] = mapped_column(String(5))
+    valid_until: Mapped[date | None] = mapped_column(Date)
+    valid_until_precision: Mapped[str | None] = mapped_column(String(5))
+    intensity: Mapped[str | None] = mapped_column(String(10))
+    confidence: Mapped[str | None] = mapped_column(String(10))
+    doc_kind: Mapped[str | None] = mapped_column(String(10))
+    doc_title: Mapped[str | None] = mapped_column(Text)
+    doc_url: Mapped[str | None] = mapped_column(Text)
+    doc_publisher: Mapped[str | None] = mapped_column(Text)
+    doc_date: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), index=True)
+    doc_date_precision: Mapped[str | None] = mapped_column(String(5))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class GraphExtraction(Base):
+    """Registro do que já foi extraído: o mesmo texto com a mesma versão do extrator não volta ao
+    modelo. Sai junto com o trecho (é contabilidade); as relações ficam."""
+
+    __tablename__ = "graph_extractions"
+
+    chunk_id: Mapped[int] = mapped_column(
+        ForeignKey("source_chunks.id", ondelete="CASCADE"), primary_key=True
+    )
+    extractor: Mapped[str] = mapped_column(String(100), primary_key=True)
+    text_sha256: Mapped[str] = mapped_column(String(64))
+    status: Mapped[str] = mapped_column(String(10))  # "done" | "failed"
+    relations: Mapped[int] = mapped_column(Integer, default=0)
+    discarded: Mapped[dict] = mapped_column(JSONB, default=dict)
+    error_code: Mapped[str | None] = mapped_column(String(50))
+    extracted_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+
+class GraphRelationChange(Base):
+    """Mudança no tempo entre duas afirmações sobre o mesmo par de entidades (graphrag/mudancas.py).
+    Dado derivado: recalculado por par; as relações em si nunca são alteradas."""
+
+    __tablename__ = "graph_relation_changes"
+    __table_args__ = (
+        UniqueConstraint("before_id", "after_id", "kind", name="uq_graph_relation_changes_par"),
+        Index("ix_graph_relation_changes_par", "entity_a", "entity_b"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    entity_a: Mapped[int] = mapped_column(ForeignKey("graph_entities.id", ondelete="CASCADE"))
+    entity_b: Mapped[int] = mapped_column(ForeignKey("graph_entities.id", ondelete="CASCADE"))
+    kind: Mapped[str] = mapped_column(String(20))
+    map_type: Mapped[str] = mapped_column(String(20))
+    before_id: Mapped[int] = mapped_column(ForeignKey("graph_relations.id", ondelete="CASCADE"))
+    after_id: Mapped[int] = mapped_column(ForeignKey("graph_relations.id", ondelete="CASCADE"))
+    doc_date: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    detected_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
 
 
 class GraphCommunity(Base):
@@ -331,3 +557,87 @@ class GraphCommunity(Base):
     generated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
+
+
+class ProspectiveAnalysis(Base):
+    """Análise prospectiva (Fase 4): pedido, estado da geração e resultado. Migração 0007.
+
+    `analysis` guarda a `AnaliseProspectiva` inteira (JSON conferido pelo motor); `error_code` é um
+    código fixo (nunca a mensagem interna da exceção)."""
+
+    __tablename__ = "prospective_analyses"
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('gerando', 'pronta', 'evidencia_insuficiente', 'falhou')",
+            name="estado_valido",
+        ),
+        CheckConstraint("cost_usd >= 0", name="custo_nao_negativo"),
+        Index("ix_prospective_analyses_criada", "created_at"),
+        Index("ix_prospective_analyses_estado", "status"),
+        Index("ix_prospective_analyses_dono", "owner", "created_at"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    question: Mapped[str] = mapped_column(Text)
+    scope: Mapped[dict] = mapped_column(JSONB)  # Delimitacao
+    status: Mapped[str] = mapped_column(String(32), default="gerando")
+    analysis: Mapped[dict | None] = mapped_column(JSONB)
+    engine_version: Mapped[str] = mapped_column(String(40))
+    models: Mapped[dict] = mapped_column(JSONB, default=dict)
+    calls: Mapped[list] = mapped_column(JSONB, default=list)
+    cost_usd: Mapped[float] = mapped_column(Float, default=0.0)
+    error_code: Mapped[str | None] = mapped_column(String(40))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # B3 (migração 0009): o `X-Iris-Usuario` de quem criou. Separação, não autenticação.
+    owner: Mapped[str] = mapped_column(String(64), default="anonimo", server_default="anonimo")
+
+
+class OptimizerEvent(Base):
+    """Uma chamada de modelo (Fase 5): só números e rótulos, nunca pedido, resposta ou chave.
+    Fonte do painel do Monitor e do gasto do dia no orçamento. Migração 0008."""
+
+    __tablename__ = "optimizer_events"
+    __table_args__ = (
+        Index("ix_optimizer_events_momento", "at"),
+        Index("ix_optimizer_events_usuario_momento", "user_id", "at"),
+        Index("ix_optimizer_events_ip_momento", "ip", "at"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    provider: Mapped[str] = mapped_column(String(40))
+    model: Mapped[str] = mapped_column(String(80))
+    task: Mapped[str] = mapped_column(String(40))
+    input_tokens: Mapped[int] = mapped_column(Integer, default=0)
+    output_tokens: Mapped[int] = mapped_column(Integer, default=0)
+    cache_hit_tokens: Mapped[int] = mapped_column(Integer, default=0)
+    cache_miss_tokens: Mapped[int] = mapped_column(Integer, default=0)
+    reasoning_tokens: Mapped[int] = mapped_column(Integer, default=0)
+    duration_ms: Mapped[float] = mapped_column(Float, default=0.0)
+    cost_usd: Mapped[float | None] = mapped_column(Float)
+    from_cache: Mapped[bool] = mapped_column(Boolean, default=False)
+    success: Mapped[bool] = mapped_column(Boolean, default=True)
+    error: Mapped[str | None] = mapped_column(String(80))
+    user_id: Mapped[str] = mapped_column(String(64), default="anonimo")
+    origin: Mapped[str] = mapped_column(String(60), default="")
+    ip: Mapped[str] = mapped_column(String(64), default="local", server_default="local")  # 0009
+
+
+class OptimizerReservation(Base):
+    """Reserva do custo máximo de uma ação paga antes de gastar (Fase 5). Migração 0008."""
+
+    __tablename__ = "optimizer_reservations"
+    __table_args__ = (
+        CheckConstraint("amount_usd >= 0", name="valor_nao_negativo"),
+        Index("ix_optimizer_reservations_abertas", "user_id", "created_at"),
+        Index("ix_optimizer_reservations_ip", "ip", "created_at"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[str] = mapped_column(String(64))
+    origin: Mapped[str] = mapped_column(String(60), default="")
+    amount_usd: Mapped[float] = mapped_column(Float)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    released_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    ip: Mapped[str] = mapped_column(String(64), default="local", server_default="local")  # 0009

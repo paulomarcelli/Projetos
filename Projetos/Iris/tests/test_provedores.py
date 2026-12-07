@@ -1,0 +1,254 @@
+"""Camada de provedores (shared/llm): DeepSeek primeiro, OpenAI mantida. SDK sempre simulado."""
+
+from __future__ import annotations
+
+import logging
+from types import SimpleNamespace
+
+import httpx
+import openai
+import pytest
+
+from optimizer.cache import CacheEmMemoria
+from optimizer.monitor import MonitorEmMemoria
+from optimizer.token_guard import LimitesDeTokens, OrcamentoExcedido
+from shared.llm.client import (
+    LLMAuthenticationError,
+    LLMNotConfiguredError,
+    LLMRateLimitError,
+    LLMSaldoInsuficienteError,
+)
+from shared.llm.provedores import (
+    ClienteLLM,
+    PedidoLLM,
+    criar_cliente,
+    criar_provedor,
+    modelo_da_tarefa,
+)
+from shared.llm.tokens import estimar_mensagens, estimar_tokens
+
+REQ = httpx.Request("POST", "https://api.deepseek.test/chat/completions")
+CHAVE = "sk-CHAVE-MUITO-SECRETA-123"
+
+
+def sdk_falso(resultado=None, erro=None):
+    chamadas: list[dict] = []
+
+    def create(**pedido):
+        chamadas.append(pedido)
+        if erro is not None:
+            raise erro
+        return resultado
+
+    sdk = SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(create=create)))
+    sdk.chamadas = chamadas
+    return sdk
+
+
+def resposta(texto="ok", modelo="deepseek-flash", entrada=100, saida=10, acerto=60, falha=40):
+    return SimpleNamespace(
+        model=modelo,
+        choices=[SimpleNamespace(message=SimpleNamespace(content=texto))],
+        usage=SimpleNamespace(
+            prompt_tokens=entrada,
+            completion_tokens=saida,
+            prompt_cache_hit_tokens=acerto,
+            prompt_cache_miss_tokens=falha,
+            completion_tokens_details=SimpleNamespace(reasoning_tokens=0),
+        ),
+    )
+
+
+# ---------------------------------------------------------------- configuração
+
+
+def test_padrao_e_deepseek_com_modelos_por_tarefa(make_settings):
+    s = make_settings()
+    assert s.llm_provider == "deepseek"
+    assert s.deepseek_base_url == "https://api.deepseek.com"
+    assert modelo_da_tarefa(s, "extracao") == "deepseek-flash"
+    assert modelo_da_tarefa(s, "resposta") == "deepseek-flash"
+    assert modelo_da_tarefa(s, "raciocinio") == "deepseek-v4-pro"
+    assert not s.llm_configured
+
+
+def test_modelo_por_tarefa_configuravel(make_settings):
+    s = make_settings(llm_model_extracao="deepseek-v4-pro")
+    assert modelo_da_tarefa(s, "extracao") == "deepseek-v4-pro"
+    with pytest.raises(ValueError):
+        modelo_da_tarefa(s, "tarefa-inexistente")
+
+
+def test_openai_usa_o_modelo_da_openai_por_padrao(make_settings):
+    s = make_settings(llm_provider="openai", openai_api_key="x", openai_model="gpt-teste")
+    assert s.llm_configured
+    assert modelo_da_tarefa(s, "raciocinio") == "gpt-teste"
+
+
+def test_llm_configured_segue_o_provedor(make_settings):
+    assert make_settings(deepseek_api_key="proxy-injected").llm_configured
+    assert not make_settings(openai_api_key="x").llm_configured  # provedor padrão é DeepSeek
+
+
+def test_repr_nao_mostra_a_chave_da_deepseek(make_settings):
+    s = make_settings(deepseek_api_key=CHAVE)
+    assert CHAVE not in f"{s!r} {s}"
+
+
+# ---------------------------------------------------------------- estimativa de tokens
+
+
+def test_estimativa_de_tokens():
+    assert estimar_tokens("") == 0
+    # documentação da DeepSeek: ~0,3 token por caractere latino, ~0,6 por caractere chinês
+    assert estimar_tokens("a" * 1000) == 300
+    assert estimar_tokens("中" * 100) == 60
+    msgs = [{"role": "system", "content": "a" * 100}, {"role": "user", "content": "b" * 100}]
+    assert estimar_mensagens(msgs) == 30 + 30 + 2 * 4
+
+
+# ---------------------------------------------------------------- provedor DeepSeek
+
+
+def test_deepseek_monta_o_pedido(make_settings):
+    sdk = sdk_falso(resposta("feito"))
+    prov = criar_provedor(make_settings(deepseek_api_key=CHAVE), sdk=sdk)
+    r = prov.completar(
+        PedidoLLM(mensagens=[{"role": "user", "content": "oi"}], max_tokens=50, json=True),
+        modelo="deepseek-flash",
+        pensar=False,
+    )
+    pedido = sdk.chamadas[0]
+    assert pedido["model"] == "deepseek-flash"
+    assert pedido["max_tokens"] == 50 and "max_completion_tokens" not in pedido
+    assert pedido["response_format"] == {"type": "json_object"}
+    assert pedido["extra_body"] == {"thinking": {"type": "disabled"}}
+    assert r.texto == "feito" and r.tokens_cache_acerto == 60 and r.tokens_cache_falha == 40
+
+
+def test_openai_usa_max_completion_tokens_e_sem_thinking(make_settings):
+    sdk = sdk_falso(resposta(modelo="gpt-x", acerto=None, falha=None))
+    prov = criar_provedor(make_settings(llm_provider="openai", openai_api_key="x"), sdk=sdk)
+    prov.completar(
+        PedidoLLM(mensagens=[{"role": "user", "content": "oi"}], max_tokens=50),
+        modelo="gpt-x",
+        pensar=False,
+    )
+    pedido = sdk.chamadas[0]
+    assert pedido["max_completion_tokens"] == 50
+    assert "extra_body" not in pedido
+
+
+def test_sem_chave_erro_claro(make_settings):
+    with pytest.raises(LLMNotConfiguredError, match="DEEPSEEK_API_KEY"):
+        criar_provedor(make_settings())
+
+
+def resposta_http(status):
+    return httpx.Response(status, request=REQ)
+
+
+@pytest.mark.parametrize(
+    ("erro", "esperado"),
+    [
+        (
+            openai.AuthenticationError(
+                f"Authentication Fails, key {CHAVE}", response=resposta_http(401), body=None
+            ),
+            LLMAuthenticationError,
+        ),
+        (
+            openai.APIStatusError("Insufficient Balance", response=resposta_http(402), body=None),
+            LLMSaldoInsuficienteError,
+        ),
+        (openai.RateLimitError("x", response=resposta_http(429), body=None), LLMRateLimitError),
+    ],
+)
+def test_erros_traduzidos_sem_vazar_a_chave(make_settings, erro, esperado, caplog):
+    prov = criar_provedor(make_settings(deepseek_api_key=CHAVE), sdk=sdk_falso(erro=erro))
+    caplog.set_level(logging.DEBUG)
+    with pytest.raises(esperado) as capturado:
+        prov.completar(PedidoLLM(mensagens=[{"role": "user", "content": "oi"}]), modelo="m")
+    assert "DeepSeek" in str(capturado.value)
+    assert CHAVE not in str(capturado.value)
+    assert CHAVE not in caplog.text
+
+
+# ---------------------------------------------------------------- cliente com o Optimizer
+
+
+def cliente(make_settings, sdk, **extra):
+    s = make_settings(deepseek_api_key=CHAVE)
+    monitor = MonitorEmMemoria()
+    c = ClienteLLM(
+        criar_provedor(s, sdk=sdk),
+        settings=s,
+        cache=extra.get("cache", CacheEmMemoria()),
+        guarda=extra.get(
+            "guarda", LimitesDeTokens(max_entrada_por_chamada=10_000, max_saida_por_chamada=4000)
+        ),
+        monitor=monitor,
+    )
+    return c, monitor
+
+
+def test_cliente_registra_no_monitor_com_custo(make_settings):
+    sdk = sdk_falso(resposta())
+    c, monitor = cliente(make_settings, sdk)
+    r = c.completar("pergunta", tarefa="resposta", system="seja breve", max_tokens=100)
+    assert r.texto == "ok"
+    ev = monitor.eventos[0]
+    assert ev.provedor == "deepseek" and ev.modelo == "deepseek-flash" and ev.tarefa == "resposta"
+    assert ev.tokens_cache_acerto == 60 and ev.custo_usd is not None and ev.custo_usd > 0
+    assert sdk.chamadas[0]["messages"][0] == {"role": "system", "content": "seja breve"}
+
+
+def test_cache_evita_segunda_chamada_e_muda_com_a_versao(make_settings):
+    sdk = sdk_falso(resposta("primeira"))
+    c, monitor = cliente(make_settings, sdk)
+    a = c.completar("mesmo texto", tarefa="extracao", versao_pipeline="v1", max_tokens=50)
+    b = c.completar("mesmo texto", tarefa="extracao", versao_pipeline="v1", max_tokens=50)
+    assert a.texto == b.texto == "primeira" and len(sdk.chamadas) == 1
+    assert monitor.eventos[1].de_cache
+    c.completar("mesmo texto", tarefa="extracao", versao_pipeline="v2", max_tokens=50)
+    assert len(sdk.chamadas) == 2
+
+
+def test_raciocinio_liga_thinking_e_usa_o_pro(make_settings):
+    sdk = sdk_falso(resposta(modelo="deepseek-v4-pro"))
+    c, _ = cliente(make_settings, sdk)
+    c.completar("cenários", tarefa="raciocinio", max_tokens=100, usar_cache=False)
+    assert sdk.chamadas[0]["model"] == "deepseek-v4-pro"
+    assert sdk.chamadas[0]["extra_body"] == {"thinking": {"type": "enabled"}}
+
+
+def test_token_guard_barra_antes_de_chamar(make_settings):
+    sdk = sdk_falso(resposta())
+    c, monitor = cliente(
+        make_settings,
+        sdk,
+        guarda=LimitesDeTokens(max_entrada_por_chamada=10, max_saida_por_chamada=100),
+    )
+    with pytest.raises(OrcamentoExcedido):
+        c.completar("x" * 1000, tarefa="resposta", max_tokens=10)
+    assert sdk.chamadas == []
+    assert monitor.eventos[0].sucesso is False and monitor.eventos[0].erro == "OrcamentoExcedido"
+
+
+def test_falha_do_provedor_registrada_sem_texto(make_settings):
+    erro = openai.RateLimitError(f"limit {CHAVE}", response=resposta_http(429), body=None)
+    c, monitor = cliente(make_settings, sdk_falso(erro=erro))
+    with pytest.raises(LLMRateLimitError):
+        c.completar("oi", tarefa="resposta", max_tokens=10)
+    assert monitor.eventos[0].erro == "LLMRateLimitError"
+
+
+def test_cliente_cumpre_o_protocolo_antigo(make_settings):
+    c, _ = cliente(make_settings, sdk_falso(resposta("compat")))
+    r = c.complete("oi", system="s", max_output_tokens=5)
+    assert r.text == "compat" and r.input_tokens == 100
+
+
+def test_criar_cliente_sem_chave(make_settings):
+    with pytest.raises(LLMNotConfiguredError):
+        criar_cliente(make_settings())

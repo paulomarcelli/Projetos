@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import math
 import os
 import re
@@ -27,15 +28,16 @@ from backend.api import routes_news
 from backend.main import create_app
 from daily_intelligence.pipeline import Coletor
 from database.models import (
+    ChunkEmbedding,
     GraphCommunity,
     GraphEntity,
     GraphRelation,
     NewsArticle,
-    NewsChunk,
+    Source,
+    SourceChunk,
 )
 from graphrag import comunidades, consulta
-from graphrag.esquema import Entidade, Extracao, Relacao
-from graphrag.extracao import ExtratorDeGrafo
+from graphrag.extracao_temporal import interpretar
 from rag import busca
 
 URL = os.environ.get("IRIS_TEST_DATABASE_URL")
@@ -50,77 +52,84 @@ pytestmark = [
 ]
 
 TABELAS = (
-    "graph_communities, graph_relations, graph_mentions, graph_entities, news_chunks, news_articles"
+    "graph_communities, graph_relations, graph_mentions, graph_entities, chunk_embeddings, "
+    "source_chunks, sources, news_articles, optimizer_cache"
 )
+DIM = 768
 
 
 class EmbeddingsFalsos(Embeddings):
-    """Saco de palavras com hash em 512 dimensões, normalizado: textos com palavras em comum
-    ficam próximos no cosseno. Determinístico e sem rede."""
+    """Saco de palavras com hash em 768 dimensões, normalizado: textos com palavras em comum
+    ficam próximos no cosseno. Determinístico e sem rede. Conta quantos textos vetorizou."""
+
+    nome = "falso-768"
+
+    def __init__(self):
+        self.textos_vetorizados = 0
 
     def _vetor(self, texto: str) -> list[float]:
-        v = [0.0] * 512
+        v = [0.0] * DIM
         for palavra in re.findall(r"\w+", texto.casefold()):
-            v[int(hashlib.md5(palavra.encode()).hexdigest(), 16) % 512] += 1.0
+            v[int(hashlib.md5(palavra.encode()).hexdigest(), 16) % DIM] += 1.0
         norma = math.sqrt(sum(x * x for x in v)) or 1.0
         return [x / norma for x in v]
 
     def embed_documents(self, textos):
+        self.textos_vetorizados += len(textos)
         return [self._vetor(t) for t in textos]
 
     def embed_query(self, texto):
         return self._vetor(texto)
 
 
-def extracao_falsa(variaveis: dict) -> Extracao:
-    """Acha países/organizações conhecidos no trecho e devolve relações cuja evidência existe."""
-    trecho = variaveis["trecho"]
-    conhecidas = {
-        "Brasil": "pais",
-        "União Europeia": "organizacao",
-        "Mercosul": "organizacao",
-        "ONU": "organizacao",
-        "Sudão": "pais",
-    }
-    entidades = [Entidade(nome=n, tipo=t) for n, t in conhecidas.items() if n in trecho]
-    relacoes = []
-    nomes = [e.nome for e in entidades]
-    if "Brasil" in nomes and "União Europeia" in nomes:
-        relacoes.append(
-            Relacao(
-                origem="Brasil",
-                destino="União Europeia",
-                tipo="negocia_com",
-                evidencia="retomam negociações do acordo",
+class ExtratorFalso:
+    """Faz o papel do modelo no extrator temporal: acha países/organizações conhecidos no trecho,
+    responde em JSON e passa pelo validador de verdade (graphrag/extracao_temporal.interpretar)."""
+
+    nome = "falso/grafo-temporal-1"
+    modelo = "falso"
+
+    def extrair(self, *, titulo, trecho, data_do_documento, precisao_da_data=None):
+        conhecidas = {
+            "Brasil": "pais",
+            "União Europeia": "organizacao",
+            "Mercosul": "organizacao",
+            "ONU": "organizacao",
+            "Sudão": "pais",
+        }
+        entidades = [{"nome": n, "tipo": t} for n, t in conhecidas.items() if n in trecho]
+        nomes = {e["nome"] for e in entidades}
+
+        def rel(o, d, predicado, evidencia):
+            return {
+                "origem": o,
+                "destino": d,
+                "predicado": predicado,
+                "assercao": "fato",
+                "vigencia": "em_vigor",
+                "intensidade": "moderada",
+                "confianca": "moderada",
+                "evidencia": evidencia,
+            }
+
+        relacoes = []
+        if {"Brasil", "União Europeia"} <= nomes:
+            relacoes.append(
+                rel(
+                    "Brasil",
+                    "União Europeia",
+                    "negocia_com",
+                    "Brasil e União Europeia retomam negociações do acordo",
+                )
             )
-        )
-        relacoes.append(
-            Relacao(
-                origem="Brasil",
-                destino="União Europeia",
-                tipo="ataca",
-                evidencia="frase que não está no texto",
+            relacoes.append(rel("Brasil", "União Europeia", "ataca", "frase que não está no texto"))
+        if {"União Europeia", "Mercosul"} <= nomes:
+            relacoes.append(
+                rel("União Europeia", "Mercosul", "negocia_com", "acordo com o Mercosul")
             )
-        )
-    if "União Europeia" in nomes and "Mercosul" in nomes:
-        relacoes.append(
-            Relacao(
-                origem="União Europeia",
-                destino="Mercosul",
-                tipo="negocia_com",
-                evidencia="acordo com o Mercosul",
-            )
-        )
-    if "Brasil" in nomes and "Mercosul" in nomes:
-        relacoes.append(
-            Relacao(
-                origem="Brasil",
-                destino="Mercosul",
-                tipo="membro_de",
-                evidencia="acordo com o Mercosul",
-            )
-        )
-    return Extracao(entidades=entidades, relacoes=relacoes)
+        if {"Brasil", "Mercosul"} <= nomes:  # predicado fora da lista fechada: descartado
+            relacoes.append(rel("Brasil", "Mercosul", "membro_de", "acordo com o Mercosul"))
+        return interpretar(json.dumps({"entidades": entidades, "relacoes": relacoes}), trecho)
 
 
 GDELT = {
@@ -185,6 +194,7 @@ def banco():
 def settings(make_settings):
     return make_settings(
         database_url=URL,
+        embedding_model=EmbeddingsFalsos.nome,
         gdelt_base_url="https://gdelt.example/doc",
         rss_feeds=["https://feed.example/rss", "https://quebrado.example/rss"],
     )
@@ -202,7 +212,7 @@ def coleta(settings, fabrica):
         settings,
         fabrica,
         embeddings=EmbeddingsFalsos(),
-        extrator=ExtratorDeGrafo(extracao_falsa, nome="falso"),
+        extrator=ExtratorFalso(),
         http=httpx.Client(transport=transporte(pedidos)),
     )
     return coletor, coletor.executar(), pedidos
@@ -213,7 +223,7 @@ def test_rodada_guarda_deduplica_indexa_e_extrai(coleta, fabrica):
     assert relatorio.vistas == 3
     assert relatorio.novas == 2 and relatorio.duplicadas_texto == 1
     assert relatorio.falhas_de_fonte == ["quebrado.example: feed indisponível (HTTPStatusError)"]
-    assert relatorio.relacoes_novas == 3 and relatorio.falhas_de_grafo == 0
+    assert relatorio.relacoes_novas == 2 and relatorio.falhas_de_grafo == 0
 
     with fabrica() as s:
         artigos = {a.outlet: a for a in s.scalars(select(NewsArticle))}
@@ -228,22 +238,27 @@ def test_rodada_guarda_deduplica_indexa_e_extrai(coleta, fabrica):
         onu = artigos["exemplo-noticias.org"]
         assert onu.excerpt_source in {"feed", "trafilatura"}
 
-        trechos = s.scalars(select(NewsChunk)).all()
+        trechos = s.scalars(select(SourceChunk)).all()
+        vetores = {v.chunk_id: v for v in s.scalars(select(ChunkEmbedding))}
         assert trechos and all(
-            t.embedding is not None and t.embedding_model == "text-embedding-3-small"
+            vetores[t.id].model == "falso-768" and vetores[t.id].text_sha256 == t.text_sha256
             for t in trechos
         )
         for t in trechos:
-            artigo = s.get(NewsArticle, t.article_id)
+            artigo = s.get(NewsArticle, t.source_id)  # a fonte tem o id da matéria
             texto = f"{artigo.title}\n\n{artigo.excerpt}" if artigo.excerpt else artigo.title
             assert texto[t.start_char : t.end_char] == t.text  # posição exata
+            assert t.level == "original" and t.bm25_tokens
+        fonte = s.get(Source, reuters.id)
+        assert fonte.kind == "noticia" and fonte.news_article_id == reuters.id
+        assert "BRA" in fonte.countries and "america-sul" in fonte.regions
+        assert fonte.index_status == "done" and fonte.content_sha256
 
         relacoes = s.scalars(select(GraphRelation)).all()
-        assert {r.kind for r in relacoes} == {
-            "negocia_com",
-            "membro_de",
-        }  # "ataca" sem evidência saiu
-        assert all(r.extractor == "falso/grafo-1" for r in relacoes)
+        # "ataca" sem evidência e "membro_de" fora da lista fechada saíram
+        assert {r.kind for r in relacoes} == {"negocia_com"}
+        assert all(r.extractor == "falso/grafo-temporal-1" for r in relacoes)
+        assert all(r.assertion == "fato" and r.doc_kind == "noticia" for r in relacoes)
         brasil = s.scalar(select(GraphEntity).where(GraphEntity.normalized_name == "brasil"))
         assert brasil.mention_count >= 1
 
@@ -292,13 +307,15 @@ def test_contexto_do_grafo_e_comunidades(coleta, fabrica):
 
 
 def test_api_lista_busca_grafo_e_pergunta(coleta, settings, monkeypatch):
-    app = create_app(settings.model_copy(update={"openai_api_key": "sk-teste"}))
+    app = create_app(settings.model_copy(update={"deepseek_api_key": "proxy-injected"}))
     monkeypatch.setattr(routes_news, "embeddings_ou_nada", lambda _s: EmbeddingsFalsos())
     resposta_falsa = (
         "O Brasil e a União Europeia retomaram as negociações [1]. Fonte inventada [9]."
     )
     monkeypatch.setattr(
-        routes_news, "criar_chat", lambda _s: FakeListChatModel(responses=[resposta_falsa])
+        routes_news,
+        "criar_chat",
+        lambda _s, **_k: FakeListChatModel(responses=[resposta_falsa]),
     )
     with TestClient(app) as c:
         lista = c.get("/news").json()
@@ -311,13 +328,50 @@ def test_api_lista_busca_grafo_e_pergunta(coleta, settings, monkeypatch):
         entidades = c.get("/graph/entities", params={"q": "brasil"}).json()
         assert entidades[0]["nome"] == "Brasil"
         detalhe = c.get(f"/graph/entities/{entidades[0]['id']}").json()
-        assert any(r["evidencia"] == "retomam negociações do acordo" for r in detalhe["relacoes"])
+        assert any(
+            r["evidencia"] == "Brasil e União Europeia retomam negociações do acordo"
+            for r in detalhe["relacoes"]
+        )
         assert c.get("/graph/entities/999999").status_code == 404
 
         r = c.post("/news/ask", json={"pergunta": "O Brasil negocia com a União Europeia?"}).json()
         assert r["citadas"] == [1] and r["citacoes_invalidas_removidas"] == 1
         assert "[9]" not in r["resposta"] and r["fontes"][0]["veiculo"] == "reuters.example"
         assert r["relacoes"] and r["modo_da_busca"] == "hibrida"
+
+
+def test_b6_pergunta_reserva_no_orcamento_e_recusa_sem_espaco(coleta, settings, monkeypatch):
+    """B6 da revisão: /news/ask reserva no orçamento (origem "news") e passa o Monitor no banco."""
+    from database.models import OptimizerReservation
+
+    with create_engine(settings.database_url.get_secret_value()).begin() as conn:
+        conn.execute(text("TRUNCATE optimizer_events, optimizer_reservations"))
+    monitores = []
+
+    def chat(_s, **k):
+        monitores.append(k.get("monitor"))
+        return FakeListChatModel(responses=["O Brasil negocia [1]."])
+
+    monkeypatch.setattr(routes_news, "embeddings_ou_nada", lambda _s: EmbeddingsFalsos())
+    monkeypatch.setattr(routes_news, "criar_chat", chat)
+    app = create_app(settings.model_copy(update={"deepseek_api_key": "proxy-injected"}))
+    pergunta = {"pergunta": "O Brasil negocia com a União Europeia?"}
+    with TestClient(app) as c:
+        assert (
+            c.post("/news/ask", json=pergunta, headers={"X-Iris-Usuario": "ana"}).status_code == 200
+        )
+    with sessionmaker(create_engine(settings.database_url.get_secret_value()))() as s:
+        [reserva] = s.scalars(select(OptimizerReservation)).all()
+    assert (reserva.user_id, reserva.origin, reserva.ip) == ("ana", "news", "testclient")
+    assert reserva.released_at is not None and monitores[0] is not None
+
+    pobre = settings.model_copy(
+        update={"deepseek_api_key": "proxy-injected", "optimizer_user_daily_usd": 0.001}
+    )
+    with TestClient(create_app(pobre)) as c:
+        r = c.post("/news/ask", json=pergunta, headers={"X-Iris-Usuario": "bia"})
+    assert r.status_code == 429 and r.json()["code"] == "budget_exceeded"
+    assert len(monitores) == 1  # sem espaço, nem cria o chat
 
 
 def test_sem_chave_a_pergunta_responde_503(coleta, settings):
@@ -332,9 +386,9 @@ def test_banco_recusa_trecho_sem_posicao_valida(coleta, banco):
         artigo = conn.execute(text("SELECT id FROM news_articles LIMIT 1")).scalar_one()
         conn.execute(
             text(
-                "INSERT INTO news_chunks (article_id, ordinal, text, start_char, end_char, "
-                "text_sha256, splitter_version) "
-                "VALUES (:a, 99, 'x', 5, 5, 'h', 'v')"
+                "INSERT INTO source_chunks (source_id, level, ordinal, text, start_char, "
+                "end_char, text_sha256, splitter_version, countries) "
+                "VALUES (:a, 'original', 99, 'x', 5, 5, 'h', 'v', '{}')"
             ),
             {"a": artigo},
         )
@@ -397,8 +451,14 @@ def test_retencao_em_camadas(coleta, fabrica, settings):
 
         assert resultado.materias_apagadas == 1 and resultado.vetores_apagados > 0
         assert s.get(NewsArticle, fria) is None
-        trechos = s.scalars(select(NewsChunk).where(NewsChunk.article_id == morna)).all()
-        assert trechos and all(t.embedding is None and t.embedding_model is None for t in trechos)
+        trechos = s.scalars(select(SourceChunk).where(SourceChunk.source_id == morna)).all()
+        assert (
+            trechos
+            and not s.scalars(
+                select(ChunkEmbedding).where(ChunkEmbedding.chunk_id.in_([t.id for t in trechos]))
+            ).all()
+        )
+        assert s.get(Source, fria) is None  # a fonte saiu junto com a matéria
         # entidades sem menção nem relação saem; as que ficaram têm a contagem refeita
         for e in s.scalars(select(GraphEntity)):
             mencoes = s.scalar(text(f"SELECT count(*) FROM graph_mentions WHERE entity_id={e.id}"))
@@ -426,5 +486,5 @@ def test_api_estatisticas(coleta, settings):
     with TestClient(app) as cliente:
         dados = cliente.get("/news/stats").json()
     assert dados["tabelas"]["news_articles"]["linhas"] == 2
-    assert dados["bytes_total"] > 0 and dados["dimensao_dos_vetores"] == 512
+    assert dados["bytes_total"] > 0 and dados["dimensao_dos_vetores"] == 768
     assert dados["relevancia_minima"] == 4

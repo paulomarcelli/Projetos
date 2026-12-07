@@ -48,7 +48,7 @@ _CITACAO = re.compile(r"\[(\d{1,3})\]")
 @dataclass
 class Fonte:
     numero: int
-    article_id: uuid.UUID
+    article_id: uuid.UUID | None  # None: matéria que saiu da base; o grafo guardou o retrato
     titulo: str
     veiculo: str
     url: str
@@ -67,12 +67,13 @@ class Resposta:
 
 def montar_fontes(resultados: list[Resultado], grafo: ContextoDoGrafo) -> tuple[list[Fonte], str]:
     """Uma fonte por matéria; trechos do RAG e evidências do grafo entram na mesma matéria."""
-    por_artigo: dict[uuid.UUID, Fonte] = {}
+    por_artigo: dict[object, Fonte] = {}
 
     def fonte(aid, titulo, veiculo, url, data) -> Fonte:
-        if aid not in por_artigo:
-            por_artigo[aid] = Fonte(len(por_artigo) + 1, aid, titulo, veiculo, url, data)
-        return por_artigo[aid]
+        chave = aid if aid is not None else ("retrato", url, titulo)
+        if chave not in por_artigo:
+            por_artigo[chave] = Fonte(len(por_artigo) + 1, aid, titulo, veiculo, url, data)
+        return por_artigo[chave]
 
     for r in resultados:
         fonte(r.article_id, r.titulo, r.veiculo, r.url, r.publicada_em).trechos.append(r.texto)

@@ -15,7 +15,15 @@ from fastapi.responses import JSONResponse
 from sqlalchemy.exc import InterfaceError, OperationalError
 
 from backend import __version__
-from backend.api import routes_documents, routes_health, routes_news
+from backend.api import (
+    routes_busca,
+    routes_conversa,
+    routes_documents,
+    routes_grafo,
+    routes_health,
+    routes_news,
+    routes_prospectiva,
+)
 from backend.api.upload_limit import CorpoGrandeDemais, LimiteDeUpload
 from database.session import build_engine, build_session_factory
 from ingestion import errors
@@ -101,4 +109,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(routes_health.router)
     app.include_router(routes_documents.router)
     app.include_router(routes_news.router)
+    app.include_router(routes_busca.router)
+    app.include_router(routes_grafo.router)
+    app.include_router(routes_prospectiva.router)
+    app.include_router(routes_conversa.router)
     return app

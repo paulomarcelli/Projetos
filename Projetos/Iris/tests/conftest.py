@@ -24,6 +24,14 @@ PREFIXOS_DE_CONFIG = (
     "GDELT_",
     "RSS_",
     "GRAPH_",
+    "LLM_",
+    "DEEPSEEK_",
+    "NVIDIA_",
+    "EMBEDDINGS_",
+    "RERANK_",
+    "RAG_",
+    "PROSPECTIVE_",
+    "OPTIMIZER_",
 )
 
 
@@ -33,6 +41,9 @@ def ambiente_limpo(monkeypatch):
     for nome in list(os.environ):
         if nome.startswith(PREFIXOS_DE_CONFIG):
             monkeypatch.delenv(nome)
+    # Modelos locais (download do Hugging Face) só carregam num teste que peça.
+    monkeypatch.setenv("EMBEDDINGS_BACKEND", "desligado")
+    monkeypatch.setenv("RERANK_BACKEND", "desligado")
     get_settings.cache_clear()
     yield
     get_settings.cache_clear()
@@ -69,3 +80,14 @@ def make_settings():
         return Settings(_env_file=None, **valores)
 
     return _criar
+
+
+@pytest.fixture(autouse=True)
+def _sem_eventos_pendentes():
+    """Os eventos pendentes do Monitor (B5) vivem na memória do processo: um teste não vê os do
+    outro."""
+    from optimizer import monitor_bd
+
+    monitor_bd.PENDENTES.clear()
+    yield
+    monitor_bd.PENDENTES.clear()

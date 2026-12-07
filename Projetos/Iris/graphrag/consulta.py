@@ -1,19 +1,22 @@
 """Contexto do grafo para uma pergunta.
 
 - Busca local: entidades citadas na pergunta (ou nos trechos recuperados pelo RAG) → relações de
-  1 salto, cada uma com a evidência e a matéria de origem.
+  1 salto vindas de notícias, cada uma com a evidência e a matéria de origem. A matéria vem do
+  retrato guardado na relação (Fase 3): a relação continua depois que a retenção apaga a notícia,
+  e aí `article_id` fica None.
 - Busca global: resumos das comunidades que contêm essas entidades.
 """
 
 from __future__ import annotations
 
+import re
 import uuid
 from dataclasses import dataclass, field
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session, aliased
 
-from database.models import GraphCommunity, GraphEntity, GraphMention, GraphRelation, NewsArticle
+from database.models import GraphCommunity, GraphEntity, GraphMention, GraphRelation
 from graphrag.normalizacao import normalizar
 
 
@@ -23,8 +26,8 @@ class RelacaoComFonte:
     tipo: str
     destino: str
     evidencia: str
-    article_id: uuid.UUID
-    chunk_id: int
+    article_id: uuid.UUID | None  # None: a matéria saiu da base (retenção); o retrato fica
+    chunk_id: int | None
     titulo: str
     veiculo: str
     url: str
@@ -44,7 +47,8 @@ class ContextoDoGrafo:
 def entidades_na_pergunta(sessao: Session, pergunta: str, *, limite: int = 10) -> list[GraphEntity]:
     """Entidades cujo nome normalizado aparece na pergunta (palavra inteira), as mais citadas
     primeiro. Simples e previsível; dispensa uma chamada de LLM só para achar entidades."""
-    alvo = f" {normalizar(pergunta)} "
+    # Pontuação vira espaço ("China?" tem de achar "china"); hífen e letras ficam.
+    alvo = f" {normalizar(re.sub(r'[^\w\s-]', ' ', pergunta))} "
     candidatas = sessao.scalars(
         select(GraphEntity).order_by(GraphEntity.mention_count.desc()).limit(5000)
     ).all()
@@ -88,12 +92,12 @@ def contexto(
     ids = list(entidades)
     origem, destino = aliased(GraphEntity), aliased(GraphEntity)
     linhas = sessao.execute(
-        select(GraphRelation, origem.name, destino.name, NewsArticle)
+        select(GraphRelation, origem.name, destino.name)
         .join(origem, origem.id == GraphRelation.source_id)
         .join(destino, destino.id == GraphRelation.target_id)
-        .join(NewsArticle, NewsArticle.id == GraphRelation.article_id)
         .where(GraphRelation.source_id.in_(ids) | GraphRelation.target_id.in_(ids))
-        .order_by(NewsArticle.published_at.desc().nulls_last(), GraphRelation.id.desc())
+        .where(GraphRelation.doc_kind == "noticia")
+        .order_by(GraphRelation.doc_date.desc().nulls_last(), GraphRelation.id.desc())
         .limit(max_relacoes)
     ).all()
     relacoes = [
@@ -102,13 +106,13 @@ def contexto(
             tipo=r.kind,
             destino=nome_d,
             evidencia=r.evidence,
-            article_id=a.id,
+            article_id=r.article_id,
             chunk_id=r.chunk_id,
-            titulo=a.title,
-            veiculo=a.outlet,
-            url=a.url,
+            titulo=r.doc_title or "",
+            veiculo=r.doc_publisher or "",
+            url=r.doc_url or "",
         )
-        for r, nome_o, nome_d, a in linhas
+        for r, nome_o, nome_d in linhas
     ]
 
     resumos = []

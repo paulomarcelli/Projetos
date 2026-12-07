@@ -1,0 +1,230 @@
+"""Orquestração da conversa (Fase 5): o fluxo de `EventoDaPergunta` de uma pergunta.
+
+- **Pergunta que abre a investigação** (sem `investigacaoId`): etapas `pergunta` → `evidencias` →
+  `atores` → `cenarios` e, ao fim, `{tipo:"resposta", resposta:{tipo:"analise", ...}}`. A análise
+  é a mesma do motor prospectivo, gravada em `prospective_analyses`; o frontend a lê em
+  `GET /prospective/analyses/{id}?formato=frontend`.
+- **Pergunta seguinte** (com `investigacaoId`): etapa `evidencias` e
+  `{tipo:"resposta", resposta:{tipo:"complemento", ..., afirmacoes}}`, só a partir da análise.
+
+Antes de gastar, reserva o custo máximo no orçamento do usuário; libera ao terminar. A geração
+roda numa thread própria: se a pessoa fechar a página, a análise termina e fica gravada (o que já
+foi pago não se perde). Todo erro vira `{tipo:"erro", mensagem}` com texto fixo.
+"""
+
+from __future__ import annotations
+
+import logging
+import queue
+import threading
+import uuid
+from collections.abc import Callable, Iterator
+from dataclasses import dataclass
+from datetime import datetime
+
+from database.models import ProspectiveAnalysis
+from optimizer.cache_semantico import CacheSemantico
+from optimizer.orcamento import Orcamento
+from optimizer.token_guard import OrcamentoExcedido
+from prospective_engine import armazenamento, complemento, servico
+from prospective_engine.conversa import PedidoDeConversa, delimitacao_da_pergunta
+from prospective_engine.esquema import AnaliseProspectiva
+from prospective_engine.validacao import ErroDeAnalise
+from shared.config import Settings
+from shared.llm.erros import LLMError
+from shared.llm.provedores import ClienteLLM
+
+logger = logging.getLogger(__name__)
+
+# Custo máximo de um complemento: até ~15 mil tokens de entrada e 2 mil de saída no flash, no
+# preço de pico (US$ 0,0069), com folga para uma segunda tentativa.
+RESERVA_DO_COMPLEMENTO_USD = 0.02
+ESPERA_MAXIMA_S = 35 * 60  # acima do prazo da geração (30 min): depois disso, a thread se perdeu
+
+MENSAGENS = {
+    "llm_nao_configurado": "O provedor de IA não está configurado no servidor.",
+    "nao_encontrada": "Investigação não encontrada. Comece uma nova pergunta.",
+    "nao_pronta": "Esta investigação não tem uma análise pronta para aprofundar.",
+    "ocupado": "Já há análises sendo geradas. Espere uma terminar e tente de novo.",
+    "complemento_invalido": "O modelo não devolveu uma resposta válida. Tente reformular.",
+    "erro_interno": "Erro interno ao processar a pergunta.",
+    "sem_evidencia": "A base não tem evidência sobre esta pergunta; a Iris não monta cenários.",
+}
+_FIM = object()
+
+
+@dataclass
+class Servicos:
+    fabrica: Callable
+    settings: Settings
+    criar_cliente: Callable[[], ClienteLLM]
+    orcamento: Orcamento
+    usuario: str
+    cache_semantico: CacheSemantico | None = None
+    ip: str | None = None  # M2: o orçamento também limita por IP
+
+
+def _etapa(etapa: str) -> dict:
+    return {"tipo": "etapa", "etapa": etapa}
+
+
+def _resposta(resposta: dict) -> dict:
+    return {"tipo": "resposta", "resposta": resposta}
+
+
+def _erro(mensagem: str) -> dict:
+    return _resposta({"tipo": "erro", "mensagem": mensagem})
+
+
+def perguntar(
+    pedido: PedidoDeConversa, s: Servicos, *, hoje: datetime | None = None
+) -> Iterator[dict]:
+    """Os eventos da pergunta, na ordem. Nunca levanta: o erro é o último evento."""
+    if not s.settings.llm_configured:
+        yield _resposta({"tipo": "indisponivel"})
+        return
+    try:
+        if pedido.contexto.investigacao_id:
+            yield from _complemento(pedido, s)
+        else:
+            yield from _investigacao(pedido, s, hoje)
+    except Exception as erro:
+        logger.exception("Conversa falhou (%s)", type(erro).__name__)
+        yield _erro(MENSAGENS["erro_interno"])
+
+
+def _liberar(s: Servicos, reserva: uuid.UUID) -> None:
+    try:
+        s.orcamento.liberar(reserva)
+    except Exception as erro:  # a reserva vence sozinha em 30 min
+        logger.warning("Não deu para liberar a reserva (%s)", type(erro).__name__)
+
+
+def _investigacao(pedido: PedidoDeConversa, s: Servicos, hoje: datetime | None) -> Iterator[dict]:
+    yield _etapa("pergunta")
+    delimitacao = delimitacao_da_pergunta(pedido.pergunta, pedido.contexto, hoje)
+    maximo = s.settings.prospective_max_simultaneous
+    try:
+        reserva, ident = s.orcamento.reservar_e(
+            s.usuario,
+            s.settings.prospective_max_usd,
+            origem="conversa:investigacao",
+            ip=s.ip,
+            junto=lambda sessao: armazenamento.registrar_se_houver_vaga(
+                sessao, delimitacao, maximo, s.usuario
+            ),
+        )
+    except OrcamentoExcedido as erro:
+        yield _erro(str(erro))  # texto nosso, fixo, com o limite
+        return
+    except armazenamento.AnalisesDemais:
+        yield _erro(MENSAGENS["ocupado"])
+        return
+    try:
+        cliente = s.criar_cliente()
+    except Exception:
+        _liberar(s, reserva)
+        raise
+
+    fila: queue.Queue = queue.Queue()
+
+    def trabalhar() -> None:
+        try:
+            servico.executar(s.fabrica, s.settings, ident, cliente, hoje=hoje, progresso=fila.put)
+        finally:
+            _liberar(s, reserva)
+            fila.put(_FIM)
+
+    threading.Thread(target=trabalhar, name=f"conversa-{ident}", daemon=True).start()
+    while True:
+        try:
+            item = fila.get(timeout=ESPERA_MAXIMA_S)
+        except queue.Empty:
+            yield _erro(armazenamento.ERROS["tempo_esgotado"])
+            return
+        if item is _FIM:
+            break
+        yield _etapa(item)
+
+    with s.fabrica() as sessao:
+        linha = armazenamento.obter(sessao, ident)
+        estado, codigo = linha.status, linha.error_code
+        analise = linha.analysis or {}
+    if estado == "evidencia_insuficiente" and not analise.get("cenarios"):
+        # B1: sem cenários não há o que dizer "prontos"; a síntese da análise diz o que faltou
+        yield _erro(analise.get("sintese") or MENSAGENS["sem_evidencia"])
+        return
+    if estado in ("pronta", "evidencia_insuficiente"):
+        yield _resposta(
+            {
+                "tipo": "analise",
+                "investigacaoId": str(ident),
+                "versao": 1,
+                "cenarios": "prontos",
+                "demonstracao": False,
+            }
+        )
+    else:
+        yield _erro(armazenamento.ERROS.get(codigo or "", armazenamento.ERROS["erro_interno"]))
+
+
+def _foco(pedido: PedidoDeConversa) -> str | None:
+    f = pedido.contexto.foco
+    if f is None:
+        return None
+    return f"{f.tipo} {f.rotulo}" + (f" (cenário {f.cenario})" if f.cenario else "")
+
+
+def _complemento(pedido: PedidoDeConversa, s: Servicos) -> Iterator[dict]:
+    yield _etapa("evidencias")
+    try:
+        ident = uuid.UUID(pedido.contexto.investigacao_id or "")
+    except ValueError:
+        yield _erro(MENSAGENS["nao_encontrada"])
+        return
+    with s.fabrica() as sessao:
+        linha: ProspectiveAnalysis | None = armazenamento.obter(sessao, ident)
+        if linha is None or linha.owner != s.usuario:  # B3: a de outro "não existe"
+            yield _erro(MENSAGENS["nao_encontrada"])
+            return
+        if linha.status != "pronta" or not linha.analysis:
+            yield _erro(MENSAGENS["nao_pronta"])
+            return
+        analise = AnaliseProspectiva.model_validate(linha.analysis)
+    try:
+        reserva = s.orcamento.reservar(
+            s.usuario, RESERVA_DO_COMPLEMENTO_USD, origem="conversa:complemento", ip=s.ip
+        )
+    except OrcamentoExcedido as erro:
+        yield _erro(str(erro))
+        return
+    try:
+        r = complemento.responder(
+            s.criar_cliente(),
+            analise,
+            pedido.pergunta,
+            cache_semantico=s.cache_semantico,
+            anteriores=pedido.contexto.anteriores,
+            foco=_foco(pedido),
+            usuario=s.usuario,
+        )
+    except ErroDeAnalise:
+        yield _erro(MENSAGENS["complemento_invalido"])
+        return
+    except OrcamentoExcedido:
+        yield _erro(armazenamento.ERROS["orcamento_excedido"])
+        return
+    except LLMError:
+        yield _erro(armazenamento.ERROS["llm_indisponivel"])
+        return
+    finally:
+        _liberar(s, reserva)
+    yield _resposta(
+        {
+            "tipo": "complemento",
+            "investigacaoId": str(ident),
+            "intencao": r.intencao,
+            "demonstracao": False,
+            "afirmacoes": r.afirmacoes,
+        }
+    )

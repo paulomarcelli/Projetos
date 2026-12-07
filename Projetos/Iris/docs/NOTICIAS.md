@@ -78,8 +78,8 @@ cada afirmação com [n] → citações inexistentes removidas.
 | `daily_intelligence/pipeline.py` | Uma rodada: cada fonte e cada matéria falham sozinhas. |
 | `daily_intelligence/worker.py` | APScheduler: rodada a cada `NEWS_POLL_MINUTES` (depois recalcula comunidades) e retenção 1×/dia. |
 | `rag/segmentacao.py` | `RecursiveCharacterTextSplitter` (800/120) com a posição de cada trecho conferida. |
-| `rag/indexacao.py` | Embeddings em lote (`OpenAIEmbeddings`), modelo e dimensão gravados com cada vetor. |
-| `rag/busca.py` | Cosseno (pgvector) + `ts_rank_cd` (E, completado por OU) fundidos por RRF (k = 60). |
+| `rag/base.py` | Base única (desde 04/12): a matéria vira fonte; trechos, tokens BM25 e vetores locais (e5-base, 768) incrementais. Ver `BACKEND.md`, "Inteligência". |
+| `rag/busca.py` | BM25 + cosseno (pgvector) fundidos por RRF (k = 60), rerank local e recuperação adaptativa; nas rotas `/news/*`, só notícias. |
 | `rag/recuperador.py` | `BaseRetriever` da LangChain: o RAG da Iris em qualquer cadeia ou agente. |
 | `rag/resposta.py` | Cadeia LCEL com fontes numeradas; sem contexto, não chama o modelo. |
 | `graphrag/esquema.py` | 8 tipos de entidade e 12 de relação (Pydantic). |
@@ -136,8 +136,8 @@ Cinco barreiras, da mais barata para a mais cara. Todas configuráveis no `.env`
 | **Filtro de relevância** (`relevancia.py`) | Antes de guardar, pontua título (×2) e resumo (×1): termo de RI e organização valem 2, país vale 1; gentílicos contam o país uma vez só e siglas (UN, EU, WHO, US) só em maiúsculas. Sem rede e sem LLM. | `NEWS_RELEVANCE_MIN=4` |
 | **Teto por feed e por rodada** | Limita os itens lidos de cada feed e as matérias novas por rodada; o excedente volta na rodada seguinte (janela sobreposta). | `NEWS_MAX_PER_FEED=30`, `NEWS_MAX_NEW_PER_ROUND=120` |
 | **Deduplicação** | URL canônica única + MinHash LSH no título (já existia). | Jaccard ≥ 0,8 |
-| **Embeddings Matryoshka** | `text-embedding-3-small` reduzido para 512 dimensões: um terço do espaço e do índice HNSW de 1536, com perda pequena na busca. | `EMBEDDING_DIM=512` |
-| **Retenção em camadas** (`retencao.py`) | Até 30 dias: tudo. Até 180: o vetor sai (a matéria segue na busca lexical e no grafo). Depois: a matéria sai com trechos, menções e relações; entidades órfãs são apagadas, as contagens refeitas e as comunidades recalculadas. | `NEWS_EMBEDDING_RETENTION_DAYS=30`, `NEWS_RETENTION_DAYS=180` |
+| **Embeddings locais** (desde 04/12) | `intfloat/multilingual-e5-base`, 768 dimensões, em CPU e sem custo de API; os 512 da OpenAI ficaram em `legacy_embedding*`, fora da busca. Vetor repetido é copiado pelo hash do texto. | `EMBEDDING_DIM=768` |
+| **Retenção em camadas** (`retencao.py`) | Até 30 dias: tudo. Até 180: o vetor sai (a matéria segue na busca lexical e no grafo). Depois: a matéria sai com trechos e menções; as relações do grafo ficam, com o retrato da fonte (Fase 3); entidades órfãs são apagadas, as contagens refeitas e as comunidades recalculadas. | `NEWS_EMBEDDING_RETENTION_DAYS=30`, `NEWS_RETENTION_DAYS=180` |
 
 **Calibração do filtro** com as 201 matérias reais da primeira rodada: com mínimo 3 passam 90; com 4,
 80; com 5, 61. Escolhemos 4: barra esporte, celebridade, comportamento e economia doméstica, e ainda

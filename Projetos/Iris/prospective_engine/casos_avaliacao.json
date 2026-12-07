@@ -1,0 +1,141 @@
+{
+ "descricao": "Casos de avaliação do motor prospectivo com a base real (notícias de 26/11 a 03/12/2026). 'espera' é o que a base sustenta: 'suficiente', 'fina' (poucas fontes; a análise precisa dizer isso) ou 'vazia' (nada a dizer: nenhum modelo é chamado).",
+ "casos": [
+  {
+   "id": "ucrania-alemanha",
+   "pergunta": "Como a guerra na Ucrânia pode mudar a relação entre Alemanha e Rússia?",
+   "horizonte": {
+    "inicio": 2027,
+    "fim": 2030
+   },
+   "regiao": [
+    "europa",
+    "eurasia"
+   ],
+   "atores": [
+    "Alemanha",
+    "Rússia",
+    "Ucrânia"
+   ],
+   "espera": "suficiente"
+  },
+  {
+   "id": "mercosul-ue",
+   "pergunta": "O acordo Mercosul–União Europeia sobrevive às tensões entre Lula e Milei?",
+   "horizonte": {
+    "inicio": 2027,
+    "fim": 2029
+   },
+   "regiao": [
+    "america-sul",
+    "europa"
+   ],
+   "atores": [
+    "Brasil",
+    "Argentina",
+    "Mercosul",
+    "União Europeia"
+   ],
+   "espera": "suficiente"
+  },
+  {
+   "id": "sudao",
+   "pergunta": "Como pode evoluir a guerra e a crise humanitária no Sudão?",
+   "horizonte": {
+    "inicio": 2027,
+    "fim": 2028
+   },
+   "regiao": [
+    "africa"
+   ],
+   "atores": [
+    "Sudão",
+    "ONU"
+   ],
+   "espera": "suficiente"
+  },
+  {
+   "id": "coreia-china",
+   "pergunta": "O que a aproximação entre Coreia do Norte e China muda para a segurança no Leste Asiático?",
+   "horizonte": {
+    "inicio": 2027,
+    "fim": 2030
+   },
+   "regiao": [
+    "asia-pacifico"
+   ],
+   "atores": [
+    "Coreia do Norte",
+    "China"
+   ],
+   "espera": "fina"
+  },
+  {
+   "id": "artico-eua",
+   "pergunta": "Como a nova estratégia dos Estados Unidos para o Ártico pode mudar a relação com os aliados da Otan?",
+   "horizonte": {
+    "inicio": 2027,
+    "fim": 2030
+   },
+   "regiao": [
+    "america-norte",
+    "europa"
+   ],
+   "atores": [
+    "Estados Unidos",
+    "Canadá",
+    "Dinamarca",
+    "Otan"
+   ],
+   "espera": "fina"
+  },
+  {
+   "id": "taiwan",
+   "pergunta": "Qual o futuro da relação entre China e Taiwan no estreito de Taiwan?",
+   "horizonte": {
+    "inicio": 2027,
+    "fim": 2030
+   },
+   "regiao": [
+    "asia-pacifico"
+   ],
+   "atores": [
+    "China",
+    "Taiwan"
+   ],
+   "espera": "fina"
+  },
+  {
+   "id": "india-paquistao",
+   "pergunta": "Como pode evoluir a disputa entre Índia e Paquistão pela Caxemira?",
+   "horizonte": {
+    "inicio": 2027,
+    "fim": 2030
+   },
+   "regiao": [
+    "asia-sul"
+   ],
+   "atores": [
+    "Índia",
+    "Paquistão"
+   ],
+   "espera": "fina"
+  },
+  {
+   "id": "australia-nz",
+   "pergunta": "Como pode evoluir a cooperação de defesa entre Austrália e Nova Zelândia no Pacífico?",
+   "horizonte": {
+    "inicio": 2027,
+    "fim": 2030
+   },
+   "regiao": [
+    "asia-pacifico"
+   ],
+   "atores": [
+    "Austrália",
+    "Nova Zelândia"
+   ],
+   "espera": "vazia"
+  }
+ ]
+}

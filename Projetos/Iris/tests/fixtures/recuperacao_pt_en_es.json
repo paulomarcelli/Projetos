@@ -1,0 +1,377 @@
+{
+ "descricao": "Conjunto pequeno para comparar embeddings e rerank em pt, en e es. Trechos escritos para o teste (não são notícias reais). Cada pergunta tem um trecho relevante; os outros trechos do mesmo tema servem de distratores. Os trechos h* são distratores difíceis: mesmos atores, fatos diferentes.",
+ "trechos": [
+  {
+   "id": "p1",
+   "idioma": "pt",
+   "texto": "O Mercosul e a União Europeia retomaram as negociações do acordo comercial, travadas pelas exigências ambientais europeias sobre o desmatamento."
+  },
+  {
+   "id": "p2",
+   "idioma": "pt",
+   "texto": "O Brasil anunciou cortes nas exportações de carne bovina para a China depois de um caso atípico de vaca louca em Minas Gerais."
+  },
+  {
+   "id": "p3",
+   "idioma": "pt",
+   "texto": "A Argentina pediu ao FMI a revisão das metas fiscais do empréstimo de 44 bilhões de dólares, alegando a seca que reduziu a safra de soja."
+  },
+  {
+   "id": "p4",
+   "idioma": "pt",
+   "texto": "O Conselho de Segurança da ONU aprovou uma missão multinacional para conter as gangues armadas no Haiti, liderada pelo Quênia."
+  },
+  {
+   "id": "p5",
+   "idioma": "pt",
+   "texto": "Itamaraty convocou o embaixador de Israel depois de declarações consideradas ofensivas pelo governo brasileiro."
+  },
+  {
+   "id": "p6",
+   "idioma": "pt",
+   "texto": "A Venezuela e a Guiana assinaram uma declaração em que se comprometem a não usar a força na disputa pelo território de Essequibo."
+  },
+  {
+   "id": "p7",
+   "idioma": "pt",
+   "texto": "Os preços do petróleo subiram depois que a OPEP+ decidiu prolongar os cortes de produção até o fim do ano."
+  },
+  {
+   "id": "p8",
+   "idioma": "pt",
+   "texto": "Milhares de refugiados sudaneses atravessaram a fronteira com o Chade fugindo dos combates em Darfur."
+  },
+  {
+   "id": "e1",
+   "idioma": "en",
+   "texto": "NATO allies agreed to raise the defence spending target to 5 percent of GDP, with a decade-long timeline for countries lagging behind."
+  },
+  {
+   "id": "e2",
+   "idioma": "en",
+   "texto": "The United States imposed new export controls on advanced semiconductors and chipmaking equipment destined for China."
+  },
+  {
+   "id": "e3",
+   "idioma": "en",
+   "texto": "Japan and South Korea held their first trilateral summit with the US at Camp David, pledging closer missile-defence cooperation."
+  },
+  {
+   "id": "e4",
+   "idioma": "en",
+   "texto": "Russia suspended its participation in the Black Sea Grain Initiative, threatening food supplies to import-dependent countries in Africa."
+  },
+  {
+   "id": "e5",
+   "idioma": "en",
+   "texto": "India overtook China as the world's most populous country, according to United Nations estimates."
+  },
+  {
+   "id": "e6",
+   "idioma": "en",
+   "texto": "The European Union approved its carbon border adjustment mechanism, charging importers for emissions embedded in steel and cement."
+  },
+  {
+   "id": "e7",
+   "idioma": "en",
+   "texto": "Houthi attacks on commercial ships in the Red Sea forced shipping companies to reroute vessels around the Cape of Good Hope."
+  },
+  {
+   "id": "e8",
+   "idioma": "en",
+   "texto": "Taiwan's ruling party won the presidential election despite repeated warnings from Beijing about cross-strait tensions."
+  },
+  {
+   "id": "s1",
+   "idioma": "es",
+   "texto": "México y Estados Unidos acordaron reforzar la vigilancia en la frontera para frenar el tráfico de fentanilo y de armas."
+  },
+  {
+   "id": "s2",
+   "idioma": "es",
+   "texto": "Colombia suspendió la compra de armamento a Israel tras las críticas del presidente a la ofensiva en Gaza."
+  },
+  {
+   "id": "s3",
+   "idioma": "es",
+   "texto": "Chile anunció la nacionalización parcial de la explotación del litio mediante alianzas público-privadas con la estatal Codelco."
+  },
+  {
+   "id": "s4",
+   "idioma": "es",
+   "texto": "Perú declaró el estado de emergencia en varias regiones del sur tras las protestas contra el gobierno que dejaron decenas de muertos."
+  },
+  {
+   "id": "s5",
+   "idioma": "es",
+   "texto": "España y Marruecos reabrieron las aduanas comerciales de Ceuta y Melilla después de años de cierre."
+  },
+  {
+   "id": "s6",
+   "idioma": "es",
+   "texto": "Bolivia firmó acuerdos con empresas de China y Rusia para explotar sus reservas de litio en el salar de Uyuni."
+  },
+  {
+   "id": "s7",
+   "idioma": "es",
+   "texto": "Ecuador declaró un conflicto armado interno contra las bandas criminales tras la toma de un canal de televisión."
+  },
+  {
+   "id": "s8",
+   "idioma": "es",
+   "texto": "Panamá ordenó el cierre de la mina de cobre de First Quantum tras un fallo de la Corte Suprema que declaró inconstitucional el contrato."
+  },
+  {
+   "id": "h1",
+   "idioma": "pt",
+   "texto": "A União Europeia adiou a lei antidesmatamento que afetaria as exportações de soja e café do Brasil."
+  },
+  {
+   "id": "h2",
+   "idioma": "pt",
+   "texto": "A China habilitou novos frigoríficos brasileiros para exportar carne de frango."
+  },
+  {
+   "id": "h3",
+   "idioma": "en",
+   "texto": "Argentina's central bank devalued the peso by 50 percent as part of a shock plan agreed with the IMF."
+  },
+  {
+   "id": "h4",
+   "idioma": "en",
+   "texto": "NATO members criticised Germany for missing the 2 percent defence spending goal for years."
+  },
+  {
+   "id": "h5",
+   "idioma": "pt",
+   "texto": "A China respondeu às restrições americanas limitando a exportação de gálio e germânio."
+  },
+  {
+   "id": "h6",
+   "idioma": "es",
+   "texto": "Chile y Argentina firmaron un acuerdo de cooperación sobre el litio en el triángulo andino."
+  },
+  {
+   "id": "h7",
+   "idioma": "en",
+   "texto": "Mexico deployed troops to its northern border after US tariff threats over migration."
+  },
+  {
+   "id": "h8",
+   "idioma": "pt",
+   "texto": "A Colômbia rompeu relações diplomáticas com Israel por causa da guerra em Gaza."
+  },
+  {
+   "id": "h9",
+   "idioma": "pt",
+   "texto": "Navios de guerra dos EUA abateram drones lançados do Iêmen contra Israel."
+  },
+  {
+   "id": "h10",
+   "idioma": "en",
+   "texto": "China held military drills around Taiwan days after the new president's inauguration."
+  },
+  {
+   "id": "h11",
+   "idioma": "es",
+   "texto": "Perú y Bolivia cerraron pasos fronterizos durante las protestas de los productores agrícolas."
+  },
+  {
+   "id": "h12",
+   "idioma": "pt",
+   "texto": "O Equador realizou um referendo sobre segurança pública e extradição de criminosos."
+  }
+ ],
+ "perguntas": [
+  {
+   "idioma": "pt",
+   "texto": "Como estão as negociações do acordo entre Mercosul e UE?",
+   "relevante": "p1"
+  },
+  {
+   "idioma": "pt",
+   "texto": "Por que o Brasil suspendeu a venda de carne para a China?",
+   "relevante": "p2"
+  },
+  {
+   "idioma": "pt",
+   "texto": "A Argentina quer renegociar a dívida com o Fundo Monetário?",
+   "relevante": "p3"
+  },
+  {
+   "idioma": "pt",
+   "texto": "Quem vai liderar a força internacional contra as gangues no Haiti?",
+   "relevante": "p4"
+  },
+  {
+   "idioma": "pt",
+   "texto": "Crise diplomática entre Brasil e Israel",
+   "relevante": "p5"
+  },
+  {
+   "idioma": "pt",
+   "texto": "Disputa territorial de Essequibo",
+   "relevante": "p6"
+  },
+  {
+   "idioma": "pt",
+   "texto": "Cartel de produtores de petróleo reduz oferta",
+   "relevante": "p7"
+  },
+  {
+   "idioma": "pt",
+   "texto": "Fuga de civis do Sudão para países vizinhos",
+   "relevante": "p8"
+  },
+  {
+   "idioma": "pt",
+   "texto": "Meta de gastos militares da OTAN",
+   "relevante": "e1"
+  },
+  {
+   "idioma": "pt",
+   "texto": "Restrições americanas à venda de chips para a China",
+   "relevante": "e2"
+  },
+  {
+   "idioma": "pt",
+   "texto": "Ataques dos houthis ao transporte marítimo",
+   "relevante": "e7"
+  },
+  {
+   "idioma": "pt",
+   "texto": "Lítio no Chile e a estatal Codelco",
+   "relevante": "s3"
+  },
+  {
+   "idioma": "en",
+   "texto": "What did NATO decide about defence budgets?",
+   "relevante": "e1"
+  },
+  {
+   "idioma": "en",
+   "texto": "US chip export restrictions on China",
+   "relevante": "e2"
+  },
+  {
+   "idioma": "en",
+   "texto": "Camp David summit between Japan, South Korea and the United States",
+   "relevante": "e3"
+  },
+  {
+   "idioma": "en",
+   "texto": "Why are African countries worried about Russia leaving the grain deal?",
+   "relevante": "e4"
+  },
+  {
+   "idioma": "en",
+   "texto": "Which country has the largest population now?",
+   "relevante": "e5"
+  },
+  {
+   "idioma": "en",
+   "texto": "EU tax on carbon-intensive imports",
+   "relevante": "e6"
+  },
+  {
+   "idioma": "en",
+   "texto": "Election result in Taiwan and China's reaction",
+   "relevante": "e8"
+  },
+  {
+   "idioma": "en",
+   "texto": "Mercosur and European Union trade talks",
+   "relevante": "p1"
+  },
+  {
+   "idioma": "en",
+   "texto": "UN-backed security mission in Haiti led by Kenya",
+   "relevante": "p4"
+  },
+  {
+   "idioma": "en",
+   "texto": "Copper mine closure in Panama after court ruling",
+   "relevante": "s8"
+  },
+  {
+   "idioma": "es",
+   "texto": "Cooperación entre México y EE.UU. contra el fentanilo",
+   "relevante": "s1"
+  },
+  {
+   "idioma": "es",
+   "texto": "¿Por qué Colombia dejó de comprar armas israelíes?",
+   "relevante": "s2"
+  },
+  {
+   "idioma": "es",
+   "texto": "Estado de emergencia por protestas en el sur de Perú",
+   "relevante": "s4"
+  },
+  {
+   "idioma": "es",
+   "texto": "Reapertura de las aduanas de Ceuta y Melilla",
+   "relevante": "s5"
+  },
+  {
+   "idioma": "es",
+   "texto": "Acuerdos de Bolivia con China y Rusia sobre el litio",
+   "relevante": "s6"
+  },
+  {
+   "idioma": "es",
+   "texto": "Ecuador en guerra contra el crimen organizado",
+   "relevante": "s7"
+  },
+  {
+   "idioma": "es",
+   "texto": "Refugiados de Darfur llegan a Chad",
+   "relevante": "p8"
+  },
+  {
+   "idioma": "es",
+   "texto": "Desvío de barcos por los ataques en el mar Rojo",
+   "relevante": "e7"
+  },
+  {
+   "idioma": "pt",
+   "texto": "Bruxelas e o bloco sul-americano voltam à mesa de negociação",
+   "relevante": "p1"
+  },
+  {
+   "idioma": "en",
+   "texto": "Beef trade halted after a mad cow case",
+   "relevante": "p2"
+  },
+  {
+   "idioma": "es",
+   "texto": "Alianza de Washington con Tokio y Seúl en defensa antimisiles",
+   "relevante": "e3"
+  },
+  {
+   "idioma": "pt",
+   "texto": "Ameaça à segurança alimentar africana após saída russa do acordo de cereais",
+   "relevante": "e4"
+  },
+  {
+   "idioma": "en",
+   "texto": "Andean country militarizes its fight against gangs after a TV station was seized",
+   "relevante": "s7"
+  },
+  {
+   "idioma": "es",
+   "texto": "Nuevo objetivo de gasto en defensa de la Alianza Atlántica",
+   "relevante": "e1"
+  },
+  {
+   "idioma": "en",
+   "texto": "Buenos Aires asks the Fund to ease fiscal targets because of drought",
+   "relevante": "p3"
+  },
+  {
+   "idioma": "pt",
+   "texto": "Por que Bogotá parou de comprar armamento israelense?",
+   "relevante": "s2"
+  }
+ ]
+}

@@ -1,0 +1,415 @@
+"""Conversor: `AnaliseProspectiva` → `ResultadoDeInvestigacao` (frontend/src/types/investigacao.ts).
+
+O frontend não muda: este módulo produz exatamente o formato que a interface já consome, em
+camelCase. As diferenças do contrato (o que o motor ainda não preenche e as escolhas de mapeamento)
+estão em prospective_engine/README.md. Em resumo:
+
+- cada citação conferida vira uma `Evidencia` (o trecho literal em `evidencia`), e cada afirmação
+  aponta para as suas evidências; a fonte só entra se alguma evidência a usa;
+- plausibilidade em palavras, nunca `estimativa`; a confiança da análise (geral) é a menor entre os
+  cenários; a qualidade da evidência e a confiança de cada cenário vão para `limitacoes` do cenário;
+- `relacoes`, `blocos`, `mecanismos` e `consequencias` vêm vazios na versão 1 do motor;
+- as posições dos atores (`pos`, `posRetrato`) são esquemáticas: um círculo, na ordem dos atores.
+"""
+
+from __future__ import annotations
+
+import math
+from typing import Any
+
+from prospective_engine.esquema import (
+    ARQUETIPO_DO_PAPEL,
+    VERSAO_DO_MOTOR,
+    Afirmacao,
+    AnaliseProspectiva,
+    CenarioProspectivo,
+)
+from shared.geografia import REGIOES, paises
+
+CAMPOS_OBRIGATORIOS = frozenset(
+    {
+        "id",
+        "pergunta",
+        "natureza",
+        "horizonte",
+        "escopo",
+        "dimensoes",
+        "profundidade",
+        "origem",
+        "atualizadoEm",
+        "versao",
+        "avisoDeContexto",
+        "sintese",
+        "principalIncerteza",
+        "metodos",
+        "premissas",
+        "incertezas",
+        "atores",
+        "blocos",
+        "relacoes",
+        "variaveis",
+        "cenarios",
+        "horizontes",
+        "linhaDoTempo",
+        "sinais",
+        "evidencias",
+        "limitacoes",
+        "fontes",
+        "revisoes",
+    }
+)
+
+PAPEIS = ("A", "B", "C")
+ORDEM_DA_CONFIANCA = {"baixa": 0, "moderada": 1, "alta": 2}
+SEM_IMPLICACAO = "Sem implicação específica descrita neste cenário."
+SEM_DIRECAO = "Não descrita neste cenário."
+
+# GrupoRegional do frontend: brasil | americas | europa | asia | multilateral. A África não tem
+# grupo no contrato: países africanos e atores sem país vão para "multilateral" (lacuna
+# documentada).
+GRUPO_DA_REGIAO = {
+    "america-norte": "americas",
+    "america-sul": "americas",
+    "europa": "europa",
+    "eurasia": "europa",
+    "mena": "asia",
+    "asia-sul": "asia",
+    "asia-pacifico": "asia",
+}
+
+METODOS = [
+    {
+        "nome": "Análise de atores",
+        "finalidade": "Identificar quem pode mudar o sistema, com que interesses.",
+        "aplicacao": "aplicado",
+        "como": "Atores identificados no dossiê de evidências, cada interesse com tipo e citação.",
+    },
+    {
+        "nome": "Incertezas críticas",
+        "finalidade": "Achar os fatores de alto impacto cuja evolução é incerta.",
+        "aplicacao": "parcial",
+        "como": "Duas ou três incertezas escolhidas pelo modelo a partir do dossiê, sem matriz "
+        "formal de impacto × incerteza nem consulta a especialistas.",
+    },
+    {
+        "nome": "Construção de cenários",
+        "finalidade": "Gerar futuros alternativos coerentes a partir das incertezas.",
+        "aplicacao": "aplicado",
+        "como": "Três cenários de papel fixo (continuidade, transformação, ruptura), com a posição "
+        "de cada um nos polos das incertezas.",
+    },
+    {
+        "nome": "Análise de tendências",
+        "finalidade": "Separar continuidades de mudanças.",
+        "aplicacao": "parcial",
+        "como": "Forças e tendências descritas a partir das fontes da base, sem séries históricas.",
+    },
+    {
+        "nome": "Indicadores prospectivos",
+        "finalidade": "Definir sinais observáveis que reforçam ou enfraquecem cada cenário.",
+        "aplicacao": "aplicado",
+        "como": "Sinais com leitura, onde acompanhar e prazo, ligados às forças.",
+    },
+    {
+        "nome": "Análise estrutural (MICMAC)",
+        "finalidade": "Medir influência e dependência entre variáveis.",
+        "aplicacao": "nao-aplicado",
+        "como": "Não aplicada: exigiria uma matriz de variáveis preenchida por especialistas.",
+    },
+    {
+        "nome": "Backcasting",
+        "finalidade": "Traçar caminhos de um futuro desejado até o presente.",
+        "aplicacao": "nao-aplicado",
+        "como": "Não aplicado: a análise é exploratória, sem futuro de referência.",
+    },
+]
+
+
+def _grupo(tipo: str, iso3: str | None) -> str:
+    if iso3 == "BRA":
+        return "brasil"
+    pais = paises().get(iso3 or "")
+    if tipo == "estado" and pais and pais.regiao in GRUPO_DA_REGIAO:
+        return GRUPO_DA_REGIAO[pais.regiao]
+    return "multilateral"
+
+
+def _posicao(i: int, total: int, cx: float, cy: float, rx: float, ry: float) -> dict:
+    if total == 1:
+        return {"x": cx, "y": cy}
+    angulo = -math.pi / 2 + 2 * math.pi * i / total
+    return {"x": round(cx + rx * math.cos(angulo)), "y": round(cy + ry * math.sin(angulo))}
+
+
+class _Conversor:
+    def __init__(self, analise: AnaliseProspectiva) -> None:
+        self.a = analise
+        self.evidencias: dict[tuple[str, str, str], dict] = {}
+        self.fontes_por_id = {str(f.id): f for f in analise.fontes}
+        self.trecho_da_fonte: dict[str, str] = {}
+
+    # ---------------------------------------------------------------- afirmações e evidências
+
+    def afirmacao(self, af: Afirmacao | None, onde: str = "") -> dict | None:
+        if af is None:
+            return None
+        ids = []
+        for c in af.citacoes:
+            # F3: uma evidência por afirmação e trecho; a interpretação é a da afirmação (no fato,
+            # vazia: o fato é o que a fonte registra, sem leitura do analista)
+            chave = (c.ref, c.citacao, af.texto)
+            if chave not in self.evidencias:
+                fonte = str(c.fonte_id) if c.fonte_id else None
+                fontes = [fonte] if fonte in self.fontes_por_id else []
+                if fontes:
+                    self.trecho_da_fonte.setdefault(fonte, c.citacao)
+                self.evidencias[chave] = {
+                    "id": f"e-{c.ref.lower()}-{len(self.evidencias) + 1}",
+                    "afirmacao": af.texto,
+                    "tipo": "evidencia",
+                    "evidencia": c.citacao,
+                    "fontes": fontes,
+                    "interpretacao": "" if af.tipo == "fato" else af.texto,
+                    "implicacao": onde,
+                }
+            ids.append(self.evidencias[chave]["id"])
+        saida: dict[str, Any] = {"tipo": af.tipo, "texto": af.texto}
+        if ids:
+            saida["evidencias"] = list(dict.fromkeys(ids))
+        return saida
+
+    def afirmacoes(self, lista: list[Afirmacao], onde: str = "") -> list[dict]:
+        return [self.afirmacao(af, onde) for af in lista]
+
+    # ---------------------------------------------------------------- partes
+
+    def atores(self) -> list[dict]:
+        atores = self.a.atores
+        saida = []
+        for i, ator in enumerate(atores):
+            implicacoes = {}
+            for papel in PAPEIS:
+                c = self._cenario(papel)
+                textos = [im.texto for im in (c.implicacoes if c else []) if ator.id in im.atores]
+                implicacoes[papel] = " ".join(textos) or SEM_IMPLICACAO
+            item: dict[str, Any] = {
+                "id": ator.id,
+                "nome": ator.nome,
+                "curto": ator.nome if len(ator.nome) <= 24 else ator.nome[:23] + "…",
+                "tipo": ator.tipo,
+                "grupo": _grupo(ator.tipo, ator.iso3),
+                "pos": _posicao(i, len(atores), 500, 320, 380, 230),
+                "posRetrato": _posicao(i, len(atores), 300, 430, 230, 340),
+                "papel": ator.papel,
+                "caracteristicas": self.afirmacoes(ator.interesses, f"Ator: {ator.nome}"),
+                "implicacoes": implicacoes,
+            }
+            pais = paises().get(ator.iso3 or "")
+            if pais:
+                item["iso"] = pais.iso3
+                item["isoNum"] = pais.numerico
+            saida.append(item)
+        return saida
+
+    def _cenario(self, papel: str) -> CenarioProspectivo | None:
+        return next((c for c in self.a.cenarios if c.papel == papel), None)
+
+    def variaveis(self) -> list[dict]:
+        saida = []
+        for f in self.a.forcas:
+            direcao = {}
+            for papel in PAPEIS:
+                c = self._cenario(papel)
+                direcao[papel] = (c.direcao_das_forcas.get(f.id) if c else None) or SEM_DIRECAO
+            item: dict[str, Any] = {
+                "id": f.id,
+                "nome": f.nome,
+                "porQueImporta": f.por_que_importa,
+                "estadoAtual": self.afirmacao(f.descricao, f"Força: {f.nome}"),
+                "direcao": direcao,
+            }
+            if f.tendencia:
+                item["tendencia"] = f.tendencia
+            saida.append(item)
+        return saida
+
+    def cenario(self, c: CenarioProspectivo) -> dict:
+        nome = f"Cenário {c.papel}"
+        atores = list(dict.fromkeys(a for im in c.implicacoes for a in im.atores))
+        revisao = [f"{s.sinal}: {s.leitura}" for s in self.a.sinais if c.papel in s.enfraquece]
+        return {
+            "id": c.papel,
+            "arquetipo": ARQUETIPO_DO_PAPEL[c.papel],
+            "nome": c.nome,
+            "ideia": c.ideia,
+            "impacto": c.implicacoes[0].texto if c.implicacoes else c.ideia,
+            "sintese": c.narrativa,
+            "posicao": dict(c.posicao),
+            "premissas": self.afirmacoes(c.premissas, f"{nome}: premissa"),
+            "tendencias": [],
+            "incertezas": [i for i, polo in c.posicao.items() if polo is not None],
+            "atoresDecisivos": atores,
+            "mecanismos": [],
+            "gatilhos": list(c.gatilhos),
+            "condicoes": [],
+            "consequencias": [],
+            "indicadores": list(c.sinais),
+            "favoraveis": self.afirmacoes(c.evidencias_a_favor, f"{nome}: a favor"),
+            "contrarias": self.afirmacoes(c.evidencias_contra, f"{nome}: contra"),
+            "limitacoes": [
+                f"Qualidade da evidência: {c.qualidade_das_evidencias.nivel}. "
+                f"{c.qualidade_das_evidencias.justificativa}",
+                f"Confiança da análise: {c.confianca_da_analise.nivel}. "
+                f"{c.confianca_da_analise.justificativa}",
+            ],
+            "revisao": revisao,
+            "plausibilidade": {
+                "nivel": c.plausibilidade.nivel,
+                "justificativa": c.plausibilidade.justificativa,
+            },
+        }
+
+    def confianca(self) -> dict | None:
+        if not self.a.cenarios:
+            return None
+        menor = min(self.a.cenarios, key=lambda c: ORDEM_DA_CONFIANCA[c.confianca_da_analise.nivel])
+        return {
+            "nivel": menor.confianca_da_analise.nivel,
+            "justificativa": menor.confianca_da_analise.justificativa,
+            "criterio": "A menor confiança entre os três cenários; fontes, cobertura e coerência.",
+        }
+
+    def diagnostico(self) -> dict | None:
+        if self.a.problema is None or self.a.relevancia is None:
+            return None
+        implicacoes = [
+            {"tipo": im.tipo, "texto": f"Cenário {c.papel}: {im.texto}"}
+            for c in self.a.cenarios
+            for im in c.implicacoes
+        ]
+        return {
+            "situacao": self.afirmacoes(self.a.conjuntura, "Conjuntura"),
+            "problema": self.afirmacao(self.a.problema, "Problema estratégico"),
+            "relevancia": self.afirmacao(self.a.relevancia, "Relevância"),
+            "implicacoes": implicacoes,
+        }
+
+    def fontes(self) -> list[dict]:
+        usadas = {f for e in self.evidencias.values() for f in e["fontes"]}
+        saida = []
+        for f in self.a.fontes:
+            fid = str(f.id)
+            if fid not in usadas:
+                continue
+            saida.append(
+                {
+                    "id": fid,
+                    "titulo": f.titulo,
+                    "veiculo": f.veiculo,
+                    "data": f.publicada_em.date().isoformat() if f.publicada_em else "",
+                    "url": f.url or "",
+                    "natureza": "secundaria",
+                    "genero": "Reportagem" if f.tipo == "noticia" else "Documento",
+                    "trecho": self.trecho_da_fonte[fid],
+                    "conferencia": "conferido",
+                }
+            )
+        return saida
+
+    # ---------------------------------------------------------------- tudo
+
+    def resultado(self) -> dict:
+        a, d = self.a, self.a.delimitacao
+        regioes = "; ".join(REGIOES[r] for r in d.regiao) or "Não delimitado"
+        escopo = f"{regioes} · atores: {', '.join(d.atores)}" if d.atores else regioes
+        data = a.gerada_em.date().isoformat()
+        modelos = ", ".join(f"{etapa}: {m}" for etapa, m in a.modelos.items()) or "nenhum"
+
+        # A ordem importa: as evidências são registradas ao converter as afirmações.
+        saida: dict[str, Any] = {
+            "id": str(a.id),
+            "pergunta": d.pergunta,
+            "natureza": "Exploratória",
+            "horizonte": {"inicio": d.horizonte.inicio, "fim": d.horizonte.fim},
+            "escopo": escopo,
+            "dimensoes": [],
+            "profundidade": "Padrão",
+            "origem": (
+                f"Gerada pelo motor prospectivo da Iris ({a.versao_do_motor}; modelos: {modelos}) "
+                "a partir da base de documentos e notícias. As citações foram conferidas no texto "
+                "da fonte."
+            ),
+            "atualizadoEm": data,
+            "versao": 1,
+            "avisoDeContexto": {
+                "tipo": "limitacao",
+                "texto": a.limitacoes[0] if a.limitacoes else a.sintese,
+            },
+            "sintese": a.sintese,
+            "principalIncerteza": a.incertezas[0].id if a.incertezas else "",
+            "metodos": METODOS if a.cenarios else [],
+            "premissas": self.afirmacoes(a.premissas_comuns, "Premissa comum aos cenários"),
+            "incertezas": [
+                {
+                    "id": i.id,
+                    "nome": i.nome,
+                    "pergunta": i.pergunta,
+                    "polos": list(i.polos),
+                    "porQue": self.afirmacao(i.por_que, f"Incerteza: {i.nome}"),
+                }
+                for i in a.incertezas
+            ],
+            "atores": self.atores(),
+            "blocos": [],
+            "relacoes": [],
+            "variaveis": self.variaveis(),
+            "cenarios": [self.cenario(c) for c in a.cenarios],
+            "horizontes": [
+                {
+                    "id": "h1",
+                    "nome": "Horizonte da análise",
+                    "inicio": d.horizonte.inicio,
+                    "fim": d.horizonte.fim,
+                }
+            ],
+            "linhaDoTempo": [
+                {
+                    "id": f"t-{c.papel.lower()}-{n}",
+                    "data": str(m.ano),
+                    "ano": m.ano,
+                    "categoria": "inferido" if m.tipo == "inferencia" else "projetado",
+                    "texto": m.texto,
+                    "cenarios": [c.papel],
+                    "atores": [],
+                }
+                for c in a.cenarios
+                for n, m in enumerate(c.linha_do_tempo, 1)
+            ],
+            "sinais": [
+                {
+                    "id": s.id,
+                    "sinal": s.sinal,
+                    "variavel": s.forca or "",
+                    "favorece": list(s.favorece),
+                    "enfraquece": list(s.enfraquece),
+                    "leitura": s.leitura,
+                    "ondeAcompanhar": s.onde_acompanhar,
+                    "quando": s.quando,
+                }
+                for s in a.sinais
+            ],
+            "limitacoes": [{"tipo": "limitacao", "texto": t} for t in a.limitacoes],
+            "revisoes": [{"data": data, "texto": f"Gerada pelo motor ({VERSAO_DO_MOTOR})."}],
+        }
+        if (diagnostico := self.diagnostico()) is not None:
+            saida["diagnostico"] = diagnostico
+        if (confianca := self.confianca()) is not None:
+            saida["confianca"] = confianca
+        saida["evidencias"] = list(self.evidencias.values())
+        saida["fontes"] = self.fontes()
+        return saida
+
+
+def para_resultado(analise: AnaliseProspectiva) -> dict:
+    """A análise no formato `ResultadoDeInvestigacao` (dicionário pronto para JSON)."""
+    return _Conversor(analise).resultado()

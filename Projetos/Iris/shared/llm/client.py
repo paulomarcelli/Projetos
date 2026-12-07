@@ -1,4 +1,7 @@
-"""Cliente de LLM isolado: o resto do sistema só conhece `LLMClient`, nunca o SDK da OpenAI.
+"""Cliente de LLM isolado: o resto do sistema só conhece `LLMClient`/`ClienteLLM`, nunca o SDK.
+
+A camada de provedores (DeepSeek e OpenAI, com o Optimizer) está em `shared/llm/provedores.py`;
+este módulo mantém os nomes antigos (`OpenAIClient`, `build_llm_client`, erros) por compatibilidade.
 
 Por que assim:
 - `LLMClient` é um Protocol: testes (e, no futuro, outro provedor) podem substituí-lo sem mexer em
@@ -18,7 +21,6 @@ import sys
 from dataclasses import dataclass
 from typing import Any, Protocol
 
-import openai
 from openai import OpenAI
 
 from shared.config import Settings, load_settings
@@ -26,28 +28,30 @@ from shared.config import Settings, load_settings
 logger = logging.getLogger(__name__)
 
 
-class LLMError(Exception):
-    """Erro genérico do provedor de IA."""
+from shared.llm.erros import (  # noqa: E402  (reexportados: quem importava daqui continua igual)
+    LLMAuthenticationError,
+    LLMError,
+    LLMNotConfiguredError,
+    LLMRateLimitError,
+    LLMRequestError,
+    LLMSaldoInsuficienteError,
+    LLMUnavailableError,
+    traduzir_erro,
+)
 
-
-class LLMNotConfiguredError(LLMError):
-    """A chave de API não foi configurada."""
-
-
-class LLMAuthenticationError(LLMError):
-    """Chave recusada ou sem permissão."""
-
-
-class LLMRateLimitError(LLMError):
-    """Limite de requisições ou de cota atingido."""
-
-
-class LLMUnavailableError(LLMError):
-    """Serviço fora do ar, sem resposta a tempo ou com falha de rede."""
-
-
-class LLMRequestError(LLMError):
-    """Pedido recusado (por exemplo, nome de modelo inexistente)."""
+__all__ = [
+    "LLMAuthenticationError",
+    "LLMClient",
+    "LLMError",
+    "LLMNotConfiguredError",
+    "LLMRateLimitError",
+    "LLMRequestError",
+    "LLMResult",
+    "LLMSaldoInsuficienteError",
+    "LLMUnavailableError",
+    "OpenAIClient",
+    "build_llm_client",
+]
 
 
 @dataclass(frozen=True)
@@ -103,34 +107,10 @@ class OpenAIClient:
 
         try:
             resposta = self._sdk.chat.completions.create(**pedido)
-        except openai.AuthenticationError as erro:
-            raise LLMAuthenticationError("A OpenAI recusou a chave de API.") from erro
-        except openai.PermissionDeniedError as erro:
-            raise LLMAuthenticationError(
-                "A chave de API não tem permissão para este recurso."
-            ) from erro
-        except openai.RateLimitError as erro:
-            raise LLMRateLimitError(
-                "Limite de requisições ou de cota da OpenAI atingido."
-            ) from erro
-        except (
-            openai.APITimeoutError,
-            openai.APIConnectionError,
-            openai.InternalServerError,
-        ) as erro:
-            raise LLMUnavailableError(
-                "A OpenAI está indisponível ou não respondeu a tempo."
-            ) from erro
-        except (
-            openai.BadRequestError,
-            openai.NotFoundError,
-            openai.UnprocessableEntityError,
-        ) as erro:
-            raise LLMRequestError(
-                "A OpenAI recusou o pedido (confira o nome do modelo em OPENAI_MODEL)."
-            ) from erro
-        except openai.APIError as erro:
-            raise LLMError("Erro inesperado na API da OpenAI.") from erro
+        except Exception as erro:
+            raise traduzir_erro(
+                erro, "OpenAI", "OPENAI_MODEL"
+            ) from None  # a causa pode ter a chave
 
         escolha = resposta.choices[0] if resposta.choices else None
         texto = (escolha.message.content or "") if escolha is not None else ""
@@ -145,7 +125,10 @@ class OpenAIClient:
 
 
 def build_llm_client(settings: Settings) -> LLMClient:
-    return OpenAIClient(settings)
+    """Cliente do provedor configurado (LLM_PROVIDER), já passando pelo Optimizer."""
+    from shared.llm.provedores import criar_cliente
+
+    return criar_cliente(settings)
 
 
 def _main(argv: list[str]) -> int:
@@ -158,6 +141,10 @@ def _main(argv: list[str]) -> int:
         print(f"Falhou ({type(erro).__name__}): {erro}", file=sys.stderr)
         return 1
     print(f"[{resultado.model}] {resultado.text}")
+    from optimizer.monitor import monitor_padrao
+
+    # Registro do Monitor (tokens, cache, custo estimado): nunca o texto nem a chave.
+    print("monitor:", monitor_padrao().resumo())
     return 0
 
 

@@ -29,9 +29,9 @@ from daily_intelligence.relevancia import avaliar
 from daily_intelligence.texto import cortar
 from daily_intelligence.urls import canonica
 from database.models import EtapaStatus, NewsArticle
-from graphrag import armazenamento as grafo_bd
-from graphrag.extracao import ExtratorDeGrafo
-from rag.indexacao import indexar
+from graphrag import mudancas, temporal_bd
+from graphrag.extracao_temporal import ExtratorTemporal
+from rag.base import indexar_fonte, registrar_noticia
 from shared.config import Settings
 
 logger = logging.getLogger(__name__)
@@ -93,7 +93,7 @@ class Coletor:
         fabrica_de_sessoes: sessionmaker[Session],
         *,
         embeddings: Embeddings | None,
-        extrator: ExtratorDeGrafo | None,
+        extrator: ExtratorTemporal | None,
         http: httpx.Client | None = None,
     ) -> None:
         self.settings = settings
@@ -176,13 +176,15 @@ class Coletor:
             relatorio.novas += 1
             artigo = sessao.get(NewsArticle, ident)
             try:
-                trechos = indexar(
+                fonte = registrar_noticia(sessao, artigo)
+                trechos = indexar_fonte(
                     sessao,
-                    artigo,
+                    fonte,
                     self.embeddings,
                     modelo=self.settings.embedding_model,
                     dimensao=self.settings.embedding_dim,
-                )
+                ).trechos
+                artigo.index_status = fonte.index_status
                 sessao.commit()
             except Exception as erro:  # API de embeddings fora do ar, cota, dimensão errada…
                 sessao.rollback()
@@ -197,23 +199,28 @@ class Coletor:
             self._grafo(sessao, artigo, trechos, relatorio)
 
     def _grafo(self, sessao: Session, artigo: NewsArticle, trechos, relatorio: Relatorio) -> None:
+        """Grafo temporal só da matéria recém-indexada (graphrag/temporal_bd.py), com as mudanças
+        no tempo recalculadas para os pares tocados. Cada trecho é uma transação; a falha de um
+        trecho marca a matéria como `failed` e ela volta na próxima extração incremental."""
         if self.extrator is None or not self.settings.graph_extraction_enabled:
             artigo.graph_status = EtapaStatus.IGNORADA.value
             sessao.commit()
             return
+        fonte_id = artigo.id  # a fonte de uma notícia tem o id da matéria (rag/base.py)
+        sessao.commit()
         try:
-            for trecho in trechos:
-                extraida, _ = self.extrator.extrair(titulo=artigo.title, trecho=trecho.text)
-                relatorio.relacoes_novas += grafo_bd.salvar(
-                    sessao, trecho, extraida, extrator=self.extrator.nome
-                )
-            artigo.graph_status = EtapaStatus.CONCLUIDA.value
-            sessao.commit()
-        except Exception as erro:  # o modelo pode falhar de muitos jeitos; a rodada continua
-            sessao.rollback()
+            feito = temporal_bd.extrair_pendentes(
+                self.fabrica, self.extrator, fonte_id=fonte_id, depois=mudancas.recalcular
+            )
+        except Exception as erro:  # banco fora do ar no meio da etapa; a rodada continua
             logger.warning("Extração do grafo falhou (%s)", type(erro).__name__)
-            artigo = sessao.get(NewsArticle, artigo.id)
-            artigo.graph_status = EtapaStatus.FALHOU.value
-            artigo.error_code = "graph_extraction_failed"
-            sessao.commit()
             relatorio.falhas_de_grafo += 1
+            return
+        relatorio.relacoes_novas += feito.relacoes_novas
+        relatorio.falhas_de_grafo += feito.falhas
+        if feito.falhas:
+            with self.fabrica() as outra:
+                artigo = outra.get(NewsArticle, fonte_id)
+                if artigo is not None:
+                    artigo.error_code = "graph_extraction_failed"
+                    outra.commit()

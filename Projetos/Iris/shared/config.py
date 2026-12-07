@@ -35,7 +35,32 @@ class Settings(BaseSettings):
     database_url: SecretStr | None = None
     db_connect_timeout_seconds: float = Field(default=3.0, gt=0, le=60)
 
-    # Modelo de linguagem (OpenAI). A chave é opcional: só é exigida quando o cliente é usado.
+    # Provedor de IA (shared/llm/provedores.py). DeepSeek é o padrão; a OpenAI continua disponível.
+    # As chaves são opcionais: só são exigidas quando o cliente é usado, e nunca aparecem em erro.
+    llm_provider: Literal["deepseek", "openai"] = "deepseek"
+    deepseek_api_key: SecretStr | None = None
+    deepseek_base_url: str = Field(default="https://api.deepseek.com", min_length=1)
+    # Modelo por tipo de tarefa. Vazio = padrão do provedor (DeepSeek: flash para extração, resposta
+    # e resumo; v4-pro com raciocínio para cenários. OpenAI: OPENAI_MODEL em todas).
+    llm_model_extracao: str | None = None
+    llm_model_resposta: str | None = None
+    llm_model_resumo: str | None = None
+    llm_model_raciocinio: str | None = None
+    llm_timeout_seconds: float = Field(default=120.0, gt=0, le=1800)
+    llm_max_retries: int = Field(default=2, ge=0, le=5)
+    # TokenGuard (optimizer/token_guard.py): conferido antes de cada chamada.
+    llm_max_input_tokens: int = Field(default=200_000, ge=1000, le=1_048_576)
+    llm_max_output_tokens: int = Field(default=16_000, ge=100, le=393_216)
+    # A tarefa `raciocinio` (deepseek-v4-pro com thinking) conta o pensamento na saída: 16 mil
+    # cortava o JSON dos cenários (avaliação da Fase 4, 06/12/2026).
+    llm_max_output_tokens_raciocinio: int = Field(default=32_000, ge=100, le=393_216)
+    llm_token_budget: int | None = Field(
+        default=5_000_000,
+        ge=1000,
+        description="Orçamento de tokens por processo; vazio = sem teto.",
+    )
+
+    # OpenAI (provedor alternativo). A chave é opcional: só é exigida quando o cliente é usado.
     openai_api_key: SecretStr | None = None
     openai_model: str = Field(default="gpt-4o-mini", min_length=1)
     openai_base_url: str | None = Field(
@@ -45,6 +70,19 @@ class Settings(BaseSettings):
     openai_timeout_seconds: float = Field(default=30.0, gt=0, le=300)
     openai_max_retries: int = Field(default=2, ge=0, le=5)
 
+    # NVIDIA (API do catálogo, compatível com a OpenAI). Opcional: uma tarefa só vai para a NVIDIA
+    # se NVIDIA_MODEL_<TAREFA> estiver definido; se a NVIDIA falhar (429, 5xx, tempo), a mesma
+    # chamada cai no provedor principal (DeepSeek). Os termos do catálogo são de TESTE, não de
+    # produção (ver docs/BACKEND.md); por isso nada vai para a NVIDIA por padrão.
+    nvidia_api_key: SecretStr | None = None
+    nvidia_base_url: str = Field(default="https://integrate.api.nvidia.com/v1", min_length=1)
+    nvidia_timeout_seconds: float = Field(default=120.0, gt=0, le=1800)
+    nvidia_max_retries: int = Field(default=0, ge=0, le=5)  # 0: cai logo na reserva
+    nvidia_model_extracao: str | None = None
+    nvidia_model_resposta: str | None = None
+    nvidia_model_resumo: str | None = None
+    nvidia_model_raciocinio: str | None = None
+
     # Ingestão de documentos (Fase 2). Os PDFs ficam em disco, nunca no banco.
     storage_dir: Path = Field(
         default=Path("data/documents"),
@@ -53,11 +91,20 @@ class Settings(BaseSettings):
     max_upload_mb: int = Field(default=50, ge=1, le=1024)
     max_pdf_pages: int = Field(default=2000, ge=1, le=100_000)
 
-    # Embeddings (RAG). Modelo e dimensão ficam gravados com cada vetor: trocar exige reindexar.
-    # 512 dimensões (Matryoshka: o text-embedding-3 corta o vetor sem treinar de novo) ocupam um
-    # terço de 1536, com perda pequena de qualidade na busca.
-    embedding_model: str = Field(default="text-embedding-3-small", min_length=1)
-    embedding_dim: int = Field(default=512, ge=64, le=4096)
+    # Embeddings LOCAIS (sentence-transformers, CPU): a DeepSeek não oferece embeddings. Modelo e
+    # dimensão ficam gravados com cada vetor; trocar de dimensão exige migração e reindexar.
+    # Escolha medida em scripts/avaliar_embeddings.py (ver docs/BACKEND.md, "Embeddings e rerank").
+    embeddings_backend: Literal["local", "desligado"] = "local"
+    embedding_model: str = Field(default="intfloat/multilingual-e5-base", min_length=1)
+    embedding_dim: int = Field(default=768, ge=64, le=4096)
+    embedding_batch_size: int = Field(default=16, ge=1, le=512)
+    # Rerank local (cross-encoder) sobre os candidatos da busca híbrida.
+    rerank_backend: Literal["local", "desligado"] = "local"
+    rerank_model: str = Field(default="cross-encoder/mmarco-mMiniLMv2-L12-H384-v1", min_length=1)
+    # Recuperação adaptativa: começa com poucos trechos e só amplia se faltar evidência.
+    rag_k_inicial: int = Field(default=4, ge=1, le=50)
+    rag_k_maximo: int = Field(default=16, ge=1, le=100)
+    rag_max_por_fonte: int = Field(default=2, ge=1, le=20)
 
     # Notícias em tempo real (daily_intelligence). Só metadados e um trecho curto de cada matéria
     # são guardados (direito autoral): o texto integral fica no veículo, pelo link.
@@ -91,6 +138,25 @@ class Settings(BaseSettings):
         description="Feeds RSS/Atom (no .env, uma lista JSON).",
     )
     graph_extraction_enabled: bool = True
+
+    # Motor prospectivo (prospective_engine/, Fase 4): teto de custo de UMA análise (preço de pico,
+    # saída máxima) e quantas podem estar sendo geradas ao mesmo tempo.
+    prospective_max_usd: float = Field(default=0.25, gt=0, le=2)
+    prospective_max_simultaneous: int = Field(default=2, ge=1, le=10)
+
+    # Optimizer (Fase 5): orçamento diário em US$ (dia UTC) por usuário (cabeçalho X-Iris-Usuario,
+    # que NÃO é autenticação) e global. Ações pagas reservam o custo máximo antes de gastar.
+    optimizer_user_daily_usd: float = Field(default=1.0, gt=0, le=100)
+    optimizer_daily_usd: float = Field(default=5.0, gt=0, le=1000)
+    # Revisão das Fases 4 e 5. M2: limite diário por IP (vazio = o mesmo do usuário), para trocar
+    # o cabeçalho não multiplicar o limite. B3: token da visão global (todas as análises e o
+    # Monitor de todos), no cabeçalho X-Iris-Admin; sem ele, a visão global fica desligada.
+    optimizer_ip_daily_usd: float | None = Field(default=None, gt=0, le=1000)
+    optimizer_admin_token: SecretStr | None = None
+    # M3: quantas perguntas da conversa podem estar em curso (no processo e por usuário); acima
+    # disso a resposta é "ocupado" na hora, sem prender thread.
+    conversation_max_streams: int = Field(default=16, ge=1, le=200)
+    conversation_max_streams_per_user: int = Field(default=2, ge=1, le=50)
 
     # Notícias sob demanda (daily_intelligence/sob_demanda.py): buscadas só quando uma análise é
     # criada, sobre o tema dela. É o modo principal; a coleta contínua (worker) é opcional.
@@ -142,12 +208,38 @@ class Settings(BaseSettings):
         url = url.set(drivername="postgresql+psycopg")
         return SecretStr(url.render_as_string(hide_password=False))
 
-    @field_validator("openai_api_key", mode="before")
+    @field_validator(
+        "openai_api_key",
+        "deepseek_api_key",
+        "nvidia_api_key",
+        "nvidia_model_extracao",
+        "nvidia_model_resposta",
+        "nvidia_model_resumo",
+        "nvidia_model_raciocinio",
+        "llm_model_extracao",
+        "llm_model_resposta",
+        "llm_model_resumo",
+        "llm_model_raciocinio",
+        "llm_token_budget",
+        mode="before",
+    )
     @classmethod
     def _chave_vazia_e_ausente(cls, valor: object) -> object:
         if isinstance(valor, str) and not valor.strip():
             return None
         return valor
+
+    @field_validator("deepseek_base_url", "nvidia_base_url")
+    @classmethod
+    def _deepseek_com_https(cls, valor: str) -> str:
+        """A chave vai no cabeçalho: só https (ou a própria máquina, para testes locais)."""
+        from urllib.parse import urlsplit
+
+        partes = urlsplit(valor.strip())
+        local = partes.scheme == "http" and partes.hostname in {"127.0.0.1", "localhost", "::1"}
+        if not (partes.scheme == "https" and partes.hostname) and not local:
+            raise ValueError("a URL do provedor de IA precisa começar com https://")
+        return valor.strip()
 
     @field_validator("openai_base_url", mode="before")
     @classmethod
@@ -166,7 +258,9 @@ class Settings(BaseSettings):
 
     @property
     def llm_configured(self) -> bool:
-        return self.openai_api_key is not None
+        """Há chave para o provedor escolhido em LLM_PROVIDER."""
+        chave = self.deepseek_api_key if self.llm_provider == "deepseek" else self.openai_api_key
+        return chave is not None
 
 
 def load_settings(**overrides: object) -> Settings:

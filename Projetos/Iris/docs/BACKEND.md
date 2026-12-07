@@ -4,7 +4,9 @@ Plataforma de inteligência artificial para **prospectiva geopolítica e Relaç�
 
 > **Fase 3 (04/12/2026): notícias em tempo real com RAG híbrido e GraphRAG.** Ver [`NOTICIAS.md`](NOTICIAS.md).
 
-> **Estado: Fase 2 (ingestão de documentos científicos) + interface.** A API recebe PDFs, valida, guarda, extrai o texto página por página e registra os metadados bibliográficos com a origem de cada um. A interface web (`frontend/`) traz a identidade visual, o painel inicial e as telas de documentos ligadas à API. Ainda **não** há embeddings, busca, RAG, grafo, agentes nem geração de cenários.
+> **Inteligência, Fases 1 e 2 (04/12/2026): base documental única (PDFs e notícias), DeepSeek como provedor, IRIS Optimizer e busca híbrida com BM25, vetores locais e rerank.** Ver [Inteligência](#inteligência-base-única-provedores-e-rag-híbrido-04122026).
+
+> **Histórico: Fase 2 (ingestão de documentos científicos) + interface.** A API recebe PDFs, valida, guarda, extrai o texto página por página e registra os metadados bibliográficos com a origem de cada um. Desde então entraram busca, RAG e grafo (acima). Ainda **não** há agentes nem geração de cenários.
 
 > ⚠️ **Sem autenticação.** Os endpoints `/documents` não têm login nem controle de acesso: quem alcançar a API pode enviar, ler e apagar documentos. Use apenas em ambiente de desenvolvimento controlado (a API escuta em `127.0.0.1` por padrão). Veja [Limites de segurança](#limites-de-segurança-antes-de-qualquer-exposição-pública).
 
@@ -50,7 +52,8 @@ IRIS/
 │   ├── main.py                  → create_app(): rotas, limite de upload, tratadores de erro
 │   └── api/
 │       ├── routes_health.py     → /health e /health/ready
-│       ├── routes_documents.py  → /documents (upload, listagem, detalhe, páginas, remoção)
+│       ├── routes_documents.py  → /documents (upload, listagem, detalhe, páginas, remoção; indexa em 2º plano)
+│       ├── routes_busca.py      → /search: busca híbrida na base única, com filtros
 │       └── upload_limit.py      → middleware ASGI: 413 antes de ler corpos grandes demais
 ├── ingestion/                   → coleta e preparação de dados (PDFs científicos)
 │   ├── validation.py            → nome, tipo, assinatura, tamanho, estrutura do PDF
@@ -66,13 +69,16 @@ IRIS/
 │   ├── base.py                  → Base do SQLAlchemy + convenção de nomes
 │   ├── models.py                → Document, DocumentPage, estados e transições
 │   ├── session.py               → engine, sessão por requisição, checagens do banco
-│   └── migrations/versions/     → 0001_habilitar_pgvector.py, 0002_documentos.py
+│   └── migrations/versions/     → 0001 pgvector, 0002 documentos, 0003 notícias/grafo, 0004 base única
 ├── shared/                      → componentes e estruturas compartilhadas
 │   ├── config.py                → Settings (pydantic-settings) e validação
-│   └── llm/client.py            → LLMClient (Protocol) + OpenAIClient
-├── rag/                         → RAG híbrido das notícias: trechos, embeddings, busca e resposta (Fase 3)
+│   ├── llm/                     → provedores (DeepSeek, OpenAI), erros, estimativa de tokens, LangChain
+│   ├── esquemas/                → Fonte, Trecho, Evidência, Entidade, RelacaoTemporal, Cenario, RelacaoEntrePaises
+│   └── geografia/               → países ISO alfa-3, nomes pt/en/es, regiões do mapa
+├── optimizer/                   → IRIS Optimizer: cache versionado, TokenGuard, Monitor, preços
+├── rag/                         → base única (PDF + notícia), BM25, vetores locais, rerank, busca e resposta
 ├── graphrag/                    → grafo de entidades e relações com evidência, comunidades (Fase 3)
-├── prospective_engine/          → motor de inteligência prospectiva (ainda não implementado)
+├── prospective_engine/          → motor de inteligência prospectiva (próximas fases; contratos em shared/esquemas)
 ├── daily_intelligence/          → notícias em tempo real: GDELT + RSS, deduplicação, worker (Fase 3)
 ├── tests/                       → unitários, API sem banco e integração com PostgreSQL real
 ├── docs/                        → documentação técnica e metodológica
@@ -120,6 +126,292 @@ POST /documents/upload
 | Texto bruto **e** normalizado por página | A normalização pode mudar de versão; o bruto permite refazê-la sem reprocessar o PDF. `text_sha256` permite conferir integridade. |
 | Erros com código estável e mensagem fixa | Nenhuma resposta copia texto de exceção: não há como vazar caminho, URL do banco ou stack trace. |
 
+## Inteligência: base única, provedores e RAG híbrido (04/12/2026)
+
+Evolução da inteligência, Fases 1 (fundação) e 2 (RAG híbrido). A Iris faz **análise prospectiva, não previsão**: plausibilidade só em palavras, e confiança da análise e qualidade da evidência são medidas separadas. Os modelos e validadores recusam probabilidade numérica.
+
+### Base documental única (migração `0004`)
+
+PDF e notícia são **fontes do mesmo índice**. Três níveis:
+
+| Nível | Onde | Regra |
+|---|---|---|
+| original | `source_chunks` (`level='original'`) | Trecho literal da página do PDF ou do título + trecho da matéria, com posição exata (página, início, fim) e `text_sha256`. **Imutável**: um gatilho do banco recusa `UPDATE` de texto, posição, página, fonte ou nível. |
+| sintético | `source_chunks` (`level='sintetico'`) | Reservado (resumo, tradução). O banco exige `derived_from` (ids dos trechos de origem) e `generator`. |
+| semântico | `chunk_embeddings` (e o grafo) | Vetores por (trecho, modelo), com `text_sha256` e versão do pipeline. |
+
+- `sources.id` = `documents.id` (PDF) ou `news_articles.id` (notícia): ids estáveis e referência cruzada direta. O banco confere a coerência (`ck_sources_origem_coerente`).
+- `news_chunks` virou `source_chunks` **com os mesmos ids**: menções e relações do grafo continuam apontando para os mesmos trechos.
+- Os vetores antigos da OpenAI (512) foram preservados em `legacy_embedding*`, fora da busca; o índice HNSW antigo saiu. Os novos ficam em `chunk_embeddings` (768, HNSW cosseno).
+- Cada fonte guarda países (ISO alfa-3), regiões, temas, idioma, credibilidade (`alta`, `media`, `baixa`, `nao_avaliada`), data e precisão da data (`dia` ou `ano`: PDF com só o ano não finge o dia).
+- `optimizer_cache`: cache versionado do Optimizer (tarefa + modelo + versão do pipeline + hash do conteúdo).
+- **Reversível e sem perda:** `upgrade` e `downgrade` conferidos numa cópia dos dados reais de desenvolvimento (69 matérias, 132 trechos), com checksums iguais antes, depois da subida e depois da descida.
+
+**Ingestão incremental** (`rag/base.py`): fonte com o mesmo `content_sha256` e a mesma versão do pipeline não é reprocessada. Quando algo muda, os trechos são **conciliados**: o que tem o mesmo texto na mesma posição mantém o id (e o grafo e o vetor); só o resto é apagado ou inserido. Vetor de um texto já vetorizado (em qualquer fonte, mesmo modelo) é copiado pelo hash, sem passar pelo modelo. O upload de PDF indexa em segundo plano; `uv run python -m rag.indexar` registra e indexa o que estiver pendente.
+
+### Camada de provedores (`shared/llm/`)
+
+- **DeepSeek primeiro** (API compatível com a da OpenAI), **OpenAI mantida**. Configuração por ambiente: `LLM_PROVIDER`, `DEEPSEEK_BASE_URL`, `LLM_MODEL_EXTRACAO`, `LLM_MODEL_RESPOSTA`, `LLM_MODEL_RESUMO`, `LLM_MODEL_RACIOCINIO`, limites de tokens e orçamento (ver `.env.example`).
+- Modelos padrão, conferidos em `GET /models` e na documentação oficial (04/12/2026): `deepseek-flash` (DeepSeek-V4.1-Flash) para extração, resposta e resumo; `deepseek-v4-pro` para raciocínio. O raciocínio (`thinking`) é ligado só na tarefa `raciocinio`; nas outras é desligado explicitamente, porque na DeepSeek ele vem ligado por padrão.
+- Erros traduzidos (401, 402 saldo insuficiente, 429, 5xx, tempo esgotado) com mensagens fixas: a chave nunca aparece em erro nem em log (testado).
+- Tokens estimados antes de chamar (≈ 0,3 token por caractere latino e 0,6 por caractere chinês, a regra da documentação da DeepSeek); o TokenGuard recusa a chamada antes de gastar.
+- Preços (USD por milhão de tokens, pico; fora do pico, metade): `deepseek-flash` 0,006 com acerto de cache, 0,3 sem acerto e 1,2 de saída; `deepseek-v4-pro` 0,044, 1,32 e 3,96. Pico: 01:00–04:00 e 06:00–10:00 UTC, dias úteis. O cache de contexto da DeepSeek é automático por prefixo; o uso volta em `prompt_cache_hit_tokens` e `prompt_cache_miss_tokens`.
+- Fontes: [preços](https://api-docs.deepseek.com/quick_start/pricing), [cache de contexto](https://api-docs.deepseek.com/guides/kv_cache), [chat completion](https://api-docs.deepseek.com/api/create-chat-completion/), [códigos de erro](https://api-docs.deepseek.com/quick_start/error_codes), [uso de tokens](https://api-docs.deepseek.com/quick_start/token_usage).
+
+### Provedor NVIDIA (opcional, só teste)
+
+`NVIDIA_MODEL_<TAREFA>` manda aquela tarefa para o catálogo de API da NVIDIA (compatível com a OpenAI), com a
+DeepSeek de reserva em 429, 5xx e tempo esgotado. **Pelos termos de teste da NVIDIA (§1.2 e §1.4) é só teste e
+avaliação, não produção, e ela usa as entradas e saídas para melhorar os produtos dela (§3.3).** Sem preço por
+token publicado: no orçamento, conta pelo pior preço da tabela. Avaliação e recomendação:
+`agentes/relatorios/karol/2026-12-07-provedor-nvidia.md` (produção: só DeepSeek).
+
+### IRIS Optimizer (`optimizer/`)
+
+Esqueleto com interfaces usadas pela camada de provedores: **cache** versionado (`CacheEmMemoria`, `CacheNoBanco`), **TokenGuard** (limites por chamada e orçamento do processo) e **Monitor** (tokens, acertos de cache, custo estimado e duração de cada chamada, sem texto). Fluxo de `ClienteLLM.completar`: TokenGuard → cache → provedor → Monitor.
+
+### Modelos compartilhados (`shared/esquemas/`)
+
+Pydantic, `extra="forbid"`: `Fonte`, `Trecho`, `Evidencia`, `Entidade`, `RelacaoTemporal` (tipo de asserção: fato documentado, afirmação de fonte, interpretação, hipótese ou inferida pelo sistema; vigência; confiança; documento e data de origem), `Cenario` (papel A continuidade, B transformação, C ruptura; plausibilidade em palavras; confiança; qualidade da evidência; horizonte) e `RelacaoEntrePaises` (ISO alfa-3, tipo, intensidade, direção, confiança, evidências, cenário; intensidade não é plausibilidade). Os textos passam por `sem_probabilidade_numerica`, que recusa "70% de chance", "0,7", "1 em 4", "p = 0,3" e afins. Países e regiões: `shared/geografia/` (249 países ISO 3166, nomes em pt/en/es, as regiões do mapa da interface).
+
+### Busca híbrida (`rag/busca.py`, `GET /search`)
+
+```text
+pergunta ─┬─ BM25 (lemas spaCy pt/es/en, índice invertido em memória) ─┐
+          └─ vetores e5-base (pgvector, cosseno) ───────────────────────┴─ RRF (k=60)
+          → filtros (SQL) → rerank mmarco (janela de 16) → diversidade (≤ 2 por fonte)
+          → adaptativa: 4 trechos; dobra (até 16) só se há evidência que não coube
+```
+
+- **BM25 de verdade**: fórmula do Okapi (k1 = 1,5; b = 0,75) com o IDF do Lucene, sempre positivo. Com o IDF clássico, uma base de 1 ou 2 trechos (o primeiro PDF) não achava nada. As notas são conferidas contra o `rank-bm25`. Tokens: lemas do spaCy sem acento e sem stopwords. A lista do spaCy tirou palavras de conteúdo como "acuerdo", "estado" e "conselho", que voltaram. O índice é refeito quando a base muda.
+- **Filtros**: período (`desde`, `ate`), país (ISO alfa-3 ou nome inequívoco), região, tema, idioma, tipo (`pdf`, `noticia`) e credibilidade mínima. Valor inválido → 422 `invalid_filter` com o que é aceito.
+- **Adaptativa**: devolve `evidencia_suficiente` (2 trechos relevantes de fontes distintas). Quando é falso, a resposta deve dizer que a base é fina, em vez de completar.
+- `/news/search` e `/news/ask` usam a mesma busca, só com notícias, e mantêm o contrato com a interface.
+
+### Embeddings e rerank: escolha medida
+
+Conjunto `tests/fixtures/recuperacao_pt_en_es.json`: 36 trechos (12 distratores difíceis: mesmos atores, fatos diferentes), 38 perguntas em pt, en e es, escrito para o teste. `--longo` põe o fato depois de ~150 palavras de contexto genérico, como num trecho de PDF.
+
+| Modelo de embeddings | MRR curto | MRR longo | Tamanho | Tempo (CPU) |
+|---|---|---|---|---|
+| paraphrase-multilingual-mpnet-base-v2 | 1,00 | 0,15 (corta em 128 tokens) | 1,1 GB | – |
+| multilingual-e5-small | – | 0,83 (0,91 com rerank) | 0,5 GB | – |
+| **multilingual-e5-base** (escolhido) | 0,87 (0,93 com rerank) | 0,88 (0,99 com rerank) | 1,1 GB | ~39 ms/texto |
+| bge-m3 | 1,00 | 0,99 | 2,3 GB (568M parâmetros) | ~122 ms/texto |
+
+**e5-base** (MIT, 278M parâmetros, 768 dimensões, até 512 tokens): com o rerank, empata com o bge-m3 nos trechos longos, com metade do disco e um terço do tempo. **Rerank `cross-encoder/mmarco-mMiniLMv2-L12-H384-v1`** (Apache-2.0, 118M parâmetros, ~0,5 GB, multilíngue): ~20 ms por par.
+
+**Busca completa no banco** (`scripts/avaliar_busca.py`):
+
+| Configuração | MRR curto | MRR longo | recall@4 longo | Tempo por pergunta |
+|---|---|---|---|---|
+| BM25 | 0,647 | 0,647 | 0,737 | ~8 ms |
+| BM25 + e5 (RRF) | 0,855 | 0,796 | 0,868 | ~40 ms |
+| **BM25 + e5 + rerank** | **0,974** | **1,000** | **1,000** | 160–300 ms |
+| Adaptativa (rerank) | relevante presente em 38/38, k = 4 em todas | 38/38, k = 4 | – | 130–260 ms |
+
+Por idioma (rerank, curto): pt 0,933, en 1,0, es 1,0. Limiar de relevância do rerank (logit 0) calibrado no mesmo conjunto: passam 31 de 38 trechos relevantes e 7 de 1330 distratores. Limitação: o conjunto é pequeno e escrito para o teste. Ele tem um trecho relevante por pergunta, então a expansão da adaptativa só é exercitada nos testes unitários.
+
+## Grafo temporal (Fase 3, 05/12/2026)
+
+Um grafo só (`graph_relations`, migração `0005`) sobre PDFs e notícias. Plano e decisões:
+`docs/superpowers/plans/2026-12-05-inteligencia-fase-3-graphrag-temporal.md`; código e arquivos:
+`graphrag/README.md`.
+
+- **Relação temporal.** Cada relação guarda o predicado (17, lista fechada), o tipo do mapa
+  (cooperação, competição, conflito, dependência, influência, fluxo, derivado do predicado), a
+  asserção (`fato`, `anuncio`, `intencao`, `especulacao`), a vigência (`em_vigor`, `encerrada`,
+  `prevista`, `indeterminada`) com início e fim e a precisão de cada data, intensidade e confiança
+  em palavras, a evidência literal e o **retrato da fonte** (tipo, título, URL, veículo, data e
+  precisão) com o hash do trecho. Nenhum número de probabilidade.
+- **O grafo pago não some.** `chunk_id`, `article_id` e `doc_source_id` são `ON DELETE SET NULL`
+  (conferidos no commit, `DEFERRABLE INITIALLY DEFERRED`, porque há mais de um caminho de
+  cascata). A retenção de notícias e a reindexação de PDF deixam de apagar relações; a relação
+  fica legível pelo retrato. Unicidade (migração `0006`): (origem, destino, predicado, fonte,
+  hash da EVIDÊNCIA). Duas citações diferentes do mesmo par no mesmo trecho ficam as duas; a
+  mesma citação achada num trecho novo (reindexação) é a mesma linha e volta a apontar para o
+  trecho atual. A evidência gravada é o trecho literal do texto e precisa nomear uma das pontas.
+- **Países em ISO alfa-3** pelo detector de `shared/geografia` ("EUA", "Estados Unidos" e
+  "United States" são a mesma entidade).
+- **Incremental.** `graph_extractions` (trecho, extrator e versão, hash do texto, status,
+  descartes): só o trecho novo ou alterado vai ao modelo; o que falhou volta na rodada seguinte.
+  A extração passa pelo `ClienteLLM` (TokenGuard → cache no banco → DeepSeek → Monitor), uma
+  transação por trecho. Upload de PDF não gasta crédito sozinho: a extração roda pelo
+  `python -m graphrag.extrair` ou pelo coletor de notícias (só a matéria recém-indexada).
+- **Mudança, não sobrescrita.** `graph_relation_changes` é dado derivado, refeito por par (com
+  trava por par no PostgreSQL): só conta mudança quando a fonte é de um DIA mais novo, em UTC;
+  inversão e novo tipo comparam só asserções comparáveis (fato com fato, anúncio ou intenção
+  entre si, especulação com especulação). Uma fonte antiga extraída depois entra no lugar certo
+  da linha do tempo. Coletor e CLI não extraem o mesmo trecho ao mesmo tempo (trava por trecho).
+
+| Rota | O que devolve |
+|---|---|
+| `GET /graph/entities/{id}/neighborhood?desde&ate` | Vizinhos com os tipos e as afirmações afirmadas ou vigentes no período. |
+| `GET /graph/evolution?a&b` | Afirmações do par na ordem das datas e as mudanças (antes e depois). |
+| `GET /graph/signals?desde&ate` | Sinais fracos: (par, tipo) que aparece pela primeira vez e mudanças do período. |
+| `GET /graph/countries?desde&ate&limite` | `RelacaoEntrePaises` para o mapa (contrato abaixo). |
+| `GET /search?grafo=true` | A busca híbrida de sempre e, em `grafo`, as afirmações dos trechos achados e das entidades citadas (com duas ou mais, só as relações entre elas), no período dos filtros e com os MESMOS filtros de fonte (tipo, país, região, tema, idioma, credibilidade); afirmação de fonte que já saiu da base fica de fora quando há filtro. |
+
+`/graph/signals` faz tudo no banco com limite (`limite` 1 a 500, padrão 100; índice par + tipo +
+data da `0006`): 0,05 s com 200 mil relações, contra 11,8 s antes. Ids de entidade fora do
+bigint → 422.
+
+#### Contrato estável de `GET /graph/countries` (consumido pelo mapa da interface)
+
+Parâmetros, todos opcionais: `desde`, `ate` (ISO 8601; sem fuso = UTC; invertido → 422
+`invalid_period`) e `limite` (1 a 20000, padrão 5000: quantas afirmações mais recentes entram no
+agregado; protege a rota pública). Resposta: lista de objetos, um por (par de países, tipo):
+
+```json
+{"origem": "BRA", "destino": "CHN", "tipo": "cooperacao", "intensidade": "moderada",
+ "direcao": "bidirecional", "confianca": "alta", "evidencias": ["rel:12", "rel:40"],
+ "cenario": "presente", "descricao": "2 afirmação(ões) de 2 fonte(s) (coopera_com).",
+ "fontes": [{"citacao": "Brasil e China assinaram um acordo de cooperação", "veiculo": "n.example",
+             "data": "2026-12-01", "titulo": "Brasil e China", "url": "https://n.example/a"}]}
+```
+
+- `origem`/`destino`: ISO 3166-1 alfa-3, sempre diferentes; `tipo`: `cooperacao`, `competicao`,
+  `conflito`, `dependencia`, `influencia` ou `fluxo`; `direcao`: `origem_para_destino`,
+  `destino_para_origem` ou `bidirecional`; `cenario`: sempre `presente` nesta rota.
+- `intensidade` e `confianca`: `baixa`, `moderada` ou `alta`, em palavras. Nunca número.
+- Regras: só asserções `fato` e `anuncio`; intensidade = a mais frequente (empate: a mais
+  recente); confiança alta com duas fontes independentes e algum fato (a mesma nota de agência
+  em duas fontes conta uma vez); um predicado cuja afirmação mais recente diz "encerrada" sai do
+  par, e os outros predicados do par ficam.
+- `evidencias`: ids `rel:<id>` das afirmações, que `GET /graph/evolution` detalha.
+- `fontes` (acrescentado em 06/12/2026, pedido do mapa da Sofia): sempre presente, lista
+  possivelmente vazia, com até 10 itens na ordem das afirmações (mais recente primeiro).
+  - Cada item tem `citacao`, `veiculo` e `data`, e `titulo` e `url` quando existem.
+  - `citacao` é a evidência literal gravada na afirmação.
+  - `data` é "AAAA-MM-DD", "AAAA" quando só o ano é conhecido, ou "" sem data.
+  - A mesma citação da mesma fonte aparece uma vez.
+  - Nada é inventado: uma afirmação sem veículo, título, url e data não vira fonte, e
+    campo ausente fica fora do objeto (nunca `null`).
+- Mudanças só acrescentam campos opcionais; nenhum campo acima muda de nome ou de sentido sem
+  combinar com a interface.
+
+Datas sem fuso são UTC; período invertido → 422 `invalid_period`; entidade inexistente → 404.
+`GET /graph/entities/{id}` passou a mostrar relações de PDF e de notícia já apagada (com
+`article_id` nulo e o retrato da fonte); `/news/ask` usa só relações de notícias, pelo retrato.
+
+**Execução real (05/12/2026):** 132 trechos de 69 notícias (nenhum PDF na base), 137 relações,
+108 entidades, 9 mudanças, US$ 0,021 no Monitor (estimativa máxima antes de chamar: US$ 0,35).
+Avaliação, casos e limitações: `agentes/relatorios/karol/2026-12-05-grafo-temporal.md`.
+
+## Motor prospectivo (Fase 4, 06/12/2026)
+
+Da pergunta e da delimitação (horizonte, região, atores) a uma análise com conjuntura, atores,
+forças, incertezas e os cenários A continuidade, B transformação e C ruptura. Toda afirmação diz
+o tipo (fato, inferência ou hipótese) e cita trechos literais conferidos no código. A
+plausibilidade sai só em palavras. Como funciona, mapeamento para o frontend e diferenças:
+[`prospective_engine/README.md`](../prospective_engine/README.md).
+
+| Rota | O que faz |
+|---|---|
+| `POST /prospective/analyses` | Corpo = `Delimitacao` (`pergunta` 10–500, `horizonte` {inicio, fim}, `regiao` [ids], `atores` [até 12]). Registra e gera em segundo plano → **202** com o envelope em `gerando`. 422 pedido inválido (inclusive pergunta com probabilidade em número); 429 `too_many_analyses` (mais que `PROSPECTIVE_MAX_SIMULTANEOUS` gerando); 503 `llm_not_configured`. **Gasta crédito.** |
+| `GET /prospective/analyses/{id}` | O envelope. `?formato=prospectiva` (padrão: `AnaliseProspectiva`) ou `frontend` (`ResultadoDeInvestigacao`). 404 `analysis_not_found`; 422 id ou formato inválido. |
+| `GET /prospective/analyses` | As mais recentes primeiro (`limite` 1–100, `deslocamento`), sem o resultado. |
+
+Envelope:
+
+```json
+{"id": "…", "pergunta": "…", "estado": "pronta", "criada_em": "…", "concluida_em": "…",
+ "versao_do_motor": "prospectiva-1", "modelos": {"estrutura": "deepseek-flash",
+ "cenarios": "deepseek-v4-pro"}, "custo_usd": 0.026, "chamadas": [{"etapa": "estrutura", …}],
+ "erro": null, "delimitacao": {…}, "formato": "prospectiva", "analise": {…}}
+```
+
+Estados:
+- `gerando`;
+- `pronta`;
+- `evidencia_insuficiente`: a base não tem nada sobre os atores; nenhum modelo é chamado;
+- `falhou`.
+
+Com `falhou`, `erro` = {`codigo`, `mensagem`}, sempre com mensagem fixa (nunca o texto da
+exceção). Códigos:
+- `orcamento_excedido`;
+- `resposta_invalida`;
+- `llm_indisponivel`;
+- `tempo_esgotado`: "gerando" há mais de 30 minutos (o processo pode ter morrido) é lido assim;
+- `erro_interno`.
+
+Tabela `prospective_analyses` (migração `0007`, só cria a tabela). Teto de custo por análise:
+`PROSPECTIVE_MAX_USD` (padrão 0,25, preço de pico com saída máxima). Sem autenticação: não
+exponha a API.
+
+Desde a Fase 5, o POST também reserva `PROSPECTIVE_MAX_USD` no orçamento diário do usuário
+(cabeçalho `X-Iris-Usuario`): sem espaço, **429** `budget_exceeded`.
+
+## Conversa e IRIS Optimizer (Fase 5, 06/12/2026)
+
+O servidor da conversa do frontend (`frontend/src/services/conversa.ts`, que hoje responde
+"indisponivel"). Detalhes do Optimizer: [`optimizer/README.md`](../optimizer/README.md).
+
+| Rota | O que faz |
+|---|---|
+| `POST /conversation/ask` | Corpo `{pergunta (3–500), contexto: ContextoDaPergunta}` (o mesmo tipo do frontend: `investigacaoId`, `anteriores`, `horizonte` 1/3/5/10/25, `delimitacao` {recorte, atores, objetivo, ano, inicio, documentos}, `foco`). Resposta: **Server-Sent Events**, uma linha `data: {EventoDaPergunta}` por evento. Erros (422, 413, 429, 503) também em SSE. **Gasta crédito.** |
+| `GET /optimizer/monitor` | Chamadas, do cache, falhas, tokens, custo e duração média por `tarefa`, `modelo`, `usuario`, `origem` ou `dia`, só do usuário que pede (todos com `X-Iris-Admin`). 422 `invalid_period`, 403 `admin_required`. |
+| `GET /optimizer/budget` | Orçamento do dia (UTC) do usuário do cabeçalho e o global. |
+
+Fluxo de eventos:
+- **sem `investigacaoId`** (abre a investigação): `etapa` `pergunta` → `evidencias` → `atores` →
+  `cenarios` e, por último, `{"tipo":"resposta","resposta":{"tipo":"analise","investigacaoId":
+  "<uuid>","versao":1,"cenarios":"prontos","demonstracao":false}}`. A análise é a do motor
+  prospectivo (horizonte = do ano que vem até o ano atual + `horizonte`; atores e recorte da
+  `delimitacao`), lida em `GET /prospective/analyses/{id}?formato=frontend`. Base sem evidência:
+  as etapas param em `evidencias` e a análise vem em `evidencia_insuficiente`.
+- **com `investigacaoId`** (aprofunda): `etapa` `evidencias` e `{"tipo":"resposta","resposta":
+  {"tipo":"complemento","investigacaoId","intencao","demonstracao":false,"afirmacoes":[{"tipo":
+  "fato|inferencia|hipotese|limitacao","texto","evidencias":["e-t1-1"]}]}}`. O campo
+  `afirmacoes` é **novo** (proposta para a Sofia: o tipo `Resposta` do frontend ainda não o tem).
+  Responde só com a análise gravada; ids de evidência são os do `ResultadoDeInvestigacao`; fato
+  sem evidência e número de probabilidade são descartados.
+- **erros** viram o último evento, com texto fixo: `{"tipo":"resposta","resposta":{"tipo":
+  "erro","mensagem":"…"}}` (orçamento, investigação não encontrada ou não pronta, resposta
+  inválida, provedor fora). Sem LLM configurado: `{"tipo":"indisponivel"}`.
+
+Se a pessoa fechar a página no meio, a análise termina e fica gravada (o que foi pago não se
+perde). A mudança no frontend é só em `perguntar` (ler o SSE com `fetch` e o `AbortSignal`).
+
+### Usuário, dono e limites (revisão das Fases 4 e 5)
+
+**Não é autenticação, só separação.** O usuário vem do cabeçalho `X-Iris-Usuario`; quem troca o
+cabeçalho vira outro usuário. A autenticação de verdade vem com o login (decisão do Paulo).
+
+- **Sem o cabeçalho** (o frontend de hoje não o envia), o usuário é `anonimo@<ip do cliente>`.
+  Os anônimos **não** dividem um dono: cada IP é um anônimo, com as suas análises e o seu
+  orçamento. Pessoas atrás do mesmo IP (NAT, proxy) se enxergam entre si.
+- **Dono das análises** (`prospective_analyses.owner`, migração `0009`; as antigas ficaram com
+  `anonimo`): `GET /prospective/analyses` lista só as do usuário; `GET /prospective/analyses/{id}`
+  e o complemento da conversa dão **404** / "Investigação não encontrada" para a de outro, sem
+  revelar que existe.
+- **Monitor:** `GET /optimizer/monitor` mostra só o gasto de quem pede; `?usuario=<outro>` dá
+  **403** `admin_required`.
+- **Visão global:** cabeçalho `X-Iris-Admin` igual a `OPTIMIZER_ADMIN_TOKEN` (comparação em tempo
+  constante) lista todas as análises e o Monitor de todos. Sem a variável, fica desligada.
+- **Orçamento:** além do limite por usuário e do global, há o **limite por IP**
+  (`OPTIMIZER_IP_DAILY_USD`, vazio = o mesmo do usuário). Trocar o nome no mesmo IP não multiplica o
+  limite. Sem IP (CLI), tudo cai no balde `local`. Atrás de proxy reverso, rode o uvicorn com
+  `--proxy-headers --forwarded-allow-ips=<ip do proxy>`, senão todos parecem um IP só.
+- **Reserva:** vence em 45 min (a geração tem 30). Evento do Monitor que o banco recusou fica
+  pendente na memória, conta no orçamento e é gravado na próxima chamada.
+
+### Contrato SSE e carga
+
+- **Todo erro é SSE**, inclusive antes do fluxo: corpo inválido (**422**), cabeçalho inválido
+  (**422**), corpo acima de 1 MB (**413**), muitas perguntas em curso (**429**, "Já há análises
+  sendo geradas…") e banco não configurado (**503**) chegam como um evento
+  `{"tipo":"resposta","resposta":{"tipo":"erro","mensagem":"…"}}` em `text/event-stream`. A
+  mensagem é fixa e não ecoa o corpo. O frontend deve ler o fluxo mesmo com `!res.ok`.
+- `anteriores` aceita qualquer tamanho: ficam as **50 últimas**, cada uma cortada em 2 mil
+  caracteres. `foco.rotulo` é cortado em 500. A pergunta continua limitada a 3–500 caracteres.
+- Base sem evidência: em vez de "cenários prontos", vem um `erro` com a síntese da análise
+  ("A base não tem evidência sobre esta pergunta…").
+- A rota é `async`: o trabalho de cada pergunta roda numa thread própria e os eventos chegam por
+  uma `asyncio.Queue`; nenhuma pergunta prende uma thread do pool que atende as outras rotas.
+  Limites: `CONVERSATION_MAX_STREAMS` (16) no processo e `CONVERSATION_MAX_STREAMS_PER_USER` (2)
+  por usuário.
+
 ## Interface web
 
 ![Projeto Iris](../frontend/docs/capturas/landing-desktop.png)
@@ -157,7 +449,9 @@ Variáveis (todas documentadas em `.env.example`):
 | `STORAGE_DIR` | Diretório persistente dos PDFs (padrão `data/documents`, relativo à pasta onde a API inicia; `data/` está no `.gitignore`). |
 | `MAX_UPLOAD_MB` | Tamanho máximo de cada PDF (padrão 50, de 1 a 1024). |
 | `MAX_PDF_PAGES` | Páginas máximas por PDF (padrão 2000). |
-| `OPENAI_API_KEY`, `OPENAI_MODEL`, `OPENAI_BASE_URL`, `OPENAI_TIMEOUT_SECONDS`, `OPENAI_MAX_RETRIES` | Cliente de LLM (não usado pela ingestão). |
+| `LLM_PROVIDER`, `DEEPSEEK_API_KEY`, `DEEPSEEK_BASE_URL`, `LLM_MODEL_*`, `LLM_*_TOKENS`, `LLM_TOKEN_BUDGET` | Provedor de LLM (DeepSeek por padrão), modelo por tarefa e limites. |
+| `OPENAI_API_KEY`, `OPENAI_MODEL`, `OPENAI_BASE_URL`, `OPENAI_TIMEOUT_SECONDS`, `OPENAI_MAX_RETRIES` | Provedor alternativo (`LLM_PROVIDER=openai`). |
+| `EMBEDDINGS_BACKEND`, `EMBEDDING_MODEL`, `EMBEDDING_DIM`, `RERANK_BACKEND`, `RERANK_MODEL`, `RAG_K_INICIAL`, `RAG_K_MAXIMO`, `RAG_MAX_POR_FONTE` | Embeddings e rerank locais e recuperação adaptativa. |
 
 Valores inválidos fazem a API (e as migrações) pararem na inicialização com uma mensagem que cita **o nome** da variável e o motivo, nunca o valor.
 
@@ -330,9 +624,14 @@ Os testes geram os próprios PDFs (`tests/pdfs.py`), não baixam nada, não usam
 | `test_documents_unit.py` | normalização, acentos, nomes maliciosos, extensão/tipo/assinatura, vazio, corrompido, senha, limite de páginas, extração por página, falha de página, metadados, DOI, idioma, transições de estado, chaves de disco |
 | `test_documents_api.py` | recusas pela API sem banco (415/400/413/422), corpo grande cortado pelo middleware, metadados inválidos, banco fora do ar, nenhum vazamento de caminho |
 | `test_documents_db.py` | upload válido, texto por página, acentos, PDF sem texto, metadados persistidos e nulos, duplicata (sequencial, corrida simulada e 4 threads simultâneas), listagem e paginação, 404, remoção consistente e com falhas, falhas de processamento, integridade quando o disco ou o commit falham, nomes maliciosos, migração = modelos, pgvector intacto |
+| `test_base_db.py` | base única: upload de PDF vira fonte com trechos por página e posição exata, incremental, ids mantidos ao reindexar, cache de vetores entre fontes, gatilho de imutabilidade, restrições, migração 0004 com dados (ida, indexação e volta, grafo intacto) |
+| `test_busca_unit.py`, `test_busca_db.py` | filtros validados (erro claro), diversidade, adaptativa (para cedo, expande, nova janela de rerank), pt/en/es, cada filtro no banco, rota `/search`, `/news/search` só com notícias, recuperador da LangChain, `python -m rag.indexar` |
+| `test_tokenizacao_bm25.py` | lemas do spaCy pt/en/es, stopwords, temas, BM25 conferido contra o `rank-bm25`, base de 1 e 2 trechos |
+| `test_provedores.py`, `test_optimizer.py`, `test_llm_langchain.py`, `test_modelos_locais.py`, `test_esquemas.py`, `test_geografia.py` | DeepSeek e OpenAI com SDK simulado, erros sem vazar a chave, TokenGuard, cache, Monitor, preços e pico, modelos locais simulados, esquemas sem probabilidade numérica, países ISO |
 
 ### Verificações realizadas
 
+- **Inteligência, Fases 1 e 2 (04/12/2026):** 414 testes passando com PostgreSQL 16 + pgvector 0.6 (321 sem banco, 93 ignorados). Ruff sem apontamentos nos módulos do backend. Migração 0004 conferida contra os modelos (autogenerate sem diferenças) e com ida e volta numa cópia dos dados reais. Testes de mutação manuais nas partes críticas (ids mantidos ao reindexar, filtros, diversidade): todos detectados. Uma única chamada real à DeepSeek (teste de fumaça; ver o fim deste documento).
 - **Fase 2:** 189 testes passando com PostgreSQL 16 + pgvector real; 145 passando e 44 ignorados (integração) sem banco. Ruff sem apontamentos. A API foi iniciada com `uvicorn` e os cinco endpoints exercitados com `curl` (exemplos acima). Teste de mutação manual: 13 defeitos introduzidos de propósito; 11 detectados de imediato, 1 lacuna corrigida com um teste novo e 1 equivalente (não muda o comportamento).
 - **Fase 1:** endpoints de saúde, migração `0001` (upgrade, repetição, downgrade) e SQL offline.
 - **Limitações do ambiente:** não havia servidor Docker, então os containers do `docker-compose.yml` não foram iniciados; o PostgreSQL de teste foi o do sistema (pgvector 0.6.0; a imagem do Compose traz 0.8.7). Os testes usaram PDFs sintéticos pequenos; **não houve teste com um corpus de artigos reais**.
@@ -361,16 +660,15 @@ Esta fase é para **desenvolvimento local**. Antes de expor a API:
 6. Revisar o que `pdf_metadata` e `original_filename` exibem (vêm do arquivo enviado).
 7. Política de retenção e remoção de dados, e backup coerente de banco + `STORAGE_DIR`.
 
-## Próximos passos (Fase 3: RAG híbrido)
+## Próximos passos
 
-1. **Segmentação** das páginas em trechos (chunks) com posição exata (documento, página, deslocamento), hash e versão do segmentador, preservando a rastreabilidade até a página.
-2. **Embeddings** guardados com **modelo e dimensão**; coluna `vector(N)` e índice (HNSW ou IVFFlat) escolhido com dados reais.
-3. **Busca lexical** com `tsvector` do PostgreSQL (configurações por idioma: `portuguese`, `english`, `spanish`), combinada à vetorial (RAG híbrido) e, depois, reranking.
-4. Usar só documentos `completed` com `text_extractable=true`; respostas sempre citando documento e página.
-5. Avaliar OCR para PDFs escaneados e um extrator com reconstrução de layout para artigos em duas colunas.
-6. Mover o processamento para uma fila/worker, com reprocessamento e recuperação de documentos presos em `processing`.
+Feito: segmentação com posição exata, embeddings locais com modelo e dimensão por vetor, busca híbrida com rerank e base única de PDFs e notícias (ver [Inteligência](#inteligência-base-única-provedores-e-rag-híbrido-04122026)).
 
-Depois: GraphRAG, extração de entidades e o motor de prospectiva, respeitando as decisões abaixo.
+1. ~~Fase 3: grafo temporal~~ (feito); ~~Fase 4: motor de cenários~~ (feito); ~~Fase 5: conversa e Optimizer completo~~ (feito, 06/12/2026).
+2. Frontend: ligar `perguntar` ao `POST /conversation/ask` e mostrar `afirmacoes` no complemento (com a Sofia).
+3. Autenticação de verdade no lugar do cabeçalho `X-Iris-Usuario`.
+4. OCR para PDFs escaneados e extrator com reconstrução de layout para artigos em duas colunas.
+5. Fila/worker para o processamento, com reprocessamento de documentos presos em `processing`.
 
 ## Decisões para as próximas fases
 
@@ -380,10 +678,12 @@ Depois: GraphRAG, extração de entidades e o motor de prospectiva, respeitando 
 4. **Prospectiva**: variáveis, hipóteses e cenários devem referenciar as evidências usadas e separar fato, inferência e suposição.
 5. **Execução**: o cliente de LLM é síncrono; endpoints que o chamem devem rodar em segundo plano.
 
-## Testar a integração com a OpenAI (manual)
+## Testar o provedor de LLM (manual)
 
-Os testes automáticos nunca chamam a OpenAI. Para verificar a integração de verdade, com UMA chamada curta e paga que você mesmo dispara:
+Os testes automáticos nunca chamam a API. Para verificar a integração de verdade, com UMA chamada curta que você mesmo dispara (imprime a resposta e o registro do Monitor: tokens, cache e custo estimado):
 
 ```bash
 uv run python -m shared.llm.client "Responda apenas: ok"
 ```
+
+Verificado em 04/12/2026, 21:14 UTC (fora do pico): `deepseek-flash` respondeu "ok" com 9 tokens de entrada e 1 de saída, US$ 0,00000195 estimados e 834 ms.

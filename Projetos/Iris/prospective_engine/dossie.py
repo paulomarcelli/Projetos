@@ -1,0 +1,332 @@
+"""Dossiê: a base de evidência de uma análise, montada SEM modelo de linguagem.
+
+- T1..Tn: trechos da busca híbrida (`rag.busca.recuperar`) para a pergunta e os atores;
+- G1..Gm: afirmações do grafo temporal (`graphrag.temporal.evidencias_para_busca`) e as dos
+  sinais do período;
+- S1..Sk: sinais fracos (relações que aparecem pela primeira vez e mudanças nos últimos
+  `DIAS_DE_SINAIS` dias) que tocam as entidades do dossiê. Sinal não se cita: aponta para G.
+
+O modelo só pode citar T e G, e a citação é conferida contra `texto` do item. Texto de fonte é dado:
+sem invisíveis, com as marcas de delimitação neutralizadas e cortado em `MAX_CARACTERES`.
+"""
+
+from __future__ import annotations
+
+import re
+import unicodedata
+import uuid
+from dataclasses import dataclass, field
+from datetime import UTC, datetime, timedelta
+
+from sqlalchemy.orm import Session
+
+from graphrag import temporal
+from graphrag.normalizacao import APELIDOS, nomeia, normalizar
+from prospective_engine.esquema import Delimitacao, FonteCitada
+from rag import busca
+from shared.geografia import detectar_paises
+
+MAX_CARACTERES = 1500
+MAX_TRECHOS = 16
+MAX_RELACOES = 24
+MAX_SINAIS = 8
+DIAS_DE_SINAIS = 120
+_MARCAS = re.compile(r"<\s*/?\s*(?:dossie|trecho|relacao|sinal)\b[^>]*>", re.IGNORECASE)
+
+
+def limpar(texto: str | None) -> str:
+    """Tira controles e invisíveis (categoria Unicode C, exceto quebra de linha e tabulação) e as
+    marcas de delimitação do dossiê que a fonte trouxer."""
+    limpo = "".join(
+        c for c in texto or "" if c in "\n\t" or not unicodedata.category(c).startswith("C")
+    )
+    return _MARCAS.sub("[marca removida]", limpo)
+
+
+def _atributo(valor: str | None) -> str:
+    return limpar(valor).replace('"', "'").replace("\n", " ")[:200]
+
+
+@dataclass(frozen=True)
+class ItemDoDossie:
+    ref: str
+    fonte_id: uuid.UUID | None
+    chunk_id: int | None
+    tipo_da_fonte: str | None
+    titulo: str
+    veiculo: str
+    url: str | None
+    data: datetime | None
+    texto: str  # trecho (T) ou evidência literal da relação (G): o que a citação precisa conter
+    relevante: bool = True
+    descricao: str | None = None  # só G: "Brasil → China · sanciona · fato · em_vigor"
+
+
+@dataclass(frozen=True)
+class SinalDoDossie:
+    ref: str
+    texto: str
+    data: datetime | None
+    refs: tuple[str, ...]  # afirmações (G) que mostram o sinal
+
+
+@dataclass
+class Dossie:
+    delimitacao: Delimitacao
+    trechos: list[ItemDoDossie] = field(default_factory=list)
+    relacoes: list[ItemDoDossie] = field(default_factory=list)
+    sinais: list[SinalDoDossie] = field(default_factory=list)
+    evidencia_suficiente: bool = False
+    modo_da_busca: str = ""
+    # Atores da delimitação que nenhum trecho nem relação do dossiê menciona.
+    atores_sem_evidencia: tuple[str, ...] = ()
+
+    @property
+    def relevantes(self) -> int:
+        return sum(i.relevante for i in self.trechos) + len(self.relacoes)
+
+    @property
+    def vazio(self) -> bool:
+        return self.relevantes == 0
+
+    def item(self, ref: str) -> ItemDoDossie | None:
+        return next((i for i in self.trechos + self.relacoes if i.ref == ref), None)
+
+    def fontes(self) -> list[FonteCitada]:
+        vistas: dict[uuid.UUID, FonteCitada] = {}
+        for i in self.trechos + self.relacoes:
+            if i.fonte_id is not None and i.fonte_id not in vistas:
+                vistas[i.fonte_id] = FonteCitada(
+                    id=i.fonte_id,
+                    tipo="pdf" if i.tipo_da_fonte == "pdf" else "noticia",
+                    titulo=i.titulo or "(sem título)",
+                    veiculo=i.veiculo or "",
+                    url=i.url,
+                    publicada_em=i.data,
+                )
+        return list(vistas.values())
+
+    def texto(self) -> str:
+        partes = ["<dossie>"]
+        for t in self.trechos:
+            partes.append(
+                f'<trecho id="{t.ref}" fonte="{_atributo(t.titulo)} ({_atributo(t.veiculo)})" '
+                f'data="{_data(t.data)}" tipo="{t.tipo_da_fonte or ""}">\n'
+                f"{limpar(t.texto)[:MAX_CARACTERES]}\n</trecho>"
+            )
+        for g in self.relacoes:
+            partes.append(
+                f'<relacao id="{g.ref}" fonte="{_atributo(g.titulo)} ({_atributo(g.veiculo)})" '
+                f'data="{_data(g.data)}">\n{limpar(g.descricao)}\n'
+                f'evidência: "{limpar(g.texto)[:MAX_CARACTERES]}"\n</relacao>'
+            )
+        for s in self.sinais:
+            partes.append(f'<sinal id="{s.ref}" data="{_data(s.data)}">{limpar(s.texto)}</sinal>')
+        partes.append("</dossie>")
+        return "\n".join(partes)
+
+
+def _data(momento: datetime | None) -> str:
+    return momento.date().isoformat() if momento else "desconhecida"
+
+
+def _descricao(a: temporal.AfirmacaoComFonte) -> str:
+    detalhes = " · ".join(x for x in (a.predicado, a.assercao, a.vigencia) if x)
+    return f"{a.origem.nome} → {a.destino.nome} · {detalhes}"
+
+
+def _de_afirmacao(ref: str, a: temporal.AfirmacaoComFonte) -> ItemDoDossie:
+    return ItemDoDossie(
+        ref=ref,
+        fonte_id=a.fonte_id,
+        chunk_id=a.chunk_id,
+        tipo_da_fonte=a.tipo_da_fonte,
+        titulo=a.titulo or "",
+        veiculo=a.veiculo or "",
+        url=a.url,
+        data=a.data,
+        texto=a.evidencia,
+        descricao=_descricao(a),
+    )
+
+
+def _variantes(ator: str) -> set[str]:
+    """O nome, a forma canônica e os apelidos que levam a ela (OTAN/NATO, ONU/UN...)."""
+    canonico = normalizar(ator)
+    return {ator, canonico} | {k for k, v in APELIDOS.items() if v == canonico}
+
+
+def cobre(ator: str, texto: str) -> bool:
+    """O texto menciona o ator: pelo nome ou apelido (palavra inteira) ou, se o ator é um país,
+    por qualquer nome ou gentílico dele (pt, en, es)."""
+    if any(nomeia(v, texto) for v in _variantes(ator)):
+        return True
+    paises = set(detectar_paises(ator))
+    return bool(paises) and bool(paises & set(detectar_paises(texto)))
+
+
+def _cobre_entidade(ator: str, e: temporal.EntidadeDoGrafo) -> bool:
+    if e.iso3 and e.iso3 in set(detectar_paises(ator)):
+        return True
+    return normalizar(e.nome) == normalizar(ator) or cobre(ator, e.nome)
+
+
+def _toca(atores: list[str], a: temporal.AfirmacaoComFonte) -> bool:
+    return any(_cobre_entidade(x, e) for x in atores for e in (a.origem, a.destino))
+
+
+MINIMO_DE_VEICULOS = 2
+# Sufixos de dois níveis comuns nas fontes (o resto do mundo usa um nível: .com, .de, .fr...).
+_SUFIXOS_DUPLOS = {
+    "co.uk",
+    "org.uk",
+    "ac.uk",
+    "gov.uk",
+    "com.br",
+    "org.br",
+    "gov.br",
+    "net.br",
+    "com.au",
+    "net.au",
+    "org.au",
+    "co.jp",
+    "co.kr",
+    "co.in",
+    "co.za",
+    "com.ar",
+    "com.mx",
+    "com.cn",
+    "co.nz",
+    "com.tr",
+    "com.sg",
+    "com.hk",
+    "co.il",
+}
+
+
+def veiculo_normalizado(bruto: str | None) -> str:
+    """O veículo pelo domínio registrado, sem subdomínio nem sufixo: `bbc.co.uk` e `www.bbc.com`
+    viram "bbc"; `g1.globo.com`, "globo". Nome sem ponto ("Reuters") vira minúsculo."""
+    texto = (bruto or "").strip().casefold()
+    texto = re.sub(r"^[a-z]+://", "", texto).split("/")[0].split(":")[0]
+    partes = [p for p in texto.split(".") if p]
+    if len(partes) < 2:
+        return texto
+    if len(partes) >= 3 and ".".join(partes[-2:]) in _SUFIXOS_DUPLOS:
+        return partes[-3]
+    return partes[-2]
+
+
+def veiculos_distintos(trechos) -> set[str]:
+    return {v for t in trechos if (v := veiculo_normalizado(t.veiculo))}
+
+
+def montar(
+    sessao: Session,
+    delimitacao: Delimitacao,
+    *,
+    embeddings,
+    reranqueador,
+    hoje: datetime | None = None,
+    k_inicial: int = 6,
+    k_maximo: int = MAX_TRECHOS,
+    max_por_fonte: int = 2,
+) -> Dossie:
+    consulta = " ".join([delimitacao.pergunta, *delimitacao.atores])[:300]
+    rec = busca.recuperar(
+        sessao,
+        consulta,
+        embeddings=embeddings,
+        reranqueador=reranqueador,
+        k_inicial=k_inicial,
+        k_maximo=k_maximo,
+        max_por_fonte=max_por_fonte,
+    )
+    atores = list(delimitacao.atores)
+    # Com atores na delimitação, só vale trecho que menciona algum deles: a busca lexical casa
+    # palavras comuns ("futuro", "relação") e traria a base inteira para qualquer pergunta.
+    usados = [
+        r
+        for r in rec.resultados
+        if r.relevante and (not atores or any(cobre(x, f"{r.titulo}\n{r.texto}") for x in atores))
+    ]
+    trechos = [
+        ItemDoDossie(
+            ref=f"T{i}",
+            fonte_id=r.fonte_id,
+            chunk_id=r.chunk_id,
+            tipo_da_fonte=r.tipo,
+            titulo=r.titulo,
+            veiculo=r.veiculo,
+            url=r.url,
+            data=r.publicada_em,
+            texto=r.texto,
+            relevante=True,
+        )
+        for i, r in enumerate(usados[:MAX_TRECHOS], start=1)
+    ]
+
+    afirmacoes = temporal.evidencias_para_busca(
+        sessao, consulta, [r.chunk_id for r in usados], limite=MAX_RELACOES * 2
+    )
+    if atores:
+        afirmacoes = [a for a in afirmacoes if _toca(atores, a)]
+    afirmacoes = afirmacoes[:MAX_RELACOES]
+    por_id = {a.id: a for a in afirmacoes}
+    entidades = {
+        e.id
+        for a in afirmacoes
+        for e in (a.origem, a.destino)
+        if not atores or any(_cobre_entidade(x, e) for x in atores)
+    }
+
+    hoje = hoje or datetime.now(UTC)
+    achados = temporal.sinais(sessao, desde=hoje - timedelta(days=DIAS_DE_SINAIS), ate=hoje)
+    brutos: list[tuple[str, datetime | None, list[temporal.AfirmacaoComFonte]]] = []
+    for n in achados.novas:
+        a = n.afirmacao
+        if {a.origem.id, a.destino.id} & entidades:
+            texto = f"relação nova ({n.tipo}) entre {a.origem.nome} e {a.destino.nome}"
+            brutos.append((texto, a.data, [a]))
+    for m in achados.mudancas:
+        if {m.depois.origem.id, m.depois.destino.id} & entidades:
+            texto = (
+                f"mudança ({m.tipo}) na relação entre {m.depois.origem.nome} e "
+                f"{m.depois.destino.nome}"
+            )
+            brutos.append((texto, m.data, [m.antes, m.depois]))
+    brutos.sort(key=lambda b: b[1] or datetime.min.replace(tzinfo=UTC), reverse=True)
+    for _, _, lista in brutos[:MAX_SINAIS]:
+        for a in lista:
+            por_id.setdefault(a.id, a)
+
+    ordem = sorted(por_id.values(), key=lambda a: (a.data is None, a.data or hoje, a.id))
+    ref_de = {a.id: f"G{i}" for i, a in enumerate(ordem[:MAX_RELACOES], start=1)}
+    relacoes = [_de_afirmacao(ref_de[a.id], a) for a in ordem[:MAX_RELACOES]]
+    sinais = []
+    for texto, data, lista in brutos[:MAX_SINAIS]:
+        refs = tuple(ref_de[a.id] for a in lista if a.id in ref_de)
+        if refs:
+            ref = f"S{len(sinais) + 1}"
+            sinais.append(SinalDoDossie(ref, f"{texto} (ver {', '.join(refs)})", data, refs))
+
+    sem_evidencia = tuple(
+        x
+        for x in atores
+        if not any(cobre(x, f"{t.titulo}\n{t.texto}") for t in trechos)
+        and not any(_cobre_entidade(x, e) for a in por_id.values() for e in (a.origem, a.destino))
+    )
+    # M6 da revisão (regra aprovada pelo Paulo): "suficiente" exige pelo menos 2 VEÍCULOS
+    # distintos entre as fontes relevantes, com o domínio normalizado (bbc.co.uk = bbc.com).
+    veiculos = veiculos_distintos([t for t in trechos if t.fonte_id is not None])
+    return Dossie(
+        delimitacao=delimitacao,
+        trechos=trechos,
+        relacoes=relacoes,
+        sinais=sinais,
+        evidencia_suficiente=rec.suficiente
+        and len(veiculos) >= MINIMO_DE_VEICULOS
+        and not sem_evidencia,
+        modo_da_busca=rec.modo,
+        atores_sem_evidencia=sem_evidencia,
+    )

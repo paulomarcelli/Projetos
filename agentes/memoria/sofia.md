@@ -373,6 +373,12 @@ aqui.
 - 07/12/2026 · Rota nova da API no frontend: acrescente a linha no proxy do vite.config.ts no mesmo commit. Em SSE, o
   servidor manda o evento de erro com qualquer status (429/422/413/503): decida pelo Content-Type, não pelo status.
   502/504 sem corpo = API desligada atrás do proxy ("fora do ar"), não "demorou".
+- 07/12/2026 · Elemento decorativo que precisa ocupar a área inteira (arco do horizonte) dentro de uma coluna com
+  largura máxima: passe a largura da área como variável CSS a partir do layout e corte a sobra com `overflow-x: clip`
+  na coluna do layout. Nunca `container-type` no `<main>`: ele vira bloco de contenção e quebra o `position: fixed`.
+  Mapa em caixa larga: enquadre pelo território (maior polígono do contorno), não pelo ponto, e prenda o zoom e o
+  arraste ao mundo (sem faixa vazia). Antes de dizer "como a tela X faz", leia o hook: `useResultados` não era ligado
+  ao histórico. Código copiado de 21st.dev/Aceternity não entra no repositório público: reescreva.
 
 ## Registro de tarefas
 
@@ -415,6 +421,7 @@ Uma linha por tarefa. Resultado: **perfeito** (sem retrabalho), **com ajustes** 
 | 06/12/2026 | Iris v4 · conversa em SSE (POST /conversation/ask), afirmações com chip e "Ver fonte e trecho", tipo "limitação" novo (Figma página 08, depois código); achados M4/B2 da Sabrina; 2 commits locais (9367e9d, 9dc7dd5) | aguardando o retorno do Paulo | cerca de 2 h | sem créditos de IA | Resposta "analise" do servidor ainda não abre a investigação nova; sem teste com o servidor real. |
 | 06/12/2026 | Iris v4 · abrir a análise real (GET /prospective/analyses/{id}?formato=frontend) com 7 estados e consulta em intervalo crescente; atencao-suave no Figma; commit local 0292d8c | aguardando o retorno do Paulo | cerca de 1 h | sem créditos de IA | Commitei uma vez com teste falhando (o `&&` depois de um grep não para); corrigi com amend. |
 | 07/12/2026 | Iris v4 · correções do reteste da Sabrina (F1 proxy dev, F2 erro SSE com status de erro, F3 fato sem chip de inferência, F4 textos); commit local | aguardando o retorno do Paulo | cerca de 40 min | sem créditos de IA | O proxy do Vite devia ter entrado junto com o conversa.ts: rota nova no frontend = linha nova no proxy. |
+| 07/12/2026 | Iris v4: auditoria de design (5 larguras, 2 temas), arco do chat em 1920/2560/3440, mapa sem cortes, página de relações nova (Figma 09), criar conta → /app, conta com Sair, e revisão jurídica no frontend (sparkles e thinking-prompt reescritos, aviso de IA, créditos ODbL, Font Awesome fora) | aguardando o retorno do Paulo | cerca de 2 h 30 | sem créditos de IA | O primeiro commit falhou num `git add` de arquivo já removido e tudo foi num commit só: confira o `git status` antes de dividir commits |
 
 - 01/12/2026: o Paulo APROVOU a logo nova da Iris (3 estrelas, redesenho no Affinity), em petróleo dentro do app (papel no tema escuro, simplificada até 24 px). O roxo fica só em peças de marca. A landing continua com a logo antiga até nova decisão.
 

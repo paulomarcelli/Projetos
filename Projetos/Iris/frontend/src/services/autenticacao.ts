@@ -31,7 +31,8 @@ const CONTA_NAO_CRIADA = "Não foi possível criar a conta com estes dados. Se v
 
 function resultado(status: number, dados: Record<string, unknown>): ResultadoAuth {
   if (status >= 200 && status < 300) return { tipo: "ok", confirmarEmail: dados.confirmar_email === true };
-  if (status === 503 || status === 404) return { tipo: "indisponivel" };
+  // 404, 405 e 501: sem servidor de login (ex.: a prévia estática no GitHub Pages recusa POST com 405).
+  if (status === 503 || status === 404 || status === 405 || status === 501) return { tipo: "indisponivel" };
   if (status === 422) return { tipo: "erro", mensagem: "Confira os dados: e-mail válido e senha de 8 a 128 caracteres." };
   const mensagem = typeof dados.detail === "string" ? dados.detail : "Não foi possível concluir. Tente de novo.";
   return { tipo: "erro", mensagem };

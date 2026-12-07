@@ -16,15 +16,18 @@ export default defineConfig(({ mode }) => ({
   build: { outDir: mode === "previa" ? "dist-previa" : "dist" },
   server: {
     port: 5173,
+    // changeOrigin: false mantém o Host do navegador (localhost:5173): a API confere a origem dos
+    // pedidos que mudam estado (CSRF) e o cookie de sessão fica no mesmo endereço da interface.
     proxy: {
-      "^/documents(/|$|\\?)": { target: API, changeOrigin: true },
-      "^/health(/|$)": { target: API, changeOrigin: true },
-      "^/news(/|$|\\?)": { target: API, changeOrigin: true },
-      "^/graph(/|$|\\?)": { target: API, changeOrigin: true },
+      "^/auth(/|$|\\?)": { target: API, changeOrigin: false },
+      "^/documents(/|$|\\?)": { target: API, changeOrigin: false },
+      "^/health(/|$)": { target: API, changeOrigin: false },
+      "^/news(/|$|\\?)": { target: API, changeOrigin: false },
+      "^/graph(/|$|\\?)": { target: API, changeOrigin: false },
       // conversa (SSE), motor prospectivo e Optimizer (Fases 4 e 5)
-      "^/conversation(/|$)": { target: API, changeOrigin: true },
-      "^/prospective(/|$|\\?)": { target: API, changeOrigin: true },
-      "^/optimizer(/|$|\\?)": { target: API, changeOrigin: true },
+      "^/conversation(/|$)": { target: API, changeOrigin: false },
+      "^/prospective(/|$|\\?)": { target: API, changeOrigin: false },
+      "^/optimizer(/|$|\\?)": { target: API, changeOrigin: false },
     },
   },
   test: {

@@ -20,6 +20,7 @@ import type {
   ResumoDaBase,
   StatusDocumento,
 } from "../types/api";
+import { cabecalhoCsrf } from "./csrf";
 
 const previa = () => import("../previa/api");
 
@@ -58,7 +59,9 @@ function erroDoCorpo(status: number, corpo: unknown): ErroApi {
 async function pedir<T>(caminho: string, init?: RequestInit): Promise<T> {
   let resposta: Response;
   try {
-    resposta = await fetch(BASE + caminho, { headers: { Accept: "application/json" }, ...init });
+    const metodo = (init?.method ?? "GET").toUpperCase();
+    const csrf = metodo === "GET" || metodo === "HEAD" ? {} : cabecalhoCsrf();
+    resposta = await fetch(BASE + caminho, { ...init, headers: { Accept: "application/json", ...csrf, ...init?.headers } });
   } catch {
     throw new ErroApi(0, "offline", SEM_CONEXAO);
   }
@@ -154,6 +157,7 @@ export function enviarDocumento(
     const xhr = new XMLHttpRequest();
     xhr.open("POST", `${BASE}/documents/upload`);
     xhr.setRequestHeader("Accept", "application/json");
+    for (const [nome, valor] of Object.entries(cabecalhoCsrf())) xhr.setRequestHeader(nome, valor);
     xhr.upload.onprogress = (e) => {
       if (e.lengthComputable && aoProgredir) aoProgredir(e.loaded / e.total);
     };

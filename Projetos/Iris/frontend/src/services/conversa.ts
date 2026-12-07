@@ -11,6 +11,7 @@
  */
 import { API_BASE } from "../config/env";
 import type { AfirmacaoDaResposta, ContextoDaPergunta, Etapa, EventoDaPergunta, Intencao, Resposta } from "../types/conversa";
+import { cabecalhoCsrf } from "./csrf";
 
 // Condição escrita aqui (e não via PREVIA) para o build normal descartar a demonstração inteira.
 const carregarDemonstracao = import.meta.env.MODE === "previa" ? () => import("../previa/conversaDemo") : null;
@@ -74,7 +75,7 @@ export async function* perguntarAoServidor(
     try {
       resposta = await fetch(`${API_BASE}/conversation/ask`, {
         method: "POST",
-        headers: { "Content-Type": "application/json", Accept: "text/event-stream" },
+        headers: { "Content-Type": "application/json", Accept: "text/event-stream", ...cabecalhoCsrf() },
         body: JSON.stringify({ pergunta: pergunta.trim().slice(0, LIMITES.pergunta), contexto: contextoNosLimites(contexto) }),
         signal: controle.signal,
       });

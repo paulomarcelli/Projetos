@@ -6,12 +6,13 @@
  * Fluxo: validação própria em português (`noValidate`, B5) → `autenticacao.entrar` →
  *   - ok: só então leva à plataforma (nunca antes de o servidor confirmar);
  *   - erro: a mensagem do servidor, no campo ou abaixo do botão;
- *   - indisponível (hoje): diz que nenhuma senha foi verificada e oferece a plataforma, sem fingir login.
- * A Iris não tem login com Google.
+ *   - indisponível (servidor sem as rotas de login): diz que nenhuma senha foi verificada, sem fingir login.
+ * "Entrar com o Google" (Fase 6) só aparece quando o servidor diz que está configurado (`GET /auth/eu`); é uma
+ * navegação de página inteira para `/auth/google/inicio`. Se o Google falhar, o servidor volta com `?erro=google`.
  */
 import { Lock, Mail } from "lucide-react";
-import { useId, useState } from "react";
-import { useNavigate } from "react-router";
+import { useEffect, useId, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router";
 import {
   BotaoEnviar,
   Campo,
@@ -24,7 +25,7 @@ import {
   TituloAuth,
 } from "../../components/autenticacao/pecas";
 import { ROTAS } from "../../config/rotas";
-import { AUTENTICACAO_DISPONIVEL, autenticacao, type ResultadoAuth } from "../../services/autenticacao";
+import { AUTENTICACAO_DISPONIVEL, ENTRAR_COM_GOOGLE, autenticacao, situacao, type ResultadoAuth } from "../../services/autenticacao";
 import { validarEmail } from "../../utils/validadores";
 
 type Erros = { email?: string; senha?: string };
@@ -38,6 +39,17 @@ export function PaginaEntrar() {
   const [vez, setVez] = useState(0);
   const [carregando, setCarregando] = useState(false);
   const [resultado, setResultado] = useState<ResultadoAuth | null>(null);
+  const [google, setGoogle] = useState(false);
+  const [parametros] = useSearchParams();
+  const erroDoGoogle = parametros.get("erro") === "google";
+
+  useEffect(() => {
+    let vivo = true;
+    void situacao().then((s) => vivo && setGoogle(Boolean(s?.google)));
+    return () => {
+      vivo = false;
+    };
+  }, []);
 
   const enviar = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -93,6 +105,13 @@ export function PaginaEntrar() {
           Entrar
         </BotaoEnviar>
       </form>
+
+      {google && (
+        <a href={ENTRAR_COM_GOOGLE} className="v3-botao v3-botao-secundario w-full">
+          Entrar com o Google
+        </a>
+      )}
+      {erroDoGoogle && !resultado && <ResultadoErro>Não foi possível entrar com o Google. Tente de novo.</ResultadoErro>}
 
       {resultado?.tipo === "indisponivel" && <ResultadoIndisponivel tela="entrar" />}
       {resultado?.tipo === "erro" && !resultado.campo && <ResultadoErro>{resultado.mensagem}</ResultadoErro>}

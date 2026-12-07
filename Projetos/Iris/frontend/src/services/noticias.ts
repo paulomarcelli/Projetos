@@ -7,6 +7,7 @@
 import { API_BASE, PREVIA } from "../config/env";
 import type { ContextoDeNoticias } from "../types/noticias";
 import { ErroApi } from "./api";
+import { cabecalhoCsrf } from "./csrf";
 
 const SEM_CONEXAO = "Não foi possível falar com a API. Confira se o servidor está em execução e tente de novo.";
 export const MENSAGEM_PREVIA = "A prévia publicada roda sem servidor, então não busca notícias.";
@@ -25,7 +26,7 @@ export async function buscarNoticiasDoTema(tema: string, opcoes: OpcoesDaBusca =
   try {
     resposta = await fetch(`${API_BASE}/news/context`, {
       method: "POST",
-      headers: { Accept: "application/json", "Content-Type": "application/json" },
+      headers: { Accept: "application/json", "Content-Type": "application/json", ...cabecalhoCsrf() },
       body: JSON.stringify({ tema, limite: opcoes.limite ?? 8, horas: opcoes.horas ?? 72 }),
       signal: opcoes.sinal,
     });

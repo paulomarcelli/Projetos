@@ -152,8 +152,8 @@ export function NotaAcessoAberto() {
 const INDISPONIVEL = {
   entrar: { titulo: "Login ainda não disponível", oQue: "nenhuma senha foi verificada" },
   criar: { titulo: "Cadastro ainda não disponível", oQue: "nenhuma conta foi criada e nenhum dado foi enviado" },
-  recuperar: { titulo: "Recuperação ainda não disponível", oQue: "nenhuma mensagem foi enviada" },
-  redefinir: { titulo: "Redefinição ainda não disponível", oQue: "a senha não foi alterada" },
+  recuperar: { titulo: "Recuperação ainda não disponível", oQue: "nenhuma mensagem foi enviada", email: true },
+  redefinir: { titulo: "Redefinição ainda não disponível", oQue: "a senha não foi alterada", email: true },
 } as const;
 
 export type TelaDeConta = keyof typeof INDISPONIVEL;
@@ -171,7 +171,11 @@ export function ResultadoIndisponivel({ tela }: { tela: TelaDeConta }) {
       <div className="flex min-w-0 flex-col items-start gap-3">
         <div className="flex flex-col gap-1">
           <p className="m-0 font-semibold v3-corpo text-v3-texto">{t.titulo}</p>
-          <p className="m-0 v3-legenda text-v3-texto-2">A autenticação ainda não existe no servidor, então {t.oQue}. Nesta versão, o acesso à plataforma é aberto.</p>
+          <p className="m-0 v3-legenda text-v3-texto-2">
+            {"email" in t
+              ? `O envio de e-mail ainda não está configurado no servidor, então ${t.oQue}.`
+              : `A autenticação ainda não existe no servidor, então ${t.oQue}. Nesta versão, o acesso à plataforma é aberto.`}
+          </p>
         </div>
         <button type="button" className="v3-botao v3-botao-secundario" onClick={() => navegar(ROTAS.inicio)}>
           Continuar para a plataforma

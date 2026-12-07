@@ -1,12 +1,12 @@
 /**
- * Telas de conta v3 (design-system-v3.md §15): LayoutConta único com <main> e a marca antes do formulário (M5), nota de
- * acesso aberto antes do envio, resultado indisponível honesto abaixo do botão nas 4 telas, validação própria em
- * português (B5), um alerta-resumo só (B6) e sem "Manter conectado".
+ * Telas de conta v3 (design-system-v3.md §15): LayoutConta único com <main> e a marca antes do formulário (M5),
+ * resultado indisponível honesto abaixo do botão, validação própria em português (B5), um alerta-resumo só (B6).
+ * Fase 6: as telas falam com `/auth/*`; aqui o `fetch` é falso (nenhuma rede), com uma resposta por rota.
  */
-import { render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LayoutConta } from "../pages/Autenticacao/LayoutConta";
 import { PaginaCriarConta } from "../pages/Autenticacao/PaginaCriarConta";
 import { PaginaEntrar } from "../pages/Autenticacao/PaginaEntrar";
@@ -36,6 +36,25 @@ function conta(caminho: string) {
 
 const antes = (a: Node, b: Node) => !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
 
+type Resposta = { status: number; corpo?: unknown };
+const EU_SEM_SESSAO = { usuario: null, csrf: null, login_exigido: false, google: false, email_envio: false };
+
+/** `fetch` falso: cada rota responde o que o teste mandar; o resto é 503 indisponível. Guarda os pedidos. */
+function servidor(rotas: Record<string, Resposta | (() => Resposta)> = {}) {
+  const pedidos: { caminho: string; init?: RequestInit }[] = [];
+  vi.spyOn(globalThis, "fetch").mockImplementation(async (entrada, init) => {
+    const caminho = String(entrada);
+    pedidos.push({ caminho, init });
+    const r = rotas[caminho] ?? (caminho === "/auth/eu" ? { status: 200, corpo: EU_SEM_SESSAO } : { status: 503, corpo: { detail: "indisponível" } });
+    const { status, corpo } = typeof r === "function" ? r() : r;
+    return new Response(corpo === undefined ? null : JSON.stringify(corpo), { status, headers: { "Content-Type": "application/json" } });
+  });
+  return pedidos;
+}
+
+beforeEach(() => {
+  servidor();
+});
 afterEach(() => vi.restoreAllMocks());
 
 describe("moldura de conta (§15.2, M5)", () => {
@@ -83,11 +102,9 @@ describe("entrar", () => {
     expect(screen.queryByText(/Manter conectado/)).not.toBeInTheDocument();
   });
 
-  it("avisa antes do envio que contas ainda não existem, com o caminho para a plataforma", () => {
+  it("com login no servidor (Fase 6), não mostra mais a nota de acesso aberto", () => {
     conta("/entrar");
-    const nota = screen.getByRole("note");
-    expect(nota).toHaveTextContent("Contas ainda não existem nesta versão: nenhuma senha é verificada e o acesso à plataforma é aberto.");
-    expect(within(nota).getByRole("link", { name: /Ir para a plataforma/ })).toHaveAttribute("href", "/app");
+    expect(screen.queryByRole("note")).not.toBeInTheDocument();
   });
 
   it("envio vazio: erros em português ligados aos campos, um alerta-resumo só e o foco no primeiro (B5, B6)", async () => {
@@ -105,7 +122,7 @@ describe("entrar", () => {
     expect(screen.queryByText("Login ainda não disponível")).not.toBeInTheDocument();
   });
 
-  it("não finge autenticar: diz o que não aconteceu, abaixo do botão, e oferece a plataforma", async () => {
+  it("servidor sem as rotas de login: diz o que não aconteceu, abaixo do botão, e oferece a plataforma", async () => {
     const u = userEvent.setup();
     conta("/entrar");
     await u.type(screen.getByLabelText("E-mail"), "pesquisa@instituicao.org");
@@ -116,7 +133,7 @@ describe("entrar", () => {
     expect(resultado).toHaveTextContent("Login ainda não disponível");
     expect(resultado).toHaveTextContent("A autenticação ainda não existe no servidor, então nenhuma senha foi verificada. Nesta versão, o acesso à plataforma é aberto.");
     expect(antes(botao, resultado)).toBe(true);
-    // a nota do topo some depois do envio (o resultado a substitui)
+    // com login no servidor, não há mais a nota de acesso aberto
     expect(screen.queryByRole("note")).not.toBeInTheDocument();
     // os valores ficam
     expect(screen.getByLabelText("E-mail")).toHaveValue("pesquisa@instituicao.org");
@@ -179,6 +196,34 @@ describe("criar conta", () => {
     expect(within(r).getByRole("button", { name: "Continuar para a plataforma" })).toBeInTheDocument();
     expect(screen.queryByText(/Confirme o seu e-mail|Conta criada/)).not.toBeInTheDocument();
   });
+
+  it("sem sessão depois do cadastro (e-mail já tinha conta): mensagem que não revela isso", async () => {
+    servidor({ "/auth/criar-conta": { status: 200, corpo: { ok: true, confirmar_email: false } } });
+    const u = userEvent.setup();
+    conta("/criar-conta");
+    await u.type(screen.getByLabelText("Nome"), "Ana Pesquisadora");
+    await u.type(screen.getByLabelText("E-mail"), "ana@instituicao.org");
+    await u.type(screen.getByLabelText("Senha"), "relacoes2026");
+    await u.type(screen.getByLabelText("Confirmar senha"), "relacoes2026");
+    await u.click(screen.getByRole("button", { name: "Criar conta" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Se você já tem conta, entre com a sua senha.");
+    expect(screen.queryByTestId("local")).not.toBeInTheDocument();
+  });
+
+  it("conta nova com sessão aberta: mostra 'Conta criada'", async () => {
+    servidor({
+      "/auth/criar-conta": { status: 200, corpo: { ok: true, confirmar_email: false } },
+      "/auth/eu": { status: 200, corpo: { ...EU_SEM_SESSAO, usuario: { id: "1", nome: "Ana", email: "ana@instituicao.org", google: false } } },
+    });
+    const u = userEvent.setup();
+    conta("/criar-conta");
+    await u.type(screen.getByLabelText("Nome"), "Ana Pesquisadora");
+    await u.type(screen.getByLabelText("E-mail"), "ana@instituicao.org");
+    await u.type(screen.getByLabelText("Senha"), "relacoes2026");
+    await u.type(screen.getByLabelText("Confirmar senha"), "relacoes2026");
+    await u.click(screen.getByRole("button", { name: "Criar conta" }));
+    expect(await screen.findByRole("heading", { level: 1, name: "Conta criada" })).toBeInTheDocument();
+  });
 });
 
 describe("recuperar e redefinir senha", () => {
@@ -189,7 +234,7 @@ describe("recuperar e redefinir senha", () => {
     await u.click(screen.getByRole("button", { name: "Enviar link de recuperação" }));
     const r = await screen.findByRole("alert");
     expect(r).toHaveTextContent("Recuperação ainda não disponível");
-    expect(r).toHaveTextContent(/nenhuma mensagem foi enviada/);
+    expect(r).toHaveTextContent("O envio de e-mail ainda não está configurado no servidor, então nenhuma mensagem foi enviada.");
     expect(within(r).getByRole("button", { name: "Continuar para a plataforma" })).toBeInTheDocument();
     expect(screen.queryByText(/Verifique o seu e-mail/)).not.toBeInTheDocument();
   });
@@ -210,8 +255,57 @@ describe("recuperar e redefinir senha", () => {
     await u.click(screen.getByRole("button", { name: "Salvar nova senha" }));
     const r = await screen.findByRole("alert");
     expect(r).toHaveTextContent("Redefinição ainda não disponível");
-    expect(r).toHaveTextContent(/a senha não foi alterada/);
+    expect(r).toHaveTextContent("O envio de e-mail ainda não está configurado no servidor, então a senha não foi alterada.");
     expect(within(r).getByRole("button", { name: "Continuar para a plataforma" })).toBeInTheDocument();
     expect(screen.queryByText("Senha alterada")).not.toBeInTheDocument();
+  });
+});
+
+describe("login no servidor (Fase 6)", () => {
+  async function preencherEEntrar() {
+    const u = userEvent.setup();
+    await u.type(screen.getByLabelText("E-mail"), "ana@instituicao.org");
+    await u.type(screen.getByLabelText("Senha"), "relacoes2026");
+    await u.click(screen.getByRole("button", { name: "Entrar" }));
+  }
+
+  it("senha certa: só depois do servidor confirmar vai para a plataforma, com JSON no corpo", async () => {
+    const pedidos = servidor({ "/auth/entrar": { status: 200, corpo: { ok: true, confirmar_email: false } } });
+    conta("/entrar");
+    await preencherEEntrar();
+    expect(await screen.findByTestId("local")).toHaveTextContent("/app");
+    const p = pedidos.find((x) => x.caminho === "/auth/entrar");
+    expect(p?.init?.method).toBe("POST");
+    expect(JSON.parse(String(p?.init?.body))).toEqual({ email: "ana@instituicao.org", senha: "relacoes2026" });
+  });
+
+  it("senha errada: a mensagem do servidor abaixo do botão, sem sair da tela", async () => {
+    servidor({ "/auth/entrar": { status: 401, corpo: { detail: "E-mail ou senha incorretos." } } });
+    conta("/entrar");
+    await preencherEEntrar();
+    expect(await screen.findByRole("alert")).toHaveTextContent("E-mail ou senha incorretos.");
+    expect(screen.queryByTestId("local")).not.toBeInTheDocument();
+  });
+
+  it("servidor fora do ar: erro de conexão, sem fingir login", async () => {
+    vi.spyOn(globalThis, "fetch").mockRejectedValue(new TypeError("Failed to fetch"));
+    conta("/entrar");
+    await preencherEEntrar();
+    expect(await screen.findByRole("alert")).toHaveTextContent("Não foi possível falar com o servidor.");
+  });
+
+  it("'Entrar com o Google' só aparece quando o servidor diz que está configurado", async () => {
+    conta("/entrar");
+    await screen.findByLabelText("E-mail");
+    expect(screen.queryByRole("link", { name: "Entrar com o Google" })).not.toBeInTheDocument();
+    cleanup();
+    servidor({ "/auth/eu": { status: 200, corpo: { ...EU_SEM_SESSAO, google: true } } });
+    conta("/entrar");
+    expect(await screen.findByRole("link", { name: "Entrar com o Google" })).toHaveAttribute("href", "/auth/google/inicio");
+  });
+
+  it("volta do Google com erro: avisa sem detalhes", () => {
+    conta("/entrar?erro=google");
+    expect(screen.getByRole("alert")).toHaveTextContent("Não foi possível entrar com o Google. Tente de novo.");
   });
 });

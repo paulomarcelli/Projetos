@@ -61,9 +61,61 @@ def _valores(enum: type[StrEnum]) -> str:
     return ", ".join(f"'{v.value}'" for v in enum)
 
 
+class TipoDoAcervo(StrEnum):
+    HISTORIA = "historia"
+    ARTIGO = "artigo"
+    LIVRO = "livro"
+    DISCURSO = "discurso"
+    DEPOIMENTO = "depoimento"
+    TRANSCRICAO = "transcricao"
+    DOCUMENTO_OFICIAL = "documento_oficial"
+    TRATADO = "tratado"
+    RELATORIO = "relatorio"
+    ARQUIVO_DE_JORNAL = "arquivo_de_jornal"
+    OUTRO = "outro"
+
+
+class Licenca(StrEnum):
+    """Licença declarada no envio (Fase 7). "não sei" fica em quarentena até a aprovação."""
+
+    DOMINIO_PUBLICO = "dominio_publico"
+    DOCUMENTO_OFICIAL = "documento_oficial"  # ato oficial (Lei 9.610/98, art. 8º, IV etc.)
+    LICENCA_ABERTA = "licenca_aberta"  # qual: `license_name` (CC BY 4.0, CC0...)
+    NAO_SEI = "nao_sei"
+
+
+class Revisao(StrEnum):
+    APROVADO = "aprovado"
+    QUARENTENA = "quarentena"
+
+
+_DATA_PARCIAL = "~ '^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$'"
+
+
 class Document(Base):
     __tablename__ = "documents"
     __table_args__ = (
+        CheckConstraint(
+            f"item_type IS NULL OR item_type IN ({_valores(TipoDoAcervo)})", name="tipo_do_item"
+        ),
+        CheckConstraint(
+            f"license IS NULL OR license IN ({_valores(Licenca)})", name="licenca_valida"
+        ),
+        CheckConstraint(
+            "license IS DISTINCT FROM 'licenca_aberta' OR license_name IS NOT NULL",
+            name="licenca_aberta_nomeada",
+        ),
+        CheckConstraint(f"review_status IN ({_valores(Revisao)})", name="revisao_valida"),
+        CheckConstraint(
+            "license IS DISTINCT FROM 'nao_sei' OR review_status = 'quarentena' "
+            "OR reviewed_by IS NOT NULL",
+            name="nao_sei_revisado",
+        ),
+        CheckConstraint(
+            f"(event_date IS NULL OR event_date {_DATA_PARCIAL}) AND "
+            f"(publication_date IS NULL OR publication_date {_DATA_PARCIAL})",
+            name="datas_parciais",
+        ),
         CheckConstraint(f"status IN ({_valores(DocumentStatus)})", name="status_valido"),
         CheckConstraint("sha256 ~ '^[0-9a-f]{64}$'", name="sha256_hex"),
         CheckConstraint("size_bytes > 0", name="tamanho_positivo"),
@@ -117,6 +169,20 @@ class Document(Base):
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
     )
     processed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    # Acervo (Fase 7, migração 0011)
+    owner: Mapped[str | None] = mapped_column(String(64), index=True)  # quem enviou (u-<id>)
+    item_type: Mapped[str | None] = mapped_column(String(30))
+    origin: Mapped[str | None] = mapped_column(Text)  # link ou referência
+    license: Mapped[str | None] = mapped_column(String(20))
+    license_name: Mapped[str | None] = mapped_column(String(60))
+    review_status: Mapped[str] = mapped_column(
+        String(12), default=Revisao.APROVADO.value, server_default="aprovado", index=True
+    )
+    reviewed_by: Mapped[str | None] = mapped_column(String(64))
+    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    event_date: Mapped[str | None] = mapped_column(String(10))  # data do fato (parcial)
+    publication_date: Mapped[str | None] = mapped_column(String(10))
 
     pages: Mapped[list[DocumentPage]] = relationship(
         back_populates="document",
@@ -224,102 +290,6 @@ DIMENSAO_DOS_VETORES = 768
 class SourceKind(StrEnum):
     PDF = "pdf"
     NOTICIA = "noticia"
-    ACERVO = "acervo"
-
-
-class TipoDoAcervo(StrEnum):
-    HISTORIA = "historia"
-    ARTIGO = "artigo"
-    LIVRO = "livro"
-    DISCURSO = "discurso"
-    DEPOIMENTO = "depoimento"
-    TRANSCRICAO = "transcricao"
-    DOCUMENTO_OFICIAL = "documento_oficial"
-    TRATADO = "tratado"
-    RELATORIO = "relatorio"
-    ARQUIVO_DE_JORNAL = "arquivo_de_jornal"
-    OUTRO = "outro"
-
-
-class LicencaAberta(StrEnum):
-    """Só o que dispensa autorização (decisão do Paulo, Fase 7). Licença incerta não entra."""
-
-    DOMINIO_PUBLICO = "dominio_publico"
-    # Ato oficial sem proteção autoral (Lei 9.610/98, art. 8º, IV; 17 U.S.C. §105 etc.)
-    DOCUMENTO_OFICIAL = "documento_oficial"
-    CC0 = "cc0"
-    CC_BY = "cc-by"
-    CC_BY_SA = "cc-by-sa"
-    OGL = "ogl"  # Open Government Licence (Reino Unido)
-
-
-_DATA_PARCIAL = "~ '^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$'"
-
-
-class AcervoItem(Base):
-    """Um item do acervo de RI (Fase 7): metadados, licença e link de origem obrigatórios.
-
-    `content_sha256` é o hash do texto extraído: o mesmo conteúdo não entra duas vezes. Datas
-    parciais em texto (AAAA, AAAA-MM ou AAAA-MM-DD): `data_fato` é quando o fato aconteceu;
-    `data_publicacao`, quando o texto saiu.
-    """
-
-    __tablename__ = "acervo_items"
-    __table_args__ = (
-        CheckConstraint(f"tipo IN ({_valores(TipoDoAcervo)})", name="tipo_valido"),
-        CheckConstraint(f"licenca IN ({_valores(LicencaAberta)})", name="licenca_aberta"),
-        CheckConstraint("origem ~ '^https?://'", name="origem_link"),
-        CheckConstraint("status IN ('pendente', 'concluido', 'erro')", name="status"),
-        CheckConstraint(
-            f"(data_fato IS NULL OR data_fato {_DATA_PARCIAL}) AND "
-            f"(data_publicacao IS NULL OR data_publicacao {_DATA_PARCIAL})",
-            name="datas",
-        ),
-    )
-
-    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
-    content_sha256: Mapped[str] = mapped_column(String(64), unique=True)
-    arquivo: Mapped[str] = mapped_column(Text)
-    formato: Mapped[str] = mapped_column(String(10))
-    tipo: Mapped[str] = mapped_column(String(30))
-    titulo: Mapped[str] = mapped_column(Text)
-    autores: Mapped[list[str]] = mapped_column(JSONB, default=list)
-    veiculo: Mapped[str | None] = mapped_column(Text)
-    data_fato: Mapped[str | None] = mapped_column(String(10))
-    data_publicacao: Mapped[str | None] = mapped_column(String(10))
-    idioma: Mapped[str | None] = mapped_column(String(35))
-    origem: Mapped[str] = mapped_column(Text)
-    licenca: Mapped[str] = mapped_column(String(20))
-    licenca_detalhe: Mapped[str] = mapped_column(Text)
-    caracteres: Mapped[int] = mapped_column(Integer, default=0)
-    status: Mapped[str] = mapped_column(String(12), default="pendente")
-    erro: Mapped[str | None] = mapped_column(Text)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
-    updated_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
-    )
-
-    partes: Mapped[list[AcervoPart]] = relationship(
-        back_populates="item",
-        order_by="AcervoPart.ordinal",
-        cascade="all, delete-orphan",
-        passive_deletes=True,
-    )
-
-
-class AcervoPart(Base):
-    """O texto extraído de um item, em partes (página do PDF, capítulo, bloco)."""
-
-    __tablename__ = "acervo_parts"
-    __table_args__ = (UniqueConstraint("item_id", "ordinal"),)
-
-    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
-    item_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("acervo_items.id", ondelete="CASCADE"))
-    ordinal: Mapped[int] = mapped_column(Integer)
-    page_number: Mapped[int | None] = mapped_column(Integer)
-    text: Mapped[str] = mapped_column(Text)
-
-    item: Mapped[AcervoItem] = relationship(back_populates="partes")
 
 
 class Credibility(StrEnum):
@@ -343,17 +313,12 @@ class Source(Base):
         CheckConstraint(f"credibility IN ({_valores(Credibility)})", name="credibilidade_valida"),
         CheckConstraint(f"index_status IN ({_valores(EtapaStatus)})", name="indexacao_valida"),
         CheckConstraint(
-            "(kind = 'pdf' AND document_id = id AND news_article_id IS NULL "
-            "AND acervo_item_id IS NULL) OR "
-            "(kind = 'noticia' AND news_article_id = id AND document_id IS NULL "
-            "AND acervo_item_id IS NULL) OR "
-            "(kind = 'acervo' AND acervo_item_id = id AND document_id IS NULL "
-            "AND news_article_id IS NULL)",
+            "(kind = 'pdf' AND document_id = id AND news_article_id IS NULL) OR "
+            "(kind = 'noticia' AND news_article_id = id AND document_id IS NULL)",
             name="origem_coerente",
         ),
         CheckConstraint(
-            "date_precision IS NULL OR date_precision IN ('dia', 'mes', 'ano')",
-            name="precisao_valida",
+            "date_precision IS NULL OR date_precision IN ('dia', 'ano')", name="precisao_valida"
         ),
         Index("ix_sources_countries", "countries", postgresql_using="gin"),
         Index("ix_sources_regions", "regions", postgresql_using="gin"),
@@ -367,9 +332,6 @@ class Source(Base):
     )
     news_article_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("news_articles.id", ondelete="CASCADE"), unique=True
-    )
-    acervo_item_id: Mapped[uuid.UUID | None] = mapped_column(
-        ForeignKey("acervo_items.id", ondelete="CASCADE"), unique=True
     )
     title: Mapped[str] = mapped_column(Text)
     url: Mapped[str | None] = mapped_column(Text)

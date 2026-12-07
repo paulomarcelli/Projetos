@@ -101,7 +101,7 @@ def pesquisar_na_base(
     regiao: Annotated[list[str], Query(max_length=10)] = [],  # noqa: B006
     tema: Annotated[list[str], Query(max_length=10)] = [],  # noqa: B006
     idioma: Annotated[list[str], Query(max_length=10)] = [],  # noqa: B006
-    tipo: Annotated[list[str], Query(max_length=3)] = [],  # noqa: B006
+    tipo: Annotated[list[str], Query(max_length=2)] = [],  # noqa: B006
     credibilidade_minima: str | None = None,
     k_inicial: Annotated[int | None, Query(ge=1, le=50)] = None,
     k_maximo: Annotated[int | None, Query(ge=1, le=50)] = None,

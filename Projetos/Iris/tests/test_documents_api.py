@@ -12,6 +12,7 @@ from pdfs import gerar_pdf
 
 from backend.main import create_app
 
+LICENCA = {"origin": "https://exemplo.org/teste", "license": "dominio_publico"}
 BANCO_FECHADO = "postgresql+psycopg://iris:senha-do-teste@127.0.0.1:9/iris"
 
 
@@ -30,7 +31,9 @@ def cliente(make_settings, pasta):
 
 
 def enviar(cliente, dados: bytes, nome="artigo.pdf", tipo="application/pdf", **campos):
-    return cliente.post("/documents/upload", files={"file": (nome, dados, tipo)}, data=campos)
+    return cliente.post(
+        "/documents/upload", files={"file": (nome, dados, tipo)}, data={**LICENCA, **campos}
+    )
 
 
 def sem_sobras(pasta) -> bool:
@@ -47,7 +50,8 @@ def assert_sem_vazamento(resposta, pasta):
 @pytest.mark.parametrize(
     ("nome", "tipo", "dados", "status", "codigo"),
     [
-        ("notas.txt", "text/plain", b"apenas texto", 415, "unsupported_extension"),
+        ("notas.docx", "text/plain", b"apenas texto", 415, "unsupported_extension"),
+        ("notas.txt", "text/plain", b"MZ\x90\x00 binario", 415, "invalid_signature"),
         ("artigo.pdf", "text/plain", gerar_pdf([["x"]]), 415, "unsupported_media_type"),
         ("artigo.pdf", "application/pdf", b"MZ\x90\x00 executavel", 415, "invalid_signature"),
         ("artigo.pdf", "application/pdf", b"<script>alert(1)</script>", 415, "invalid_signature"),

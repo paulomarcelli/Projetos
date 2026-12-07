@@ -36,6 +36,7 @@ from ingestion.extraction import PdfIlegivel
 from ingestion.schemas import MetadadosInformados
 from ingestion.storage import Armazenamento, StorageError
 
+LICENCA = {"origin": "https://exemplo.org/teste", "license": "dominio_publico"}
 URL = os.environ.get("IRIS_TEST_DATABASE_URL")
 RAIZ = Path(__file__).resolve().parents[1]
 
@@ -92,7 +93,9 @@ def cliente(aplicacao):
 
 def enviar(cliente, dados: bytes, nome="artigo.pdf", **campos):
     return cliente.post(
-        "/documents/upload", files={"file": (nome, dados, "application/pdf")}, data=campos
+        "/documents/upload",
+        files={"file": (nome, dados, "application/pdf")},
+        data={**LICENCA, **campos},
     )
 
 

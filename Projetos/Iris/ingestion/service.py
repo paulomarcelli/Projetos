@@ -11,7 +11,7 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from database.models import Document, DocumentPage, DocumentStatus
+from database.models import Document, DocumentPage, DocumentStatus, Licenca, Revisao
 from ingestion import errors
 from ingestion.processing import processar_documento
 from ingestion.schemas import MetadadosInformados
@@ -34,8 +34,12 @@ def receber_upload(
     nome_enviado: str | None,
     tipo_declarado: str | None,
     informados: MetadadosInformados,
+    dono: str | None = None,
 ) -> tuple[Document, bool]:
-    """Valida, deduplica, guarda e processa. Devolve (documento, é_duplicata)."""
+    """Valida, deduplica, guarda e processa. Devolve (documento, é_duplicata).
+
+    `dono` é quem enviou (só ele ou um administrador apaga). Licença "não sei" entra em
+    quarentena: fica fora da busca até um administrador aprovar (`aprovar`)."""
     temporario = armazenamento.novo_temporario()
     try:
         arquivo = validar_upload(
@@ -59,10 +63,18 @@ def receber_upload(
             sha256=arquivo.sha256,
             original_filename=arquivo.nome,
             size_bytes=arquivo.tamanho,
-            mime_type="application/pdf",
+            mime_type=arquivo.mime,
             storage_key=Armazenamento.chave_para(documento_id),
             status=DocumentStatus.PENDING.value,
-            metadata_sources=dict.fromkeys(dados, "user"),
+            owner=dono,
+            review_status=(
+                Revisao.QUARENTENA.value
+                if informados.license is Licenca.NAO_SEI
+                else Revisao.APROVADO.value
+            ),
+            metadata_sources=dict.fromkeys(
+                (c for c in dados if c in MetadadosInformados.CAMPOS_BIBLIOGRAFICOS), "user"
+            ),
             warnings=[],
             **dados,
         )
@@ -91,10 +103,40 @@ def receber_upload(
     return (processado or documento), False
 
 
+def pode_ver(documento: Document, quem: str | None, admin: bool) -> bool:
+    """Aprovado: todos veem os metadados. Em quarentena: só quem enviou e o administrador."""
+    return (
+        admin
+        or documento.review_status == Revisao.APROVADO.value
+        or (documento.owner is not None and documento.owner == quem)
+    )
+
+
+def pode_alterar(documento: Document, quem: str | None, admin: bool) -> bool:
+    """Apagar e ler o texto inteiro: só quem enviou ou o administrador. Documento antigo, sem
+    dono, só o administrador."""
+    return admin or (documento.owner is not None and documento.owner == quem)
+
+
 def listar(
-    sessao: Session, limite: int, deslocamento: int, status: DocumentStatus | None = None
+    sessao: Session,
+    limite: int,
+    deslocamento: int,
+    status: DocumentStatus | None = None,
+    *,
+    quem: str | None = None,
+    admin: bool = False,
+    revisao: Revisao | None = None,
 ) -> tuple[Sequence[Document], int]:
     filtro = [] if status is None else [Document.status == status.value]
+    if revisao is not None:
+        filtro.append(Document.review_status == revisao.value)
+    if not admin:
+        filtro.append(
+            (Document.review_status == Revisao.APROVADO.value) | (Document.owner == quem)
+            if quem
+            else Document.review_status == Revisao.APROVADO.value
+        )
     total = sessao.execute(select(func.count()).select_from(Document).where(*filtro)).scalar_one()
     itens = (
         sessao.execute(
@@ -110,17 +152,29 @@ def listar(
     return itens, total
 
 
-def obter(sessao: Session, documento_id: uuid.UUID) -> Document:
+def obter(
+    sessao: Session, documento_id: uuid.UUID, *, quem: str | None = None, admin: bool = True
+) -> Document:
+    """Sem `quem`/`admin` (uso interno) vê tudo; pela API, quarentena alheia é 404."""
     documento = sessao.get(Document, documento_id)
-    if documento is None:
+    if documento is None or not pode_ver(documento, quem, admin):
         raise errors.nao_encontrado()
     return documento
 
 
 def listar_paginas(
-    sessao: Session, documento_id: uuid.UUID, limite: int, deslocamento: int
+    sessao: Session,
+    documento_id: uuid.UUID,
+    limite: int,
+    deslocamento: int,
+    *,
+    quem: str | None = None,
+    admin: bool = True,
 ) -> tuple[Sequence[DocumentPage], int]:
-    obter(sessao, documento_id)
+    """Texto inteiro: só quem enviou ou o administrador (revisão jurídica, A1)."""
+    documento = obter(sessao, documento_id, quem=quem, admin=admin)
+    if not pode_alterar(documento, quem, admin):
+        raise errors.sem_permissao()
     filtro = DocumentPage.document_id == documento_id
     total = sessao.execute(
         select(func.count()).select_from(DocumentPage).where(filtro)
@@ -139,7 +193,31 @@ def listar_paginas(
     return paginas, total
 
 
-def remover(sessao: Session, armazenamento: Armazenamento, documento_id: uuid.UUID) -> None:
+def aprovar(sessao: Session, documento_id: uuid.UUID, revisor: str) -> Document:
+    """Tira da quarentena (só administrador; a rota confere). Quem aprova fica registrado."""
+    documento = sessao.execute(
+        select(Document).where(Document.id == documento_id).with_for_update()
+    ).scalar_one_or_none()
+    if documento is None:
+        sessao.rollback()
+        raise errors.nao_encontrado()
+    if documento.review_status != Revisao.APROVADO.value:
+        documento.review_status = Revisao.APROVADO.value
+        documento.reviewed_by = revisor[:64]
+        documento.reviewed_at = func.now()
+    sessao.commit()
+    sessao.refresh(documento)
+    return documento
+
+
+def remover(
+    sessao: Session,
+    armazenamento: Armazenamento,
+    documento_id: uuid.UUID,
+    *,
+    quem: str | None = None,
+    admin: bool = True,
+) -> None:
     """Apaga registro, páginas e arquivo de forma consistente.
 
     1. Trava a linha do documento (outra remoção simultânea espera).
@@ -150,9 +228,12 @@ def remover(sessao: Session, armazenamento: Armazenamento, documento_id: uuid.UU
     documento = sessao.execute(
         select(Document).where(Document.id == documento_id).with_for_update()
     ).scalar_one_or_none()
-    if documento is None:
+    if documento is None or not pode_ver(documento, quem, admin):
         sessao.rollback()
         raise errors.nao_encontrado()
+    if not pode_alterar(documento, quem, admin):
+        sessao.rollback()
+        raise errors.sem_permissao()
     if documento.status == DocumentStatus.PROCESSING.value:
         sessao.rollback()
         raise errors.em_processamento()

@@ -84,8 +84,8 @@ def test_nome_muito_longo_e_cortado_mantendo_a_extensao():
     assert len(nome) == 255 and nome.endswith(".pdf")
 
 
-@pytest.mark.parametrize("nome", ["artigo.txt", "artigo", ".pdf", "artigo.pdf.exe", None, ""])
-def test_extensao_diferente_de_pdf_e_recusada(nome):
+@pytest.mark.parametrize("nome", ["artigo.docx", "artigo", ".pdf", "artigo.pdf.exe", None, ""])
+def test_extensao_fora_dos_formatos_do_acervo_e_recusada(nome):
     with pytest.raises(errors.ErroDocumento) as erro:
         validar_nome_e_tipo(nome, "application/pdf")
     assert erro.value.codigo == "unsupported_extension"
@@ -99,10 +99,7 @@ def test_tipo_declarado_diferente_de_pdf_e_recusado(tipo):
 
 
 def test_tipo_declarado_aceita_parametros_e_maiusculas():
-    assert validar_nome_e_tipo("A.PDF", "Application/PDF; charset=binary") == (
-        "A.PDF",
-        "application/pdf",
-    )
+    assert validar_nome_e_tipo("A.PDF", "Application/PDF; charset=binary") == ("A.PDF", ".pdf")
 
 
 # ------------------------------------------------------------------ cópia em streaming
@@ -426,3 +423,39 @@ def test_mensagem_de_erro_de_disco_nao_revela_caminho(tmp_path):
     with pytest.raises(StorageError) as erro:
         Armazenamento(bloqueado / "sub").preparar()
     assert str(tmp_path) not in str(erro.value)
+
+
+# ------------------------------------------------------------------ outros formatos (Fase 7)
+
+
+@pytest.mark.parametrize(
+    ("nome", "tipo", "extensao"),
+    [
+        ("fala.srt", "application/octet-stream", ".srt"),
+        ("fala.vtt", "", ".vtt"),
+        ("notas.md", "text/markdown", ".md"),
+        ("pagina.htm", "text/html; charset=utf-8", ".htm"),
+        ("livro.epub", "application/epub+zip", ".epub"),
+    ],
+)
+def test_formatos_do_acervo_aceitam_tipos_variados(nome, tipo, extensao):
+    assert validar_nome_e_tipo(nome, tipo) == (nome, extensao)
+
+
+@pytest.mark.parametrize(("nome", "tipo"), [("livro.epub", "text/html"), ("a.txt", "image/png")])
+def test_tipo_declarado_incompativel_com_a_extensao(nome, tipo):
+    with pytest.raises(errors.ErroDocumento) as erro:
+        validar_nome_e_tipo(nome, tipo)
+    assert erro.value.codigo == "unsupported_media_type"
+
+
+def test_texto_com_byte_nulo_e_epub_sem_zip_sao_recusados(tmp_path):
+    from ingestion.validation import copiar_com_limite
+
+    for dados, assinatura in ((b"ola\x00mundo", None), (b"<html>", b"PK\x03\x04")):
+        destino = tmp_path / "x.part"
+        with pytest.raises(errors.ErroDocumento) as erro:
+            copiar_com_limite(io.BytesIO(dados), destino, 1000, 1, assinatura)
+        assert erro.value.codigo == "invalid_signature" and not destino.exists()
+    sha, tamanho = copiar_com_limite(io.BytesIO(b"texto puro"), tmp_path / "ok.part", 1000, 1, None)
+    assert tamanho == 10 and len(sha) == 64

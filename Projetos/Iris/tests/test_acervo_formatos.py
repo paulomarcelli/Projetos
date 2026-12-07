@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import zipfile
 
 import pytest
@@ -105,24 +106,33 @@ def test_formato_desconhecido(tmp_path):
 
 BASE = {
     "arquivo": "a.txt",
-    "tipo": "discurso",
-    "titulo": "Discurso",
-    "origem": "https://exemplo.org/a",
-    "licenca": "dominio_publico",
-    "licenca_detalhe": "Obra de 1918; autor morto há mais de 70 anos.",
+    "item_type": "discurso",
+    "title": "Discurso",
+    "origin": "https://exemplo.org/a",
+    "license": "dominio_publico",
 }
 
 
-def test_manifesto_exige_licenca_aberta_e_link():
-    item = ItemDoManifesto.model_validate(BASE | {"data_fato": "1918-01", "autores": ["W. Wilson"]})
-    assert item.data_fato == "1918-01"
+def test_manifesto_usa_os_campos_da_rota_de_upload():
+    item = ItemDoManifesto.model_validate(BASE | {"event_date": "1918-01", "authors": ["Wilson"]})
+    assert item.arquivo == "a.txt" and item.metadados.event_date == "1918-01"
+    assert item.metadados.origin == "https://exemplo.org/a"
+    # origem pode ser referência; licença aberta leva o nome
+    ItemDoManifesto.model_validate(
+        BASE
+        | {
+            "origin": "Biblioteca Nacional, códice 12",
+            "license": "licenca_aberta",
+            "license_name": "CC BY 4.0",
+        }
+    )
     for ruim in (
-        {"licenca": "a_confirmar"},
-        {"licenca": "cc-by-nd"},
-        {"origem": "arquivo-local.txt"},
-        {"licenca_detalhe": ""},
-        {"data_fato": "18/01/1918"},
-        {"tipo": "romance"},
+        {"license": "copyright"},
+        {"license": "licenca_aberta"},
+        {"event_date": "18/01/1918"},
+        {"item_type": "romance"},
+        {"arquivo": ""},
+        {"campo_estranho": 1},
     ):
         with pytest.raises(ValueError):
             ItemDoManifesto.model_validate(BASE | ruim)
@@ -130,11 +140,16 @@ def test_manifesto_exige_licenca_aberta_e_link():
 
 def test_manifesto_separa_os_a_confirmar(tmp_path):
     m = tmp_path / "acervo.jsonl"
-    linhas = [BASE, BASE | {"arquivo": "b.txt", "licenca": "a_confirmar"}, {"arquivo": "c.txt"}]
-    import json
-
-    m.write_text("\n".join(json.dumps(x) for x in linhas) + "\n\n", "utf-8")
+    sem_licenca = {k: v for k, v in BASE.items() if k != "license"} | {"arquivo": "b.txt"}
+    linhas = [
+        BASE,
+        sem_licenca,
+        {"arquivo": "c.txt"},
+        BASE | {"arquivo": "d.txt", "license": "nao_sei"},
+    ]
+    m.write_text("\n".join(json.dumps(x) for x in linhas) + "\n\nnao e json\n", "utf-8")
     validos, recusados = ler_manifesto(m)
-    assert [i.arquivo for i in validos] == ["a.txt"]
-    assert [(r.linha, r.arquivo) for r in recusados] == [(2, "b.txt"), (3, "c.txt")]
-    assert "a_confirmar" in recusados[0].motivo or "licen" in recusados[0].motivo
+    # "não sei" é válido: entra em quarentena (fora da busca até a aprovação)
+    assert [i.arquivo for i in validos] == ["a.txt", "d.txt"]
+    assert [(r.linha, r.arquivo) for r in recusados] == [(2, "b.txt"), (3, "c.txt"), (6, None)]
+    assert "license" in recusados[0].motivo and "origin" in recusados[1].motivo

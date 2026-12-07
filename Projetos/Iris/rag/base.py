@@ -32,8 +32,6 @@ from sqlalchemy import delete, select, update
 from sqlalchemy.orm import Session
 
 from database.models import (
-    AcervoItem,
-    AcervoPart,
     ChunkEmbedding,
     Document,
     DocumentPage,
@@ -112,8 +110,11 @@ def registrar_noticia(sessao: Session, artigo: NewsArticle) -> Source:
 
 
 def registrar_documento(sessao: Session, documento: Document) -> Source | None:
-    """Fonte de um PDF processado. Documento que não terminou (ou falhou) não entra."""
+    """Fonte de um documento processado. Não entra o que não terminou (ou falhou) nem o que
+    está em quarentena (licença "não sei" ainda não aprovada)."""
     if documento.status != DocumentStatus.COMPLETED.value:
+        return None
+    if documento.review_status != "aprovado":
         return None
     fonte = sessao.get(Source, documento.id)
     if fonte is None:
@@ -128,51 +129,25 @@ def registrar_documento(sessao: Session, documento: Document) -> Source | None:
         )
         sessao.add(fonte)
     fonte.title = documento.title or documento.original_filename
-    fonte.url = documento.source_url
+    origem = documento.origin or ""
+    fonte.url = documento.source_url or (
+        origem if origem.startswith(("http://", "https://")) else None
+    )
     fonte.publisher = documento.journal or documento.publisher or documento.institution
     fonte.authors = list(documento.authors or [])
-    if documento.publication_year:
+    data = documento.publication_date
+    if data:
+        partes = [int(x) for x in data.split("-")] + [1, 1]
+        fonte.published_at = datetime(partes[0], partes[1], partes[2], tzinfo=UTC)
+        # a fonte só conhece "dia" ou "ano": AAAA-MM fica com a precisão de ano (conservador)
+        fonte.date_precision = "dia" if data.count("-") == 2 else "ano"
+    elif documento.publication_year:
         # Só o ano é conhecido: 1º de janeiro, com a precisão dita explicitamente.
         fonte.published_at = datetime(documento.publication_year, 1, 1, tzinfo=UTC)
         fonte.date_precision = "ano"
     else:
         fonte.published_at, fonte.date_precision = None, None
     fonte.language = _idioma_curto(documento.language)
-    sessao.flush()
-    return fonte
-
-
-def _data_parcial(valor: str | None) -> tuple[datetime | None, str | None]:
-    """'AAAA', 'AAAA-MM' ou 'AAAA-MM-DD' → (data, precisão), sem inventar o que falta."""
-    if not valor:
-        return None, None
-    partes = [int(x) for x in valor.split("-")]
-    precisao = {1: "ano", 2: "mes", 3: "dia"}[len(partes)]
-    ano, mes, dia = (partes + [1, 1])[:3]
-    return datetime(ano, mes, dia, tzinfo=UTC), precisao
-
-
-def registrar_item_do_acervo(sessao: Session, item: AcervoItem) -> Source:
-    """Fonte de um item do acervo (mesmo id do item). A data da fonte é a da publicação; a do
-    fato fica no item."""
-    fonte = sessao.get(Source, item.id)
-    if fonte is None:
-        fonte = Source(
-            id=item.id,
-            kind=SourceKind.ACERVO.value,
-            acervo_item_id=item.id,
-            index_status=EtapaStatus.PENDENTE.value,
-            countries=[],
-            regions=[],
-            themes=[],
-        )
-        sessao.add(fonte)
-    fonte.title = item.titulo
-    fonte.url = item.origem
-    fonte.publisher = item.veiculo
-    fonte.authors = list(item.autores or [])
-    fonte.published_at, fonte.date_precision = _data_parcial(item.data_publicacao or item.data_fato)
-    fonte.language = _idioma_curto(item.idioma)
     sessao.flush()
     return fonte
 
@@ -185,13 +160,6 @@ def _partes_originais(sessao: Session, fonte: Source) -> list[tuple[int | None, 
     if fonte.kind == SourceKind.NOTICIA.value:
         artigo = sessao.get(NewsArticle, fonte.news_article_id)
         return [(None, texto_da_materia(artigo.title, artigo.excerpt))] if artigo else []
-    if fonte.kind == SourceKind.ACERVO.value:
-        partes = sessao.scalars(
-            select(AcervoPart)
-            .where(AcervoPart.item_id == fonte.acervo_item_id)
-            .order_by(AcervoPart.ordinal)
-        )
-        return [(p.page_number, p.text) for p in partes if p.text.strip()]
     paginas = sessao.scalars(
         select(DocumentPage)
         .where(DocumentPage.document_id == fonte.document_id, DocumentPage.has_text.is_(True))

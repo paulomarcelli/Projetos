@@ -23,9 +23,16 @@ from sqlalchemy.orm import Session
 from database.models import Document, DocumentPage, DocumentStatus, PageStatus
 from ingestion import metadata
 from ingestion.errors import FALHAS_DE_PROCESSAMENTO
-from ingestion.extraction import EXTRATOR, PdfIlegivel, abrir, extrair_paginas
+from ingestion.extraction import (
+    EXTRATOR,
+    PaginaExtraida,
+    PdfIlegivel,
+    abrir,
+    extrair_paginas,
+)
 from ingestion.normalization import NORMALIZATION_VERSION
 from ingestion.storage import Armazenamento
+from ingestion.validation import FORMATO_DO_MIME
 
 logger = logging.getLogger(__name__)
 
@@ -57,21 +64,52 @@ def _avisos(paginas: list) -> list[str]:
     return avisos
 
 
+def _ler_pdf(arquivo) -> tuple[list[PaginaExtraida], dict, dict | None, str]:
+    try:
+        leitor = abrir(arquivo)
+    except PdfIlegivel:
+        raise FalhaDeProcessamento("pdf_unreadable") from None
+    paginas = extrair_paginas(leitor)
+    embutidos, info = metadata.ler_embutidos(leitor)
+    return paginas, embutidos, info, EXTRATOR
+
+
+def _ler_outro_formato(caminho, mime: str) -> tuple[list[PaginaExtraida], dict, None, str]:
+    """EPUB, HTML, TXT, MD, SRT, VTT (acervo.formatos): o texto vira "páginas" de até ~20 mil
+    caracteres, numeradas a partir de 1 (posição estável para os trechos da busca)."""
+    from acervo.formatos import ler
+
+    formato = FORMATO_DO_MIME.get(mime)
+    if formato is None:
+        raise FalhaDeProcessamento("processing_error")
+    try:
+        partes = ler(caminho, formato)
+    except Exception as erro:
+        logger.info("Leitura de %s falhou (%s)", formato, type(erro).__name__)
+        raise FalhaDeProcessamento("extraction_failed") from None
+    partes = [t for _, t in partes if t.strip()]
+    if not partes:
+        raise FalhaDeProcessamento("no_text")
+    paginas = [
+        PaginaExtraida(numero=i, texto=t, texto_bruto=t, status=PageStatus.OK)
+        for i, t in enumerate(partes, start=1)
+    ]
+    return paginas, {}, None, f"acervo.formatos {formato}"
+
+
 def _extrair_e_gravar(sessao: Session, documento: Document, armazenamento: Armazenamento) -> None:
     caminho = armazenamento.caminho(documento.storage_key)
     if not caminho.is_file():
         raise FalhaDeProcessamento("file_missing")
-    try:
-        arquivo = caminho.open("rb")
-    except OSError:
-        raise FalhaDeProcessamento("file_missing") from None
-    with arquivo:
+    if documento.mime_type != "application/pdf":
+        paginas, embutidos, info, extrator = _ler_outro_formato(caminho, documento.mime_type)
+    else:
         try:
-            leitor = abrir(arquivo)
-        except PdfIlegivel:
-            raise FalhaDeProcessamento("pdf_unreadable") from None
-        paginas = extrair_paginas(leitor)
-        embutidos, info = metadata.ler_embutidos(leitor)
+            arquivo = caminho.open("rb")
+        except OSError:
+            raise FalhaDeProcessamento("file_missing") from None
+        with arquivo:
+            paginas, embutidos, info, extrator = _ler_pdf(arquivo)
 
     if all(p.status is PageStatus.ERROR for p in paginas):
         raise FalhaDeProcessamento("extraction_failed", paginas=len(paginas))
@@ -101,7 +139,7 @@ def _extrair_e_gravar(sessao: Session, documento: Document, armazenamento: Armaz
                 extraction_status=p.status.value,
                 extraction_error=p.erro,
                 text_sha256=p.sha256,
-                extractor=EXTRATOR,
+                extractor=extrator,
                 normalization_version=NORMALIZATION_VERSION,
                 extracted_at=agora,
             )

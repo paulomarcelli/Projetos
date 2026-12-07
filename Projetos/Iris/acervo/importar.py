@@ -1,38 +1,44 @@
-"""Importação em lote do acervo (Fase 7).
+"""Importação em lote do acervo (Fase 7): o mesmo caminho do upload pela interface.
 
     uv run python -m acervo.importar PASTA/acervo.jsonl --estimar        # só conta e estima
     uv run python -m acervo.importar PASTA/acervo.jsonl --teto-usd 0.10  # importa e indexa
 
-Para cada linha válida do manifesto: lê o arquivo, guarda o texto em partes (`acervo_parts`),
-cria a fonte `acervo` e indexa (trechos de ~800 caracteres, BM25 e embeddings locais).
+Cada linha válida do manifesto (`acervo.manifesto`) passa por `ingestion.service.receber_upload`:
+validação do formato, documento com dono `admin:cli`, páginas, e então a fonte na base única
+(trechos de ~800 caracteres, BM25 e embeddings locais).
 
-- **Dedup:** pelo hash do texto extraído; o mesmo conteúdo com outro nome não entra de novo.
-- **Retomada:** cada item é uma transação. Rodar de novo pula o que já terminou e refaz o que
-  ficou pendente ou falhou (processo morto no meio, por exemplo).
+- **Dedup:** pelo SHA-256 do arquivo; o mesmo conteúdo com outro nome não entra de novo.
+- **Retomada:** rodar de novo pula o que já terminou e refaz o que ficou no meio (documento que
+  falhou ou ficou "processing", fonte não registrada ou não indexada).
 - **Progresso:** uma linha por item (`[3/40] ok discurso.txt: 12 trechos`).
 - **Custo:** a importação não chama LLM (embeddings locais: US$ 0). A estimativa diz quanto o
   grafo custaria (`acervo.grafo`); o `--teto-usd` recusa o lote se a estimativa passar dele.
-- **Licença:** linha sem licença aberta ou sem origem vai para a lista "a confirmar" e não entra.
+- **Licença:** linha sem origem ou sem licença vai para a lista "a confirmar" e não entra;
+  licença "nao_sei" entra em quarentena (fora da busca até um administrador aprovar).
 """
 
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import logging
 import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from sqlalchemy import select
-
-from acervo.formatos import FormatoNaoSuportado, formato_de, ler
+from acervo.formatos import ler
 from acervo.manifesto import ItemDoManifesto, Recusado, ler_manifesto
-from database.models import AcervoItem, AcervoPart, EtapaStatus, Source
-from rag.base import indexar_fonte, registrar_item_do_acervo
+from database.models import Document, DocumentStatus, EtapaStatus, Revisao, Source
+from ingestion import processing
+from ingestion.errors import ErroDocumento
+from ingestion.service import receber_upload
+from ingestion.storage import Armazenamento
+from ingestion.validation import FORMATOS_DO_ENVIO
+from rag.base import indexar_fonte, registrar_documento
 
 logger = logging.getLogger(__name__)
+DONO = "admin:cli"
+_INDEXADA = (EtapaStatus.CONCLUIDA.value, EtapaStatus.IGNORADA.value)
 
 
 @dataclass
@@ -41,23 +47,9 @@ class Relatorio:
     retomados: int = 0
     pulados: int = 0
     falhas: int = 0
+    quarentena: int = 0
     trechos: int = 0
     a_confirmar: list[Recusado] = field(default_factory=list)
-
-
-def hash_das_partes(partes) -> str:
-    h = hashlib.sha256()
-    for pagina, texto in partes:
-        h.update(f"{pagina}\x1f{texto}\x1e".encode())
-    return h.hexdigest()
-
-
-def _partes_com_numero(partes):
-    """Texto sem página (TXT, EPUB...) em várias partes: a parte ganha número (page_number =
-    número da parte), para a posição de cada trecho não ser ambígua."""
-    if len(partes) > 1 and all(p is None for p, _ in partes):
-        return [(i + 1, t) for i, (_, t) in enumerate(partes)]
-    return partes
 
 
 @dataclass(frozen=True)
@@ -76,8 +68,8 @@ def estimar(pasta: Path, itens: list[ItemDoManifesto]) -> Estimativa:
 
     caracteres = trechos = para_o_grafo = 0
     for item in itens:
-        caminho = pasta / item.arquivo
-        if not caminho.is_file():
+        caminho = _arquivo(pasta, item)
+        if caminho is None:
             continue
         try:
             partes = ler(caminho)
@@ -91,13 +83,20 @@ def estimar(pasta: Path, itens: list[ItemDoManifesto]) -> Estimativa:
     return Estimativa(len(itens), caracteres, trechos, para_o_grafo)
 
 
+def _arquivo(pasta: Path, item: ItemDoManifesto) -> Path | None:
+    caminho = (pasta / item.arquivo).resolve()
+    if not caminho.is_relative_to(pasta.resolve()) or not caminho.is_file():
+        return None
+    return caminho
+
+
 def importar(
     manifesto: Path,
     fabrica,
+    armazenamento: Armazenamento,
+    settings,
     embeddings,
     *,
-    modelo: str,
-    dimensao: int,
     saida=print,
 ) -> Relatorio:
     pasta = manifesto.parent
@@ -105,83 +104,87 @@ def importar(
     rel = Relatorio(a_confirmar=list(recusados))
     total = len(itens)
     for n, item in enumerate(itens, start=1):
-        prefixo = f"[{n}/{total}]"
-        caminho = (pasta / item.arquivo).resolve()
-        if not caminho.is_relative_to(pasta.resolve()) or not caminho.is_file():
+        prefixo = f"[{n}/{total}] "
+        caminho = _arquivo(pasta, item)
+        if caminho is None:
             rel.falhas += 1
-            saida(f"{prefixo} erro {item.arquivo}: arquivo não encontrado")
+            saida(f"{prefixo}erro {item.arquivo}: arquivo não encontrado")
             continue
-        try:
-            formato = formato_de(caminho)
-            partes = _partes_com_numero(ler(caminho))
-        except FormatoNaoSuportado as erro:
-            rel.falhas += 1
-            saida(f"{prefixo} erro {item.arquivo}: {erro}")
-            continue
-        except Exception as erro:
-            rel.falhas += 1
-            saida(f"{prefixo} erro {item.arquivo}: leitura falhou ({type(erro).__name__})")
-            continue
-        if not partes:
-            rel.falhas += 1
-            saida(f"{prefixo} erro {item.arquivo}: sem texto extraível")
-            continue
-        sha = hash_das_partes(partes)
+        formato = FORMATOS_DO_ENVIO.get(caminho.suffix.lower())
+        mime = formato.mime if formato else ""
         with fabrica() as s:
-            existente = s.scalar(select(AcervoItem).where(AcervoItem.content_sha256 == sha))
-            fonte = s.get(Source, existente.id) if existente else None
-            if (
-                existente
-                and existente.status == "concluido"
-                and fonte is not None
-                and fonte.index_status in (EtapaStatus.CONCLUIDA.value, EtapaStatus.IGNORADA.value)
-            ):
-                rel.pulados += 1
-                saida(f"{prefixo} pulado {item.arquivo}: já está no acervo")
-                continue
             try:
-                if existente is None:
-                    existente = AcervoItem(content_sha256=sha, status="pendente")
-                    s.add(existente)
-                    existente.partes = [
-                        AcervoPart(ordinal=i, page_number=pg, text=t)
-                        for i, (pg, t) in enumerate(partes)
-                    ]
-                    rel.novos += 1
-                else:
+                with caminho.open("rb") as f:
+                    doc, duplicado = receber_upload(
+                        s, armazenamento, settings, f, caminho.name, mime, item.metadados, DONO
+                    )
+                if duplicado and doc.status in (
+                    DocumentStatus.FAILED.value,
+                    DocumentStatus.PENDING.value,
+                    DocumentStatus.PROCESSING.value,
+                ):
+                    doc = _reprocessar(s, armazenamento, doc)
+                    duplicado = False
                     rel.retomados += 1
-                _copiar_metadados(existente, item, formato, partes)
-                s.flush()
-                fonte = registrar_item_do_acervo(s, existente)
-                r = indexar_fonte(s, fonte, embeddings, modelo=modelo, dimensao=dimensao)
-                existente.status, existente.erro = "concluido", None
+                    novo = False
+                else:
+                    novo = not duplicado
+                if doc.status != DocumentStatus.COMPLETED.value:
+                    rel.falhas += 1
+                    saida(f"{prefixo}erro {item.arquivo}: {doc.error_code or doc.status}")
+                    continue
+                if doc.review_status != Revisao.APROVADO.value:
+                    if novo:
+                        rel.novos += 1
+                        rel.quarentena += 1
+                        saida(f"{prefixo}quarentena {item.arquivo}: licença a confirmar")
+                    else:
+                        rel.pulados += 1
+                        saida(f"{prefixo}pulado {item.arquivo}: já está em quarentena")
+                    continue
+                fonte = s.get(Source, doc.id)
+                if duplicado and fonte is not None and fonte.index_status in _INDEXADA:
+                    rel.pulados += 1
+                    saida(f"{prefixo}pulado {item.arquivo}: já está no acervo")
+                    continue
+                if duplicado:
+                    rel.retomados += 1
+                elif novo:
+                    rel.novos += 1
+                fonte = registrar_documento(s, doc)
+                s.commit()
+                r = indexar_fonte(
+                    s,
+                    fonte,
+                    embeddings,
+                    modelo=settings.embedding_model,
+                    dimensao=settings.embedding_dim,
+                )
                 s.commit()
                 rel.trechos += len(r.trechos)
-                saida(f"{prefixo} ok {item.arquivo}: {len(r.trechos)} trechos")
+                saida(f"{prefixo}ok {item.arquivo}: {len(r.trechos)} trechos")
+            except ErroDocumento as erro:
+                s.rollback()
+                rel.falhas += 1
+                saida(f"{prefixo}erro {item.arquivo}: {erro.codigo}")
             except Exception as erro:
                 s.rollback()
                 rel.falhas += 1
                 logger.warning("Importação de %s falhou (%s)", item.arquivo, type(erro).__name__)
-                saida(f"{prefixo} erro {item.arquivo}: {type(erro).__name__}")
+                saida(f"{prefixo}erro {item.arquivo}: {type(erro).__name__}")
     for r in rel.a_confirmar:
         saida(f"a confirmar: linha {r.linha} {r.arquivo or ''}: {r.motivo}")
     return rel
 
 
-def _copiar_metadados(destino: AcervoItem, item: ItemDoManifesto, formato: str, partes) -> None:
-    destino.arquivo = item.arquivo
-    destino.formato = formato
-    destino.tipo = item.tipo
-    destino.titulo = item.titulo
-    destino.autores = list(item.autores)
-    destino.veiculo = item.veiculo
-    destino.data_fato = item.data_fato
-    destino.data_publicacao = item.data_publicacao
-    destino.idioma = item.idioma
-    destino.origem = item.origem
-    destino.licenca = item.licenca
-    destino.licenca_detalhe = item.licenca_detalhe
-    destino.caracteres = sum(len(t) for _, t in partes)
+def _reprocessar(sessao, armazenamento: Armazenamento, doc: Document) -> Document:
+    """Documento que falhou ou ficou no meio (processo morto em `processing`): processa de novo.
+    Só a linha de comando faz isto, com o lote parado; a API nunca muda um `processing`."""
+    if doc.status == DocumentStatus.PROCESSING.value:
+        doc.status = DocumentStatus.FAILED.value
+        doc.error_code = "processing_error"
+        sessao.commit()
+    return processing.processar_documento(sessao, armazenamento, doc.id) or doc
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -231,17 +234,17 @@ def main(argv: list[str] | None = None) -> int:
     if engine is None:
         print("DATABASE_URL não está configurada.", file=sys.stderr)
         return 2
-    embeddings = embeddings_locais_ou_nada(settings)
     rel = importar(
         args.manifesto,
         build_session_factory(engine),
-        embeddings,
-        modelo=settings.embedding_model,
-        dimensao=settings.embedding_dim,
+        Armazenamento(settings.storage_dir),
+        settings,
+        embeddings_locais_ou_nada(settings),
     )
     print(
         f"novos={rel.novos} retomados={rel.retomados} pulados={rel.pulados} "
-        f"falhas={rel.falhas} trechos={rel.trechos} a_confirmar={len(rel.a_confirmar)}"
+        f"falhas={rel.falhas} quarentena={rel.quarentena} trechos={rel.trechos} "
+        f"a_confirmar={len(rel.a_confirmar)}"
     )
     return 1 if rel.falhas else 0
 

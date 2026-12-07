@@ -114,6 +114,7 @@ def test_documentacao_automatica_lista_saude_e_documentos(make_settings):
         "/documents",
         "/documents/upload",
         "/documents/{document_id}",
+        "/documents/{document_id}/aprovar",
         "/documents/{document_id}/pages",
         "/graph/communities",
         "/graph/countries",

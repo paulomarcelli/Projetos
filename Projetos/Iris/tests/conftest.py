@@ -97,3 +97,7 @@ def _sem_eventos_pendentes():
     monitor_bd.PENDENTES.clear()
     yield
     monitor_bd.PENDENTES.clear()
+
+
+# Origem e licença: obrigatórias no upload do acervo (Fase 7)
+LICENCA_DE_TESTE = {"origin": "https://exemplo.org/teste", "license": "dominio_publico"}

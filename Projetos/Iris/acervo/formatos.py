@@ -46,8 +46,11 @@ def formato_de(caminho: Path) -> str:
     return formato
 
 
-def ler(caminho: Path) -> Partes:
-    formato = formato_de(caminho)
+def ler(caminho: Path, formato: str | None = None) -> Partes:
+    """`formato` explícito para arquivo sem extensão (o armazenamento guarda pelo ID)."""
+    formato = formato or formato_de(caminho)
+    if formato not in FORMATOS.values():
+        raise FormatoNaoSuportado(f"formato {formato} não suportado")
     if formato == "pdf":
         with caminho.open("rb") as f:
             return [(p.numero, p.texto) for p in extrair_paginas(abrir(f)) if p.tem_texto]

@@ -189,7 +189,7 @@ class CenarioProspectivo(_Modelo):
 
 class FonteCitada(_Modelo):
     id: uuid.UUID
-    tipo: Literal["pdf", "noticia", "acervo"]
+    tipo: Literal["pdf", "noticia"]
     titulo: str
     veiculo: str = ""
     url: str | None = None

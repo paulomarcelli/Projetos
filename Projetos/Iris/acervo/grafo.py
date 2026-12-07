@@ -31,8 +31,8 @@ _ORGANIZACOES = sorted(
     key=len,
     reverse=True,
 )
-# Siglas curtas demais para casar sem caixa alta no texto ("un", "eu" são palavras comuns).
-_SIGLAS_SO_EM_CAIXA_ALTA = {"un", "eu", "ue", "us"}
+# Siglas que também são palavras comuns ("un", "eu", "who"): só contam em caixa alta.
+_SIGLAS_SO_EM_CAIXA_ALTA = {"un", "eu", "ue", "us", "who"}
 
 
 def atores_do_trecho(texto: str) -> set[str]:

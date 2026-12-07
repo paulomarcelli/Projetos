@@ -383,6 +383,11 @@ aqui.
   tocam uma vez ao rolar, e não com cartões de texto. Corte o que repete: um grafismo que já aparece em outra seção
   sai. Rótulos dentro de SVG: deixe a largura do texto mais longo ("Transformação") ou ele corta. O script de
   captura grava relativo ao diretório atual: rode-o de dentro da pasta dele.
+- 07/12/2026 · Motion + CSS no mesmo cartão: depois da entrada, o Motion deixa `transform` inline, então hover com
+  transform em CSS não funciona e a `transition: transform` do vidro briga com a animação. Use `whileHover` e tire
+  `transform` da transição. "Reduzir movimento" no `MotionConfig` ainda anima a opacidade: para página parada,
+  comece em "visivel". Reusar um componente do app na landing: confira de onde vêm os dados (API sem hospedagem,
+  caso real) antes; às vezes o certo é reusar a base e a gramática com dados de exemplo.
 
 ## Registro de tarefas
 
@@ -427,6 +432,7 @@ Uma linha por tarefa. Resultado: **perfeito** (sem retrabalho), **com ajustes** 
 | 07/12/2026 | Iris v4 · correções do reteste da Sabrina (F1 proxy dev, F2 erro SSE com status de erro, F3 fato sem chip de inferência, F4 textos); commit local | aguardando o retorno do Paulo | cerca de 40 min | sem créditos de IA | O proxy do Vite devia ter entrado junto com o conversa.ts: rota nova no frontend = linha nova no proxy. |
 | 07/12/2026 | Iris v4: auditoria de design (5 larguras, 2 temas), arco do chat em 1920/2560/3440, mapa sem cortes, página de relações nova (Figma 09), criar conta → /app, conta com Sair, e revisão jurídica no frontend (sparkles e thinking-prompt reescritos, aviso de IA, créditos ODbL, Font Awesome fora) | aguardando o retorno do Paulo | cerca de 2 h 30 | sem créditos de IA | O primeiro commit falhou num `git add` de arquivo já removido e tudo foi num commit só: confira o `git status` antes de dividir commits |
 | 07/12/2026 | Iris landing v5 (branch iris/landing): herói "Pergunte sobre o mundo. Veja de onde vem cada resposta.", seções problema e solução com miniaturas animadas, método com 4 marcas, estado real do projeto; Figma página 10; commit local | aguardando o retorno do Paulo | cerca de 1 h 30 (com a pausa do limite) | sem créditos de IA | Conferir rótulos de SVG na primeira captura: os nomes dos cenários cortavam na borda. |
+| 07/12/2026 | Iris landing v6: frase de prospectiva ("Pense o amanhã em cenários, a partir dos sinais de hoje."), animações em toda a página (uma vez, transform/opacidade, paradas com movimento reduzido) e o mapa de Conjuntura no cartão do mapa; Figma página 10; commit local | aguardando o retorno do Paulo | cerca de 1 h 15 | sem créditos de IA | Hover em CSS não funciona em elemento que o Motion já moveu; planejar com whileHover desde o início. |
 
 - 01/12/2026: o Paulo APROVOU a logo nova da Iris (3 estrelas, redesenho no Affinity), em petróleo dentro do app (papel no tema escuro, simplificada até 24 px). O roxo fica só em peças de marca. A landing continua com a logo antiga até nova decisão.
 

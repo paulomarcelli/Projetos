@@ -101,6 +101,15 @@ def test_documentacao_automatica_lista_saude_e_documentos(make_settings):
     assert c.get("/docs").status_code == 200
     esquema = c.get("/openapi.json").json()
     assert sorted(esquema["paths"]) == [
+        "/auth/confirmar-email",
+        "/auth/criar-conta",
+        "/auth/entrar",
+        "/auth/eu",
+        "/auth/google/inicio",
+        "/auth/google/retorno",
+        "/auth/recuperar-senha",
+        "/auth/redefinir-senha",
+        "/auth/sair",
         "/conversation/ask",
         "/documents",
         "/documents/upload",

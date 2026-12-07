@@ -77,6 +77,9 @@ def make_settings():
     """Cria Settings ignorando o arquivo .env da máquina."""
 
     def _criar(**valores) -> Settings:
+        # os testes das fases anteriores identificam o usuário pelo cabeçalho X-Iris-Usuario;
+        # os de login (test_auth*) desligam isto para valer o comportamento de produção
+        valores.setdefault("iris_aceitar_cabecalho_usuario", True)
         return Settings(_env_file=None, **valores)
 
     return _criar

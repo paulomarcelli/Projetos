@@ -16,6 +16,7 @@ from sqlalchemy.exc import InterfaceError, OperationalError
 
 from backend import __version__
 from backend.api import (
+    routes_auth,
     routes_busca,
     routes_conversa,
     routes_documents,
@@ -25,6 +26,8 @@ from backend.api import (
     routes_prospectiva,
 )
 from backend.api.upload_limit import CorpoGrandeDemais, LimiteDeUpload
+from backend.auth.origem import ConferenciaDeOrigem
+from backend.frontend_estatico import FrontendEstatico
 from database.session import build_engine, build_session_factory
 from ingestion import errors
 from ingestion.storage import Armazenamento, StorageError
@@ -88,7 +91,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "Plataforma de IA para prospectiva geopolítica e Relações Internacionais. "
             "Fase 2: ingestão de documentos científicos em PDF. "
             "Fase 3: notícias em tempo real com RAG híbrido e GraphRAG. "
-            "ATENÇÃO: sem autenticação; use só em ambiente de desenvolvimento controlado."
+            "Fase 6: login (e-mail e senha, Google) com sessão em cookie."
         ),
         lifespan=lifespan,
     )
@@ -99,6 +102,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # Só guarda o caminho; as pastas são criadas no primeiro upload.
     app.state.armazenamento = Armazenamento(settings.storage_dir)
 
+    app.add_middleware(ConferenciaDeOrigem, url_publica=settings.iris_url_publica)
     app.add_middleware(
         LimiteDeUpload,
         caminhos={"/documents/upload"},
@@ -113,4 +117,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(routes_grafo.router)
     app.include_router(routes_prospectiva.router)
     app.include_router(routes_conversa.router)
+    app.include_router(routes_auth.router)
+    # Por último: o build do frontend na mesma origem (só se a pasta existir).
+    dist = settings.iris_frontend_dist
+    if dist is not None and (dist / "index.html").is_file():
+        app.mount("/", FrontendEstatico(dist), name="frontend")
     return app

@@ -641,3 +641,53 @@ class OptimizerReservation(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     released_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     ip: Mapped[str] = mapped_column(String(64), default="local", server_default="local")  # 0009
+
+
+class User(Base):
+    """Conta da Iris (Fase 6, migração 0010). `email` minúsculo; `password_hash` (Argon2id) vazio
+    para quem só entra com o Google; `google_sub` é o identificador estável da conta Google."""
+
+    __tablename__ = "users"
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    email: Mapped[str] = mapped_column(String(254), unique=True)
+    name: Mapped[str] = mapped_column(String(120), default="")
+    password_hash: Mapped[str | None] = mapped_column(String(200))
+    google_sub: Mapped[str | None] = mapped_column(String(64), unique=True)
+    email_verified: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    @property
+    def dono(self) -> str:
+        """O identificador que vai para `owner` e `user_id` (análises, orçamento e Monitor)."""
+        return f"u-{self.id.hex}"
+
+
+class UserSession(Base):
+    """Sessão de login (migração 0010). Guarda só o SHA-256 do token do cookie, nunca o token."""
+
+    __tablename__ = "user_sessions"
+    __table_args__ = (Index("ix_user_sessions_usuario", "user_id"),)
+
+    token_sha256: Mapped[str] = mapped_column(String(64), primary_key=True)
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    csrf: Mapped[str] = mapped_column(String(64))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    ip: Mapped[str] = mapped_column(String(64), default="")
+
+
+class AuthAttempt(Base):
+    """Tentativa de entrar que falhou (migração 0010), para o limite por IP e por e-mail. O e-mail
+    fica só como SHA-256."""
+
+    __tablename__ = "auth_attempts"
+    __table_args__ = (
+        Index("ix_auth_attempts_ip", "ip", "at"),
+        Index("ix_auth_attempts_email", "email_sha256", "at"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    ip: Mapped[str] = mapped_column(String(64))
+    email_sha256: Mapped[str] = mapped_column(String(64))
+    at: Mapped[datetime] = mapped_column(DateTime(timezone=True))

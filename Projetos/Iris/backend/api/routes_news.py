@@ -437,10 +437,7 @@ def perguntar(
 
     if not settings.llm_configured:
         raise llm_nao_configurado()
-    try:
-        usuario = identidade(request, request.headers.get("x-iris-usuario"))
-    except ValueError as erro:
-        raise ErroDocumento(422, "invalid_user", str(erro)) from None
+    usuario = identidade(request)
     fabrica = request.app.state.session_factory
     if fabrica is None:
         raise errors.banco_nao_configurado()

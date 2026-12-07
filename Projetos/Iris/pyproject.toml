@@ -31,6 +31,7 @@ dependencies = [
     "pt-core-news-sm",
     "es-core-news-sm",
     "en-core-web-sm",
+    "argon2-cffi>=23.1",
 ]
 
 [dependency-groups]

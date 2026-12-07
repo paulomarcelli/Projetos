@@ -25,9 +25,11 @@ from datetime import UTC, datetime, timedelta
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, Header, Query, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, ValidationError
 
+from backend import auth
 from backend.api.routes_news import ERROS, SessaoDep, SettingsDep
 from ingestion import errors
 from ingestion.errors import ErroDocumento
@@ -35,7 +37,7 @@ from optimizer.cache import CacheNoBanco
 from optimizer.cache_semantico import CacheSemanticoEmMemoria
 from optimizer.monitor import MonitorComposto, monitor_padrao
 from optimizer.monitor_bd import MonitorNoBanco, agregar
-from optimizer.orcamento import ANONIMO, Orcamento, usuario_valido
+from optimizer.orcamento import Orcamento
 from prospective_engine import conversa_servico
 from prospective_engine.conversa import PedidoDeConversa, evento_sse
 from shared.config import Settings
@@ -61,24 +63,17 @@ def cache_semantico_dep() -> CacheSemanticoEmMemoria:
     return _CACHE_SEMANTICO
 
 
-def identidade(request: Request, bruto: str | None) -> str:
-    """O usuário do cabeçalho; sem ele, `anonimo@<ip>`: os anônimos não dividem um dono só (nem as
-    análises nem o orçamento) e cada IP é um anônimo. Levanta ValueError se o cabeçalho for
-    inválido."""
-    usuario = usuario_valido(bruto)
-    if usuario == ANONIMO and not (bruto or "").strip():
-        return f"{ANONIMO}@{ip_de(request)}"[:64]
-    return usuario
+def identidade(request: Request) -> str:
+    """Quem faz o pedido: a sessão de login; sem ela, `anonimo@<ip>` (ou 401 com
+    IRIS_EXIGIR_LOGIN). Ver `backend/auth`. Levanta ErroDocumento."""
+    return auth.identidade(request)
 
 
 def usuario_dep(
     request: Request,
-    x_iris_usuario: Annotated[str | None, Header(max_length=200)] = None,
+    x_iris_usuario: Annotated[str | None, Header(max_length=200)] = None,  # documenta o cabeçalho
 ) -> str:
-    try:
-        return identidade(request, x_iris_usuario)
-    except ValueError as erro:
-        raise ErroDocumento(422, "invalid_user", str(erro)) from None
+    return identidade(request)
 
 
 UsuarioDep = Annotated[str, Depends(usuario_dep)]
@@ -248,9 +243,9 @@ async def perguntar(
     fluxo (pedido inválido 422, ocupado 429, banco fora 503) também vêm como um evento SSE."""
     settings: Settings = request.app.state.settings
     try:
-        usuario = identidade(request, request.headers.get("x-iris-usuario"))
-    except ValueError as erro:
-        return _erro_sse(422, str(erro))  # texto fixo nosso, sem o valor recebido
+        usuario = await run_in_threadpool(identidade, request)
+    except ErroDocumento as erro:
+        return _erro_sse(erro.status, erro.mensagem)  # texto fixo nosso, sem o valor recebido
     try:
         bruto = await ler_corpo(request)
     except CorpoGrandeDemais:

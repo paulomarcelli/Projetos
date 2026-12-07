@@ -158,6 +158,36 @@ class Settings(BaseSettings):
     conversation_max_streams: int = Field(default=16, ge=1, le=200)
     conversation_max_streams_per_user: int = Field(default=2, ge=1, le=50)
 
+    # Login (Fase 6, backend/auth). Sessão em cookie httpOnly; senha com Argon2id.
+    # IRIS_EXIGIR_LOGIN: sem sessão, as rotas que gastam ou mostram dados do usuário dão 401.
+    # Desligado, quem não entrou continua como `anonimo@<ip>`.
+    iris_exigir_login: bool = False
+    # O cabeçalho X-Iris-Usuario (fase sem login) só vale com esta opção ligada (testes e
+    # desenvolvimento). Em produção fica desligada: o usuário vem só da sessão.
+    iris_aceitar_cabecalho_usuario: bool = False
+    # Segredo para assinar o cookie do fluxo do Google (state, PKCE e nonce). Obrigatório para o
+    # login do Google; gere com `python -c "import secrets; print(secrets.token_urlsafe(48))"`.
+    iris_session_secret: SecretStr | None = None
+    iris_sessao_dias: int = Field(default=30, ge=1, le=365)
+    # Cookies com Secure. Desligue só em http fora de localhost (os navegadores já aceitam Secure
+    # em http://localhost).
+    iris_cookie_seguro: bool = True
+    # Endereço público (https://seu-dominio), base do retorno do Google e da conferência de origem.
+    # Vazio: usa o endereço do próprio pedido (desenvolvimento).
+    iris_url_publica: str | None = None
+    google_client_id: str | None = None
+    google_client_secret: SecretStr | None = None
+    # Envio de e-mail (recuperação de senha e confirmação): nenhum serviço escolhido ainda.
+    # Enquanto for "desligado", essas rotas respondem "indisponivel".
+    iris_email_envio: Literal["desligado"] = "desligado"
+    # Tentativas de entrar que falharam, numa janela de 15 minutos, antes do 429.
+    auth_tentativas_por_ip: int = Field(default=20, ge=1, le=1000)
+    auth_tentativas_por_email: int = Field(default=5, ge=1, le=100)
+    # Build do frontend servido pela API (mesma origem). Vazio: frontend/dist, se existir.
+    iris_frontend_dist: Path | None = Field(
+        default_factory=lambda: Path(__file__).resolve().parents[1] / "frontend" / "dist"
+    )
+
     # Notícias sob demanda (daily_intelligence/sob_demanda.py): buscadas só quando uma análise é
     # criada, sobre o tema dela. É o modo principal; a coleta contínua (worker) é opcional.
     news_context_cache_minutes: int = Field(default=180, ge=0, le=1440)
@@ -221,6 +251,10 @@ class Settings(BaseSettings):
         "llm_model_resumo",
         "llm_model_raciocinio",
         "llm_token_budget",
+        "iris_session_secret",
+        "iris_url_publica",
+        "google_client_id",
+        "google_client_secret",
         mode="before",
     )
     @classmethod

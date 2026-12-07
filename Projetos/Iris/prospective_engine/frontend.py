@@ -294,6 +294,31 @@ class _Conversor:
             "implicacoes": implicacoes,
         }
 
+    def relacoes(self) -> list[dict]:
+        """`Relacao` (src/types/relacao.ts): o mapa desenha A, B e C a partir daqui
+        (relacoesDosCenarios), com as fontes de "hoje" pelas evidências."""
+        saida = []
+        for i, r in enumerate(self.a.relacoes, start=1):
+            cenarios = {}
+            for papel, e in r.cenarios.items():
+                estado: dict[str, Any] = {"mudanca": e.mudanca, "texto": e.texto}
+                if e.tipo and e.tipo != r.tipo:
+                    estado["tipo"] = e.tipo
+                cenarios[papel] = estado
+            saida.append(
+                {
+                    "id": f"r{i}",
+                    "de": r.de,
+                    "para": r.para,
+                    "tipo": r.tipo,
+                    "tema": r.tema,
+                    "presente": self.afirmacao(r.hoje, "Relação hoje"),
+                    "mecanismo": r.mecanismo,
+                    "cenarios": cenarios,
+                }
+            )
+        return saida
+
     def fontes(self) -> list[dict]:
         usadas = {f for e in self.evidencias.values() for f in e["fontes"]}
         saida = []
@@ -361,7 +386,7 @@ class _Conversor:
             ],
             "atores": self.atores(),
             "blocos": [],
-            "relacoes": [],
+            "relacoes": self.relacoes(),
             "variaveis": self.variaveis(),
             "cenarios": [self.cenario(c) for c in a.cenarios],
             "horizontes": [

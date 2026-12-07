@@ -79,12 +79,21 @@ Formato (afirmação como na estrutura; use os ids da estrutura):
    "plausibilidade": {{"nivel": "baixa|baixa a moderada|moderada|moderada a alta|alta",
      "justificativa": "..."}},
    "confianca": {{"nivel": "baixa|moderada|alta", "justificativa": "..."}}}}],
+ "relacoes": [{{"de": "a1", "para": "a2",
+   "tipo": "cooperacao|competicao|conflito|dependencia|influencia|fluxo",
+   "tema": "politica|economia|seguranca|diplomacia|instituicoes", "hoje": afirmação COM citação,
+   "mecanismo": "como a relação funciona", "cenarios": {{"A": {{"mudanca":
+   "mantida|reforcada|enfraquecida|transformada|nova|ausente", "tipo": "só se mudar a natureza",
+   "texto": "o que muda"}}, "B": {{...}}, "C": {{...}}}}}}],
  "limitacoes": ["o que a análise não cobre ou onde a evidência é fina"]}}
+Relações: entre os atores da estrutura (de preferência estados, com iso3), as que mais importam
+para a pergunta; "hoje" só com citação do dossiê; em A, B e C, o que cada cenário faz com ela.
 Tamanho (a resposta tem limite de tokens; JSON cortado é perdido):
-- narrativa com até 120 palavras; citações com até 25 palavras;
+- narrativa com até 120 palavras; citações com até 25 palavras; texto da relação em cada
+  cenário com até 20 palavras;
 - por cenário: no máximo 3 premissas, no máximo 4 marcos, no máximo 3 implicações, no máximo
   3 evidências a favor e 2 contra, no máximo 3 gatilhos;
-- no total: no máximo 6 sinais e no máximo 3 premissas comuns.
+- no total: no máximo 6 sinais, no máximo 3 premissas comuns e no máximo 6 relações.
 Pense de forma objetiva: o raciocínio também conta no limite.
 Plausibilidade é o quanto o cenário é coerente com as evidências e as tendências; confiança é o
 quanto a análise se apoia em boas fontes. São coisas diferentes. Evidência contrária é parte do

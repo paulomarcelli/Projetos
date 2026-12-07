@@ -188,3 +188,27 @@ def test_f3_interpretacao_e_por_afirmacao_e_vazia_no_fato(analise):
     assert ev_inf["interpretacao"] == "Leitura do analista."
     assert ev_inf["afirmacao"] == "Leitura do analista."
     assert ev_fato["evidencia"] == ev_inf["evidencia"]
+
+
+def test_relacoes_hoje_a_b_c_no_formato_do_mapa(make_settings):
+    """Fase 7: `relacoes` (Relacao em src/types/relacao.ts) alimenta o mapa nos cenários
+    (relacoesDosCenarios): de/para são ids de atores com `iso`, cenários A, B e C, evidências
+    que existem em `evidencias` e apontam para fontes."""
+    from test_prospectiva_validacao import cenarios_brutos, rel_bruta
+
+    sdk = sdk_em_sequencia(ESTRUTURA, json.dumps(cenarios_brutos(relacoes=[rel_bruta()])))
+    r = para_resultado(motor(sdk, make_settings).gerar(dossie()).analise)
+    (rel,) = r["relacoes"]
+    atores = {a["id"]: a for a in r["atores"]}
+    assert atores[rel["de"]]["iso"] == "BRA" and atores[rel["para"]]["iso"] == "CHN"
+    assert rel["tipo"] == "conflito" and rel["tema"] == "economia" and rel["mecanismo"]
+    assert set(rel["cenarios"]) == {"A", "B", "C"}
+    assert rel["cenarios"]["C"] == {
+        "mudanca": "transformada",
+        "tipo": "competicao",
+        "texto": "Vira disputa.",
+    }
+    ids = {e["id"]: e for e in r["evidencias"]}
+    (ev,) = rel["presente"]["evidencias"]
+    assert ids[ev]["fontes"]  # "Hoje" com fonte
+    assert {"id", "de", "para", "tipo", "tema", "presente", "mecanismo", "cenarios"} <= set(rel)

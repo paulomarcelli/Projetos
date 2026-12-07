@@ -170,6 +170,16 @@ class Settings(BaseSettings):
     # Segredo para assinar o cookie do fluxo do Google (state, PKCE e nonce). Obrigatório para o
     # login do Google; gere com `python -c "import secrets; print(secrets.token_urlsafe(48))"`.
     iris_session_secret: SecretStr | None = None
+    # Revisão jurídica M2: chave do HMAC do e-mail nas tentativas de login (o SHA-256 puro dá
+    # para reverter por dicionário). Sem ela, usa IRIS_SESSION_SECRET; sem as duas, uma chave
+    # aleatória por processo (desenvolvimento: as tentativas "esquecem" ao reiniciar).
+    iris_hash_secret: SecretStr | None = None
+    # Revisão jurídica M2: depois deste prazo, as tentativas de login são apagadas e o IP sai do
+    # Monitor, das reservas de orçamento e das sessões (o registro de custo fica, sem IP).
+    iris_retencao_ip_dias: int = Field(default=90, ge=1, le=3650)
+    iris_retencao_automatica: bool = Field(
+        default=True, description="Aplica o prazo na subida da API e a cada 24 h."
+    )
     iris_sessao_dias: int = Field(default=30, ge=1, le=365)
     # Cookies com Secure. Desligue só em http fora de localhost (os navegadores já aceitam Secure
     # em http://localhost).

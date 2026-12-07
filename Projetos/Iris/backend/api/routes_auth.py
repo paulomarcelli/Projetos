@@ -21,15 +21,17 @@ Não revelar quem tem conta:
 
 from __future__ import annotations
 
+import json
 import logging
 import time
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Request, Response
 from fastapi.responses import RedirectResponse
 from pydantic import BaseModel, ConfigDict, StringConstraints
 from sqlalchemy import select
 
+from backend import titular
 from backend.api.routes_news import ERROS
 from backend.auth import (
     abrir_sessao,
@@ -39,6 +41,7 @@ from backend.auth import (
     fechar_sessao,
     google,
     hash_da_senha,
+    hash_do_email,
     ler_sessao,
     nome_do_cookie,
     normalizar_email,
@@ -177,6 +180,65 @@ def eu(request: Request) -> Eu:
         google=_google_configurado(settings),
         email_envio=settings.iris_email_envio != "desligado",
     )
+
+
+# ------------------------------------------------------------------ direitos do titular (M3)
+
+
+def _sessao_obrigatoria(request: Request):
+    atual = ler_sessao(request)
+    if atual is None:
+        raise ErroDocumento(401, "login_required", "Entre na sua conta para continuar.")
+    conferir_csrf(request, atual)
+    return atual
+
+
+@router.get("/meus-dados", responses=ERROS)
+def meus_dados(request: Request) -> Response:
+    """Tudo o que a Iris guarda da conta, em JSON para baixar (LGPD, art. 18, II e V)."""
+    atual = _sessao_obrigatoria(request)
+    dados = titular.exportar(_fabrica(request), atual.usuario.id)
+    return Response(
+        content=json.dumps(dados, ensure_ascii=False, indent=1),
+        media_type="application/json",
+        headers={
+            "Content-Disposition": 'attachment; filename="iris-meus-dados.json"',
+            "Cache-Control": "no-store",
+        },
+    )
+
+
+class PedidoDeExclusao(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    confirmar: Literal["apagar minha conta"]
+    apagar_documentos: bool = False
+
+
+class ResultadoDaExclusao(BaseModel):
+    ok: bool = True
+    documentos_apagados: int
+    documentos_mantidos: int
+
+
+@router.post("/apagar-conta", response_model=ResultadoDaExclusao, responses=ERROS)
+def apagar_conta(request: Request, corpo: PedidoDeExclusao) -> Response:
+    """Apaga a conta e os dados pessoais (LGPD, art. 18, VI). Encerra a sessão."""
+    atual = _sessao_obrigatoria(request)
+    settings = request.app.state.settings
+    feito = titular.apagar(
+        _fabrica(request),
+        request.app.state.armazenamento,
+        atual.usuario.id,
+        hash_do_email(atual.usuario.email, settings),
+        documentos=corpo.apagar_documentos,
+    )
+    logger.info("Conta apagada a pedido do titular")
+    resposta = Response(
+        content=ResultadoDaExclusao(**feito).model_dump_json(), media_type="application/json"
+    )
+    fechar_sessao(request, resposta)
+    return resposta
 
 
 @router.get("/google/inicio", responses=ERROS)

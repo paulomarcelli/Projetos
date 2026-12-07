@@ -325,6 +325,7 @@ class MotorProspectivo:
             sinais=cenarios.sinais,
             cenarios=cenarios.cenarios,
             limitacoes=_limitacoes_da_base(dossie) + cenarios.limitacoes,
+            relacoes=cenarios.relacoes,
             descartes=dict(estrutura.descartes + cenarios.descartes),
             modelos=dict(self.modelos),
             gerada_em=hoje,

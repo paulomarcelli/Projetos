@@ -223,6 +223,45 @@ class FonteCitada(_Modelo):
     publicada_em: datetime | None = None
 
 
+TipoDaRelacao = Literal[
+    "cooperacao", "competicao", "conflito", "dependencia", "influencia", "fluxo"
+]
+TemaDaRelacao = Literal["politica", "economia", "seguranca", "diplomacia", "instituicoes"]
+MudancaDaRelacao = Literal[
+    "mantida", "reforcada", "enfraquecida", "transformada", "nova", "ausente"
+]
+MAX_RELACOES_DA_ANALISE = 6
+
+
+class EstadoDaRelacao(_Modelo):
+    """Como um cenário muda a relação (Fase 7). É projeção: texto curto, sem citação."""
+
+    mudanca: MudancaDaRelacao
+    tipo: TipoDaRelacao | None = None  # só quando o cenário muda a natureza da relação
+    texto: Curto
+
+
+class RelacaoProspectiva(_Modelo):
+    """Relação entre dois atores da estrutura, hoje e em cada cenário (Fase 7). Vai para o mapa
+    (`relacoes` no formato do frontend; o mapa usa as que ligam dois estados com ISO3)."""
+
+    de: Ident
+    para: Ident
+    tipo: TipoDaRelacao
+    tema: TemaDaRelacao
+    hoje: Afirmacao | None = None  # o estado observado, com citação
+    mecanismo: Curto
+    cenarios: dict[Literal["A", "B", "C"], EstadoDaRelacao]
+
+    @model_validator(mode="after")
+    def _coerente(self) -> RelacaoProspectiva:
+        if self.de == self.para:
+            raise ValueError("relação de um ator com ele mesmo")
+        if set(self.cenarios) != {"A", "B", "C"}:
+            raise ValueError("a relação precisa dizer o que acontece em A, B e C")
+        return self
+
+
 class NoticiaRecente(_Modelo):
     """Notícia da semana do tema (Fase 7). Só título, lide curto, veículo, data e link: nunca o
     texto da matéria (direito autoral). É CONTEXTO marcado, não evidência citável."""
@@ -253,6 +292,9 @@ class AnaliseProspectiva(_Modelo):
     limitacoes: list[Longo] = Field(default_factory=list)
     fontes: list[FonteCitada] = Field(default_factory=list)
     noticias_recentes: list[NoticiaRecente] = Field(default_factory=list, max_length=5)
+    relacoes: list[RelacaoProspectiva] = Field(
+        default_factory=list, max_length=MAX_RELACOES_DA_ANALISE
+    )
     descartes: dict[str, int] = Field(default_factory=dict)
     modelos: dict[str, str] = Field(default_factory=dict)
     gerada_em: datetime

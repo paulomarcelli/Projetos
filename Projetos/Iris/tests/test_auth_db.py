@@ -150,9 +150,25 @@ def test_exigir_login(make_settings, tmp_path, limpo):
         assert r.status_code == 401 and r.json()["code"] == "login_required"
         r = c.post("/conversation/ask", json={"pergunta": "Qual o futuro?"})
         assert r.status_code == 401 and r.headers["content-type"].startswith("text/event-stream")
+        # o login vem antes da conferência do provedor de LLM (sem chave aqui)
+        r = c.post("/news/ask", json={"pergunta": "Qual o futuro?"})
+        assert r.status_code == 401 and r.json()["code"] == "login_required"
         assert c.get("/auth/eu").json()["login_exigido"] is True
         c.post("/auth/criar-conta", json=CONTA)
         assert c.get("/optimizer/budget").status_code == 200
+
+
+def test_exigir_login_vale_para_documentos_busca_grafo_e_noticias(make_settings, tmp_path, limpo):
+    with _cliente(_app(make_settings, tmp_path, iris_exigir_login=True)) as c:
+        for caminho in ("/documents", "/search?q=brasil", "/graph/countries", "/news"):
+            r = c.get(caminho)
+            assert r.status_code == 401 and r.json()["code"] == "login_required", caminho
+        assert c.get("/health").status_code == 200  # o Render confere sem login
+        c.post("/auth/criar-conta", json=CONTA)
+        assert c.get("/documents").status_code == 200
+        # com sessão, mudar estado sem o CSRF é recusado
+        r = c.post("/documents/upload", files={"file": ("a.pdf", b"%PDF-1.4", "application/pdf")})
+        assert r.status_code == 403 and r.json()["code"] == "csrf_invalido"
 
 
 def test_pedido_de_outra_origem_e_recusado(make_settings, tmp_path, limpo):

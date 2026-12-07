@@ -1,0 +1,72 @@
+# Blueprint do Render para o Projeto Iris (Fase 6). SÓ PREPARADO: nada foi criado no Render.
+# Fica em Projetos/Iris/render.yaml (o render.yaml da raiz é o da Luna): ao criar o Blueprint,
+# informe este caminho. Passo a passo: Projetos/Iris/docs/HOSPEDAGEM.md.
+#
+# Um serviço web (Docker) serve o frontend e a API no mesmo domínio (sem CORS); um Postgres
+# gerenciado com pgvector (a migração 0001 cria a extensão). As migrações rodam no início do
+# contêiner (infra/iniciar.sh), antes da API; /health é a conferência do Render.
+# Nenhuma chave neste arquivo: as secretas são pedidas no painel (sync: false) ou geradas.
+# Caminhos relativos à raiz do repositório (rootDir) e a ela própria (buildFilter).
+
+services:
+  - type: web
+    name: iris
+    runtime: docker
+    rootDir: Projetos/Iris
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    region: virginia          # a mesma do banco; não muda depois de criado
+    plan: 0.5c-512mb          # basta com embeddings desligados; ver HOSPEDAGEM.md para ligá-los
+    healthCheckPath: /health
+    autoDeploy: true
+    buildFilter:
+      paths:
+        - Projetos/Iris/**
+      ignoredPaths:
+        - Projetos/Iris/tests/**
+        - Projetos/Iris/docs/**
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: iris-db
+          property: connectionString
+      - key: APP_ENV
+        value: production
+      # Login (Fase 6)
+      - key: IRIS_EXIGIR_LOGIN
+        value: "true"
+      - key: IRIS_COOKIE_SEGURO
+        value: "true"
+      - key: IRIS_SESSION_SECRET
+        generateValue: true   # gerado pelo Render (256 bits); assina o fluxo do Google
+      - key: IRIS_URL_PUBLICA
+        sync: false           # ex.: https://iris.seudominio.com.br (sem barra no fim)
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      # Provedor de IA
+      - key: LLM_PROVIDER
+        value: deepseek
+      - key: DEEPSEEK_API_KEY
+        sync: false
+      # Atrás do proxy do Render: o IP do cliente vem do X-Forwarded-For (limites por IP).
+      - key: FORWARDED_ALLOW_IPS
+        value: "*"
+      # Memória: os modelos locais de embeddings e rerank não foram medidos em 512 MB.
+      - key: EMBEDDINGS_BACKEND
+        value: desligado
+      - key: RERANK_BACKEND
+        value: desligado
+      # O coletor de notícias não roda no serviço web (seria um worker à parte).
+      - key: GRAPH_EXTRACTION_ENABLED
+        value: "false"
+
+databases:
+  - name: iris-db
+    databaseName: iris
+    user: iris
+    region: virginia
+    plan: 0.1c-256mb
+    postgresMajorVersion: "16"
+    ipAllowList: []           # só a rede privada do Render (o banco não fica na internet)

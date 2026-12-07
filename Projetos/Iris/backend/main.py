@@ -10,7 +10,7 @@ import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, Request
+from fastapi import Depends, FastAPI, Request
 from fastapi.responses import JSONResponse
 from sqlalchemy.exc import InterfaceError, OperationalError
 
@@ -26,6 +26,7 @@ from backend.api import (
     routes_prospectiva,
 )
 from backend.api.upload_limit import CorpoGrandeDemais, LimiteDeUpload
+from backend.auth import identidade
 from backend.auth.origem import ConferenciaDeOrigem
 from backend.frontend_estatico import FrontendEstatico
 from database.session import build_engine, build_session_factory
@@ -111,10 +112,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     _registrar_tratadores(app, settings)
     app.include_router(routes_health.router)
-    app.include_router(routes_documents.router)
-    app.include_router(routes_news.router)
-    app.include_router(routes_busca.router)
-    app.include_router(routes_grafo.router)
+    # Fase 6: com IRIS_EXIGIR_LOGIN, documentos, notícias, busca e grafo também pedem sessão; com
+    # sessão, o que muda estado pede o CSRF. A base de documentos é compartilhada (sem dono).
+    login = [Depends(identidade)]
+    app.include_router(routes_documents.router, dependencies=login)
+    app.include_router(routes_news.router, dependencies=login)
+    app.include_router(routes_busca.router, dependencies=login)
+    app.include_router(routes_grafo.router, dependencies=login)
     app.include_router(routes_prospectiva.router)
     app.include_router(routes_conversa.router)
     app.include_router(routes_auth.router)

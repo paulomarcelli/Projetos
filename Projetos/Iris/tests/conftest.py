@@ -5,6 +5,7 @@ from __future__ import annotations
 import ipaddress
 import os
 import socket
+from pathlib import Path
 
 import pytest
 
@@ -80,6 +81,8 @@ def make_settings():
         # os testes das fases anteriores identificam o usuário pelo cabeçalho X-Iris-Usuario;
         # os de login (test_auth*) desligam isto para valer o comportamento de produção
         valores.setdefault("iris_aceitar_cabecalho_usuario", True)
+        # sem o build do frontend: os testes não dependem de frontend/dist existir na máquina
+        valores.setdefault("iris_frontend_dist", Path("/nao-existe/frontend-dist"))
         return Settings(_env_file=None, **valores)
 
     return _criar

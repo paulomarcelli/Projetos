@@ -1,0 +1,16 @@
+# Fora da imagem: segredos, ambientes locais, dados e artefatos.
+.env
+.env.*
+!.env.example
+**/.venv
+**/node_modules
+frontend/dist
+data
+**/__pycache__
+**/.pytest_cache
+**/.ruff_cache
+*.pem
+*.key
+credentials*.json
+secrets
+.git

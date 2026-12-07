@@ -8,7 +8,7 @@ Plataforma de inteligência artificial para **prospectiva geopolítica e Relaç�
 
 > **Histórico: Fase 2 (ingestão de documentos científicos) + interface.** A API recebe PDFs, valida, guarda, extrai o texto página por página e registra os metadados bibliográficos com a origem de cada um. Desde então entraram busca, RAG e grafo (acima). Ainda **não** há agentes nem geração de cenários.
 
-> ⚠️ **Sem autenticação.** Os endpoints `/documents` não têm login nem controle de acesso: quem alcançar a API pode enviar, ler e apagar documentos. Use apenas em ambiente de desenvolvimento controlado (a API escuta em `127.0.0.1` por padrão). Veja [Limites de segurança](#limites-de-segurança-antes-de-qualquer-exposição-pública).
+> **Login (Fase 6).** Há contas (e-mail e senha, Google) e sessão por cookie; com `IRIS_EXIGIR_LOGIN=true`, só `/health`, `/auth`, `/docs` e o frontend respondem sem sessão. Sem essa variável (desenvolvimento), a API segue aberta para quem a alcança. Veja [Login](#login-fase-6-07122026) e [Hospedagem](HOSPEDAGEM.md).
 
 ## Escopo
 
@@ -336,11 +336,10 @@ exceção). Códigos:
 - `erro_interno`.
 
 Tabela `prospective_analyses` (migração `0007`, só cria a tabela). Teto de custo por análise:
-`PROSPECTIVE_MAX_USD` (padrão 0,25, preço de pico com saída máxima). Sem autenticação: não
-exponha a API.
+`PROSPECTIVE_MAX_USD` (padrão 0,25, preço de pico com saída máxima).
 
 Desde a Fase 5, o POST também reserva `PROSPECTIVE_MAX_USD` no orçamento diário do usuário
-(cabeçalho `X-Iris-Usuario`): sem espaço, **429** `budget_exceeded`.
+(o da sessão, desde a Fase 6): sem espaço, **429** `budget_exceeded`.
 
 ## Conversa e IRIS Optimizer (Fase 5, 06/12/2026)
 
@@ -375,10 +374,12 @@ perde). A mudança no frontend é só em `perguntar` (ler o SSE com `fetch` e o 
 
 ### Usuário, dono e limites (revisão das Fases 4 e 5)
 
-**Não é autenticação, só separação.** O usuário vem do cabeçalho `X-Iris-Usuario`; quem troca o
-cabeçalho vira outro usuário. A autenticação de verdade vem com o login (decisão do Paulo).
+**Desde a Fase 6, o usuário é o da sessão** (`u-<id da conta>`; ver [Login](#login-fase-6-07122026)).
+O cabeçalho `X-Iris-Usuario` **não é mais aceito**: só vale com `IRIS_ACEITAR_CABECALHO_USUARIO=true`
+(testes e desenvolvimento), e nunca quando há sessão.
 
-- **Sem o cabeçalho** (o frontend de hoje não o envia), o usuário é `anonimo@<ip do cliente>`.
+- **Sem sessão**, com `IRIS_EXIGIR_LOGIN=true`, **401** `login_required`; sem essa variável, o
+  usuário é `anonimo@<ip do cliente>`.
   Os anônimos **não** dividem um dono: cada IP é um anônimo, com as suas análises e o seu
   orçamento. Pessoas atrás do mesmo IP (NAT, proxy) se enxergam entre si.
 - **Dono das análises** (`prospective_analyses.owner`, migração `0009`; as antigas ficaram com
@@ -411,6 +412,55 @@ cabeçalho vira outro usuário. A autenticação de verdade vem com o login (dec
   uma `asyncio.Queue`; nenhuma pergunta prende uma thread do pool que atende as outras rotas.
   Limites: `CONVERSATION_MAX_STREAMS` (16) no processo e `CONVERSATION_MAX_STREAMS_PER_USER` (2)
   por usuário.
+
+## Login (Fase 6, 07/12/2026)
+
+Contrato em `backend/api/routes_auth.py`; regras em `backend/auth/`.
+
+| Rota | Resposta |
+|---|---|
+| `POST /auth/criar-conta` `{nome, email, senha}` | 200 `{ok, confirmar_email}`; abre a sessão só se a conta for nova |
+| `POST /auth/entrar` `{email, senha}` | 200; **401** `invalid_credentials` ("E-mail ou senha incorretos."); **429** `too_many_attempts` |
+| `POST /auth/sair` (com `X-Iris-CSRF`) | 204 |
+| `GET /auth/eu` | `{usuario\|null, csrf, login_exigido, google, email_envio}` |
+| `GET /auth/google/inicio` | 302 para o Google; 503 `indisponivel` sem configuração |
+| `GET /auth/google/retorno?code&state` | 302 para `/app`, ou `/entrar?erro=google` |
+| `POST /auth/recuperar-senha`, `/redefinir-senha`, `/confirmar-email` | 503 `indisponivel` (sem envio de e-mail; `IRIS_EMAIL_ENVIO=desligado`) |
+
+- **Senha:** Argon2id (`argon2-cffi`, a única biblioteca nova). E-mail inexistente também paga o
+  Argon2, então o tempo de resposta não revela se a conta existe.
+- **Sessão:** um token aleatório de 256 bits vai no cookie `__Host-iris_sessao` (httpOnly,
+  Secure, SameSite=Lax, Path=/). O banco guarda só o SHA-256 do token (`user_sessions`, migração
+  `0010`). A sessão vale `IRIS_SESSAO_DIAS` (padrão 30) e é trocada a cada login.
+- **CSRF:** o cookie `__Host-iris_csrf`, legível pelo JS, e o `csrf` de `/auth/eu` são enviados no
+  cabeçalho `X-Iris-CSRF`, que é exigido nos pedidos que mudam estado com sessão (**403**
+  `csrf_invalido`). Além disso, `ConferenciaDeOrigem` recusa POST, PUT, PATCH e DELETE de outra
+  origem, por `Origin` ou `Sec-Fetch-Site` (**403** `cross_origin`).
+- **Limite de tentativas** (`auth_attempts`), numa janela de 15 minutos: 20 por IP
+  (`AUTH_TENTATIVAS_POR_IP`) e 5 por e-mail (`AUTH_TENTATIVAS_POR_EMAIL`). Criar conta também conta.
+- **Não revelar contas:** entrar dá a mesma mensagem e o mesmo tempo. Criar conta devolve o mesmo
+  corpo exista ou não o e-mail, mas só a conta nova recebe o cookie. Essa diferença só se fecha
+  com a confirmação por e-mail.
+- **Google:** OpenID Connect com code + PKCE S256, `state` e `nonce` guardados num cookie assinado
+  com HMAC (`IRIS_SESSION_SECRET`, 10 min, caminho `/auth/google`). O ID token vem direto do
+  endpoint de token por TLS (OIDC Core §3.1.3.7, item 6). O servidor confere `iss`, `aud`, `exp`,
+  `nonce` e `email_verified`, por isso a `google-auth` não é necessária.
+  - A conta é ligada pelo `sub` ou pelo e-mail.
+  - Se o e-mail já tinha conta com senha **não confirmada**, a senha deixa de valer. Isso protege
+    contra o pré-sequestro: alguém cadastra o e-mail de outra pessoa antes dela.
+- **Quem é o usuário** (`backend.auth.identidade`), em análises, conversa, orçamento, Monitor e
+  `/news/ask`:
+  - com sessão, `u-<id>`;
+  - sem sessão e com `IRIS_EXIGIR_LOGIN`, **401**;
+  - sem sessão e sem essa variável, `anonimo@<ip>`.
+  - Com `IRIS_EXIGIR_LOGIN`, documentos, notícias, busca e grafo também pedem sessão.
+- **Variáveis:** `IRIS_EXIGIR_LOGIN`, `IRIS_SESSION_SECRET`, `IRIS_SESSAO_DIAS`,
+  `IRIS_COOKIE_SEGURO`, `IRIS_URL_PUBLICA`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`,
+  `IRIS_EMAIL_ENVIO`, `AUTH_TENTATIVAS_POR_IP`, `AUTH_TENTATIVAS_POR_EMAIL` e
+  `IRIS_ACEITAR_CABECALHO_USUARIO` (só para desenvolvimento).
+- **Frontend no mesmo domínio:** a API serve `frontend/dist` (`IRIS_FRONTEND_DIST`), com fallback
+  de SPA para `index.html`. Os prefixos da API dão 404 em JSON. A publicação está em
+  [HOSPEDAGEM.md](HOSPEDAGEM.md).
 
 ## Interface web
 
@@ -652,7 +702,7 @@ Os testes geram os próprios PDFs (`tests/pdfs.py`), não baixam nada, não usam
 
 Esta fase é para **desenvolvimento local**. Antes de expor a API:
 
-1. **Autenticação e autorização** (hoje qualquer cliente envia, lê e apaga).
+1. **Autenticação e autorização**: login feito (Fase 6, ligue `IRIS_EXIGIR_LOGIN`); falta separar quem pode enviar e apagar documentos (hoje, qualquer conta).
 2. **Limite de requisições** e de uploads por usuário; cota de disco.
 3. **Varredura de malware** dos arquivos recebidos (ex.: ClamAV) e isolamento do processo de extração (container sem rede, limites de CPU, memória e tempo).
 4. **Timeout** por documento e processamento fora da requisição (fila/worker).
@@ -666,7 +716,7 @@ Feito: segmentação com posição exata, embeddings locais com modelo e dimens�
 
 1. ~~Fase 3: grafo temporal~~ (feito); ~~Fase 4: motor de cenários~~ (feito); ~~Fase 5: conversa e Optimizer completo~~ (feito, 06/12/2026).
 2. Frontend: ligar `perguntar` ao `POST /conversation/ask` e mostrar `afirmacoes` no complemento (com a Sofia).
-3. Autenticação de verdade no lugar do cabeçalho `X-Iris-Usuario`.
+3. ~~Autenticação de verdade no lugar do cabeçalho `X-Iris-Usuario`~~ (feito: login da Fase 6). Falta envio de e-mail (recuperar a senha, confirmar o e-mail) e papel de administrador para a base de documentos.
 4. OCR para PDFs escaneados e extrator com reconstrução de layout para artigos em duas colunas.
 5. Fila/worker para o processamento, com reprocessamento de documentos presos em `processing`.
 

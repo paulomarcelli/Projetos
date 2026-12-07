@@ -431,13 +431,13 @@ RESERVA_DA_PERGUNTA_USD = round(custo_para_orcamento("", "", 0, 30_000, SAIDA_PA
 def perguntar(
     request: Request, sessao: SessaoDep, settings: SettingsDep, corpo: Pergunta
 ) -> RespostaComFontes:
-    """Gasta crédito: reserva `RESERVA_DA_PERGUNTA_USD` no orçamento do usuário (cabeçalho
-    `X-Iris-Usuario`), do IP e global; sem espaço, 429 `budget_exceeded`."""
+    """Gasta crédito: reserva `RESERVA_DA_PERGUNTA_USD` no orçamento do usuário (o da sessão; ver
+    `backend.auth.identidade`), do IP e global; sem espaço, 429 `budget_exceeded`."""
     from backend.api.routes_conversa import identidade, ip_de, monitor_de, orcamento_de
 
+    usuario = identidade(request)  # antes de tudo: com IRIS_EXIGIR_LOGIN, 401 sem sessão
     if not settings.llm_configured:
         raise llm_nao_configurado()
-    usuario = identidade(request)
     fabrica = request.app.state.session_factory
     if fabrica is None:
         raise errors.banco_nao_configurado()

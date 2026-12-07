@@ -158,6 +158,14 @@ PDF e notícia são **fontes do mesmo índice**. Três níveis:
 - Preços (USD por milhão de tokens, pico; fora do pico, metade): `deepseek-flash` 0,006 com acerto de cache, 0,3 sem acerto e 1,2 de saída; `deepseek-v4-pro` 0,044, 1,32 e 3,96. Pico: 01:00–04:00 e 06:00–10:00 UTC, dias úteis. O cache de contexto da DeepSeek é automático por prefixo; o uso volta em `prompt_cache_hit_tokens` e `prompt_cache_miss_tokens`.
 - Fontes: [preços](https://api-docs.deepseek.com/quick_start/pricing), [cache de contexto](https://api-docs.deepseek.com/guides/kv_cache), [chat completion](https://api-docs.deepseek.com/api/create-chat-completion/), [códigos de erro](https://api-docs.deepseek.com/quick_start/error_codes), [uso de tokens](https://api-docs.deepseek.com/quick_start/token_usage).
 
+### Provedor NVIDIA (opcional, só teste)
+
+`NVIDIA_MODEL_<TAREFA>` manda aquela tarefa para o catálogo de API da NVIDIA (compatível com a OpenAI), com a
+DeepSeek de reserva em 429, 5xx e tempo esgotado. **Pelos termos de teste da NVIDIA (§1.2 e §1.4) é só teste e
+avaliação, não produção, e ela usa as entradas e saídas para melhorar os produtos dela (§3.3).** Sem preço por
+token publicado: no orçamento, conta pelo pior preço da tabela. Avaliação e recomendação:
+`agentes/relatorios/karol/2026-12-07-provedor-nvidia.md` (produção: só DeepSeek).
+
 ### IRIS Optimizer (`optimizer/`)
 
 Esqueleto com interfaces usadas pela camada de provedores: **cache** versionado (`CacheEmMemoria`, `CacheNoBanco`), **TokenGuard** (limites por chamada e orçamento do processo) e **Monitor** (tokens, acertos de cache, custo estimado e duração de cada chamada, sem texto). Fluxo de `ClienteLLM.completar`: TokenGuard → cache → provedor → Monitor.

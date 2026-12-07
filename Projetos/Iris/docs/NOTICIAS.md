@@ -47,7 +47,7 @@ ambiente (IP compartilhado, acima do limite dela) — num servidor próprio isso
 GDELT DOC 2.0 (15 min) ┐
 RSS/Atom de veículos   ┴─► normalização ─► relevância RI ─► deduplicação ─► news_articles
                             (URL canônica,  (URL única no   │  título, veículo, data, link,
-                             sem HTML)       banco + MinHash │  trecho curto (≤ 1.500 caracteres)
+                             sem HTML)       banco + MinHash │  lide curto (300 a 500 caracteres)
                                              LSH no título)  ▼
                                                     segmentação (posição exata)
                                                              ▼
@@ -113,8 +113,10 @@ uv run uvicorn backend.main:create_app --factory     # API
 
 ## Decisões
 
-1. **Direito autoral:** só título, veículo, data, link e um trecho de até `NEWS_EXCERPT_CHARS`. O texto
-   integral fica no veículo.
+1. **Direito autoral:** só título, veículo, data, link e um lide curto de até `NEWS_EXCERPT_CHARS`
+   (padrão 400; aceita de 300 a 500). O texto integral fica no veículo. Baixar a página da matéria
+   vem desligado (`NEWS_FETCH_ARTICLE_TEXT=false`); ligado, respeita o robots.txt do veículo
+   (proibido, 401/403 ou robots.txt inalcançável: não baixa). Revisão jurídica, M1.
 2. **O grafo não pode mentir:** relação sem citação literal do trecho é descartada; cada relação guarda
    trecho, matéria e extrator (`modelo/versão do prompt`).
 3. **Sem chave, nada quebra:** as matérias entram e a busca lexical funciona; vetores e grafo ficam

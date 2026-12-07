@@ -17,7 +17,7 @@ import uuid
 from datetime import datetime
 from typing import Annotated, Literal
 
-from pydantic import Field, StringConstraints, model_validator
+from pydantic import Field, StringConstraints, field_validator, model_validator
 
 from shared.esquemas import (
     ISO3,
@@ -69,6 +69,28 @@ class Delimitacao(_Modelo):
         return self
 
 
+# Revisão jurídica (B4): a citação é curta POR CÓDIGO, não só pelo prompt. Cortar no começo do
+# trecho mantém a citação literal (a validação confere que ela está no texto da fonte).
+MAX_PALAVRAS_CITACAO = 25
+MAX_CARACTERES_CITACAO = 200
+
+
+def cortar_citacao(texto: str) -> str:
+    """Até 25 palavras e 200 caracteres, cortando entre palavras quando há espaço."""
+    palavras = texto.split()
+    if len(palavras) > MAX_PALAVRAS_CITACAO:
+        # posição do fim da 25ª palavra no texto original (preserva os espaços de dentro)
+        fim = 0
+        for palavra in palavras[:MAX_PALAVRAS_CITACAO]:
+            fim = texto.index(palavra, fim) + len(palavra)
+        texto = texto[:fim]
+    if len(texto) > MAX_CARACTERES_CITACAO:
+        corte = texto[:MAX_CARACTERES_CITACAO]
+        espaco = corte.rfind(" ")
+        texto = corte[:espaco] if espaco > MAX_CARACTERES_CITACAO // 2 else corte
+    return texto.rstrip()
+
+
 class Citacao(_Modelo):
     """Trecho literal de um item do dossiê (T = trecho da base, G = relação do grafo)."""
 
@@ -76,6 +98,11 @@ class Citacao(_Modelo):
     fonte_id: uuid.UUID | None = None
     chunk_id: int | None = None
     citacao: Annotated[str, StringConstraints(strip_whitespace=True, min_length=8, max_length=1000)]
+
+    @field_validator("citacao")
+    @classmethod
+    def _curta(cls, valor: str) -> str:
+        return cortar_citacao(valor)
 
 
 class Afirmacao(_Modelo):

@@ -232,3 +232,56 @@ def test_titulo_vale_o_dobro_do_resumo():
     assert avaliar("Sanções").pontos == 4
     assert avaliar("Notícia", "Sanções").pontos == 2
     assert avaliar("Sanções", "sanções de novo").pontos == 4  # o mesmo sinal não conta duas vezes
+
+
+# ---------------------------------------------------------------- robots.txt (revisão jurídica, M1)
+
+
+def _materia_html() -> httpx.Response:
+    return httpx.Response(
+        200, headers={"content-type": "text/html"}, text=(FIX / "materia.html").read_text()
+    )
+
+
+def test_robots_que_proibe_impede_baixar_a_materia():
+    extracao.esquecer_robots()
+    proibe = httpx.Response(200, text="User-agent: *\nDisallow: /noticias/\n")
+    with cliente(
+        {"https://v.example/robots.txt": proibe, "https://v.example/noticias": _materia_html()}
+    ) as http:
+        assert extracao.baixar_trecho(http, "https://v.example/noticias/x", limite=400) is None
+
+
+def test_robots_que_permite_ou_ausente_deixa_baixar():
+    extracao.esquecer_robots()
+    permite = httpx.Response(200, text="User-agent: *\nDisallow: /privado/\n")
+    with cliente(
+        {"https://a.example/robots.txt": permite, "https://a.example/n": _materia_html()}
+    ) as http:
+        assert extracao.baixar_trecho(http, "https://a.example/n/1", limite=400)
+    # sem robots.txt (404): permitido
+    with cliente({"https://b.example/n": _materia_html()}) as http:
+        assert extracao.baixar_trecho(http, "https://b.example/n/1", limite=400)
+
+
+def test_robots_inacessivel_ou_bloqueado_nao_baixa():
+    extracao.esquecer_robots()
+    with cliente(
+        {
+            "https://c.example/robots.txt": httpx.Response(403),
+            "https://c.example/n": _materia_html(),
+        }
+    ) as http:
+        assert extracao.baixar_trecho(http, "https://c.example/n/1", limite=400) is None
+    with cliente(erro=httpx.ConnectError("caiu")) as http:
+        assert extracao.baixar_trecho(http, "https://d.example/n/1", limite=400) is None
+
+
+def test_padroes_do_coletor_guardam_pouco_e_nao_baixam_a_materia():
+    from shared.config import Settings
+
+    s = Settings(_env_file=None)
+    assert s.news_fetch_article_text is False
+    assert 300 <= s.news_excerpt_chars <= 500
+    with pytest.raises(ValueError):
+        Settings(_env_file=None, news_excerpt_chars=1500)

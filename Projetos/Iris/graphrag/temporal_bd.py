@@ -69,7 +69,17 @@ class Estimativa:
 # ------------------------------------------------------------------ o que falta extrair
 
 
-def _pendentes(sessao: Session, extrator: str, limite: int | None, fonte_id=None):
+def _pendentes(
+    sessao: Session,
+    extrator: str,
+    limite: int | None,
+    fonte_id=None,
+    *,
+    so_com_atores: bool = False,
+):
+    """Trechos que faltam extrair. `so_com_atores` (Fase 7, custo controlado) deixa de fora o
+    trecho que cita menos de dois atores (países ou organizações): sem dois atores não há
+    relação entre atores para extrair, e a chamada seria paga à toa."""
     feito = exists().where(
         GraphExtraction.chunk_id == SourceChunk.id,
         GraphExtraction.extractor == extrator,
@@ -83,22 +93,34 @@ def _pendentes(sessao: Session, extrator: str, limite: int | None, fonte_id=None
         .where(*([SourceChunk.source_id == fonte_id] if fonte_id is not None else []))
         .order_by(Source.published_at.asc().nulls_last(), Source.id, SourceChunk.ordinal)
     )
-    if limite is not None:
-        consulta = consulta.limit(limite)
-    return sessao.execute(consulta).all()
+    if not so_com_atores:
+        if limite is not None:
+            consulta = consulta.limit(limite)
+        return sessao.execute(consulta).all()
+    from acervo.grafo import vale_extrair
+
+    linhas = []
+    for linha in sessao.execute(consulta.add_columns(SourceChunk.text)):
+        if vale_extrair(linha[-1]):
+            linhas.append(tuple(linha[:-1]))
+            if limite is not None and len(linhas) >= limite:
+                break
+    return linhas
 
 
 def _modelo(extrator) -> str:
     return getattr(extrator, "modelo", None) or "deepseek-flash"
 
 
-def estimar(fabrica, extrator, *, limite: int | None = None) -> Estimativa:
+def estimar(
+    fabrica, extrator, *, limite: int | None = None, so_com_atores: bool = False
+) -> Estimativa:
     """Tokens e custo do que falta, ANTES de chamar: entrada pela estimativa do TokenGuard, saída
     pelo teto por chamada (máximo) ou por `SAIDA_PROVAVEL` (provável), tudo sem cache e no preço
     de pico da tabela oficial (optimizer/precos.py)."""
     entrada = 0
     with fabrica() as sessao:
-        linhas = _pendentes(sessao, extrator.nome, limite)
+        linhas = _pendentes(sessao, extrator.nome, limite, so_com_atores=so_com_atores)
         for chunk_id, titulo, publicada, precisao in linhas:
             texto = sessao.get(SourceChunk, chunk_id).text
             entrada += extrator.estimar_entrada(
@@ -343,6 +365,7 @@ def extrair_pendentes(
     monitor: MonitorEmMemoria | None = None,
     depois: Callable[[Session, set[tuple[int, int]]], object] | None = None,
     fonte_id=None,
+    so_com_atores: bool = False,
 ) -> Relatorio:
     """Extrai os trechos que faltam, um por transação. `depois(sessao, pares)` roda no fim (o
     recálculo das mudanças no tempo, graphrag/mudancas.py). `fonte_id` limita a uma fonte (o
@@ -350,7 +373,7 @@ def extrair_pendentes(
     relatorio = Relatorio()
     inicio_do_monitor = len(monitor.eventos) if monitor is not None else 0
     with fabrica() as sessao:
-        fila = _pendentes(sessao, extrator.nome, limite, fonte_id)
+        fila = _pendentes(sessao, extrator.nome, limite, fonte_id, so_com_atores=so_com_atores)
     fontes: set = {fonte_id} if fonte_id is not None else set()
     for chunk_id, titulo, publicada, precisao in fila:
         with fabrica() as sessao:

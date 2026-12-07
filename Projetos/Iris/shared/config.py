@@ -109,11 +109,13 @@ class Settings(BaseSettings):
     # Notícias em tempo real (daily_intelligence). Só metadados e um trecho curto de cada matéria
     # são guardados (direito autoral): o texto integral fica no veículo, pelo link.
     news_poll_minutes: int = Field(default=15, ge=1, le=1440)
-    news_excerpt_chars: int = Field(default=1500, ge=200, le=5000)
+    # Revisão jurídica (M1): lide curto (300 a 500 caracteres) e, por padrão, sem baixar a página
+    # da matéria; ligado, o download respeita o robots.txt do veículo.
+    news_excerpt_chars: int = Field(default=400, ge=300, le=500)
     news_fetch_article_text: bool = Field(
-        default=True,
+        default=False,
         description="Baixar a página da matéria para extrair o trecho (trafilatura) quando o feed "
-        "traz só o título.",
+        "traz só o título. Respeita o robots.txt.",
     )
     news_http_timeout_seconds: float = Field(default=15.0, gt=0, le=120)
     gdelt_enabled: bool = True

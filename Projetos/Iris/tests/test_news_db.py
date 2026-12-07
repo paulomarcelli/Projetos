@@ -197,6 +197,8 @@ def settings(make_settings):
         embedding_model=EmbeddingsFalsos.nome,
         gdelt_base_url="https://gdelt.example/doc",
         rss_feeds=["https://feed.example/rss", "https://quebrado.example/rss"],
+        # o padrão é não baixar a matéria (revisão jurídica, M1); aqui o caminho é testado
+        news_fetch_article_text=True,
     )
 
 

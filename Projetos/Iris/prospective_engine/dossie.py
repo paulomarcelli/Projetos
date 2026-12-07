@@ -175,6 +175,52 @@ def _toca(atores: list[str], a: temporal.AfirmacaoComFonte) -> bool:
     return any(_cobre_entidade(x, e) for x in atores for e in (a.origem, a.destino))
 
 
+MINIMO_DE_VEICULOS = 2
+# Sufixos de dois níveis comuns nas fontes (o resto do mundo usa um nível: .com, .de, .fr...).
+_SUFIXOS_DUPLOS = {
+    "co.uk",
+    "org.uk",
+    "ac.uk",
+    "gov.uk",
+    "com.br",
+    "org.br",
+    "gov.br",
+    "net.br",
+    "com.au",
+    "net.au",
+    "org.au",
+    "co.jp",
+    "co.kr",
+    "co.in",
+    "co.za",
+    "com.ar",
+    "com.mx",
+    "com.cn",
+    "co.nz",
+    "com.tr",
+    "com.sg",
+    "com.hk",
+    "co.il",
+}
+
+
+def veiculo_normalizado(bruto: str | None) -> str:
+    """O veículo pelo domínio registrado, sem subdomínio nem sufixo: `bbc.co.uk` e `www.bbc.com`
+    viram "bbc"; `g1.globo.com`, "globo". Nome sem ponto ("Reuters") vira minúsculo."""
+    texto = (bruto or "").strip().casefold()
+    texto = re.sub(r"^[a-z]+://", "", texto).split("/")[0].split(":")[0]
+    partes = [p for p in texto.split(".") if p]
+    if len(partes) < 2:
+        return texto
+    if len(partes) >= 3 and ".".join(partes[-2:]) in _SUFIXOS_DUPLOS:
+        return partes[-3]
+    return partes[-2]
+
+
+def veiculos_distintos(trechos) -> set[str]:
+    return {v for t in trechos if (v := veiculo_normalizado(t.veiculo))}
+
+
 def montar(
     sessao: Session,
     delimitacao: Delimitacao,
@@ -270,13 +316,17 @@ def montar(
         if not any(cobre(x, f"{t.titulo}\n{t.texto}") for t in trechos)
         and not any(_cobre_entidade(x, e) for a in por_id.values() for e in (a.origem, a.destino))
     )
-    fontes_relevantes = {t.fonte_id for t in trechos if t.fonte_id is not None}
+    # M6 da revisão (regra aprovada pelo Paulo): "suficiente" exige pelo menos 2 VEÍCULOS
+    # distintos entre as fontes relevantes, com o domínio normalizado (bbc.co.uk = bbc.com).
+    veiculos = veiculos_distintos([t for t in trechos if t.fonte_id is not None])
     return Dossie(
         delimitacao=delimitacao,
         trechos=trechos,
         relacoes=relacoes,
         sinais=sinais,
-        evidencia_suficiente=rec.suficiente and len(fontes_relevantes) >= 2 and not sem_evidencia,
+        evidencia_suficiente=rec.suficiente
+        and len(veiculos) >= MINIMO_DE_VEICULOS
+        and not sem_evidencia,
         modo_da_busca=rec.modo,
         atores_sem_evidencia=sem_evidencia,
     )

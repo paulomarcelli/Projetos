@@ -162,3 +162,44 @@ def test_nenhum_ator_na_base_e_dossie_vazio_mesmo_com_palavras_comuns(grafo, fab
         d = montar(s, d_india, embeddings=None, reranqueador=None, hoje=HOJE)
     assert d.vazio and d.trechos == [] and d.relacoes == [] and d.sinais == []
     assert d.atores_sem_evidencia == ("Índia", "Paquistão")
+
+
+# --- revisão da Sabrina (Fases 4 e 5, M6): "suficiente" exige 2 veículos distintos
+
+
+@pytest.mark.parametrize(
+    ("bruto", "esperado"),
+    [
+        ("bbc.co.uk", "bbc"),
+        ("https://www.bbc.com/news/x", "bbc"),
+        ("www.reuters.com", "reuters"),
+        ("g1.globo.com", "globo"),
+        ("folha.uol.com.br", "uol"),
+        ("abc.net.au", "abc"),
+        ("Reuters", "reuters"),
+        ("", ""),
+    ],
+)
+def test_m6_veiculo_normalizado(bruto, esperado):
+    from prospective_engine.dossie import veiculo_normalizado
+
+    assert veiculo_normalizado(bruto) == esperado
+
+
+def test_m6_duas_fontes_do_mesmo_veiculo_nao_bastam():
+    from prospective_engine.dossie import veiculos_distintos
+
+    mesmos = [_item(veiculo="bbc.co.uk"), _item(veiculo="www.bbc.com")]
+    assert veiculos_distintos(mesmos) == {"bbc"}
+    assert veiculos_distintos([*mesmos, _item(veiculo="reuters.com")]) == {"bbc", "reuters"}
+
+
+@pytest.mark.integration
+@com_banco
+def test_m6_varias_fontes_de_um_veiculo_so_deixam_a_evidencia_fina(grafo, fabrica):
+    """O grafo de teste tem várias notícias, todas de `n.example`: antes saía "suficiente"."""
+    with fabrica() as s:
+        d = montar(s, D, embeddings=None, reranqueador=None, hoje=HOJE)
+    assert len({t.fonte_id for t in d.trechos}) >= 2
+    assert {t.veiculo for t in d.trechos} - {""} == {"n.example"}
+    assert not d.evidencia_suficiente

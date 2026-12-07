@@ -26,7 +26,7 @@ Pergunte sobre uma questão internacional: a Iris explica o que está acontecend
 <br>
 
 > [!IMPORTANT]
-> **Projeto em desenvolvimento.** A interface está pronta, mas o motor de investigação ainda não existe no servidor. A prévia publicada roda **sem servidor**, com uma investigação de exemplo identificada na tela como "dados de exemplo". Nada do que aparece nela é resultado real da Iris.
+> **Projeto em desenvolvimento.** O motor de investigação já funciona no servidor de testes (busca híbrida, grafo temporal, cenários, conversa e controle de custo), mas a API ainda não está hospedada. A prévia publicada roda **sem servidor**, com uma investigação de exemplo identificada na tela como "dados de exemplo". Nada do que aparece nela é resultado real da Iris.
 
 ## ✨ A ideia
 
@@ -93,6 +93,21 @@ Uma leitura contínua, do essencial ao detalhe:
   </tr>
 </table>
 
+## 🗺️ Mapa de relações e linha do tempo
+
+Cada análise que você cria aparece nas duas telas, escolhida num seletor ligado ao histórico de conversas. Excluiu a conversa, ela sai também daqui.
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/readme/relacoes.webp" alt="Mapa de relações: seletor de análise, vistas Hoje, A, B e C, filtros de período e tipo, e as ligações entre países no mapa-múndi"></td>
+    <td width="50%"><img src="docs/readme/linha-do-tempo.webp" alt="Linha do tempo no tema claro: o fluxo fatos, tendências, hoje e os três cenários, com o letreiro dos acontecimentos e os números da análise"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub><b>Mapa de relações</b>: quem se relaciona com quem, hoje e em cada cenário, com a fonte de cada ligação</sub></td>
+    <td align="center"><sub><b>Linha do tempo</b>: o que já aconteceu, o que continua e os futuros possíveis</sub></td>
+  </tr>
+</table>
+
 <p align="center">
   <img src="docs/readme/celular.webp" alt="A Iris no celular: o início, a análise com as abas Conversa e Análise, e o cenário de referência" width="760"><br>
   <sub><b>No celular</b>: abas Conversa | Análise, a mesma leitura em uma coluna</sub>
@@ -102,13 +117,17 @@ Uma leitura contínua, do essencial ao detalhe:
 
 | Parte | Estado |
 |---|---|
-| Interface (landing, conversa, criação da análise, análise em 3 partes, cenários, mapa, linha do tempo, base de conhecimento, configurações) | 🟢 Pronta, com dados de exemplo na prévia |
-| API FastAPI com `/health` | 🟢 Pronta |
-| Ingestão de PDFs científicos (`/documents`): upload validado, texto por página, metadados com origem | 🟢 Pronta |
-| Busca híbrida, RAG, agentes e geração de cenários | 🟡 Próximas fases |
-| Login e controle de acesso | 🔴 Ainda não existe (a API é só para desenvolvimento local) |
+| Interface (landing, conversa, criação da análise, análise em 3 partes, cenários, mapa de relações, linha do tempo, base de conhecimento, conta e configurações) | 🟢 Pronta, com dados de exemplo na prévia |
+| Acervo: envio de PDF, EPUB, HTML, TXT e legendas, com origem e licença obrigatórias, quarentena e dono de cada documento | 🟢 Pronto ([`docs/ACERVO.md`](docs/ACERVO.md)) |
+| Busca híbrida (palavras + significado + reordenação) e grafo temporal de atores e relações | 🟢 Pronta |
+| Motor prospectivo: cenários A, B e C com argumentos contra, relações entre países e poucas notícias recentes, por cerca de US$ 0,03 por análise | 🟢 Pronto no servidor de testes |
+| Conversa em tempo real, com cada frase marcada como fato, inferência, hipótese ou limitação | 🟢 Pronta |
+| Controle de custo: teto diário por pessoa e total, reaproveitamento de respostas e registro de gastos | 🟢 Pronto |
+| Login com e-mail e senha e com o Google, exportar e apagar a conta | 🟢 Pronto, desligado até a hospedagem |
+| Hospedagem (Render com domínio próprio) | 🟡 Preparada ([`docs/HOSPEDAGEM.md`](docs/HOSPEDAGEM.md)), ainda não criada |
+| Política de privacidade e termos de uso | 🔴 A fazer, com revisão jurídica |
 
-O contrato que o servidor precisa cumprir para alimentar a conversa está em [`frontend/docs/CONTRATO-CONVERSA.md`](frontend/docs/CONTRATO-CONVERSA.md).
+Nenhuma análise traz probabilidade em número, e todo fato cita a fonte com veículo, data e link. O acervo só aceita material de domínio público, documento oficial ou licença aberta.
 
 ## 🛠️ Como rodar
 
@@ -136,30 +155,28 @@ uv run alembic upgrade head
 uv run uvicorn backend.main:create_app --factory --reload
 ```
 
-O passo a passo completo da API, os testes e os limites de segurança estão em [`docs/BACKEND.md`](docs/BACKEND.md).
+O passo a passo completo da API, os testes e os limites de segurança estão em [`docs/BACKEND.md`](docs/BACKEND.md). O acervo está em [`docs/ACERVO.md`](docs/ACERVO.md), as notícias em [`docs/NOTICIAS.md`](docs/NOTICIAS.md) e a hospedagem em [`docs/HOSPEDAGEM.md`](docs/HOSPEDAGEM.md).
 
 ## 📁 Estrutura
 
-Uma pasta por módulo. As que ainda não existem têm só um `README.md` dizendo o que vão fazer, sem código simulado.
-
 ```text
 Iris/
-├── frontend/              # interface completa: React 19, Vite, TypeScript, Tailwind 4
-│   └── src/
-│       ├── components/    # layout, analysis, relations, timeline, news, common, research…
-│       ├── pages/         # Research, Analysis, DailyIntelligence, Relations, Scenarios…
-│       └── services/ hooks/ types/ utils/ styles/
-├── backend/               # API e coordenação dos módulos (FastAPI)
-├── ingestion/             # coleta e preparação de dados (PDFs científicos)
-├── database/              # persistência: modelos, sessão e migrações
+├── frontend/              # interface: React 19, Vite, TypeScript, Tailwind 4
+├── backend/               # API FastAPI: login, análises, conversa, documentos, grafo
+├── acervo/                # importação em lote do acervo (dedup, retomada, teto de custo)
+├── ingestion/             # leitura de PDF, EPUB, HTML, TXT e legendas
+├── rag/                   # busca híbrida e reordenação
+├── graphrag/              # grafo temporal de atores, relações e afirmações
+├── prospective_engine/    # motor prospectivo: dossiê, cenários, conversa
+├── optimizer/             # cache, orçamento diário e monitor de custo
+├── daily_intelligence/    # coletor de notícias
+├── database/              # modelos e migrações (PostgreSQL + pgvector)
 ├── shared/                # configuração e cliente de IA
-├── rag/                   # 🟡 pesquisa e recuperação documental
-├── graphrag/              # 🟡 conhecimento e relações entre entidades
-├── prospective_engine/    # 🟡 motor de inteligência prospectiva
-├── daily_intelligence/    # 🟡 notícias e inteligência diária
+├── infra/                 # inicialização do contêiner
 ├── tests/                 # testes da API (pytest)
-├── docs/                  # BACKEND.md, ACERVO.md, NOTICIAS.md e as imagens deste README
-└── infra/                 # 🟡 Docker, deploy e infraestrutura
+├── docs/                  # BACKEND, ACERVO, NOTICIAS, HOSPEDAGEM e as imagens deste README
+├── Dockerfile
+└── render.yaml            # serviço web + Postgres no Render
 ```
 
 <div align="center">

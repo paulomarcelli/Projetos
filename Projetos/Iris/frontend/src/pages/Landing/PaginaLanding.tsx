@@ -113,7 +113,7 @@ export function PaginaLanding() {
               </m.div>
 
               <m.p variants={ITEM} className="m-0 mt-6 v3-legenda text-v3-texto-3">
-                Projeto em desenvolvimento: a interface está pronta; o motor de investigação é a próxima fase.
+                Projeto em desenvolvimento: o motor já gera análises no servidor de testes; esta prévia mostra uma análise de exemplo.
               </m.p>
             </m.div>
           </section>

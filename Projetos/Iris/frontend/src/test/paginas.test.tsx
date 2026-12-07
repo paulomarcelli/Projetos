@@ -44,7 +44,7 @@ describe("landing", () => {
     expect(screen.getAllByText("Disponível")).toHaveLength(1);
     expect(screen.getAllByText("Próxima fase")).toHaveLength(1);
     expect(screen.getAllByText("Planejada")).toHaveLength(4);
-    expect(screen.getByText(/o motor de investigação é a próxima fase/)).toBeInTheDocument();
+    expect(screen.getByText(/esta prévia mostra uma análise de exemplo/)).toBeInTheDocument();
     expect(container.textContent).not.toMatch(/\d+\s?%|\+\s?\d{2,}/);
     expect(screen.queryByRole("link", { name: /privacidade|termos|contato/i })).not.toBeInTheDocument();
   });

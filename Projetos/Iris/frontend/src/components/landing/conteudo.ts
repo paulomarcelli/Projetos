@@ -1,6 +1,6 @@
 /**
  * Textos da landing num lugar só. Regra: nada de número de marketing nem promessa do que ainda não existe. O que a
- * Iris faz hoje é a interface; o motor de investigação é a próxima fase (config/metodo.ts diz o estado de cada parte).
+ * Iris faz hoje: o motor existe no servidor de testes, ainda não hospedado (config/metodo.ts diz o estado de cada parte).
  */
 
 export const TEMAS = [

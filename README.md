@@ -52,10 +52,10 @@ Os sites são publicados sozinhos no GitHub Pages a cada atualização na `main`
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <a href="https://paulomarcelli.github.io/Projetos/Projetos/Iris/"><img src="docs/capas/iris.webp" alt="Iris: Entenda o presente. Explore os futuros., com futuros em dourado"></a>
+      <a href="https://paulomarcelli.github.io/Projetos/Projetos/Iris/"><img src="docs/capas/iris.webp" alt="Iris: IRIS em letras grandes e Entenda o presente. Explore os futuros."></a>
       <h3>👁️ Iris</h3>
       Inteligência estratégica em Relações Internacionais: diagnóstico, cenários como hipóteses e sinais a acompanhar, com a fonte de cada afirmação.<br>
-      <sub>React · TypeScript · FastAPI · em desenvolvimento (prévia com dados de exemplo)</sub><br><br>
+      <sub>React · TypeScript · FastAPI · pgvector · em desenvolvimento (prévia com dados de exemplo)</sub><br><br>
       <a href="https://paulomarcelli.github.io/Projetos/Projetos/Iris/"><b>Abrir a prévia ↗</b></a> · <a href="Projetos/Iris">Código</a>
     </td>
     <td width="50%" valign="top">
@@ -170,7 +170,7 @@ Os sites são publicados sozinhos no GitHub Pages a cada atualização na `main`
 |---|---|---|
 | [Portfólio](Projetos/Portfolio) · [abrir ↗](https://paulomarcelli.github.io/Projetos/Projetos/Portfolio/) | Vite · Three.js · GSAP · JavaScript | 🟢 Publicado |
 | [F.R.E.Y.A.](Projetos/FREYA) | Python · FastAPI · Qdrant · Neo4j · React · TypeScript | 🟡 Em desenvolvimento (roda localmente) |
-| [Iris](Projetos/Iris) | React · TypeScript · Vite · FastAPI · PostgreSQL | 🟡 Em desenvolvimento (prévia publicada) |
+| [Iris](Projetos/Iris) | React · TypeScript · Vite · FastAPI · PostgreSQL + pgvector · DeepSeek | 🟡 Em desenvolvimento (prévia publicada; motor pronto, hospedagem preparada) |
 | [KFKA · Acompanhamento Escolar](Projetos/KFKA) | HTML · CSS · JavaScript | 🟢 Publicado (protótipo) |
 | [Karol × Samsung (Galaxy S26 Ultra)](Projetos/landing%20page%20Karol%20Sevilla%20x%20Samsung) | Vite · Three.js · GSAP | 🟢 Publicado |
 | [Landing page Karol Sevilla](Projetos/landing%20page%20Karol%20Sevilla) | Vite · JavaScript · GSAP · WebGL | 🟢 Publicado |

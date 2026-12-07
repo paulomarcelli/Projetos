@@ -235,6 +235,11 @@ aqui.
 - **06/12/2026 · Commit de uma fase com a seguinte já no disco.** `git stash push --keep-index -u` para testar só o
   índice; o `stash pop` depois de commitar dá conflito em tudo: resolver com `git checkout stash@{0} -- <arquivos>`.
   E o banco de teste migrado para a revisão nova quebra a suíte antiga ("No such revision"): voltar o banco de teste.
+- **07/12/2026 · Trecho sem o nome do documento não é achado.** Na avaliação do acervo (30 perguntas), as 3 sobre a
+  "Carta do Atlântico" falharam: o texto não diz "Atlantic Charter" e o título está em português. Pergunta em pt e
+  texto em en: BM25 sozinho dá recall@4 0,13; híbrida + rerank, 0,83. Próximo passo: título na frente do trecho.
+- **07/12/2026 · Relações dentro da chamada de cenários não encareceram.** v4-pro: US$ 0,032 em 150 s (antes, sem
+  relações, US$ 0,036); flash: US$ 0,008 em 55 s. O custo é o raciocínio (8 mil de 15 mil tokens de saída no pro).
 
 ## Registro de tarefas
 
@@ -278,3 +283,4 @@ Uma linha por tarefa. Resultado: **perfeito** (sem retrabalho), **com ajustes** 
 
 - 07/12/2026 · Fase 6: o render.yaml da RAIZ é da Luna; o da Iris fica em Projetos/Iris/render.yaml (Blueprint path). Testes usam make_settings com iris_frontend_dist inexistente (senão o fallback do SPA muda 404 em 200). Frontend da Iris precisa de `npm ci` no worktree (node_modules não vem).
 - 07/12/2026 · rev6 da Fase 6 (c89d492): S1 derrubar sessões ao ligar o Google; S2 IP pelo último salto do XFF (IRIS_PROXY_SALTOS; nunca FORWARDED_ALLOW_IPS=*, que no uvicorn 0.54 pega o PRIMEIRO item, o do cliente); S3 gravar a tentativa antes do Argon2 com pg_advisory_xact_lock; M2 limite por e-mail+IP. Lição: limite de tentativa = contar e gravar na mesma transação travada, nunca contar antes e gravar depois.
+- 07/12/2026 · Fase 7 (iris/acervo, commits 8dd14d8..ab4154f, sem push): acervo pelo upload e CLI (formatos, origem/licença, quarentena, dono, A1), grafo --so-com-atores (US$ 0,646 → 0,072 estimado), notícias recentes na análise, relações Hoje/A/B/C, avaliação da busca (tests/fixtures/avaliacao_acervo.json, scripts/avaliar_acervo.py), jurídico M1/M2/M3 e baixos. 905 testes no back, 290 no front. Gasto real de LLM ~US$ 0,08.

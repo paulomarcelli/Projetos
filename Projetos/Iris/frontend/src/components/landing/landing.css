@@ -126,6 +126,27 @@
   border-block: 1px solid var(--color-v3-linha);
 }
 
+/* ── v5 (§27): problema e solução ───────────────────────────────────────────────────────────────────────────────── */
+/* O problema: cartão chapado, sem vidro, com um fio de atenção no topo (a dor pesa; a solução ganha o vidro). */
+.lp6-problema {
+  border-radius: var(--radius-v3-painel);
+  background: var(--color-v3-superficie);
+  border: 1px solid var(--color-v3-linha);
+  box-shadow: inset 0 2px 0 var(--color-v3-linha-forte);
+}
+/* Palco das miniaturas da solução: o recuo do app com um brilho de amanhecer no canto (as três estrelas da marca). */
+.lp6-palco {
+  background:
+    radial-gradient(120% 90% at 100% 0%, color-mix(in oklab, var(--hz-ia-2) 14%, transparent), transparent 60%),
+    var(--color-v3-recuo);
+}
+/* Seta que liga o problema à solução: uma linha que desce, com a estrela da Iris no fim. */
+.lp6-ponte {
+  width: 1px;
+  height: 64px;
+  background: linear-gradient(to bottom, transparent, var(--hz-ia-2));
+}
+
 @media (prefers-reduced-motion: reduce) {
   .lp-cursor::after {
     animation: none;

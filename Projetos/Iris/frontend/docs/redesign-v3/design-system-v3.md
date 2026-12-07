@@ -1406,3 +1406,32 @@ Figma: página **09 · Página de relações** (R1 desktop escuro e claro, R2 ce
 - `analysis/conversa/Conversa.tsx`, `Turno.tsx` e `resposta/Exploracao.tsx` não são usados por nenhuma tela (código
   morto antigo); ficaram, com o mapa trocado para o novo, até alguém decidir removê-los.
 
+
+## 27. Landing v5: problema e solução (Sofia, 07/12/2026)
+
+**A ideia:** "veja de onde vem cada resposta". O herói mantém o IRIS grande e as centelhas; logo depois a página
+mostra a dor (análise sem fonte, previsão com cara de certeza) e a resposta da Iris, com miniaturas da interface.
+
+**Figma:** Iris · Horizonte (`VIijbz0fIKE02WetjbjexC`), página "10 · Landing: problema e solução": as 3 opções de
+herói (a escolhida marcada), L1 (1440, herói, problema e solução) e L2 (390, herói e problema), com variáveis v3.
+
+**Herói (opção 3, escolhida):** "Pergunte sobre o mundo. Veja *de onde vem* cada resposta." (o trecho em itálico vai
+em `.lp4-titulo-futuros`). Opções descartadas: "O futuro em hipóteses, com a fonte de cada frase." (abstrata no
+tamanho grande) e "Análise internacional que mostra o caminho." (genérica). A escolhida tem verbo de ação e uma
+promessa que dá para conferir na tela.
+
+**Ordem das seções:** herói → temas → problema (`#problema`) → ponte (linha `.lp6-ponte` + `EstrelaIris` 40) →
+solução (`#solucao`) → como funciona (`#demonstracao`, faixa) → método (`#metodo`, 4 marcas) → projeto (`#projeto`)
+→ chamada final com o arco → rodapé. A navegação mostra as 5 âncoras só a partir de `lg` (em 834 não cabem).
+
+**Componentes novos (src/components/landing):**
+
+| Componente | O que é | Movimento |
+|---|---|---|
+| `Problema` | 4 cartões `.lp6-problema` (superfície chapada, fio no topo, ícone lucide em caixa de 44 px). Textos em `PROBLEMAS` (conteudo.ts). | Entram uma vez ao rolar (opacidade + 16 px, stagger 90 ms). |
+| `Solucao` | Grade de 5 cartões `.hz-cartao-futuro` com palco `.lp6-palco` (recuo + brilho `--hz-ia-2` no canto): frases com `ChipEpistemico` e a fonte com o trecho; 3 caminhos A/B/C a partir de "hoje"; mapa + linha do tempo; conversa; acervo com as 3 licenças. | Uma vez ao entrar na tela (`whileInView`, `once`): marcas e barras, `pathLength` dos caminhos, bolhas da conversa. Com "reduzir movimento", nasce no estado final (`useReducedMotion`). |
+| `EstadoDoProjeto` | Agora lê `ESTADO_PROJETO` (conteudo.ts), tirado do README: Pronto ×4, Desligado por enquanto, Preparada, A fazer. `config/metodo.ts` segue só para o app. | Nenhum. |
+
+**Regras:** as miniaturas usam linhas neutras, sem fato inventado; nenhum cenário tem chance em número; as cores
+A/B/C mantêm o significado. `Camadas` ganhou a Limitação (4 colunas no `lg`); o `GrafismoFuturos` saiu do método
+porque os três caminhos já aparecem na solução. `Recursos.tsx` ficou sem uso (apagar depende de aprovação).

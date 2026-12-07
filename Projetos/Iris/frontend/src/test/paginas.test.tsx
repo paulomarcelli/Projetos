@@ -33,7 +33,9 @@ describe("landing", () => {
   it("título IRIS com o lema, sem caixa de texto, e os dois caminhos: começar e entrar", () => {
     landing();
     expect(screen.getByRole("heading", { level: 1 })).toHaveAccessibleName("IRIS");
-    expect(screen.getByText(/Entenda o presente\. Explore os/)).toBeInTheDocument();
+    expect(screen.getByText(/Pergunte sobre o mundo\./)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /Estudar o mundo hoje/ })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /Cada frase diz o que é/ })).toBeInTheDocument();
     expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
     for (const l of screen.getAllByRole("link", { name: /Começar/ })) expect(l).toHaveAttribute("href", "/app");
     expect(screen.getAllByRole("link", { name: "Entrar" })[0]).toHaveAttribute("href", "/entrar");
@@ -41,9 +43,10 @@ describe("landing", () => {
 
   it("estado real do projeto e nenhum número de marketing nem link para página que não existe", () => {
     const { container } = landing();
-    expect(screen.getAllByText("Disponível")).toHaveLength(1);
-    expect(screen.getAllByText("Próxima fase")).toHaveLength(1);
-    expect(screen.getAllByText("Planejada")).toHaveLength(4);
+    expect(screen.getAllByText("Pronto")).toHaveLength(4);
+    expect(screen.getAllByText("Desligado por enquanto")).toHaveLength(1);
+    expect(screen.getAllByText("Preparada")).toHaveLength(1);
+    expect(screen.getAllByText("A fazer")).toHaveLength(1);
     expect(screen.getByText(/esta prévia mostra uma análise de exemplo/)).toBeInTheDocument();
     expect(container.textContent).not.toMatch(/\d+\s?%|\+\s?\d{2,}/);
     expect(screen.queryByRole("link", { name: /privacidade|termos|contato/i })).not.toBeInTheDocument();

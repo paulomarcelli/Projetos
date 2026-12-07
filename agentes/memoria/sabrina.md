@@ -122,6 +122,12 @@ aqui.
 - **06/12/2026 · DoS em rota síncrona:** uvicorn real em thread (porta livre em 127.0.0.1), N pedidos com modelo falso
   lento e a latência de `/health`. Injeção real custa < US$ 0,001 com o flash: vale para confirmar.
 
+- **07/12/2026 · Ponta a ponta: conferir o proxy do dev antes de culpar o backend.** Rota nova no backend e o
+  `vite.config.ts` sem proxy dela = 404 no próprio Vite. Contorno sem editar código: config de teste fora do repo
+  (`vite --config <scratch>/x.mjs` importando a do repo). Teto de custo no próprio servidor (`OPTIMIZER_DAILY_USD`).
+- **07/12/2026 · Teste com modelo falso em fila engana.** Quando uma correção faz um pedido parar antes do modelo, a
+  resposta da fila sobra para o próximo. Variante: modelo falso que responde pelo conteúdo do prompt.
+
 ## Registro de tarefas
 
 Uma linha por tarefa. Resultado: **perfeito** (sem retrabalho), **com ajustes** (o Paulo pediu mudança) ou **falhou**.
@@ -136,3 +142,4 @@ Uma linha por tarefa. Resultado: **perfeito** (sem retrabalho), **com ajustes** 
 | 05/12/2026 | Iris: revisão das Fases 1 e 2 da inteligência (base única, migração 0004, provedores, Optimizer, busca híbrida, GET /search) | aguardando retorno | 1 sessão | sem custo de API (modelos locais em cache, nenhuma chamada à DeepSeek/OpenAI) | Medir cobertura de linhas (não havia `coverage` no lockfile); pedir à Karol para incluir. |
 | 06/12/2026 | Iris: revisão da Fase 3 (grafo temporal; migração 0005, unicidade e mudanças, rotas /graph e /search?grafo, regra da Iris, ataques, 50 relações julgadas) | aguardando retorno | 1 sessão | sem custo de API | Pedir a avaliação item a item da colega antes de medir concordância. |
 | 06/12/2026 | Iris: revisão das Fases 4 e 5 (motor de cenários, conversa SSE, Optimizer, fontes no mapa) | aguardando retorno | 1 sessão | US$ 0,00083 (3 chamadas ao flash) | Registrar a configuração da avaliação da colega antes de tentar reproduzir o dossiê. |
+| 07/12/2026 | Iris: reteste F4/F5 (28 ataques) e ponta a ponta no navegador | aguardando retorno | 1 sessão | US$ 0,027 | Rodar o caminho de dev do frontend logo no começo (o proxy faltando só apareceu no navegador). |

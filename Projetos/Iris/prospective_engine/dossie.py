@@ -98,7 +98,7 @@ class Dossie:
             if i.fonte_id is not None and i.fonte_id not in vistas:
                 vistas[i.fonte_id] = FonteCitada(
                     id=i.fonte_id,
-                    tipo="pdf" if i.tipo_da_fonte == "pdf" else "noticia",
+                    tipo=i.tipo_da_fonte if i.tipo_da_fonte in ("pdf", "acervo") else "noticia",
                     titulo=i.titulo or "(sem título)",
                     veiculo=i.veiculo or "",
                     url=i.url,

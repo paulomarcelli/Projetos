@@ -125,6 +125,9 @@ METODOS = [
 ]
 
 
+GENERO_DO_TIPO = {"noticia": "Reportagem", "pdf": "Documento", "acervo": "Acervo"}
+
+
 def _grupo(tipo: str, iso3: str | None) -> str:
     if iso3 == "BRA":
         return "brasil"
@@ -309,7 +312,7 @@ class _Conversor:
                     "data": f.publicada_em.date().isoformat() if f.publicada_em else "",
                     "url": f.url or "",
                     "natureza": "secundaria",
-                    "genero": "Reportagem" if f.tipo == "noticia" else "Documento",
+                    "genero": GENERO_DO_TIPO.get(f.tipo, "Documento"),
                     "trecho": self.trecho_da_fonte[fid],
                     "conferencia": "conferido",
                 }

@@ -160,6 +160,7 @@ class _Modelo(BaseModel):
 class TipoDeFonte(StrEnum):
     PDF = "pdf"
     NOTICIA = "noticia"
+    ACERVO = "acervo"  # Fase 7: item do acervo de RI, com licença aberta e link de origem
 
 
 class Credibilidade(StrEnum):

@@ -24,7 +24,7 @@ pytestmark = [
 
 LIMPAR = (
     "DELETE FROM documents; TRUNCATE news_articles, sources, optimizer_cache, graph_entities, "
-    "graph_communities CASCADE"
+    "graph_communities, acervo_items CASCADE"
 )
 
 

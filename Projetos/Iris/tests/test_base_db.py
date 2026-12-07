@@ -371,6 +371,8 @@ def test_migracao_0004_preserva_noticias_e_volta(banco):
             )
 
         # A primeira indexação da notícia migrada concilia o trecho: mesmo id, grafo intacto.
+        # (o ORM acompanha o esquema mais novo: sobe até o fim antes de usá-lo)
+        command.upgrade(cfg, "head")
         emb = EmbeddingsFalsos()
         with sessionmaker(bind=banco)() as s:
             r = base.indexar_fonte(s, s.get(Source, artigo), emb, modelo=emb.nome, dimensao=768)

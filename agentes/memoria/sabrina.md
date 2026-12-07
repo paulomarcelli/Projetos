@@ -128,6 +128,17 @@ aqui.
 - **07/12/2026 · Teste com modelo falso em fila engana.** Quando uma correção faz um pedido parar antes do modelo, a
   resposta da fila sobra para o próximo. Variante: modelo falso que responde pelo conteúdo do prompt.
 
+- **07/12/2026 · Revisão jurídica: começar pelo que está no ar.** Separar o que já está publicado (prévia estática) do
+  que está só preparado (backend): muda a gravidade. Achado de LGPD em backend que não está no ar = "alta latente".
+- **07/12/2026 · Licença de pacote: ler o arquivo, não só o campo.** `@animate-ui/react` é "MIT + Commons Clause";
+  `world-countries` é ODbL (dados derivados no repo pedem atribuição); modelos spaCy: pt CC BY-SA 4.0, es GPL-3.0
+  (metadados no cache do uv, `~/.cache/uv/archive-v0/*/<pacote>.dist-info/METADATA`). Componente "copiado como veio"
+  do 21st.dev/Aceternity em repo público é redistribuição: procurar autor e licença.
+- **07/12/2026 · Leis e termos que abrem.** Planalto abre pelo WebFetch (curl leva "empty reply"). DeepSeek: termos da
+  Open Platform abrem com curl no cdn.deepseek.com. Bloqueados: BBC, state.gov (403), gov.br (captcha), un.org pelo
+  WebFetch (curl abre). Arquivo ignorado só por `.git/info/exclude` não protege outro clone: sugerir `.gitignore`
+  genérico.
+
 ## Registro de tarefas
 
 Uma linha por tarefa. Resultado: **perfeito** (sem retrabalho), **com ajustes** (o Paulo pediu mudança) ou **falhou**.
@@ -146,3 +157,4 @@ Uma linha por tarefa. Resultado: **perfeito** (sem retrabalho), **com ajustes** 
 - 2026-12-07 (Iris rev45, rodada 3): reteste final. Veredito: pode publicar o frontend (bac5f45) e pode juntar o backend (98ecf93), aguardando o Paulo. F1–F4, R1, R3 e F3 conferidos por conta própria. Custo US$ 0,00145. Lições: "Ver evidência" fica em <details> fechado (abrir antes de clicar). Para testar "fora do ar" sem religar a API, sirva o JSON da análise com page.route e deixe a /conversation bater no proxy morto (502). Não conte com o cache semântico para repetir uma pergunta de graça (N1: falhou entre curl e navegador).
 - 2026-12-07 (Iris Fase 6, login): reprovado para juntar até 3 correções. S1: pré-sequestro, a sessão do atacante sobrevive ao login Google. S2: FORWARDED_ALLOW_IPS=* deixa forjar o IP (o uvicorn usa o 1º XFF). S3: corrida no limite por e-mail. Custo US$ 0, banco iris_rev6_test. Lições: sempre testar se a mudança de dono derruba as sessões antigas; os limites de tentativa precisam de teste paralelo (ThreadPool com TestClient); com proxy, ler o código do ProxyHeaders da versão instalada. No httpx, um cookie posto com domain="testserver" convive com o do servidor (testserver.local): a falha de fixação era artefato.
 - 2026-12-07 (Iris Fase 6, reteste c89d492): pode juntar. S1, S2, S3 e B1–B4 confirmados. As 3 falhas que sobraram nos ataques (A2, A12, A14) são esperadas e estão explicadas. CSP sem violação no navegador, servindo o build pelo backend. Lições: limite por IP com XFF se testa com "forjado, real" e IRIS_PROXY_SALTOS; para o teto global, mandar chutes paralelos de muitos IPs; para conferir o hash da CSP, ver se o script em linha rodou (data-tema no <html>) e escutar securitypolicyviolation num addInitScript; buildar o frontend com --outDir no scratchpad, sem mexer no repo.
+- 2026-12-07 (Iris, revisão de direitos autorais, licenças e LGPD, 93dc1bb): aprovado com ressalvas; 3 altas latentes (base de PDFs compartilhada, sem política/termos, transferência à DeepSeek sem base do art. 33), 5 médias, 8 baixas; lista de 16 fontes para o RAG. Só leitura, custo US$ 0. Relatório no scratchpad (juridico/relatorio.md). Melhorar: vários termos de veículos ficaram sem leitura por bloqueio; pedir ao Paulo cópia ou tentar outro caminho antes.

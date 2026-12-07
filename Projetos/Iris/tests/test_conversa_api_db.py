@@ -504,3 +504,33 @@ def test_b3_anonimos_nao_dividem_dono_cada_ip_e_um(make_settings, tmp_path, limp
         assert c.get("/optimizer/budget").json()["gasto_usd"] == 0
     with fabrica() as s:
         assert s.get(ProspectiveAnalysis, uuid.UUID(ident)).owner == "anonimo@10.0.0.1"
+
+
+def test_corpo_grande_e_recusado_sem_ler_tudo(make_settings, tmp_path, limpo):
+    """Reteste da Sabrina (R1): pelo Content-Length, ou, sem ele, lendo em partes e parando ao
+    passar de 1 MB."""
+    import asyncio
+
+    from starlette.requests import Request
+
+    from backend.api.routes_conversa import MAXIMO_DO_CORPO, CorpoGrandeDemais, ler_corpo
+
+    with TestClient(_app(make_settings, tmp_path, sdk_em_sequencia())) as c:
+        r = c.post(
+            "/conversation/ask",
+            content=b"x" * (MAXIMO_DO_CORPO + 1),
+            headers=ANA | {"content-type": "application/json"},
+        )
+    assert r.status_code == 413 and r.headers["content-type"].startswith("text/event-stream")
+    assert _eventos_sem_status(r)[0]["resposta"]["tipo"] == "erro"
+
+    lidos = []
+
+    async def receber():  # 64 x 64 KiB = 4 MiB, sem Content-Length (transferência em partes)
+        lidos.append(1)
+        return {"type": "http.request", "body": b"x" * 65536, "more_body": len(lidos) < 64}
+
+    pedido = Request({"type": "http", "method": "POST", "headers": []}, receber)
+    with pytest.raises(CorpoGrandeDemais):
+        asyncio.run(ler_corpo(pedido))
+    assert len(lidos) == MAXIMO_DO_CORPO // 65536 + 1  # parou logo depois de passar do limite

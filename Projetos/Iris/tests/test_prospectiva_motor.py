@@ -100,6 +100,19 @@ def test_dossie_sem_evidencia_nao_chama_o_modelo(make_settings):
     assert g.analise.limitacoes
 
 
+def test_material_de_menos_para_argumento_contra_nao_chama_o_modelo(make_settings):
+    """Reteste da Sabrina (R3): com um item citável só, nenhum cenário tem argumento a favor E um
+    contra distinto (A3); em vez de 2 tentativas pagas e `falhou`, sai `evidencia_insuficiente`."""
+    base = dossie()
+    um = Dossie(delimitacao=base.delimitacao, trechos=base.trechos[:1], relacoes=[])
+    assert um.relevantes == 1
+    sdk = sdk_em_sequencia()
+    g = motor(sdk, make_settings).gerar(um)
+    assert sdk.chamadas == [] and g.custo_usd == 0
+    assert g.analise.estado == "evidencia_insuficiente" and not g.analise.cenarios
+    assert "argumento contra" in " ".join(g.analise.limitacoes)
+
+
 def test_evidencia_fina_vira_limitacao_e_confianca_baixa(make_settings):
     g = motor(sdk_em_sequencia(ESTRUTURA, CENARIOS), make_settings).gerar(dossie(False))
     a = g.analise

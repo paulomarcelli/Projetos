@@ -173,6 +173,25 @@ def _erro_sse(status: int, mensagem: str) -> StreamingResponse:
     )
 
 
+class CorpoGrandeDemais(Exception):
+    pass
+
+
+async def ler_corpo(request: Request) -> bytes:
+    """O corpo, recusado pelo Content-Length ou lido em partes até passar de `MAXIMO_DO_CORPO`
+    (reteste da Sabrina, R1): um corpo gigante nunca fica inteiro na memória."""
+    declarado = request.headers.get("content-length")
+    if declarado and declarado.isdigit() and int(declarado) > MAXIMO_DO_CORPO:
+        raise CorpoGrandeDemais
+    partes, total = [], 0
+    async for parte in request.stream():
+        total += len(parte)
+        if total > MAXIMO_DO_CORPO:
+            raise CorpoGrandeDemais
+        partes.append(parte)
+    return b"".join(partes)
+
+
 def _mensagem_de_validacao(erro: ValidationError) -> str:
     """Texto fixo: nunca ecoa o que veio no corpo."""
     if any(e["loc"][:1] == ("pergunta",) for e in erro.errors()):
@@ -232,8 +251,9 @@ async def perguntar(
         usuario = identidade(request, request.headers.get("x-iris-usuario"))
     except ValueError as erro:
         return _erro_sse(422, str(erro))  # texto fixo nosso, sem o valor recebido
-    bruto = await request.body()
-    if len(bruto) > MAXIMO_DO_CORPO:
+    try:
+        bruto = await ler_corpo(request)
+    except CorpoGrandeDemais:
         return _erro_sse(413, "Pedido grande demais.")
     try:
         corpo = PedidoDeConversa.model_validate_json(bruto)

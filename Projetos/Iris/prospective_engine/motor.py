@@ -119,6 +119,13 @@ def _limitacoes_da_base(dossie: Dossie) -> list[str]:
     return saida
 
 
+# Reteste da Sabrina (R3): cada cenário precisa de argumento contra conferido (A3), distinto
+# do que o sustenta; com menos de 2 itens citáveis isso é impossível, e nem se chama o modelo.
+# Não dá para saber ANTES, sem ler o sentido dos trechos (o trabalho do modelo), se 2 ou mais
+# itens têm material contrário: aí a análise ainda pode cair em `resposta_invalida`.
+MINIMO_DE_ITENS_CITAVEIS = 2
+
+
 class MotorProspectivo:
     def __init__(self, cliente: ClienteLLM, *, teto_usd: float = TETO_PADRAO_USD) -> None:
         self.cliente = cliente
@@ -193,7 +200,7 @@ class MotorProspectivo:
             if not resposta.de_cache:
                 custo = (
                     custo_para_orcamento(
-                        resposta.provedor or self.cliente.provedor.nome,
+                        getattr(resposta, "provedor", None) or self.cliente.provedor.nome,
                         resposta.modelo,
                         resposta.tokens_cache_acerto,
                         resposta.tokens_cache_falha,
@@ -240,19 +247,34 @@ class MotorProspectivo:
                     logger.warning("Aviso de etapa falhou (%s)", etapa)
 
         ident = id or uuid.uuid4()
-        if dossie.vazio:
+        if dossie.vazio or dossie.relevantes < MINIMO_DE_ITENS_CITAVEIS:
+            if dossie.vazio:
+                sintese = (
+                    "A base não tem evidência sobre esta pergunta: a busca não achou nenhum trecho "
+                    "relevante nem relação do grafo. A Iris não monta cenários sem evidência."
+                )
+                motivo = (
+                    "Nenhum trecho relevante e nenhuma relação do grafo para a pergunta e os "
+                    "atores indicados."
+                )
+            else:
+                sintese = (
+                    "A base tem evidência de menos sobre esta pergunta: um único item citável não "
+                    "sustenta cenários com argumento a favor e contra. A Iris não monta cenários "
+                    "assim."
+                )
+                motivo = (
+                    f"Só {dossie.relevantes} item citável (trecho ou relação); cada cenário "
+                    "precisa de um argumento contra conferido, distinto do que o sustenta."
+                )
             analise = AnaliseProspectiva(
                 id=ident,
                 delimitacao=dossie.delimitacao,
                 estado="evidencia_insuficiente",
                 evidencia_suficiente=False,
-                sintese=(
-                    "A base não tem evidência sobre esta pergunta: a busca não achou nenhum trecho "
-                    "relevante nem relação do grafo. A Iris não monta cenários sem evidência."
-                ),
+                sintese=sintese,
                 limitacoes=[
-                    "Nenhum trecho relevante e nenhuma relação do grafo para a pergunta e os "
-                    "atores indicados.",
+                    motivo,
                     "Para analisar, acrescente à base documentos ou notícias sobre o tema e gere "
                     "a análise de novo.",
                 ],

@@ -144,7 +144,7 @@ def _posicao(i: int, total: int, cx: float, cy: float, rx: float, ry: float) -> 
 class _Conversor:
     def __init__(self, analise: AnaliseProspectiva) -> None:
         self.a = analise
-        self.evidencias: dict[tuple[str, str], dict] = {}
+        self.evidencias: dict[tuple[str, str, str], dict] = {}
         self.fontes_por_id = {str(f.id): f for f in analise.fontes}
         self.trecho_da_fonte: dict[str, str] = {}
 
@@ -155,7 +155,9 @@ class _Conversor:
             return None
         ids = []
         for c in af.citacoes:
-            chave = (c.ref, c.citacao)
+            # F3: uma evidência por afirmação e trecho; a interpretação é a da afirmação (no fato,
+            # vazia: o fato é o que a fonte registra, sem leitura do analista)
+            chave = (c.ref, c.citacao, af.texto)
             if chave not in self.evidencias:
                 fonte = str(c.fonte_id) if c.fonte_id else None
                 fontes = [fonte] if fonte in self.fontes_por_id else []
@@ -167,7 +169,7 @@ class _Conversor:
                     "tipo": "evidencia",
                     "evidencia": c.citacao,
                     "fontes": fontes,
-                    "interpretacao": af.texto if af.tipo != "fato" else "Registrado na fonte.",
+                    "interpretacao": "" if af.tipo == "fato" else af.texto,
                     "implicacao": onde,
                 }
             ids.append(self.evidencias[chave]["id"])

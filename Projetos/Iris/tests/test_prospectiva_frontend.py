@@ -161,3 +161,30 @@ def test_regioes_do_front_sao_as_mesmas_do_backend():
     from shared.geografia import REGIOES
 
     assert set(REGIOES) == REGIOES_DO_FRONT
+
+
+def test_f3_interpretacao_e_por_afirmacao_e_vazia_no_fato(analise):
+    """F3 (Sofia): o fato não copia texto para `interpretacao`; e a evidência não herda a
+    interpretação da primeira afirmação que citou o mesmo trecho."""
+    from prospective_engine.esquema import AnaliseProspectiva
+
+    r = para_resultado(analise)
+    por_id = {e["id"]: e for e in r["evidencias"]}
+    assert all(e["interpretacao"] != "Registrado na fonte." for e in por_id.values())
+
+    # duas afirmações (um fato e uma inferência) citando o MESMO trecho
+    bruto = analise.model_dump(mode="json")
+    c = bruto["conjuntura"][0]["citacoes"][0]
+    bruto["conjuntura"] = [
+        {"tipo": "fato", "texto": "Fato registrado.", "citacoes": [c]},
+        {"tipo": "inferencia", "texto": "Leitura do analista.", "citacoes": [c]},
+    ] + bruto["conjuntura"][1:]
+    r = para_resultado(AnaliseProspectiva.model_validate(bruto))
+    por_id = {e["id"]: e for e in r["evidencias"]}
+    fato, inferencia = r["diagnostico"]["situacao"][:2]
+    ev_fato = por_id[fato["evidencias"][0]]
+    ev_inf = por_id[inferencia["evidencias"][0]]
+    assert ev_fato["interpretacao"] == "" and ev_fato["afirmacao"] == "Fato registrado."
+    assert ev_inf["interpretacao"] == "Leitura do analista."
+    assert ev_inf["afirmacao"] == "Leitura do analista."
+    assert ev_fato["evidencia"] == ev_inf["evidencia"]

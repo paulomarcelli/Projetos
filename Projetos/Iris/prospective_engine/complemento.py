@@ -217,7 +217,7 @@ def responder(
     if not r.de_cache:
         custo = (
             custo_para_orcamento(
-                r.provedor or cliente.provedor.nome,
+                getattr(r, "provedor", None) or cliente.provedor.nome,
                 r.modelo,
                 r.tokens_cache_acerto,
                 r.tokens_cache_falha,

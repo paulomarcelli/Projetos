@@ -83,6 +83,17 @@ export interface ParagrafoDeDinamica {
   atores?: string[];
 }
 
+/** Notícia da última semana do tema (Fase 7): contexto marcado, não evidência. Só título, lide curto, veículo, data e
+ *  link; nunca o texto da matéria. */
+export interface NoticiaRecente {
+  titulo: string;
+  lide: string;
+  veiculo: string;
+  data: string;
+  url: string;
+  marca: "notícia recente";
+}
+
 export interface ResultadoDeInvestigacao {
   id: string;
   pergunta: string;
@@ -116,6 +127,8 @@ export interface ResultadoDeInvestigacao {
   diagnostico?: Diagnostico;
   /** Opcional: a análise das dinâmicas como narrativa. Sem ela, montada de atores, relações e fatores. */
   dinamicas?: ParagrafoDeDinamica[];
+  /** Opcional (Fase 7): até 5 notícias recentes do tema, separadas das fontes citadas. */
+  noticiasRecentes?: NoticiaRecente[];
   principalIncerteza: string; // id de IncertezaCritica
   metodos: Metodo[];
   premissas: Afirmacao[];

@@ -22,7 +22,7 @@ from sqlalchemy.orm import Session
 
 from graphrag import temporal
 from graphrag.normalizacao import APELIDOS, nomeia, normalizar
-from prospective_engine.esquema import Delimitacao, FonteCitada
+from prospective_engine.esquema import Delimitacao, FonteCitada, NoticiaRecente
 from rag import busca
 from shared.geografia import detectar_paises
 
@@ -31,7 +31,9 @@ MAX_TRECHOS = 16
 MAX_RELACOES = 24
 MAX_SINAIS = 8
 DIAS_DE_SINAIS = 120
-_MARCAS = re.compile(r"<\s*/?\s*(?:dossie|trecho|relacao|sinal)\b[^>]*>", re.IGNORECASE)
+_MARCAS = re.compile(
+    r"<\s*/?\s*(?:dossie|trecho|relacao|sinal|noticia_recente)\b[^>]*>", re.IGNORECASE
+)
 
 
 def limpar(texto: str | None) -> str:
@@ -80,6 +82,8 @@ class Dossie:
     modo_da_busca: str = ""
     # Atores da delimitação que nenhum trecho nem relação do dossiê menciona.
     atores_sem_evidencia: tuple[str, ...] = ()
+    # Contexto da semana (prospective_engine/noticias_recentes.py): marcado e NÃO citável.
+    noticias: list[NoticiaRecente] = field(default_factory=list)
 
     @property
     def relevantes(self) -> int:
@@ -122,6 +126,13 @@ class Dossie:
             )
         for s in self.sinais:
             partes.append(f'<sinal id="{s.ref}" data="{_data(s.data)}">{limpar(s.texto)}</sinal>')
+        for i, n in enumerate(self.noticias, start=1):
+            lide = f"\n{limpar(n.lide)}" if n.lide else ""
+            partes.append(
+                f'<noticia_recente id="N{i}" marca="notícia recente" '
+                f'veiculo="{_atributo(n.veiculo)}" data="{_data(n.publicada_em)}">\n'
+                f"{limpar(n.titulo)}{lide}\n</noticia_recente>"
+            )
         partes.append("</dossie>")
         return "\n".join(partes)
 

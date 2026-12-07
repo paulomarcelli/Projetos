@@ -331,6 +331,7 @@ class MotorProspectivo:
         )
         citadas = _fontes_citadas(analise.model_dump(mode="json"), set())
         analise.fontes = [f for f in dossie.fontes() if str(f.id) in citadas]
+        analise.noticias_recentes = list(dossie.noticias)
         if textos_com_probabilidade(analise.model_dump(mode="json")):
             raise ErroDeAnalise("a análise montada ainda tem probabilidade em número")
         return Geracao(analise=analise, chamadas=chamadas)

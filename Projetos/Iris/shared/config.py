@@ -206,6 +206,9 @@ class Settings(BaseSettings):
     news_context_use_rss: bool = Field(
         default=True, description="Além da GDELT, filtra os feeds RSS pelo tema."
     )
+    # Fase 7: notícias recentes no dossiê da análise (prospective_engine/noticias_recentes.py).
+    # 0 desliga. Só título, lide curto, veículo, data e link; contexto marcado, não citável.
+    news_analysis_max: int = Field(default=5, ge=0, le=5)
 
     # Contra o inchaço do banco (ver docs/NOTICIAS.md, "Crescimento controlado").
     news_relevance_min: int = Field(

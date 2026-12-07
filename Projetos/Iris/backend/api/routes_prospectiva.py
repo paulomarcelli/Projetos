@@ -22,7 +22,13 @@ from fastapi import APIRouter, BackgroundTasks, Depends, Query, Request
 from pydantic import BaseModel
 
 from backend.api.routes_conversa import AdminDep, UsuarioDep, ip_de, monitor_de, orcamento_de
-from backend.api.routes_news import ERROS, SessaoDep, SettingsDep, llm_nao_configurado
+from backend.api.routes_news import (
+    ERROS,
+    SessaoDep,
+    SettingsDep,
+    buscador_dep,
+    llm_nao_configurado,
+)
 from database.models import ProspectiveAnalysis
 from ingestion import errors
 from ingestion.errors import ErroDocumento
@@ -160,9 +166,11 @@ def gerar(
         orcamento.liberar(reserva)
         raise
 
+    buscar = buscador_dep(request).buscar if settings.news_analysis_max else None
+
     def gerar_e_liberar() -> None:
         try:
-            servico.executar(fabrica, settings, ident, cliente)
+            servico.executar(fabrica, settings, ident, cliente, buscar_noticias=buscar)
         finally:
             orcamento.liberar(reserva)
 

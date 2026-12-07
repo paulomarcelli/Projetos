@@ -83,6 +83,8 @@ def make_settings():
         valores.setdefault("iris_aceitar_cabecalho_usuario", True)
         # sem o build do frontend: os testes não dependem de frontend/dist existir na máquina
         valores.setdefault("iris_frontend_dist", Path("/nao-existe/frontend-dist"))
+        # sem notícias recentes na análise: nenhum teste busca na GDELT de verdade
+        valores.setdefault("news_analysis_max", 0)
         return Settings(_env_file=None, **valores)
 
     return _criar
@@ -97,7 +99,3 @@ def _sem_eventos_pendentes():
     monitor_bd.PENDENTES.clear()
     yield
     monitor_bd.PENDENTES.clear()
-
-
-# Origem e licença: obrigatórias no upload do acervo (Fase 7)
-LICENCA_DE_TESTE = {"origin": "https://exemplo.org/teste", "license": "dominio_publico"}

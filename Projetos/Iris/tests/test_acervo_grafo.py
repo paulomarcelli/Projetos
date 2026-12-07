@@ -13,7 +13,7 @@ def test_dois_atores_vale_extrair_um_nao():
 
 
 def test_palavras_comuns_nao_viram_sigla():
-    """"who" (inglês), "un" (francês, espanhol) e "eu" (português) só contam em caixa alta."""
+    """ "who" (inglês), "un" (francês, espanhol) e "eu" (português) só contam em caixa alta."""
     texto = "Those who wage war, un homme, eu acho: nothing about states here."
     assert atores_do_trecho(texto) == set()
     assert "organizacao mundial da saude" in atores_do_trecho("The WHO warned France.")

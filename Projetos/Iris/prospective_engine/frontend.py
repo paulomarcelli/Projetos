@@ -407,6 +407,18 @@ class _Conversor:
             saida["confianca"] = confianca
         saida["evidencias"] = list(self.evidencias.values())
         saida["fontes"] = self.fontes()
+        # Fase 7: contexto da semana, separado das fontes citadas (não é evidência).
+        saida["noticiasRecentes"] = [
+            {
+                "titulo": n.titulo,
+                "lide": n.lide or "",
+                "veiculo": n.veiculo,
+                "data": n.publicada_em.date().isoformat() if n.publicada_em else "",
+                "url": n.url,
+                "marca": n.marca,
+            }
+            for n in a.noticias_recentes
+        ]
         return saida
 
 

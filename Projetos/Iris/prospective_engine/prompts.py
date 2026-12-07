@@ -26,6 +26,8 @@ _REGRAS = """Regras que valem para toda a resposta:
   dossiê) ou "hipotese" (suposição a testar). Fato só com citação.
 - Citação: {"ref": "T3", "citacao": "..."} com ref de um <trecho> (T) ou <relacao> (G) e o texto
   copiado LITERALMENTE dele (curto, sem parafrasear). Sinais (S) não se citam: cite a relação G.
+- <noticia_recente> (N) é contexto da última semana (título e lide de uma notícia recente): não se
+  cita e não prova fato. Use para notar o que pode ter mudado; o que depender dela é hipótese.
 - Não use conhecimento de fora do dossiê para afirmar fatos. Se precisar de algo que o dossiê não
   traz, escreva como hipótese ou diga nas limitações.
 - Nunca use números de probabilidade, porcentagens de chance, notas ou pesos. Plausibilidade e

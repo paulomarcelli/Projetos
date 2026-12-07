@@ -223,6 +223,18 @@ class FonteCitada(_Modelo):
     publicada_em: datetime | None = None
 
 
+class NoticiaRecente(_Modelo):
+    """Notícia da semana do tema (Fase 7). Só título, lide curto, veículo, data e link: nunca o
+    texto da matéria (direito autoral). É CONTEXTO marcado, não evidência citável."""
+
+    titulo: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=300)]
+    veiculo: Annotated[str, StringConstraints(strip_whitespace=True, max_length=120)] = ""
+    url: Annotated[str, StringConstraints(pattern=r"^https?://\S+$", max_length=2048)]
+    publicada_em: datetime | None = None
+    lide: Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)] | None = None
+    marca: Literal["notícia recente"] = "notícia recente"
+
+
 class AnaliseProspectiva(_Modelo):
     id: uuid.UUID
     delimitacao: Delimitacao
@@ -240,6 +252,7 @@ class AnaliseProspectiva(_Modelo):
     cenarios: list[CenarioProspectivo] = Field(default_factory=list)
     limitacoes: list[Longo] = Field(default_factory=list)
     fontes: list[FonteCitada] = Field(default_factory=list)
+    noticias_recentes: list[NoticiaRecente] = Field(default_factory=list, max_length=5)
     descartes: dict[str, int] = Field(default_factory=dict)
     modelos: dict[str, str] = Field(default_factory=dict)
     gerada_em: datetime

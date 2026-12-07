@@ -19,6 +19,7 @@ from prospective_engine import armazenamento
 from prospective_engine.dossie import montar
 from prospective_engine.esquema import Delimitacao
 from prospective_engine.motor import MotorProspectivo
+from prospective_engine.noticias_recentes import buscar_para
 from prospective_engine.validacao import ErroDeAnalise
 from rag.modelos_locais import reranqueador_ou_nada
 from shared.config import Settings
@@ -49,11 +50,13 @@ def executar(
     *,
     hoje: datetime | None = None,
     progresso: Callable[[str], None] | None = None,
+    buscar_noticias: Callable | None = None,
 ) -> str:
     """Gera e grava a análise `ident`. Devolve o estado final. Nunca levanta.
 
     `progresso`, se vier, recebe as etapas da conversa: "evidencias" (antes do dossiê), "atores"
-    e "cenarios" (no início de cada etapa do motor)."""
+    e "cenarios" (no início de cada etapa do motor). `buscar_noticias` (o `buscar` do
+    BuscadorDeNoticias) traz as notícias recentes do tema; sem ele, ou se falhar, segue sem."""
 
     def avisar(etapa: str) -> None:
         if progresso is not None:
@@ -76,6 +79,7 @@ def executar(
                 reranqueador=reranqueador_ou_nada(settings),
                 hoje=hoje,
             )
+        dossie.noticias = buscar_para(delimitacao, buscar_noticias, settings.news_analysis_max)
         motor = MotorProspectivo(cliente, teto_usd=settings.prospective_max_usd)
         geracao = motor.gerar(
             dossie,

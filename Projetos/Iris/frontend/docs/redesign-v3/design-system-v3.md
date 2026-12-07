@@ -1435,3 +1435,38 @@ solução (`#solucao`) → como funciona (`#demonstracao`, faixa) → método (`
 **Regras:** as miniaturas usam linhas neutras, sem fato inventado; nenhum cenário tem chance em número; as cores
 A/B/C mantêm o significado. `Camadas` ganhou a Limitação (4 colunas no `lg`); o `GrafismoFuturos` saiu do método
 porque os três caminhos já aparecem na solução. `Recursos.tsx` ficou sem uso (apagar depende de aprovação).
+
+## 28. Landing v6: frase de prospectiva, mais movimento e o mapa do app (Sofia, 07/12/2026)
+
+**Frase do herói (opção 3, escolhida):** "Pense *o amanhã em cenários*, a partir dos sinais de hoje." Subtítulo: "Faça
+uma pergunta sobre Relações Internacionais. A Iris reúne os sinais nas fontes e desenha três futuros possíveis, como
+hipóteses, com a marca e a fonte de cada frase." Descartadas: "Leia os sinais de hoje. Explore os futuros possíveis."
+(perto demais da frase antiga) e "Três futuros possíveis para cada pergunta." (fala da quantidade, não do método).
+Figma: página 10, quadro "Hero v6 · 3 opções de prospectiva"; L1 e L2 com a frase nova.
+
+**Movimento (base em `components/landing/revela.ts`):** tudo toca uma vez ao entrar na tela (`whileInView`, `once`),
+só com transform, opacidade e `pathLength`. `useInicial()` devolve o estado final com "reduzir movimento" (página
+parada). Curva: `CURVA_SAIDA`; entradas de 0,35 a 0,7 s.
+
+| Onde | O que acontece |
+|---|---|
+| Cabeçalho de cada seção | rótulo + título e o texto de apoio sobem em sequência (16 px) |
+| Temas | aparecem um a um (só opacidade) |
+| Problema | cartões sobem escalonados; o ícone chega com um giro curto |
+| Ponte | a linha desce (scaleY) e a estrela da Iris acende com um giro |
+| Solução · frases | frase a frase: a marca assenta, a barra cresce, a nota [n] aparece; depois a fonte |
+| Solução · cenários | os ramos A, B e C se desenham a partir de "hoje" |
+| Solução · mapa | o mapa de Conjuntura (mesma base e gramática): os países aparecem e as linhas ligam uma a uma; a linha do tempo se desenha embaixo |
+| Solução · conversa | a pergunta chega, três pontos "digitando" (pulsam duas vezes e somem) e a resposta marcada |
+| Solução · acervo | os documentos deslizam e as licenças assentam |
+| Como funciona | a pergunta chega, as cinco etapas se marcam uma a uma com a barra de progresso enchendo, as linhas ganham as marcas e os cenários entram pela direita |
+| Método e Projeto | cartões sobem escalonados |
+| Chamada final | título, apoio e botões em sequência |
+| Hover (cartões, só mouse) | sobe 4 px (Motion `whileHover`) e uma sombra violeta em camada própria muda de opacidade |
+
+**Mapa (`MapaVitrine.tsx`, carregado com `lazy`):** usa a base e as funções do `MapaDeRelacoes` (geo/mundo,
+`montarQuadro`, `arco`, `TRACO`, `ESPESSURA`, `.mapa-rel-terra`, `.mapa-rel-rotulo`), com quatro relações de exemplo
+da pergunta da demonstração (EUA × China competição; Brasil–China e Brasil–EUA fluxo; Brasil–Argentina cooperação).
+O componente inteiro não entrou: ele busca a API (sem hospedagem, mostraria erro no build normal) e o exemplo da
+prévia é um caso real com nomes de pessoas, que a landing não mostra. No celular, países distantes viram marca na
+borda, como no app. O cartão do mapa é largo (2 colunas e 2 linhas no desktop).

@@ -33,7 +33,7 @@ describe("landing", () => {
   it("título IRIS com o lema, sem caixa de texto, e os dois caminhos: começar e entrar", () => {
     landing();
     expect(screen.getByRole("heading", { level: 1 })).toHaveAccessibleName("IRIS");
-    expect(screen.getByText(/Pergunte sobre o mundo\./)).toBeInTheDocument();
+    expect(screen.getByText(/a partir dos sinais de hoje/)).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /Estudar o mundo hoje/ })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /Cada frase diz o que é/ })).toBeInTheDocument();
     expect(screen.queryByRole("textbox")).not.toBeInTheDocument();

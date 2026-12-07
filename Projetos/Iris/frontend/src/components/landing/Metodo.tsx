@@ -5,7 +5,9 @@
  * - `EstadoDoProjeto` (v5, §27): o estado real da plataforma, tirado do README ("O que já existe"): pronto, desligado,
  *   preparada e a fazer, com forma e palavra (círculo cheio = pronto; tracejado = ainda não). Nenhum número de marketing.
  */
+import { m } from "motion/react";
 import { ChipEpistemico } from "../v3/primitivos";
+import { SEQ, SURGE, useInicial, VISTA } from "./revela";
 import { CAMADAS, ESTADO_PROJETO, ROTULO_ESTADO } from "./conteudo";
 
 const TIPO = { Fato: "fato", Inferência: "inferencia", Hipótese: "hipotese", Limitação: "limitacao" } as const;
@@ -13,29 +15,29 @@ const TIPO = { Fato: "fato", Inferência: "inferencia", Hipótese: "hipotese", L
 export function Camadas() {
   return (
     <div className="flex flex-col gap-10">
-      <ol className="m-0 grid list-none gap-4 p-0 sm:grid-cols-2 lg:grid-cols-4">
+      <m.ol initial={useInicial()} whileInView="visivel" viewport={VISTA} variants={SEQ(0.12, 0)} className="m-0 grid list-none gap-4 p-0 sm:grid-cols-2 lg:grid-cols-4">
         {CAMADAS.map((c) => (
-          <li key={c.rotulo} className="hz-cartao-futuro flex flex-col gap-3 p-5 sm:p-6">
+          <m.li variants={SURGE} key={c.rotulo} className="hz-cartao-futuro lp6-elevar flex flex-col gap-3 p-5 sm:p-6">
             <span className="flex items-center justify-between gap-3">
               <ChipEpistemico tipo={TIPO[c.rotulo as keyof typeof TIPO]} />
               <span aria-hidden="true" className="hz-astro" />
             </span>
             <h3 className="m-0 v3-subtitulo text-v3-texto">{c.titulo}</h3>
             <p className="m-0 v3-corpo text-v3-texto-2">{c.texto}</p>
-          </li>
+          </m.li>
         ))}
-      </ol>
+      </m.ol>
     </div>
   );
 }
 
 export function EstadoDoProjeto() {
   return (
-    <ol className="m-0 grid list-none gap-3 p-0 sm:grid-cols-2 lg:grid-cols-4">
+    <m.ol initial={useInicial()} whileInView="visivel" viewport={VISTA} variants={SEQ(0.07, 0)} className="m-0 grid list-none gap-3 p-0 sm:grid-cols-2 lg:grid-cols-4">
       {ESTADO_PROJETO.map((e) => {
         const pronto = e.estado === "pronto";
         return (
-          <li key={e.titulo} className="hz-cartao-futuro flex flex-col gap-3 p-5">
+          <m.li variants={SURGE} key={e.titulo} className="hz-cartao-futuro lp6-elevar flex flex-col gap-3 p-5">
             <span
               className={`inline-flex w-fit items-center gap-1.5 rounded-full border px-2.5 py-0.5 v3-legenda font-medium ${
                 pronto ? "border-v3-acao bg-v3-acao-suave text-v3-acao" : "border-dashed border-v3-linha-forte text-v3-texto-2"
@@ -46,9 +48,9 @@ export function EstadoDoProjeto() {
             </span>
             <h3 className="m-0 v3-subtitulo text-v3-texto">{e.titulo}</h3>
             <p className="m-0 v3-legenda text-v3-texto-2">{e.texto}</p>
-          </li>
+          </m.li>
         );
       })}
-    </ol>
+    </m.ol>
   );
 }

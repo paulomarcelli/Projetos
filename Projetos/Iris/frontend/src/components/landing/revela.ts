@@ -1,0 +1,29 @@
+/**
+ * Base de movimento da landing v6 (design-system-v3 §28). Tudo toca UMA vez, ao entrar na tela, e só com transform e
+ * opacidade (pathLength nos desenhos SVG). Com "reduzir movimento", `useInicial` devolve o estado final e nada se mexe:
+ * o `MotionConfig reducedMotion="user"` sozinho ainda deixaria a opacidade animar.
+ */
+import { useReducedMotion, type Variants } from "motion/react";
+import { CURVA_SAIDA } from "../common/movimento";
+
+export const VISTA = { once: true, amount: 0.3 } as const;
+
+/** Estado de partida: "oculto" normalmente; "visivel" (estado final) com movimento reduzido. */
+export function useInicial() {
+  return useReducedMotion() ? "visivel" : "oculto";
+}
+
+/** Grupo que escalona os filhos. */
+export const SEQ = (atraso = 0.12, inicio = 0.1): Variants => ({ oculto: {}, visivel: { transition: { staggerChildren: atraso, delayChildren: inicio } } });
+
+/** Entrada padrão: sobe 16 px e aparece. */
+export const SURGE: Variants = { oculto: { opacity: 0, y: 16 }, visivel: { opacity: 1, y: 0, transition: { duration: 0.55, ease: CURVA_SAIDA } } };
+
+/** Entrada lateral, para listas que leem da esquerda para a direita. */
+export const DESLIZA: Variants = { oculto: { opacity: 0, x: -14 }, visivel: { opacity: 1, x: 0, transition: { duration: 0.5, ease: CURVA_SAIDA } } };
+
+/** Barra que cresce a partir da esquerda (scaleX; a origem fica na classe `origin-left`). */
+export const CRESCE: Variants = { oculto: { scaleX: 0 }, visivel: { scaleX: 1, transition: { duration: 0.7, ease: CURVA_SAIDA } } };
+
+/** Marca que "assenta": começa um pouco menor e aparece (nunca de scale 0). */
+export const ASSENTA: Variants = { oculto: { opacity: 0, scale: 0.85 }, visivel: { opacity: 1, scale: 1, transition: { duration: 0.35, ease: CURVA_SAIDA } } };

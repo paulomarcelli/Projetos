@@ -388,6 +388,12 @@ aqui.
   `transform` da transição. "Reduzir movimento" no `MotionConfig` ainda anima a opacidade: para página parada,
   comece em "visivel". Reusar um componente do app na landing: confira de onde vêm os dados (API sem hospedagem,
   caso real) antes; às vezes o certo é reusar a base e a gramática com dados de exemplo.
+- 08/12/2026 · Fotos de acervo aberto: a API do Wikimedia Commons devolve 429 a partir deste contêiner (IP
+  compartilhado). O `assets.mjs` da taste-skill (Openverse) funciona e já traz licença, autor e crédito; baixe para uma
+  pasta própria no scratchpad e converta com PIL (`python3 -I`). Miniaturas do Wikimedia só em larguras-padrão (960,
+  1280, 1920). Confira cada foto antes de escrever o alt: a "Assembleia Geral (3)" tem delegações, não está vazia.
+  "Menos cara de IA" = tirar degradê, vidro, brilho, selo, rótulo acima de título e cartão com ícone; pôr serifa,
+  cor chapada, degrau de tom, foto real com legenda.
 
 ## Registro de tarefas
 
@@ -433,6 +439,7 @@ Uma linha por tarefa. Resultado: **perfeito** (sem retrabalho), **com ajustes** 
 | 07/12/2026 | Iris v4: auditoria de design (5 larguras, 2 temas), arco do chat em 1920/2560/3440, mapa sem cortes, página de relações nova (Figma 09), criar conta → /app, conta com Sair, e revisão jurídica no frontend (sparkles e thinking-prompt reescritos, aviso de IA, créditos ODbL, Font Awesome fora) | aguardando o retorno do Paulo | cerca de 2 h 30 | sem créditos de IA | O primeiro commit falhou num `git add` de arquivo já removido e tudo foi num commit só: confira o `git status` antes de dividir commits |
 | 07/12/2026 | Iris landing v5 (branch iris/landing): herói "Pergunte sobre o mundo. Veja de onde vem cada resposta.", seções problema e solução com miniaturas animadas, método com 4 marcas, estado real do projeto; Figma página 10; commit local | aguardando o retorno do Paulo | cerca de 1 h 30 (com a pausa do limite) | sem créditos de IA | Conferir rótulos de SVG na primeira captura: os nomes dos cenários cortavam na borda. |
 | 07/12/2026 | Iris landing v6: frase de prospectiva ("Pense o amanhã em cenários, a partir dos sinais de hoje."), animações em toda a página (uma vez, transform/opacidade, paradas com movimento reduzido) e o mapa de Conjuntura no cartão do mapa; Figma página 10; commit local | aguardando o retorno do Paulo | cerca de 1 h 15 | sem créditos de IA | Hover em CSS não funciona em elemento que o Motion já moveu; planejar com whileHover desde o início. |
+| 08/12/2026 | Iris landing v7: tom editorial (serifa, cor chapada, sem vidro/degradê/selo/ícones), seis fotos de RI de acervo aberto com legenda e créditos, herói com a Assembleia Geral, chamada sobre o Conselho de Segurança; Figma página 10 (L3); commit local | aguardando o retorno do Paulo | cerca de 2 h | sem créditos de IA | Começar a busca de fotos pelo assets.mjs (Openverse) e não pela API do Commons, que limita este contêiner. |
 
 - 01/12/2026: o Paulo APROVOU a logo nova da Iris (3 estrelas, redesenho no Affinity), em petróleo dentro do app (papel no tema escuro, simplificada até 24 px). O roxo fica só em peças de marca. A landing continua com a logo antiga até nova decisão.
 

@@ -16,7 +16,7 @@ services:
     dockerfilePath: ./Dockerfile
     dockerContext: .
     region: virginia          # a mesma do banco; não muda depois de criado
-    plan: 0.5c-512mb          # basta com embeddings desligados; ver HOSPEDAGEM.md para ligá-los
+    plan: free                # grátis por enquanto (dorme sem uso); pago: 0.5c-512mb, ver HOSPEDAGEM.md
     healthCheckPath: /health
     autoDeploy: false         # até o Paulo decidir; o deploy é manual (Manual Deploy)
     buildFilter:
@@ -68,6 +68,6 @@ databases:
     databaseName: iris
     user: iris
     region: virginia
-    plan: 0.1c-256mb
+    plan: free                # grátis por enquanto: o Render apaga o banco grátis em 30 dias (pago: 0.1c-256mb)
     postgresMajorVersion: "16"
     ipAllowList: []           # só a rede privada do Render (o banco não fica na internet)

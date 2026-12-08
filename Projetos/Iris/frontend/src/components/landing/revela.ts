@@ -17,11 +17,15 @@ export const DUR = { micro: 0.18, curta: 0.35, media: 0.6, longa: 0.9 } as const
 /** Título de seção: sobe mais e demora um pouco mais que o texto, para abrir a seção. */
 export const TITULO: Variants = { oculto: { opacity: 0, y: 28 }, visivel: { opacity: 1, y: 0, transition: { duration: DUR.longa, ease: CURVA_SAIDA } } };
 
-/** Cortina das fotos: o recorte abre de cima para baixo (clip-path, composto pela GPU). */
+/** Entrada do quadro das fotos: sobe devagar, ganha opacidade e se abre um pouco das bordas (sem corte seco). */
 export const CORTINA: Variants = {
-  oculto: { clipPath: "inset(0% 0% 100% 0%)" },
-  visivel: { clipPath: "inset(0% 0% 0% 0%)", transition: { duration: 1.1, ease: CURVA_SAIDA } },
+  oculto: { opacity: 0, y: 36, scale: 0.97 },
+  visivel: { opacity: 1, y: 0, scale: 1, transition: { duration: 1.2, ease: CURVA_SAIDA } },
 };
+
+/** A foto dentro do quadro: só aparece quando o arquivo terminou de carregar, com um esmaecer e um leve recuo do zoom. */
+export const FOTO_CARREGANDO = { opacity: 0, scale: 1.2 } as const;
+export const FOTO_PRONTA = { opacity: 1, scale: 1.12, transition: { duration: 1.4, ease: CURVA_SAIDA } } as const;
 
 /** Legenda: entra depois da foto. */
 export const DEPOIS_DA_FOTO: Variants = { oculto: { opacity: 0, y: 6 }, visivel: { opacity: 1, y: 0, transition: { duration: DUR.media, ease: CURVA_SAIDA, delay: 0.7 } } };

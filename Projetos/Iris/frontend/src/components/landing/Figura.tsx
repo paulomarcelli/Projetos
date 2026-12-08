@@ -3,14 +3,15 @@
  * uma sombra de tom no pé, legenda com o ícone de câmera). <picture> com srcset em WebP e `sizes` dado por quem usa; fora do topo,
  * carrega sob demanda (`loading="lazy"`). A proporção vai no próprio <img> (aspect-ratio), então a página não pula
  * quando a foto chega. A legenda diz o que a foto é; o crédito (autor e licença, com link) fica na mesma linha, pequeno.
- * Movimento (v8, §30): a foto abre como cortina (clip-path de cima para baixo), a legenda entra depois, e a foto
- * desliza devagar com a rolagem (parallax de ±5%, só transform). Com "reduzir movimento": parada e inteira.
+ * Movimento (v8, §30): o quadro sobe e aparece devagar; a foto só esmaece para dentro quando o arquivo carregou
+ * (nada de "surgir do nada" com o carregamento sob demanda), a legenda entra depois, e a foto desliza devagar com a
+ * rolagem (parallax de ±5%, só transform). Com "reduzir movimento": parada e inteira.
  */
 import { Camera } from "lucide-react";
 import { m, useReducedMotion, useScroll, useTransform } from "motion/react";
-import { useRef, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { srcDe, srcsetDe, type Foto } from "./fotos";
-import { CORTINA, DEPOIS_DA_FOTO, useInicial, VISTA } from "./revela";
+import { CORTINA, DEPOIS_DA_FOTO, FOTO_CARREGANDO, FOTO_PRONTA, useInicial, VISTA } from "./revela";
 
 export function Figura({
   foto,
@@ -31,6 +32,12 @@ export function Figura({
   // Parallax: a foto (12% maior que o quadro) desliza ±5% enquanto o quadro atravessa a tela. Só transform.
   const { scrollYProgress } = useScroll({ target: quadro, offset: ["start end", "end start"] });
   const y = useTransform(scrollYProgress, [0, 1], reduzir ? ["0%", "0%"] : ["-5%", "5%"]);
+  // A foto entra quando o arquivo chegou; a do cache já vem `complete` antes do onLoad.
+  const imagem = useRef<HTMLImageElement>(null);
+  const [carregada, setCarregada] = useState(false);
+  useEffect(() => {
+    if (imagem.current?.complete) setCarregada(true);
+  }, []);
   return (
     <m.figure initial={useInicial()} whileInView="visivel" viewport={VISTA} className={`m-0 flex min-w-0 flex-col gap-3 ${className}`}>
       <m.div
@@ -40,7 +47,12 @@ export function Figura({
         style={recorte ? ({ "--lp7-recorte": recorte } as CSSProperties) : { aspectRatio: String(foto.proporcao) }}
       >
         <m.img
-          style={{ y, scale: reduzir ? 1 : 1.12 }}
+          ref={imagem}
+          onLoad={() => setCarregada(true)}
+          onError={() => setCarregada(true)}
+          style={{ y }}
+          initial={reduzir ? false : FOTO_CARREGANDO}
+          animate={reduzir ? { opacity: 1, scale: 1 } : carregada ? FOTO_PRONTA : FOTO_CARREGANDO}
           src={srcDe(foto, foto.larguras[1])}
           srcSet={srcsetDe(foto)}
           sizes={sizes}

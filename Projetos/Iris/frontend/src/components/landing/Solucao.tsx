@@ -1,5 +1,5 @@
 /**
- * A solução (landing v5/v6, design-system-v3 §27 e §28): o que a Iris faz, mostrado com pedaços da interface em miniatura e
+ * A solução (landing v5 a v7, design-system-v3 §27 a §29; na v7 os cartões ficaram chapados, sem vidro nem brilho): o que a Iris faz, mostrado com pedaços da interface em miniatura e
  * não com mockup genérico. Cinco cartões, cada um com uma demonstração curta que toca UMA vez ao entrar na tela:
  * as marcas chegam às frases, os três caminhos se desenham a partir de "hoje", o mapa acende, a conversa responde e
  * os documentos entram no acervo. Com "reduzir movimento", tudo já nasce no estado final.
@@ -32,15 +32,14 @@ function Cartao({ titulo, texto, palco, className = "", alturaPalco = "h-52" }: 
       whileInView="visivel"
       viewport={VISTA}
       variants={CARTAO}
-      whileHover={{ y: -4, transition: { duration: 0.26, ease: CURVA_SAIDA } }}
-      className={`hz-cartao-futuro lp6-elevar flex flex-col gap-5 p-4 sm:p-5 ${className}`}
+      className={`lp7-peca flex flex-col gap-5 p-4 sm:p-5 ${className}`}
     >
-      <div aria-hidden="true" className={`lp6-palco relative overflow-hidden rounded-[12px] border border-v3-linha ${alturaPalco}`}>
+      <div aria-hidden="true" data-ui className={`lp7-palco relative overflow-hidden ${alturaPalco}`}>
         {palco}
       </div>
       <div className="flex flex-col gap-1.5 px-1 pb-1">
-        <h3 className="m-0 v3-subtitulo text-v3-texto">{titulo}</h3>
-        <p className="m-0 v3-corpo text-v3-texto-2">{texto}</p>
+        <h3 className="m-0 lp7-subtitulo">{titulo}</h3>
+        <p className="m-0 lp7-corpo">{texto}</p>
       </div>
     </m.li>
   );

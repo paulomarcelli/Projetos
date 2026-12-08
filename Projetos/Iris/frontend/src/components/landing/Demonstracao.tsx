@@ -7,13 +7,16 @@
  * v6 (§28): a janela "trabalha" uma vez ao entrar na tela: a pergunta chega, as cinco etapas se marcam uma a uma
  * enquanto a barra de progresso enche, as linhas da análise ganham as marcas e os cenários entram pela direita. Com
  * "reduzir movimento", a janela já aparece pronta.
+ * v8 (§30): a janela "chega" com a rolagem: cresce de 94% para 100% enquanto sobe até o terço de baixo da tela (só
+ * transform, ligado à rolagem e sem atraso). Parada com "reduzir movimento".
  */
 
 /** Cada etapa: o cartão aparece e o visto "assenta" logo depois. */
 const ETAPA: Variants = { oculto: { opacity: 0, y: 10 }, visivel: { opacity: 1, y: 0, transition: { duration: 0.4, ease: CURVA_SAIDA, delayChildren: 0.15 } } };
 const CENARIO_ENTRA: Variants = { oculto: { opacity: 0, x: 18 }, visivel: { opacity: 1, x: 0, transition: { duration: 0.5, ease: CURVA_SAIDA } } };
 import { Check } from "lucide-react";
-import { m, type Variants } from "motion/react";
+import { m, useReducedMotion, useScroll, useTransform, type Variants } from "motion/react";
+import { useRef } from "react";
 import { MarcaDaPlataforma } from "../common/Marca";
 import { CURVA_SAIDA } from "../common/movimento";
 import { ASSENTA, CRESCE, DESLIZA, SEQ, SURGE, useInicial, VISTA } from "./revela";
@@ -32,8 +35,13 @@ const LINHAS: { largura: string; marca?: "fato" | "inferencia" | "hipotese"; cit
 ];
 
 export function Demonstracao() {
+  const reduzir = useReducedMotion();
+  const palco = useRef<HTMLDivElement>(null);
+  const { scrollYProgress } = useScroll({ target: palco, offset: ["start end", "start 0.35"] });
+  const escala = useTransform(scrollYProgress, [0, 1], reduzir ? [1, 1] : [0.94, 1]);
   return (
-    <m.figure initial={useInicial()} whileInView="visivel" viewport={VISTA} variants={SEQ(0.15, 0)} className="m-0 overflow-hidden rounded-[20px] border border-v3-linha-forte bg-v3-superficie shadow-v3-elevada">
+    <m.div ref={palco} style={{ scale: escala, transformOrigin: "50% 0%" }}>
+    <m.figure initial={useInicial()} whileInView="visivel" viewport={VISTA} variants={SEQ(0.15, 0)} data-ui className="m-0 overflow-hidden rounded-[var(--radius-v3-painel)] border border-v3-linha-forte bg-v3-superficie shadow-[var(--shadow-v3-elevada)]">
       {/* barra da janela */}
       <div className="flex items-center gap-3 border-b border-v3-linha bg-v3-recuo/60 px-4 py-3">
         <span className="flex gap-1.5" aria-hidden="true">
@@ -125,5 +133,6 @@ export function Demonstracao() {
         Dados de exemplo, só para mostrar a interface. Não é uma análise real.
       </figcaption>
     </m.figure>
+    </m.div>
   );
 }

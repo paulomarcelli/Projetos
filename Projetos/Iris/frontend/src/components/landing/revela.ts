@@ -1,4 +1,7 @@
 /**
+ * Sistema de movimento da landing (v6 em §28; tokens da v8 em §30). Uma curva só (CURVA_SAIDA, a mesma do CSS) e
+ * quatro durações (DUR). Tudo toca UMA vez ao entrar na tela, menos o que é ligado à rolagem (parallax das fotos,
+ * progresso da demonstração), que só usa transform.
  * Base de movimento da landing v6 (design-system-v3 §28). Tudo toca UMA vez, ao entrar na tela, e só com transform e
  * opacidade (pathLength nos desenhos SVG). Com "reduzir movimento", `useInicial` devolve o estado final e nada se mexe:
  * o `MotionConfig reducedMotion="user"` sozinho ainda deixaria a opacidade animar.
@@ -7,6 +10,25 @@ import { useReducedMotion, type Variants } from "motion/react";
 import { CURVA_SAIDA } from "../common/movimento";
 
 export const VISTA = { once: true, amount: 0.3 } as const;
+
+/** Durações da casa, em segundos (espelhadas em landing.css como --lp8-dur-*). */
+export const DUR = { micro: 0.18, curta: 0.35, media: 0.6, longa: 0.9 } as const;
+
+/** Título de seção: sobe mais e demora um pouco mais que o texto, para abrir a seção. */
+export const TITULO: Variants = { oculto: { opacity: 0, y: 28 }, visivel: { opacity: 1, y: 0, transition: { duration: DUR.longa, ease: CURVA_SAIDA } } };
+
+/** Entrada do quadro das fotos: sobe devagar, ganha opacidade e se abre um pouco das bordas (sem corte seco). */
+export const CORTINA: Variants = {
+  oculto: { opacity: 0, y: 36, scale: 0.97 },
+  visivel: { opacity: 1, y: 0, scale: 1, transition: { duration: 1.2, ease: CURVA_SAIDA } },
+};
+
+/** A foto dentro do quadro: só aparece quando o arquivo terminou de carregar, com um esmaecer e um leve recuo do zoom. */
+export const FOTO_CARREGANDO = { opacity: 0, scale: 1.2 } as const;
+export const FOTO_PRONTA = { opacity: 1, scale: 1.12, transition: { duration: 1.4, ease: CURVA_SAIDA } } as const;
+
+/** Legenda: entra depois da foto. */
+export const DEPOIS_DA_FOTO: Variants = { oculto: { opacity: 0, y: 6 }, visivel: { opacity: 1, y: 0, transition: { duration: DUR.media, ease: CURVA_SAIDA, delay: 0.7 } } };
 
 /** Estado de partida: "oculto" normalmente; "visivel" (estado final) com movimento reduzido. */
 export function useInicial() {

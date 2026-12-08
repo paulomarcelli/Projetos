@@ -7,7 +7,7 @@
  * aurora e nos dois temas. Os pontos são brancos no escuro e azul-noite no claro.
  *
  * Movimento: com "reduzir movimento" (sistema ou preferência "Reduzir sempre"), as partículas não sobem e ficam só os
- * fios. O canvas é decorativo (aria-hidden).
+ * fios. O canvas é decorativo (aria-hidden). Na v8 (§30) os fios se abrem do centro logo depois do IRIS (.lp8-abre).
  */
 import { useReducedMotion } from "motion/react";
 import { PoeiraDeLuz } from "./PoeiraDeLuz";
@@ -23,8 +23,8 @@ export function HeroiIris() {
         IRIS
       </h1>
       <div aria-hidden="true" className="lp5-horizonte relative h-28 w-[min(40rem,100%)] sm:h-40">
-        <div className="lp5-fio lp5-fio-largo" />
-        <div className="lp5-fio" />
+        <div className="lp5-fio lp5-fio-largo lp8-abre" />
+        <div className="lp5-fio lp8-abre" />
         {!semMovimento && <PoeiraDeLuz className="h-full w-full" cor={temaEfetivo === "claro" ? "#2a3a78" : "#ffffff"} />}
       </div>
     </div>

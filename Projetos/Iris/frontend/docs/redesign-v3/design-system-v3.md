@@ -1518,3 +1518,65 @@ voltou aos botões da v6. As classes `.lp4-palco`, `.lp4-titulo-futuros`, `.lp5-
 landing.css, só para o herói. A Assembleia Geral saiu do herói e virou uma faixa larga (21/8) logo abaixo dele, com a
 legenda e o crédito: é ela que faz a passagem do palco escuro da v6 para a parte editorial. O resto da v7 fica igual.
 Com "reduzir movimento", a poeira de luz não aparece e ficam só os fios.
+
+## 30. Landing v8: a língua visual do app e um sistema de movimento (Sofia, 08/12/2026)
+
+**Pedido do Paulo.** "Deixe mais animada, coloque motion… profissional." No meio da rodada, a correção: "Eu não quero
+tom editorial, eu quero o tom do website… Tem que ser original da Iris, do novo modelo, do V4."
+
+**A ideia.** A landing é a porta do app e fala a mesma língua visual dele (v4). Quem sai dela e entra em `/app` vê o
+mesmo produto: fundo escuro azulado, Inter, cartões chapados de 22 px, pílulas, marcas epistêmicas, cores dos cenários,
+botões arredondados e o arco do horizonte. O movimento segue uma curva e quatro durações.
+
+**O que saiu da v7 (tom editorial).** A serifa nos títulos, os cantos retos das fotos, o botão chapado de canto reto, o
+link sublinhado como ação secundária, a lista "Pronto / Ainda não" em tabela, o IRIS gigante em serifa no rodapé e a
+chamada sobre a foto com véu.
+
+**O que entrou (`landing.css`, sem tocar em variaveis.css).**
+
+| Peça | Como ficou | Classe / token |
+|---|---|---|
+| Títulos | Inter 560, `clamp(2rem, 3.6vw, 3rem)`, -0,032em (como `.lp4-secao-titulo` da v4) | `.lp7-titulo` |
+| Rótulo de seção | a pílula do app com o ponto na cor de ação, com o mesmo nome da âncora da barra | `.v3-pilula.lp7-rotulo` |
+| Cartões | superfície, fio de 1 px, raio do painel do app (22 px), sombra de cartão; o fio escurece no hover | `.lp7-peca`, `--lp7-raio` |
+| Recorte dentro do cartão | recuo, 14 px | `.lp7-palco`, `--lp7-raio-palco` |
+| Fotos | dentro de um cartão do app (22 px, fio), com sombra de tom no pé (fundo a 38%) | `.lp7-quadro` |
+| Legenda | ícone de câmera, texto-3, crédito com link de sublinhado suave | `.lp7-legenda` |
+| Temas | pílulas do app, como as sugestões da tela de início | `.v3-pilula` |
+| Problema | quatro cartões com o número de parte da análise (círculo com a borda no gradiente da IA) | `.hz-numero-secao` |
+| Método | as quatro marcas num cartão, uma por linha | `.lp7-peca` |
+| Estado do projeto | cartões com a pílula do estado; verde (sucesso) só no que está pronto; 4 + 3 no desktop | `.lp7-estado(-pronto)` |
+| Pausa | Itamaraty e Conselho de Segurança lado a lado (16/10) | `Figura` |
+| Chamada | a caixa de pergunta do app (leva a `/app`) sobre o arco do horizonte, que só nasce quando a seção chega à tela | `.lp7-pergunta`, `ArcoDoHorizonte` |
+| Rodapé | a marca, o descritor, links do app (sem sublinhado) e os créditos | `.lp7-rodape`, `.lp7-link` |
+| Seção de destaque | a luz baixa do palco (`--v4-luz-palco`) atrás do cabeçalho, sem faixa de cor | `.lp7-campo` |
+
+**Sistema de movimento.** Uma curva (`--lp8-curva` = `cubic-bezier(0.23, 1, 0.32, 1)`, a `CURVA_SAIDA` do app) e quatro
+durações, iguais no CSS e no `revela.ts` (`DUR`):
+
+| Token CSS | `DUR` | Uso |
+|---|---|---|
+| `--lp8-dur-micro` | `micro` 0,18 s | cor de link, hover |
+| `--lp8-dur-curta` | `curta` 0,35 s | seta, traço da navegação, borda de cartão |
+| `--lp8-dur-media` | `media` 0,6 s | legenda, texto |
+| `--lp8-dur-longa` | `longa` 0,9 s | títulos, fio de luz do herói |
+
+| Onde | O que acontece | Como |
+|---|---|---|
+| Herói | entra em sequência: selo, IRIS, fio de luz que se abre do centro, frase, apoio, botões, nota | `SEQ(0.12, 0.1)` + `.lp8-abre` (scaleX) |
+| Títulos | sobem 28 px e aparecem, um pouco depois do rótulo | variante `TITULO` |
+| Fotos | abrem como cortina de cima para baixo; a legenda entra 0,7 s depois; a foto desliza ±5% com a rolagem | `CORTINA` (clip-path), `DEPOIS_DA_FOTO`, `useScroll` + `useTransform` (y) |
+| Cartões | sobem em sequência ao entrar | `SURGE` dentro de `SEQ` |
+| Como funciona | a janela cresce de 94% para 100% enquanto sobe até o terço de baixo da tela; dentro, as etapas se marcam e a barra enche | `useScroll` (scale) |
+| Mapa | as relações se desenham (v6) e o Brasil marca a presença com três ondas | `pathLength`, `.lp8-pulso` |
+| Estado do projeto | o ponto da pílula assenta depois do cartão | `ASSENTA` |
+| Navegação | ganha fundo ao sair do topo; a âncora da seção no meio da tela ganha um traço (`aria-current="location"`) | IntersectionObserver, `.lp8-ancora` |
+| Botões | a seta anda 3 px no hover (só mouse); apertar afunda para 97% | `.lp8-seta`, `:active` |
+
+**Regras.** Só `transform`, `opacity` e `clip-path` se movem (60 fps); nada muda de tamanho depois de carregar (CLS
+zero); a foto do topo continua com `fetchpriority="high"`. Com "reduzir movimento" (sistema ou "Reduzir sempre") tudo
+nasce pronto: sem cortina, sem parallax, sem pulso, sem fio que se abre, sem poeira de luz. Com isso a página fica
+parada e completa. Sem números de marketing nem probabilidade.
+
+**Figma.** Página "10 · Landing: problema e solução", quadro "Landing v8 · tom do app + movimento (08/12/2026)", com as
+capturas da página inteira nos dois temas e a nota dos tokens de movimento.

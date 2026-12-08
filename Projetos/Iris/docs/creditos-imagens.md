@@ -16,7 +16,7 @@ lugar de foto. Evitar pessoa identificável em destaque.
 | `porto-*.webp` | Porto de Yangshan, Xangai (Como funciona) | Reb42 | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) | [Wikimedia Commons](https://commons.wikimedia.org/w/index.php?curid=8893647) |
 | `mapa-americas-*.webp` | Americae sive novi orbis nova descriptio, de Abraham Ortelius (Método) | Biblioteca Pública de Boston (maps.bpl.org) | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) | [Wikimedia Commons](https://commons.wikimedia.org/w/index.php?curid=27807511) |
 | `itamaraty-*.webp` | Palácio Itamaraty, Brasília (pausa antes do estado do projeto) | Jorge Luiz Castro | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | [Wikimedia Commons](https://commons.wikimedia.org/w/index.php?curid=123580903) |
-| `conselho-*.webp` | Sala do Conselho de Segurança das Nações Unidas, Nova York (chamada final) | Jdforrester | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | [Wikimedia Commons](https://commons.wikimedia.org/w/index.php?curid=153727366) |
+| `conselho-*.webp` | Sala do Conselho de Segurança das Nações Unidas, Nova York (pausa antes do estado do projeto, ao lado do Itamaraty) | Jdforrester | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | [Wikimedia Commons](https://commons.wikimedia.org/w/index.php?curid=153727366) |
 
 Os dados de cada foto (legenda, texto alternativo, autor, licença e link) estão em
 `frontend/src/components/landing/fotos.ts`. Para trocar uma foto, atualize os dois lugares.

@@ -86,6 +86,9 @@ export function MapaVitrine() {
           })}
           {quadro.nos.map((n, i) => (
             <m.g key={n.iso3} variants={{ oculto: { opacity: 0 }, visivel: { opacity: 1, transition: { duration: 0.35, delay: reduzir ? 0 : 0.1 + i * 0.1 } } }}>
+              {n.iso3 === "BRA" && !reduzir && (
+                <circle aria-hidden="true" className="lp8-pulso" cx={n.x} cy={n.y} r={5.5} fill="none" stroke="var(--color-v3-acao)" strokeWidth={1.5} />
+              )}
               <circle cx={n.x} cy={n.y} r={n.iso3 === "BRA" ? 5.5 : 4.5} fill="var(--color-v3-texto)" stroke="var(--color-v3-superficie)" strokeWidth={2} />
               {n.rotulo && (
                 <text x={n.rotulo.x} y={n.rotulo.y} textAnchor={n.rotulo.ancora} className="mapa-rel-rotulo">

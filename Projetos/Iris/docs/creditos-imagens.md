@@ -11,7 +11,7 @@ lugar de foto. Evitar pessoa identificável em destaque.
 
 | Arquivo | O que mostra | Autor | Licença | Fonte |
 |---|---|---|---|---|
-| `assembleia-*.webp` | Salão da Assembleia Geral das Nações Unidas, Nova York (herói) | Basil D Soufi | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) | [Wikimedia Commons](https://commons.wikimedia.org/w/index.php?curid=15465435) |
+| `assembleia-*.webp` | Salão da Assembleia Geral das Nações Unidas, Nova York (faixa logo abaixo do herói) | Basil D Soufi | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) | [Wikimedia Commons](https://commons.wikimedia.org/w/index.php?curid=15465435) |
 | `bandeiras-*.webp` | Bandeiras diante do Palácio das Nações, Genebra (O problema) | Benoît Prieur | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) | [Wikimedia Commons](https://commons.wikimedia.org/w/index.php?curid=68395952) |
 | `porto-*.webp` | Porto de Yangshan, Xangai (Como funciona) | Reb42 | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) | [Wikimedia Commons](https://commons.wikimedia.org/w/index.php?curid=8893647) |
 | `mapa-americas-*.webp` | Americae sive novi orbis nova descriptio, de Abraham Ortelius (Método) | Biblioteca Pública de Boston (maps.bpl.org) | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) | [Wikimedia Commons](https://commons.wikimedia.org/w/index.php?curid=27807511) |

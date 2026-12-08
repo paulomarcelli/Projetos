@@ -7,20 +7,22 @@
  * No lugar: a serifa editorial nos títulos (Source Serif 4), cor chapada, um degrau de tom entre as superfícies, cantos
  * retos nas fotos e legenda com crédito em cada uma.
  *
- * Sequência: herói (IRIS, frase aprovada, apoio, ação e a nota honesta, ao lado da Assembleia Geral) → temas →
+ * v7.1 (08/12/2026, pedido do Paulo): o herói voltou a ser o da v6 (selo, IRIS em degradê com a poeira de luz, frase
+ * com o trecho em degradê, botões), e a Assembleia Geral virou a faixa logo abaixo dele, abrindo a parte editorial.
+ * Sequência: herói v6 → faixa da Assembleia Geral → temas →
  * problema (bandeiras) → solução (recortes da interface) → como funciona (porto) → método (mapa de Ortelius) → pausa
  * (Itamaraty) → estado do projeto → chamada sobre o Conselho de Segurança → rodapé com o nome e os créditos.
  * Movimento sóbrio: entradas curtas ao rolar e as miniaturas da solução; tudo parado com "reduzir movimento".
  * Sem números de marketing, depoimentos, planos ou pagamento. SEO/OG ficam no index.html e no roteador.
  */
-import { ArrowRight } from "lucide-react";
+import { ArrowDown, ArrowRight } from "lucide-react";
 import { m } from "motion/react";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { LinkDeSalto } from "../../components/common/LinkDeSalto";
 import { Movimento } from "../../components/common/movimento";
 import { Demonstracao } from "../../components/landing/Demonstracao";
-import { Figura, Legenda } from "../../components/landing/Figura";
+import { Figura } from "../../components/landing/Figura";
 import { FOTOS, srcDe, srcsetDe, TODAS_AS_FOTOS } from "../../components/landing/fotos";
 import { HeroiIris } from "../../components/landing/HeroiIris";
 import { Camadas, EstadoDoProjeto } from "../../components/landing/Metodo";
@@ -75,53 +77,49 @@ export function PaginaLanding() {
         <Navegacao />
 
         <main id="conteudo">
-          {/* HERÓI: o nome grande e a frase à esquerda; a Assembleia Geral à direita, até a borda */}
-          <section aria-labelledby="t-heroi" className="lp7-heroi">
-            <m.div initial={inicial} animate="visivel" variants={SEQ(0.09, 0.05)} className="lp7-heroi-texto">
-              <m.div variants={SURGE}>
+          {/* HERÓI (o da v6, restaurado na v7.1 a pedido do Paulo): selo, IRIS com a poeira de luz, a frase, o apoio e as
+              ações, centralizados no palco escuro. Os brilhinhos param com "reduzir movimento" (HeroiIris). */}
+          <section aria-labelledby="t-heroi" className="lp4-palco relative isolate -mt-16 overflow-hidden pt-24 pb-16 sm:pt-28 sm:pb-24">
+            <m.div initial={inicial} animate="visivel" variants={SEQ(0.08, 0.05)} className="mx-auto flex max-w-5xl flex-col items-center px-4 text-center sm:px-6">
+              <m.p variants={SURGE} className="m-0 mb-6">
+                <Link to={ROTAS.inicio} className="v3-pilula min-h-11 bg-v3-superficie/60 px-4 v3-legenda font-medium hover:text-v3-texto">
+                  <span aria-hidden="true" className="size-1.5 rounded-full bg-v3-acao" />
+                  <span className="sm:hidden">IA para Relações Internacionais</span>
+                  <span className="hidden sm:inline">Inteligência artificial para Relações Internacionais</span>
+                  <ArrowRight size={14} aria-hidden="true" />
+                </Link>
+              </m.p>
+              <m.div variants={SURGE} className="flex w-full justify-center">
                 <HeroiIris />
               </m.div>
-              <m.p variants={SURGE} className="m-0 lp7-lema">
-                Pense o amanhã em cenários, a partir dos sinais de hoje.
+              <m.p variants={SURGE} className="relative m-0 -mt-10 mb-5 lp5-lema sm:-mt-16">
+                Pense <span className="lp4-titulo-futuros">o amanhã em cenários</span>,
+                <br className="max-sm:hidden" /> a partir dos sinais de hoje.
               </m.p>
-              <m.p variants={SURGE} className="m-0 lp7-apoio">
+              <m.p variants={SURGE} className="relative m-0 max-w-2xl text-[1.0625rem] leading-relaxed text-v3-texto-2 sm:text-[1.1875rem]">
                 Faça uma pergunta sobre Relações Internacionais. A Iris reúne os sinais nas fontes e desenha três futuros
                 possíveis, como hipóteses, com a marca e a fonte de cada frase.
               </m.p>
-              <m.div variants={SURGE} className="flex flex-wrap items-center gap-x-6 gap-y-3">
-                <Link to={ROTAS.inicio} className="lp7-botao">
+              <m.div variants={SURGE} className="relative mt-8 flex w-full flex-col items-stretch justify-center gap-3 sm:w-auto sm:flex-row sm:items-center">
+                <Link to={ROTAS.inicio} className="v3-botao v3-botao-primario min-h-12 px-6">
                   Começar uma investigação
                   <ArrowRight size={18} aria-hidden="true" />
                 </Link>
-                <LinkDeSalto alvo="solucao" className="lp7-link">
+                <LinkDeSalto alvo="solucao" className="v3-botao v3-botao-secundario min-h-12 px-6">
                   Ver o que a Iris faz
+                  <ArrowDown size={18} aria-hidden="true" />
                 </LinkDeSalto>
               </m.div>
-              <m.p variants={SURGE} className="m-0 lp7-nota">
-                Projeto em desenvolvimento: o motor já gera análises no servidor de testes; esta prévia mostra uma análise
-                de exemplo.
+              <m.p variants={SURGE} className="m-0 mt-6 v3-legenda text-v3-texto-3">
+                Projeto em desenvolvimento: o motor já gera análises no servidor de testes; esta prévia mostra uma análise de exemplo.
               </m.p>
             </m.div>
-            <m.figure
-              initial={inicial}
-              animate="visivel"
-              variants={{ oculto: { opacity: 0 }, visivel: { opacity: 1, transition: { duration: 1, delay: 0.15 } } }}
-              className="lp7-heroi-foto m-0"
-            >
-              <div className="lp7-heroi-quadro">
-                <img
-                  src={srcDe(FOTOS.assembleia, 1280)}
-                  srcSet={srcsetDe(FOTOS.assembleia)}
-                  sizes="(min-width: 1024px) 58vw, 100vw"
-                  alt={FOTOS.assembleia.alt}
-                  fetchPriority="high"
-                  decoding="async"
-                  className="block h-full w-full object-cover"
-                />
-              </div>
-              <Legenda foto={FOTOS.assembleia} />
-            </m.figure>
           </section>
+
+          {/* TRANSIÇÃO: a Assembleia Geral em faixa larga logo abaixo do herói, abrindo a parte editorial */}
+          <div className="lp7-moldura pt-4 sm:pt-8">
+            <Figura foto={FOTOS.assembleia} sizes="(min-width: 1344px) 1280px, 100vw" recorte="21 / 8" prioridade />
+          </div>
 
           {/* TEMAS: uma frase corrida, não uma nuvem de etiquetas */}
           <div className="lp7-moldura py-10">

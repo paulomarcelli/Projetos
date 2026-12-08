@@ -45,10 +45,10 @@ export function Navegacao() {
           ))}
         </ul>
         <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
-          <Link to={ROTAS.entrar} className="inline-flex min-h-11 items-center px-3 text-[0.9375rem] text-v3-texto-2 hover:text-v3-texto">
+          <Link to={ROTAS.entrar} className="v3-botao v3-botao-fantasma max-sm:px-3">
             Entrar
           </Link>
-          <Link to={ROTAS.inicio} className="lp7-botao lp7-botao-pequeno">
+          <Link to={ROTAS.inicio} className="v3-botao v3-botao-primario max-sm:px-3.5">
             Começar
           </Link>
         </div>

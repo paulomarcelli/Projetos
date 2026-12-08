@@ -282,6 +282,87 @@
   color: var(--color-v3-texto);
 }
 
+/* ── herói da v6, restaurado na v7.1 a pedido do Paulo (08/12/2026): o IRIS em degradê com o horizonte e a poeira de
+   luz, o palco com a luz baixa e a frase com o trecho em degradê. É a única parte da página com esses efeitos. ── */
+/* ── herói: um palco mais escuro que a página, com uma luz baixa no horizonte ─────────────────────────────────── */
+.lp4-palco {
+  background:
+    radial-gradient(60% 50% at 50% 0%, var(--v4-luz-palco, transparent), transparent 70%),
+    linear-gradient(to bottom, var(--color-v3-recuo), var(--color-v3-fundo));
+}
+:root[data-tema="claro"] .lp4-palco {
+  background:
+    radial-gradient(60% 50% at 50% 0%, var(--v4-luz-palco, transparent), transparent 70%),
+    linear-gradient(to bottom, var(--color-v3-superficie), var(--color-v3-fundo));
+}
+
+.lp4-titulo-futuros {
+  background: linear-gradient(100deg, var(--color-v3-acao) 10%, var(--color-v3-cenario-b) 60%, var(--color-v3-acao) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+/* com contraste alto do sistema, o gradiente vira cor sólida */
+@media (forced-colors: active) {
+  .lp4-titulo-futuros {
+    background: none;
+    color: CanvasText;
+  }
+}
+
+
+/* ── IRIS com poeira de luz (HeroiIris.tsx e PoeiraDeLuz.tsx, código próprio) ───────────────────────────────────────── */
+.lp5-iris {
+  font-family: var(--font-interface);
+  font-weight: 700;
+  font-size: clamp(6rem, 24vw, 12rem);
+  line-height: 0.95;
+  letter-spacing: -0.02em;
+  /* branco que desce para um prata-azulado */
+  background: linear-gradient(to bottom, var(--color-v3-texto) 30%, color-mix(in oklab, var(--color-v3-texto) 55%, var(--color-v3-acao)));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  padding-bottom: 0.06em;
+}
+@media (forced-colors: active) {
+  .lp5-iris {
+    background: none;
+    color: CanvasText;
+  }
+}
+/* as bordas do horizonte somem numa elipse presa ao alto */
+.lp5-horizonte {
+  mask-image: radial-gradient(350px 200px at top, #000 20%, transparent);
+  -webkit-mask-image: radial-gradient(350px 200px at top, #000 20%, transparent);
+}
+/* o fio de luz do horizonte: o gradiente da IA, que some nas pontas; o largo é o brilho */
+.lp5-fio {
+  position: absolute;
+  inset-inline: 10%;
+  top: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--hz-ia-1) 30%, var(--hz-ia-2) 70%, transparent);
+}
+.lp5-fio-largo {
+  inset-inline: 25%;
+  height: 4px;
+  filter: blur(4px);
+  opacity: 0.8;
+}
+.poeira-de-luz {
+  display: block;
+}
+.lp5-lema {
+  font-family: var(--font-interface);
+  font-weight: 560;
+  font-size: clamp(1.5rem, 3.6vw, 2.5rem);
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+  color: var(--color-v3-texto);
+}
+
 /* ── "digitando" da conversa (Solucao.tsx): pulsa duas vezes e para ─────────────────────────────────────────────── */
 .lp6-ponto {
   animation: lp6-pulsa 0.5s ease-in-out 0.7s 2 both;

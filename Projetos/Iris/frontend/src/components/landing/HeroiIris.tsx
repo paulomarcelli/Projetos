@@ -1,12 +1,32 @@
 /**
- * O título IRIS da landing (v7, design-system-v3 §29). Regra do Paulo: o IRIS grande fica no topo. Na v7 ele ganhou a
- * serifa editorial (Source Serif 4, já no projeto), cor chapada e nenhum efeito: saíram o gradiente da letra, o fio de
- * luz e a poeira de luz (PoeiraDeLuz.tsx ficou sem uso; apagar depende de aprovação).
+ * Palavra IRIS com poeira de luz no herói da landing (código próprio desde 07/12/2026; antes, o "sparkles" do
+ * Aceternity, que não pode ser redistribuído).
+ *
+ * A palavra enorme e, logo abaixo, um horizonte: um fio de luz com o gradiente da IA (um largo e desfocado, um fino) e a
+ * poeira de luz (PoeiraDeLuz, canvas), apagada nas bordas por uma máscara elíptica, para funcionar sobre o fundo com
+ * aurora e nos dois temas. Os pontos são brancos no escuro e azul-noite no claro.
+ *
+ * Movimento: com "reduzir movimento" (sistema ou preferência "Reduzir sempre"), as partículas não sobem e ficam só os
+ * fios. O canvas é decorativo (aria-hidden).
  */
+import { useReducedMotion } from "motion/react";
+import { PoeiraDeLuz } from "./PoeiraDeLuz";
+import { usePreferencias } from "@/store/preferencias";
+
 export function HeroiIris() {
+  const { temaEfetivo, movimento } = usePreferencias();
+  const sistemaReduz = useReducedMotion();
+  const semMovimento = sistemaReduz || movimento === "reduzido";
   return (
-    <h1 id="t-heroi" className="m-0 lp7-iris">
-      IRIS
-    </h1>
+    <div className="flex w-full flex-col items-center">
+      <h1 id="t-heroi" className="relative z-20 m-0 lp5-iris">
+        IRIS
+      </h1>
+      <div aria-hidden="true" className="lp5-horizonte relative h-28 w-[min(40rem,100%)] sm:h-40">
+        <div className="lp5-fio lp5-fio-largo" />
+        <div className="lp5-fio" />
+        {!semMovimento && <PoeiraDeLuz className="h-full w-full" cor={temaEfetivo === "claro" ? "#2a3a78" : "#ffffff"} />}
+      </div>
+    </div>
   );
 }

@@ -1509,3 +1509,12 @@ miniaturas da solução e da demonstração continuam como na v6. Saíram o hove
 390 (DPR 2): 333 KB na abertura e 777 KB no total.
 
 **Sem uso agora (apagar depende de aprovação):** `Recursos.tsx`, `PoeiraDeLuz.tsx`.
+
+### 29.1 Herói da v6 de volta (Sofia, 08/12/2026, pedido do Paulo)
+
+O topo voltou a ser o da v6: o selo, o IRIS centralizado em degradê com o fio de luz e a poeira de luz (PoeiraDeLuz), a
+frase com "o amanhã em cenários" em degradê, o apoio, os dois botões arredondados e a nota honesta; a barra do topo
+voltou aos botões da v6. As classes `.lp4-palco`, `.lp4-titulo-futuros`, `.lp5-*` e `.poeira-de-luz` voltaram ao
+landing.css, só para o herói. A Assembleia Geral saiu do herói e virou uma faixa larga (21/8) logo abaixo dele, com a
+legenda e o crédito: é ela que faz a passagem do palco escuro da v6 para a parte editorial. O resto da v7 fica igual.
+Com "reduzir movimento", a poeira de luz não aparece e ficam só os fios.

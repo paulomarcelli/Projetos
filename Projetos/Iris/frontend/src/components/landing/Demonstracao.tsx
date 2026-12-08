@@ -33,7 +33,7 @@ const LINHAS: { largura: string; marca?: "fato" | "inferencia" | "hipotese"; cit
 
 export function Demonstracao() {
   return (
-    <m.figure initial={useInicial()} whileInView="visivel" viewport={VISTA} variants={SEQ(0.15, 0)} className="m-0 overflow-hidden rounded-[20px] border border-v3-linha-forte bg-v3-superficie shadow-v3-elevada">
+    <m.figure initial={useInicial()} whileInView="visivel" viewport={VISTA} variants={SEQ(0.15, 0)} data-ui className="m-0 overflow-hidden rounded-[6px] border border-v3-linha-forte bg-v3-superficie">
       {/* barra da janela */}
       <div className="flex items-center gap-3 border-b border-v3-linha bg-v3-recuo/60 px-4 py-3">
         <span className="flex gap-1.5" aria-hidden="true">

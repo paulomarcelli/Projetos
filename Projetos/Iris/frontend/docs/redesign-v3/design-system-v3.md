@@ -1470,3 +1470,42 @@ da pergunta da demonstração (EUA × China competição; Brasil–China e Brasi
 O componente inteiro não entrou: ele busca a API (sem hospedagem, mostraria erro no build normal) e o exemplo da
 prévia é um caso real com nomes de pessoas, que a landing não mostra. No celular, países distantes viram marca na
 borda, como no app. O cartão do mapa é largo (2 colunas e 2 linhas no desktop).
+
+## 29. Landing v7: tom editorial e fotos de RI (Sofia, 08/12/2026)
+
+**A ideia:** a página tem o tom de um centro de estudos de relações internacionais. Os lugares onde a política
+internacional acontece aparecem em fotos reais, e a interface da Iris aparece em recortes. Figma: página 10, quadro
+"L3 · Landing v7 · 1440 · Escuro · herói editorial", com a foto e as regras abaixo dele.
+
+**O que saiu (a "cara de IA"):** degradê no texto (IRIS, "o amanhã em cenários", "de onde veio") e no fundo do herói;
+a poeira de luz e o fio de luz sob o IRIS; o arco luminoso da chamada; a estrela da ponte; o selo em pílula
+"Inteligência artificial para…"; o rótulo azul acima de cada título; os cartões de vidro com desfoque; a sombra
+violeta e a subida no hover; os ícones de linha do problema; os cartões iguais do método e do estado do projeto.
+
+**O que entrou:**
+
+| Peça | Regra |
+|---|---|
+| Tipografia | Source Serif 4 (já no projeto, `--font-serifa`) nos títulos: IRIS `clamp(6.5rem, 15vw, 13.5rem)`, peso 600, entrelinha 0,8; títulos de seção `clamp(2rem, 3.6vw, 3.25rem)`, peso 500; subtítulos 1,375rem. Inter no texto: apoio 1,125rem na tinta cheia, corpo 1rem em `texto-2`, nota e legenda em `texto-3`. |
+| Moldura | `.lp7-moldura`: 1280 px de conteúdo e margens de 16 px (celular) ou 32 px. Grid de 12 colunas, assimetria dentro dele. Seções a `clamp(5rem, 9vw, 8.5rem)`. |
+| Cor | Tokens v3 sem valor novo. Campo alternado com `superficie` (degrau de tom, sem fio nem sombra). Azul só na ação. Véu chapado `rgb(7 10 20 / 0.66)` sob o texto da chamada. |
+| Botão | `.lp7-botao`: chapado, canto de 2 px, 48 px de altura; `.lp7-botao-claro` sobre foto. A ação secundária é um link sublinhado (`.lp7-link`). |
+| Fotos | `Figura` (WebP em 3 larguras, `srcset` + `sizes`, lazy fora do topo, `aspect-ratio` fixo, recorte 3/2 abaixo de 1024 px) com `Legenda` (o que é + autor e licença com link). Lista e licenças: `docs/creditos-imagens.md`; dados: `components/landing/fotos.ts`. |
+| Herói | Texto à esquerda (5 de 12), a Assembleia Geral até a borda direita (7 de 12), altura da tela menos a barra. No celular, a foto vem depois do texto. |
+| Problema | Bandeiras (4/5) à esquerda; título, apoio e as quatro dores em lista de duas colunas (título em serifa e uma frase). |
+| Solução | Os cinco recortes da interface (`data-ui`) em peças chapadas `fundo` sobre o campo `superficie`, cantos de 6 px; o mapa de Conjuntura segue no cartão largo. |
+| Como funciona | Título e o porto lado a lado; a janela de demonstração embaixo (canto de 6 px, sem sombra). |
+| Método | As quatro marcas como lista de definição (chip à esquerda, sentido à direita) ao lado do mapa de Ortelius. |
+| Pausa | O Itamaraty em 21/9, a única imagem sem texto ao lado. |
+| Projeto | Duas colunas, "Pronto" e "Ainda não", em linhas de tabela. |
+| Chamada | O Conselho de Segurança em tela cheia, véu chapado, título em serifa branco e o botão claro. |
+| Rodapé | O nome volta grande em serifa; links simples; os créditos de todas as fotos. |
+
+**Movimento (mais sóbrio):** títulos e blocos sobem 16 px e aparecem; as fotos assentam (escala 1,03 → 1, 0,9 s); as
+miniaturas da solução e da demonstração continuam como na v6. Saíram o hover com subida e a ponte. Tudo para com
+"reduzir movimento" (`useInicial`).
+
+**Peso das imagens (medido):** desktop 1440 (DPR 1): 256 KB na abertura e 802 KB com a página toda rolada; celular
+390 (DPR 2): 333 KB na abertura e 777 KB no total.
+
+**Sem uso agora (apagar depende de aprovação):** `Recursos.tsx`, `PoeiraDeLuz.tsx`.

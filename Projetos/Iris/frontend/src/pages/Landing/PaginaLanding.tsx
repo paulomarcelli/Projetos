@@ -1,274 +1,297 @@
 /**
- * Landing pública da Iris, direção v4 (design-system-v3 §17 revista na §18.8, 04/12/2026).
+ * Landing pública da Iris, v7 (design-system-v3 §29, 08/12/2026). Histórico: v4 (§17/§18.8), v5 (§27), v6 (§28).
  *
- * v5 (§27, 07/12/2026): a ideia em uma frase é "veja de onde vem cada resposta". O herói mantém o IRIS grande; depois
- * vêm o problema (quatro dores reais) e a solução mostrada com miniaturas da interface que tocam uma vez ao rolar.
- * Ideia anterior (v4): um título grande sobre o presente e os futuros, com o horizonte que se abre em centelhas. Depois, a página fala a língua do app: Inter, cantos arredondados, tokens v3 nos dois
- * temas (escuro por padrão; claro pelo sistema ou pela preferência), e nada de cara de jornal.
+ * A ideia em uma frase: a Iris pensa o mundo das relações internacionais em cenários, e a página tem o tom de um
+ * centro de estudos, com fotos reais dos lugares onde a política internacional acontece. Por isso a v7 tirou o que
+ * dava cara de IA: degradês, vidro, brilhos, estrelinhas, selo em pílula, rótulo acima de título e cartões com ícone.
+ * No lugar: a serifa editorial nos títulos (Source Serif 4), cor chapada, um degrau de tom entre as superfícies, cantos
+ * retos nas fotos e legenda com crédito em cada uma.
  *
- * Sequência: herói (selo → IRIS → lema → texto → CTA → nota honesta) → temas → problema → ponte com a estrela →
- * solução (miniaturas) → como funciona (ilustração rotulada) → método (quatro marcas) → estado real → chamada → rodapé.
- * Movimento: as centelhas do herói, a entrada curta do herói e as miniaturas da solução (uma vez cada); tudo para com
- * "reduzir movimento". Sem números de marketing, depoimentos, planos ou pagamento. SEO/OG ficam no index.html e no roteador.
+ * Sequência: herói (IRIS, frase aprovada, apoio, ação e a nota honesta, ao lado da Assembleia Geral) → temas →
+ * problema (bandeiras) → solução (recortes da interface) → como funciona (porto) → método (mapa de Ortelius) → pausa
+ * (Itamaraty) → estado do projeto → chamada sobre o Conselho de Segurança → rodapé com o nome e os créditos.
+ * Movimento sóbrio: entradas curtas ao rolar e as miniaturas da solução; tudo parado com "reduzir movimento".
+ * Sem números de marketing, depoimentos, planos ou pagamento. SEO/OG ficam no index.html e no roteador.
  */
-import { ArrowDown, ArrowRight } from "lucide-react";
-import { m, type Variants } from "motion/react";
+import { ArrowRight } from "lucide-react";
+import { m } from "motion/react";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
-import { ArcoDoHorizonte } from "../../components/common/Horizonte";
 import { LinkDeSalto } from "../../components/common/LinkDeSalto";
-import { EstrelaIris, MarcaDaPlataforma } from "../../components/common/Marca";
 import { Movimento } from "../../components/common/movimento";
-import { HeroiIris } from "../../components/landing/HeroiIris";
 import { Demonstracao } from "../../components/landing/Demonstracao";
+import { Figura, Legenda } from "../../components/landing/Figura";
+import { FOTOS, srcDe, srcsetDe, TODAS_AS_FOTOS } from "../../components/landing/fotos";
+import { HeroiIris } from "../../components/landing/HeroiIris";
 import { Camadas, EstadoDoProjeto } from "../../components/landing/Metodo";
 import { Navegacao } from "../../components/landing/Navegacao";
 import { Problema } from "../../components/landing/Problema";
 import { Solucao } from "../../components/landing/Solucao";
 import { TEMAS } from "../../components/landing/conteudo";
+import { SEQ, SURGE, useInicial, VISTA } from "../../components/landing/revela";
 import { MARCA } from "../../config/marca";
 import { ROTAS } from "../../config/rotas";
 import "../../components/landing/landing.css";
-import { SEQ, SURGE, useInicial, VISTA } from "../../components/landing/revela";
 
 const ANO = new Date().getFullYear();
-const SAIDA = [0.23, 1, 0.32, 1] as const;
 
-const ENTRADA: Variants = {
-  oculto: {},
-  visivel: { transition: { staggerChildren: 0.08, delayChildren: 0.05 } },
-};
-const ITEM: Variants = {
-  oculto: { opacity: 0, y: 12 },
-  visivel: { opacity: 1, y: 0, transition: { duration: 0.5, ease: SAIDA } },
-};
-
-/** Cabeçalho de seção: rótulo, título e apoio; a seção pode ficar numa faixa de superfície. */
-function Secao({ id, rotulo, titulo, texto, faixa = false, sinal, children }: { id: string; rotulo: string; titulo: ReactNode; texto?: string; faixa?: boolean; sinal?: ReactNode; children: ReactNode }) {
-  const inicial = useInicial();
+/** Bloco que entra ao rolar: filhos com `SURGE` sobem 16 px e aparecem, em sequência. */
+function Entra({ children, className = "", as = "div" }: { children: ReactNode; className?: string; as?: "div" | "header" }) {
+  const C = as === "header" ? m.header : m.div;
   return (
-    <section id={id} aria-labelledby={`t-${id}`} className={`scroll-mt-16 ${faixa ? "lp4-faixa" : ""}`}>
-      <div className="mx-auto flex w-full max-w-6xl flex-col gap-10 px-4 py-20 sm:px-6 sm:py-28">
-        {/* v4: título à esquerda, apoio à direita no desktop (o mesmo bloco centralizado em toda seção deixava a página
-            num ritmo só) */}
-        <m.div
-          initial={inicial}
-          whileInView="visivel"
-          viewport={VISTA}
-          variants={SEQ(0.1, 0)}
-          className="grid gap-4 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] md:items-end md:gap-12"
-        >
-          <m.div variants={SURGE} className="flex flex-col gap-3">
-            <p className="m-0 flex items-center gap-2 v3-rotulo text-v3-acao">
-              {sinal}
-              {rotulo}
-            </p>
-            <h2 id={`t-${id}`} className="m-0 lp4-secao-titulo">
-              {titulo}
-            </h2>
-          </m.div>
-          {texto && (
-            <m.p variants={SURGE} className="m-0 max-w-[46ch] text-[1.0625rem] leading-relaxed text-v3-texto-2">
-              {texto}
-            </m.p>
-          )}
-        </m.div>
-        {children}
-      </div>
-    </section>
-  );
-}
-
-/** Chamada final: título, apoio e botões sobem em sequência. */
-function ChamadaFinal({ children }: { children: ReactNode }) {
-  return (
-    <m.div initial={useInicial()} whileInView="visivel" viewport={VISTA} variants={SEQ(0.12, 0)} className="relative mx-auto flex max-w-2xl flex-col items-center gap-7 text-center">
+    <C initial={useInicial()} whileInView="visivel" viewport={VISTA} variants={SEQ(0.1, 0)} className={className}>
       {children}
-    </m.div>
+    </C>
   );
 }
 
-/** Os temas aparecem um a um, da esquerda para a direita (só opacidade: a linha não pula). */
-function TemasEmFila() {
+/** Título de seção em serifa; o apoio vai ao lado no desktop. */
+function Cabecalho({ id, titulo, texto, className = "" }: { id: string; titulo: ReactNode; texto?: ReactNode; className?: string }) {
   return (
-    <m.ul
-      initial={useInicial()}
-      whileInView="visivel"
-      viewport={VISTA}
-      variants={SEQ(0.06, 0.2)}
-      className="mx-auto m-0 flex max-w-5xl list-none flex-wrap items-center justify-center gap-x-7 gap-y-2 p-0"
-    >
-      {TEMAS.map((t) => (
-        <m.li key={t} variants={{ oculto: { opacity: 0 }, visivel: { opacity: 1, transition: { duration: 0.4 } } }} className="v3-legenda font-medium text-v3-texto-2">
-          {t}
-        </m.li>
-      ))}
-    </m.ul>
-  );
-}
-
-/** Ponte entre o problema e a solução: a linha desce e a estrela da Iris acende no fim (uma vez). */
-function Ponte() {
-  return (
-    <m.div aria-hidden="true" initial={useInicial()} whileInView="visivel" viewport={VISTA} className="flex flex-col items-center gap-3 -mt-10 sm:-mt-16">
-      <m.span
-        className="lp6-ponte origin-top"
-        variants={{ oculto: { scaleY: 0 }, visivel: { scaleY: 1, transition: { duration: 0.7, ease: SAIDA } } }}
-      />
-      <m.span variants={{ oculto: { opacity: 0, scale: 0.7, rotate: -30 }, visivel: { opacity: 1, scale: 1, rotate: 0, transition: { duration: 0.6, delay: 0.55, ease: SAIDA } } }}>
-        <EstrelaIris tamanho={40} />
-      </m.span>
-    </m.div>
+    <Entra as="header" className={`grid gap-5 lg:grid-cols-12 lg:items-end lg:gap-8 ${className}`}>
+      <m.h2 variants={SURGE} id={`t-${id}`} className="m-0 lp7-titulo lg:col-span-7">
+        {titulo}
+      </m.h2>
+      {texto && (
+        <m.p variants={SURGE} className="m-0 lp7-apoio lg:col-span-5">
+          {texto}
+        </m.p>
+      )}
+    </Entra>
   );
 }
 
 export function PaginaLanding() {
+  const inicial = useInicial();
   return (
     <Movimento>
-      <div className="iris-v3 min-h-dvh bg-v3-fundo text-v3-texto">
+      <div className="iris-v3 lp7 min-h-dvh bg-v3-fundo text-v3-texto">
         <LinkDeSalto
           alvo="conteudo"
-          className="sr-only z-[60] rounded-full bg-v3-primario px-4 py-2 text-v3-sobre-primario focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
+          className="sr-only z-[60] bg-v3-primario px-4 py-2 text-v3-sobre-primario focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
         >
           Pular para o conteúdo
         </LinkDeSalto>
         <Navegacao />
 
         <main id="conteudo">
-          {/* HERÓI */}
-          <section aria-labelledby="t-heroi" className="lp4-palco relative isolate -mt-16 overflow-hidden pt-24 pb-16 sm:pt-28 sm:pb-24">
-            <m.div initial="oculto" animate="visivel" variants={ENTRADA} className="mx-auto flex max-w-5xl flex-col items-center px-4 text-center sm:px-6">
-              <m.p variants={ITEM} className="m-0 mb-6">
-                <Link to={ROTAS.inicio} className="v3-pilula min-h-11 bg-v3-superficie/60 px-4 v3-legenda font-medium hover:text-v3-texto">
-                  <span aria-hidden="true" className="size-1.5 rounded-full bg-v3-acao" />
-                  <span className="sm:hidden">IA para Relações Internacionais</span>
-                  <span className="hidden sm:inline">Inteligência artificial para Relações Internacionais</span>
-                  <ArrowRight size={14} aria-hidden="true" />
-                </Link>
-              </m.p>
-
-              {/* IRIS com centelhas (21st.dev "sparkles"): a palavra é o horizonte; abaixo dela, poeira de futuros */}
-              <m.div variants={ITEM} className="flex w-full justify-center">
+          {/* HERÓI: o nome grande e a frase à esquerda; a Assembleia Geral à direita, até a borda */}
+          <section aria-labelledby="t-heroi" className="lp7-heroi">
+            <m.div initial={inicial} animate="visivel" variants={SEQ(0.09, 0.05)} className="lp7-heroi-texto">
+              <m.div variants={SURGE}>
                 <HeroiIris />
               </m.div>
-
-              <m.p variants={ITEM} className="relative m-0 -mt-10 mb-5 lp5-lema sm:-mt-16">
-                Pense <span className="lp4-titulo-futuros">o amanhã em cenários</span>,
-                <br className="max-sm:hidden" /> a partir dos sinais de hoje.
+              <m.p variants={SURGE} className="m-0 lp7-lema">
+                Pense o amanhã em cenários, a partir dos sinais de hoje.
               </m.p>
-
-              <m.p variants={ITEM} className="relative m-0 max-w-2xl text-[1.0625rem] leading-relaxed text-v3-texto-2 sm:text-[1.1875rem]">
-                Faça uma pergunta sobre Relações Internacionais. A Iris reúne os sinais nas fontes e desenha três futuros possíveis, como hipóteses,
-                com a marca e a fonte de cada frase.
+              <m.p variants={SURGE} className="m-0 lp7-apoio">
+                Faça uma pergunta sobre Relações Internacionais. A Iris reúne os sinais nas fontes e desenha três futuros
+                possíveis, como hipóteses, com a marca e a fonte de cada frase.
               </m.p>
-
-              <m.div variants={ITEM} className="relative mt-8 flex w-full flex-col items-stretch justify-center gap-3 sm:w-auto sm:flex-row sm:items-center">
-                <Link to={ROTAS.inicio} className="v3-botao v3-botao-primario min-h-12 px-6">
+              <m.div variants={SURGE} className="flex flex-wrap items-center gap-x-6 gap-y-3">
+                <Link to={ROTAS.inicio} className="lp7-botao">
                   Começar uma investigação
                   <ArrowRight size={18} aria-hidden="true" />
                 </Link>
-                <LinkDeSalto alvo="solucao" className="v3-botao v3-botao-secundario min-h-12 px-6">
+                <LinkDeSalto alvo="solucao" className="lp7-link">
                   Ver o que a Iris faz
-                  <ArrowDown size={18} aria-hidden="true" />
                 </LinkDeSalto>
               </m.div>
-
-              <m.p variants={ITEM} className="m-0 mt-6 v3-legenda text-v3-texto-3">
-                Projeto em desenvolvimento: o motor já gera análises no servidor de testes; esta prévia mostra uma análise de exemplo.
+              <m.p variants={SURGE} className="m-0 lp7-nota">
+                Projeto em desenvolvimento: o motor já gera análises no servidor de testes; esta prévia mostra uma análise
+                de exemplo.
               </m.p>
             </m.div>
+            <m.figure
+              initial={inicial}
+              animate="visivel"
+              variants={{ oculto: { opacity: 0 }, visivel: { opacity: 1, transition: { duration: 1, delay: 0.15 } } }}
+              className="lp7-heroi-foto m-0"
+            >
+              <div className="lp7-heroi-quadro">
+                <img
+                  src={srcDe(FOTOS.assembleia, 1280)}
+                  srcSet={srcsetDe(FOTOS.assembleia)}
+                  sizes="(min-width: 1024px) 58vw, 100vw"
+                  alt={FOTOS.assembleia.alt}
+                  fetchPriority="high"
+                  decoding="async"
+                  className="block h-full w-full object-cover"
+                />
+              </div>
+              <Legenda foto={FOTOS.assembleia} />
+            </m.figure>
           </section>
 
-          {/* TEMAS (v4): uma linha de texto com separadores, não uma nuvem de pílulas. São rótulos, não botões. */}
-          <div className="border-y border-v3-linha px-4 py-5 sm:px-6">
+          {/* TEMAS: uma frase corrida, não uma nuvem de etiquetas */}
+          <div className="lp7-moldura py-10">
             <h2 className="sr-only">Temas que a Iris investiga</h2>
-            <TemasEmFila />
+            <p className="m-0 max-w-5xl lp7-temas">
+              {TEMAS.map((t, i) => (
+                <span key={t}>
+                  {t}
+                  {i < TEMAS.length - 1 && <span aria-hidden="true"> · </span>}
+                </span>
+              ))}
+            </p>
           </div>
 
-          <Secao
-            id="problema"
-            rotulo="O problema"
-            titulo="Estudar o mundo hoje é separar fato de palpite."
-            texto="Quem estuda ou trabalha com Relações Internacionais conhece a rotina: muita coisa para ler, pouco tempo e textos que não dizem de onde tiraram o que afirmam."
-          >
-            <Problema />
-          </Secao>
+          {/* PROBLEMA: as bandeiras de um lado, as quatro dores do outro */}
+          <section id="problema" aria-labelledby="t-problema" className="lp7-secao scroll-mt-16">
+            <div className="lp7-moldura grid gap-12 lg:grid-cols-12 lg:gap-8">
+              <Figura foto={FOTOS.bandeiras} sizes="(min-width: 1024px) 40vw, 100vw" recorte="4 / 5" className="lg:col-span-5 max-lg:order-2" />
+              <div className="flex flex-col gap-10 lg:col-span-6 lg:col-start-7">
+                <Entra className="flex flex-col gap-5">
+                  <m.h2 variants={SURGE} id="t-problema" className="m-0 lp7-titulo">
+                    Estudar o mundo hoje é separar fato de palpite.
+                  </m.h2>
+                  <m.p variants={SURGE} className="m-0 lp7-apoio">
+                    Quem estuda ou trabalha com Relações Internacionais conhece a rotina: muita coisa para ler, pouco tempo
+                    e textos que não dizem de onde tiraram o que afirmam.
+                  </m.p>
+                </Entra>
+                <Problema />
+              </div>
+            </div>
+          </section>
 
-          {/* Ponte: uma linha desce do problema até a estrela da Iris, que abre a solução */}
-          <Ponte />
+          {/* SOLUÇÃO: recortes da interface */}
+          <section id="solucao" aria-labelledby="t-solucao" className="lp7-secao lp7-campo scroll-mt-16">
+            <div className="lp7-moldura flex flex-col gap-12">
+              <Cabecalho
+                id="solucao"
+                titulo="Cada frase diz o que é e de onde veio."
+                texto="Você faz a pergunta. A Iris monta a análise, marca cada frase, desenha os cenários e mostra quem está envolvido. Depois, você conversa com ela para ir mais fundo."
+              />
+              <Solucao />
+            </div>
+          </section>
 
-          <Secao
-            id="solucao"
-            rotulo="O que a Iris faz"
-            titulo={
-              <>
-                Cada frase diz o que é e <span className="lp4-titulo-futuros">de onde veio.</span>
-              </>
-            }
-            texto="Você faz a pergunta. A Iris monta a análise, marca cada frase, desenha os cenários e mostra quem está envolvido. Depois, você conversa com ela para ir mais fundo."
-          >
-            <Solucao />
-          </Secao>
+          {/* COMO FUNCIONA: o porto ao lado do título (a pergunta do exemplo é sobre comércio), depois a janela */}
+          <section id="demonstracao" aria-labelledby="t-demonstracao" className="lp7-secao scroll-mt-16">
+            <div className="lp7-moldura flex flex-col gap-12">
+              <div className="grid gap-10 lg:grid-cols-12 lg:items-end lg:gap-8">
+                <Entra className="flex flex-col gap-5 lg:col-span-6">
+                  <m.h2 variants={SURGE} id="t-demonstracao" className="m-0 lp7-titulo">
+                    Da pergunta à análise, à vista.
+                  </m.h2>
+                  <m.p variants={SURGE} className="m-0 lp7-apoio">
+                    A análise fica de um lado e a conversa do outro. Os cenários vêm logo abaixo, cada um com as suas
+                    premissas.
+                  </m.p>
+                </Entra>
+                <Figura foto={FOTOS.porto} sizes="(min-width: 1024px) 42vw, 100vw" recorte="16 / 10" className="lg:col-span-5 lg:col-start-8" />
+              </div>
+              <Demonstracao />
+            </div>
+          </section>
 
-          <Secao
-            id="demonstracao"
-            faixa
-            rotulo="Como funciona"
-            titulo="Da pergunta à análise, à vista."
-            texto="A análise fica de um lado e a conversa do outro. Os cenários vêm logo abaixo, cada um com as suas premissas."
-          >
-            <Demonstracao />
-          </Secao>
+          {/* MÉTODO: o mapa antigo ao lado das quatro marcas */}
+          <section id="metodo" aria-labelledby="t-metodo" className="lp7-secao lp7-campo scroll-mt-16">
+            <div className="lp7-moldura grid gap-12 lg:grid-cols-12 lg:gap-8">
+              <div className="flex flex-col gap-10 lg:col-span-6">
+                <Entra className="flex flex-col gap-5">
+                  <m.h2 variants={SURGE} id="t-metodo" className="m-0 lp7-titulo">
+                    Quatro marcas, a mesma régua em toda resposta.
+                  </m.h2>
+                  <m.p variants={SURGE} className="m-0 lp7-apoio">
+                    A Iris separa o que as fontes registram, o que se deduz delas, o que pode acontecer e onde a base acaba.
+                  </m.p>
+                </Entra>
+                <Camadas />
+              </div>
+              <Figura foto={FOTOS.mapa} sizes="(min-width: 1024px) 40vw, 100vw" className="lg:col-span-5 lg:col-start-8 lg:self-center" />
+            </div>
+          </section>
 
-          <Secao id="metodo" rotulo="Método" titulo="Quatro marcas, a mesma régua em toda resposta." texto="A Iris separa o que as fontes registram, o que se deduz delas, o que pode acontecer e onde a base acaba.">
-            <Camadas />
-          </Secao>
+          {/* PAUSA: o Itamaraty, a única imagem sem texto ao lado */}
+          <div className="lp7-moldura lp7-secao-curta">
+            <Figura foto={FOTOS.itamaraty} sizes="(min-width: 1280px) 1200px, 100vw" recorte="21 / 9" />
+          </div>
 
-          <Secao id="projeto" faixa rotulo="Estado do projeto" titulo="O que já existe e o que vem a seguir." texto="Cada parte da plataforma com o seu estado real, sem data prometida.">
-            <EstadoDoProjeto />
-          </Secao>
+          {/* ESTADO DO PROJETO */}
+          <section id="projeto" aria-labelledby="t-projeto" className="lp7-secao scroll-mt-16">
+            <div className="lp7-moldura flex flex-col gap-12">
+              <Cabecalho id="projeto" titulo="O que já existe e o que vem a seguir." texto="Cada parte da plataforma com o seu estado real, sem data prometida." />
+              <EstadoDoProjeto />
+            </div>
+          </section>
 
-          {/* CHAMADA FINAL */}
-          <section aria-labelledby="t-chamada" className="lp4-palco relative isolate overflow-hidden px-4 py-24 sm:px-6 sm:py-32">
-            <ArcoDoHorizonte className="hz-arco-chamada" />
-            <ChamadaFinal>
-              <m.h2 variants={SURGE} id="t-chamada" className="m-0 lp4-secao-titulo">
+          {/* CHAMADA FINAL: sobre a sala do Conselho de Segurança, com um véu neutro sob o texto */}
+          <section aria-labelledby="t-chamada" className="lp7-chamada">
+            <img
+              src={srcDe(FOTOS.conselho, 1280)}
+              srcSet={srcsetDe(FOTOS.conselho)}
+              sizes="100vw"
+              alt=""
+              loading="lazy"
+              decoding="async"
+              className="absolute inset-0 h-full w-full object-cover"
+            />
+            <div aria-hidden="true" className="lp7-veu" />
+            <Entra className="lp7-moldura relative flex flex-col items-start gap-6 py-28 sm:py-40">
+              <m.h2 variants={SURGE} id="t-chamada" className="m-0 lp7-titulo lp7-sobre-foto">
                 Faça a primeira pergunta.
               </m.h2>
-              <m.p variants={SURGE} className="m-0 max-w-[44ch] text-[1.0625rem] leading-relaxed text-v3-texto-2">
+              <m.p variants={SURGE} className="m-0 max-w-[44ch] text-[1.125rem] leading-relaxed lp7-sobre-foto">
                 A resposta traz três futuros possíveis para você examinar, com a marca e a fonte de cada frase.
               </m.p>
-              <m.p variants={SURGE} className="m-0 flex w-full flex-col items-stretch justify-center gap-3 sm:w-auto sm:flex-row sm:items-center">
-                <Link to={ROTAS.inicio} className="v3-botao v3-botao-primario min-h-12 px-6">
+              <m.p variants={SURGE} className="m-0 flex flex-wrap items-center gap-x-6 gap-y-3">
+                <Link to={ROTAS.inicio} className="lp7-botao lp7-botao-claro">
                   Começar uma investigação
                   <ArrowRight size={18} aria-hidden="true" />
                 </Link>
-                <Link to={ROTAS.entrar} className="v3-botao v3-botao-secundario min-h-12 px-6">
+                <Link to={ROTAS.entrar} className="lp7-link lp7-sobre-foto">
                   Entrar
                 </Link>
               </m.p>
-            </ChamadaFinal>
+            </Entra>
+            <p className="lp7-moldura relative m-0 pb-5 lp7-legenda lp7-legenda-clara">
+              {FOTOS.conselho.legenda} Foto:{" "}
+              <a href={FOTOS.conselho.pagina} target="_blank" rel="noopener noreferrer">
+                {FOTOS.conselho.autor}
+              </a>
+              ,{" "}
+              <a href={FOTOS.conselho.licencaUrl} target="_blank" rel="noopener noreferrer">
+                {FOTOS.conselho.licenca}
+              </a>
+              .
+            </p>
           </section>
         </main>
 
-        <footer className="border-t border-v3-linha">
-          <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-10 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-            <div className="flex flex-col gap-2">
-              <MarcaDaPlataforma altura={22} />
-              <p className="m-0 v3-legenda text-v3-texto-3">{MARCA.descritor}. Projeto em desenvolvimento.</p>
+        {/* RODAPÉ: o nome volta grande; links simples; créditos de todas as fotos */}
+        <footer className="lp7-rodape">
+          <div className="lp7-moldura flex flex-col gap-10 py-14">
+            <p className="m-0 lp7-iris-rodape" aria-hidden="true">
+              IRIS
+            </p>
+            <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between">
+              <p className="m-0 max-w-[40ch] lp7-nota">{MARCA.descritor}. Projeto em desenvolvimento.</p>
+              <nav aria-label="Rodapé" className="flex flex-wrap gap-x-6 gap-y-2">
+                {[
+                  [ROTAS.inicio, "Começar"],
+                  [ROTAS.entrar, "Entrar"],
+                  [ROTAS.criarConta, "Criar conta"],
+                ].map(([para, rotulo]) => (
+                  <Link key={para} to={para} className="lp7-link inline-flex min-h-11 items-center">
+                    {rotulo}
+                  </Link>
+                ))}
+              </nav>
             </div>
-            <nav aria-label="Rodapé" className="flex flex-wrap gap-1">
-              {[
-                [ROTAS.inicio, "Começar"],
-                [ROTAS.entrar, "Entrar"],
-                [ROTAS.criarConta, "Criar conta"],
-              ].map(([para, rotulo]) => (
-                <Link key={para} to={para} className="inline-flex min-h-11 items-center rounded-[10px] px-3 v3-legenda font-medium text-v3-texto-2 hover:bg-v3-recuo hover:text-v3-texto">
-                  {rotulo}
-                </Link>
-              ))}
-            </nav>
-            <p className="m-0 v3-legenda text-v3-texto-3">© {ANO} Iris</p>
+            <p className="m-0 lp7-creditos">
+              Fotos de acervos abertos, via Wikimedia Commons:{" "}
+              {TODAS_AS_FOTOS.map((f, i) => (
+                <span key={f.arquivo}>
+                  <a href={f.pagina} target="_blank" rel="noopener noreferrer">
+                    {f.autor}
+                  </a>{" "}
+                  ({f.licenca}){i < TODAS_AS_FOTOS.length - 1 ? "; " : "."}
+                </span>
+              ))}{" "}
+              © {ANO} Iris.
+            </p>
           </div>
         </footer>
       </div>

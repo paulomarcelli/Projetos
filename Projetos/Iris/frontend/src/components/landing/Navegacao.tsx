@@ -31,24 +31,24 @@ export function Navegacao() {
     <header
       className={`sticky top-0 z-50 transition-[background-color,border-color] duration-200 ${rolou ? "border-b border-v3-linha bg-v3-fundo/95" : "border-b border-transparent"}`}
     >
-      <nav aria-label="Principal" className="mx-auto flex h-16 max-w-6xl items-center gap-4 px-4 sm:px-6 lg:gap-6">
+      <nav aria-label="Principal" className="lp7-moldura flex h-16 items-center gap-4 lg:gap-6">
         <Link to={ROTAS.landing} aria-label="Iris, início" className="flex min-h-11 shrink-0 items-center rounded-[10px]">
           <MarcaDaPlataforma altura={24} />
         </Link>
         <ul className="m-0 hidden list-none gap-1 p-0 lg:flex">
           {ANCORAS.map((a) => (
             <li key={a.alvo}>
-              <LinkDeSalto alvo={a.alvo} className="inline-flex min-h-11 items-center rounded-[10px] px-3 v3-legenda font-medium text-v3-texto-2 hover:bg-v3-recuo hover:text-v3-texto">
+              <LinkDeSalto alvo={a.alvo} className="inline-flex min-h-11 items-center px-3 text-[0.9375rem] text-v3-texto-2 hover:text-v3-texto">
                 {a.rotulo}
               </LinkDeSalto>
             </li>
           ))}
         </ul>
         <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
-          <Link to={ROTAS.entrar} className="v3-botao v3-botao-fantasma max-sm:px-3">
+          <Link to={ROTAS.entrar} className="inline-flex min-h-11 items-center px-3 text-[0.9375rem] text-v3-texto-2 hover:text-v3-texto">
             Entrar
           </Link>
-          <Link to={ROTAS.inicio} className="v3-botao v3-botao-primario max-sm:px-3.5">
+          <Link to={ROTAS.inicio} className="lp7-botao lp7-botao-pequeno">
             Começar
           </Link>
         </div>

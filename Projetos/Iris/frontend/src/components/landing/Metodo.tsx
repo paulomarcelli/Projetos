@@ -1,9 +1,9 @@
 /**
- * Método e estado do projeto (v4, §17/§18.8), em tokens v3.
- * - `Camadas`: as quatro marcas de toda resposta com o Chip epistêmico do app (Fato, Inferência, Hipótese, Limitação). O grafismo
- *   "presente e três futuros" saiu daqui na v5: os três caminhos agora aparecem na solução, e repetir cansava.
- * - `EstadoDoProjeto` (v5, §27): o estado real da plataforma, tirado do README ("O que já existe"): pronto, desligado,
- *   preparada e a fazer, com forma e palavra (círculo cheio = pronto; tracejado = ainda não). Nenhum número de marketing.
+ * Método e estado do projeto (landing v7, design-system-v3 §29), em tokens v3, sem cartão de vidro.
+ * - `Camadas`: as quatro marcas de toda resposta (Fato, Inferência, Hipótese, Limitação) como uma lista de definição:
+ *   o Chip epistêmico do app à esquerda, o que a marca quer dizer à direita.
+ * - `EstadoDoProjeto`: o estado real da plataforma (README, "O que já existe") em duas colunas, "Pronto" e "Ainda não",
+ *   com a palavra do estado em cada linha (círculo cheio = pronto; vazio = ainda não). Nenhum número de marketing.
  */
 import { m } from "motion/react";
 import { ChipEpistemico } from "../v3/primitivos";
@@ -14,43 +14,50 @@ const TIPO = { Fato: "fato", Inferência: "inferencia", Hipótese: "hipotese", L
 
 export function Camadas() {
   return (
-    <div className="flex flex-col gap-10">
-      <m.ol initial={useInicial()} whileInView="visivel" viewport={VISTA} variants={SEQ(0.12, 0)} className="m-0 grid list-none gap-4 p-0 sm:grid-cols-2 lg:grid-cols-4">
-        {CAMADAS.map((c) => (
-          <m.li variants={SURGE} key={c.rotulo} className="hz-cartao-futuro lp6-elevar flex flex-col gap-3 p-5 sm:p-6">
-            <span className="flex items-center justify-between gap-3">
-              <ChipEpistemico tipo={TIPO[c.rotulo as keyof typeof TIPO]} />
-              <span aria-hidden="true" className="hz-astro" />
-            </span>
-            <h3 className="m-0 v3-subtitulo text-v3-texto">{c.titulo}</h3>
-            <p className="m-0 v3-corpo text-v3-texto-2">{c.texto}</p>
-          </m.li>
-        ))}
-      </m.ol>
-    </div>
+    <m.dl initial={useInicial()} whileInView="visivel" viewport={VISTA} variants={SEQ(0.1, 0)} className="m-0 flex flex-col gap-7">
+      {CAMADAS.map((c) => (
+        <m.div key={c.rotulo} variants={SURGE} className="grid gap-2 sm:grid-cols-[8rem_minmax(0,1fr)] sm:gap-6">
+          <dt className="pt-1">
+            <ChipEpistemico tipo={TIPO[c.rotulo as keyof typeof TIPO]} />
+          </dt>
+          <dd className="m-0 flex flex-col gap-1">
+            <span className="lp7-subtitulo">{c.titulo}</span>
+            <span className="lp7-corpo">{c.texto}</span>
+          </dd>
+        </m.div>
+      ))}
+    </m.dl>
   );
 }
 
 export function EstadoDoProjeto() {
+  const grupos = [
+    { titulo: "Pronto", itens: ESTADO_PROJETO.filter((e) => e.estado === "pronto") },
+    { titulo: "Ainda não", itens: ESTADO_PROJETO.filter((e) => e.estado !== "pronto") },
+  ];
   return (
-    <m.ol initial={useInicial()} whileInView="visivel" viewport={VISTA} variants={SEQ(0.07, 0)} className="m-0 grid list-none gap-3 p-0 sm:grid-cols-2 lg:grid-cols-4">
-      {ESTADO_PROJETO.map((e) => {
-        const pronto = e.estado === "pronto";
-        return (
-          <m.li variants={SURGE} key={e.titulo} className="hz-cartao-futuro lp6-elevar flex flex-col gap-3 p-5">
-            <span
-              className={`inline-flex w-fit items-center gap-1.5 rounded-full border px-2.5 py-0.5 v3-legenda font-medium ${
-                pronto ? "border-v3-acao bg-v3-acao-suave text-v3-acao" : "border-dashed border-v3-linha-forte text-v3-texto-2"
-              }`}
-            >
-              <span aria-hidden="true" className={`size-2 rounded-full ${pronto ? "bg-v3-acao" : "border border-dashed border-current"}`} />
-              {ROTULO_ESTADO[e.estado]}
-            </span>
-            <h3 className="m-0 v3-subtitulo text-v3-texto">{e.titulo}</h3>
-            <p className="m-0 v3-legenda text-v3-texto-2">{e.texto}</p>
-          </m.li>
-        );
-      })}
-    </m.ol>
+    <m.div initial={useInicial()} whileInView="visivel" viewport={VISTA} variants={SEQ(0.12, 0)} className="grid gap-12 lg:grid-cols-2 lg:gap-8">
+      {grupos.map((g) => (
+        <m.section key={g.titulo} variants={SURGE} aria-label={g.titulo} className="flex flex-col">
+          <ul className="m-0 flex list-none flex-col p-0">
+            {g.itens.map((e) => {
+              const pronto = e.estado === "pronto";
+              return (
+                <li key={e.titulo} className="lp7-linha grid gap-1 py-5 sm:grid-cols-[11rem_minmax(0,1fr)] sm:gap-6">
+                  <span className={`flex items-center gap-2 lp7-estado ${pronto ? "lp7-estado-pronto" : ""}`}>
+                    <span aria-hidden="true" className={`size-2 rounded-full ${pronto ? "bg-current" : "border border-current"}`} />
+                    {ROTULO_ESTADO[e.estado]}
+                  </span>
+                  <span className="flex flex-col gap-1">
+                    <span className="lp7-subtitulo-pequeno">{e.titulo}</span>
+                    <span className="lp7-corpo">{e.texto}</span>
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        </m.section>
+      ))}
+    </m.div>
   );
 }

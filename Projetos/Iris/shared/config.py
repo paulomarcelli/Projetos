@@ -37,7 +37,7 @@ class Settings(BaseSettings):
 
     # Provedor de IA (shared/llm/provedores.py). DeepSeek é o padrão; a OpenAI continua disponível.
     # As chaves são opcionais: só são exigidas quando o cliente é usado, e nunca aparecem em erro.
-    llm_provider: Literal["deepseek", "openai"] = "deepseek"
+    llm_provider: Literal["deepseek", "openai", "catalysts"] = "deepseek"
     deepseek_api_key: SecretStr | None = None
     deepseek_base_url: str = Field(default="https://api.deepseek.com", min_length=1)
     # Modelo por tipo de tarefa. Vazio = padrão do provedor (DeepSeek: flash para extração, resposta
@@ -69,6 +69,12 @@ class Settings(BaseSettings):
     )
     openai_timeout_seconds: float = Field(default=30.0, gt=0, le=300)
     openai_max_retries: int = Field(default=2, ge=0, le=5)
+
+    # Catalysts (revenda com API compatível com a OpenAI; LLM_PROVIDER=catalysts). A resposta dela
+    # vem com `usage` zerado: a Iris estima os tokens localmente para o TokenGuard e o Monitor.
+    catalysts_api_key: SecretStr | None = None
+    catalysts_base_url: str = Field(default="https://api-mytokenscata.online/v1", min_length=1)
+    catalysts_model: str = Field(default="gpt-5.6-terra", min_length=1)
 
     # NVIDIA (API do catálogo, compatível com a OpenAI). Opcional: uma tarefa só vai para a NVIDIA
     # se NVIDIA_MODEL_<TAREFA> estiver definido; se a NVIDIA falhar (429, 5xx, tempo), a mesma
@@ -265,6 +271,7 @@ class Settings(BaseSettings):
     @field_validator(
         "openai_api_key",
         "deepseek_api_key",
+        "catalysts_api_key",
         "nvidia_api_key",
         "nvidia_model_extracao",
         "nvidia_model_resposta",
@@ -287,7 +294,7 @@ class Settings(BaseSettings):
             return None
         return valor
 
-    @field_validator("deepseek_base_url", "nvidia_base_url")
+    @field_validator("deepseek_base_url", "nvidia_base_url", "catalysts_base_url")
     @classmethod
     def _deepseek_com_https(cls, valor: str) -> str:
         """A chave vai no cabeçalho: só https (ou a própria máquina, para testes locais)."""
@@ -324,7 +331,11 @@ class Settings(BaseSettings):
     @property
     def llm_configured(self) -> bool:
         """Há chave para o provedor escolhido em LLM_PROVIDER."""
-        chave = self.deepseek_api_key if self.llm_provider == "deepseek" else self.openai_api_key
+        chave = {
+            "deepseek": self.deepseek_api_key,
+            "openai": self.openai_api_key,
+            "catalysts": self.catalysts_api_key,
+        }[self.llm_provider]
         return chave is not None
 
 

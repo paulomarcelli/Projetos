@@ -45,7 +45,7 @@ function Resumo({ investigacoes, sinais, variaveis, carregando }: { investigacoe
     <section aria-label="Resumo do monitoramento" className="v4-painel-resumo">
       <dl className="v4-grade-resumo m-0 grid grid-cols-2 sm:grid-cols-3">
         <Numero i={0} rotulo="Investigações" valor={carregando ? esqueleto : investigacoes} apoio="Com sinais para acompanhar" />
-        <Numero i={1} rotulo="Sinais definidos" valor={carregando ? esqueleto : sinais} apoio={carregando ? "Lendo as análises…" : `Em ${plural(variaveis, "variável", "variáveis")}`} />
+        <Numero i={1} rotulo="Sinais definidos" valor={carregando ? esqueleto : sinais} apoio={carregando ? "Lendo as análises…" : sinais ? `Em ${plural(variaveis, "variável", "variáveis")}` : "Nenhum definido ainda"} />
         <Numero
           i={2}
           rotulo="Fonte automática"
@@ -339,14 +339,14 @@ export function PaginaMonitoramento() {
               </div>
             ) : (
               <EstadoV3
-                titulo="Nenhum sinal para acompanhar ainda"
+                titulo="Nenhuma investigação com sinais ainda"
                 acao={
                   <Link to={ROTAS.inicio} className="v3-botao v3-botao-secundario">
                     Começar uma investigação
                   </Link>
                 }
               >
-                Nenhuma investigação com sinais ainda. Cada análise processada define o que observar e qual cenário cada sinal reforça ou enfraquece; eles aparecem aqui.
+                Cada análise processada define o que observar e qual cenário cada sinal reforça ou enfraquece. Quando houver uma, os sinais dela aparecem aqui.
               </EstadoV3>
             )}
           </section>

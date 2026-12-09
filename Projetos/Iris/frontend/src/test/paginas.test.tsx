@@ -131,6 +131,10 @@ describe("rotas", () => {
     const { unmount } = em("/app/monitoramento");
     expect(screen.getByText("O monitoramento ainda não está ligado")).toBeInTheDocument();
     expect(screen.getByText(/Nenhuma investigação com sinais ainda/)).toBeInTheDocument();
+    // a fonte automática aparece como desligada, e o exemplo de formato vem marcado como exemplo
+    expect(screen.getByText("Desligada")).toBeInTheDocument();
+    expect(screen.getByText("Exemplo de formato")).toBeInTheDocument();
+    expect(screen.queryByText(/%/)).not.toBeInTheDocument();
     unmount();
     em("/app/linha-do-tempo");
     expect(screen.getByText("A linha do tempo se monta a partir das suas investigações")).toBeInTheDocument();

@@ -7,14 +7,14 @@
  */
 import { m } from "motion/react";
 import { ChipEpistemico } from "../v3/primitivos";
-import { ASSENTA, SEQ, SURGE, useInicial, VISTA } from "./revela";
+import { ASSENTA, BLOCO, SEQ, SURGE, useInicial, VISTA } from "./revela";
 import { CAMADAS, ESTADO_PROJETO, ROTULO_ESTADO } from "./conteudo";
 
 const TIPO = { Fato: "fato", Inferência: "inferencia", Hipótese: "hipotese", Limitação: "limitacao" } as const;
 
 export function Camadas() {
   return (
-    <m.dl initial={useInicial()} whileInView="visivel" viewport={VISTA} variants={SEQ(0.1, 0)} className="lp7-peca m-0 flex flex-col divide-y divide-v3-linha px-5">
+    <m.dl initial={useInicial()} whileInView="visivel" viewport={VISTA} variants={BLOCO(0.08)} className="lp7-peca m-0 flex flex-col divide-y divide-v3-linha px-5">
       {CAMADAS.map((c) => (
         <m.div key={c.rotulo} variants={SURGE} className="grid gap-2 py-5 sm:grid-cols-[8rem_minmax(0,1fr)] sm:gap-5">
           <dt className="pt-0.5">

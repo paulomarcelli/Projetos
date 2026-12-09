@@ -19,7 +19,7 @@ import { m, useReducedMotion, useScroll, useTransform, type Variants } from "mot
 import { useRef } from "react";
 import { MarcaDaPlataforma } from "../common/Marca";
 import { CURVA_SAIDA } from "../common/movimento";
-import { ASSENTA, CRESCE, DESLIZA, SEQ, SURGE, useInicial, VISTA } from "./revela";
+import { ASSENTA, BLOCO, CRESCE, DESLIZA, SEQ, SURGE, useInicial, VISTA } from "./revela";
 import { ChipEpistemico, COR_CENARIO, LetraCenario } from "../v3/primitivos";
 import { CENARIOS } from "./conteudo";
 
@@ -38,10 +38,10 @@ export function Demonstracao() {
   const reduzir = useReducedMotion();
   const palco = useRef<HTMLDivElement>(null);
   const { scrollYProgress } = useScroll({ target: palco, offset: ["start end", "start 0.35"] });
-  const escala = useTransform(scrollYProgress, [0, 1], reduzir ? [1, 1] : [0.94, 1]);
+  const escala = useTransform(scrollYProgress, [0, 1], reduzir ? [1, 1] : [0.97, 1]);
   return (
     <m.div ref={palco} style={{ scale: escala, transformOrigin: "50% 0%" }}>
-    <m.figure initial={useInicial()} whileInView="visivel" viewport={VISTA} variants={SEQ(0.15, 0)} data-ui className="m-0 overflow-hidden rounded-[var(--radius-v3-painel)] border border-v3-linha-forte bg-v3-superficie shadow-[var(--shadow-v3-elevada)]">
+    <m.figure initial={useInicial()} whileInView="visivel" viewport={VISTA} variants={BLOCO(0.15, 0.05)} data-ui className="m-0 overflow-hidden rounded-[var(--radius-v3-painel)] border border-v3-linha-forte bg-v3-superficie shadow-[var(--shadow-v3-elevada)]">
       {/* barra da janela */}
       <div className="flex items-center gap-3 border-b border-v3-linha bg-v3-recuo/60 px-4 py-3">
         <span className="flex gap-1.5" aria-hidden="true">

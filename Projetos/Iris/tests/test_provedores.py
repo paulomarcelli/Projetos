@@ -252,3 +252,76 @@ def test_cliente_cumpre_o_protocolo_antigo(make_settings):
 def test_criar_cliente_sem_chave(make_settings):
     with pytest.raises(LLMNotConfiguredError):
         criar_cliente(make_settings())
+
+
+# ---------------------------------------------------------------- Catalysts
+
+
+def test_catalysts_usa_endereco_e_modelo_proprios(make_settings):
+    s = make_settings(llm_provider="catalysts", catalysts_api_key="x")
+    assert s.llm_configured
+    assert s.catalysts_base_url == "https://api-mytokenscata.online/v1"
+    assert all(modelo_da_tarefa(s, t) == "gpt-5.6-terra" for t in ("extracao", "raciocinio"))
+    assert (
+        modelo_da_tarefa(
+            make_settings(llm_provider="catalysts", catalysts_model="gpt-6-sol"), "resposta"
+        )
+        == "gpt-6-sol"
+    )
+    assert not make_settings(llm_provider="catalysts", openai_api_key="x").llm_configured
+
+
+def test_catalysts_exige_https(make_settings):
+    with pytest.raises(ValueError, match="https"):
+        make_settings(llm_provider="catalysts", catalysts_base_url="http://revenda.exemplo/v1")
+
+
+def test_catalysts_sem_chave_erro_claro(make_settings):
+    with pytest.raises(LLMNotConfiguredError, match="CATALYSTS_API_KEY"):
+        criar_provedor(make_settings(llm_provider="catalysts"))
+
+
+def test_catalysts_monta_o_pedido_com_max_tokens_e_sem_thinking(make_settings):
+    sdk = sdk_falso(resposta(modelo="gpt-5.6-terra"))
+    prov = criar_provedor(make_settings(llm_provider="catalysts", catalysts_api_key="x"), sdk=sdk)
+    prov.completar(
+        PedidoLLM(mensagens=[{"role": "user", "content": "oi"}], max_tokens=50),
+        modelo="gpt-5.6-terra",
+        pensar=True,
+    )
+    pedido = sdk.chamadas[0]
+    assert pedido["max_tokens"] == 50 and "max_completion_tokens" not in pedido
+    assert "extra_body" not in pedido and "reasoning_effort" not in pedido
+
+
+def test_usage_zerado_vira_estimativa_e_entra_no_custo(make_settings):
+    zerado = resposta(
+        texto="resposta com algum texto",
+        modelo="gpt-5.6-terra",
+        entrada=0,
+        saida=0,
+        acerto=None,
+        falha=None,
+    )
+    sdk = sdk_falso(zerado)
+    s = make_settings(llm_provider="catalysts", catalysts_api_key="x")
+    monitor = MonitorEmMemoria()
+    c = criar_cliente(s, sdk=sdk, monitor=monitor)
+    r = c.completar("pergunta da análise", tarefa="resposta", usar_cache=False)
+    mensagens = [{"role": "user", "content": "pergunta da análise"}]
+    assert r.tokens_entrada == estimar_mensagens(mensagens)
+    assert r.tokens_saida == estimar_tokens("resposta com algum texto")
+    assert r.extras.get("tokens_estimados") is True
+    ev = monitor.eventos[0]
+    assert ev.provedor == "catalysts" and ev.tokens_entrada > 0 and ev.tokens_saida > 0
+    assert ev.custo_usd is not None and ev.custo_usd > 0
+
+
+def test_usage_real_nao_e_substituido(make_settings):
+    sdk = sdk_falso(resposta(entrada=100, saida=10))
+    prov = criar_provedor(make_settings(), sdk=sdk)
+    r = prov.completar(
+        PedidoLLM(mensagens=[{"role": "user", "content": "oi"}]), modelo="deepseek-flash"
+    )
+    assert (r.tokens_entrada, r.tokens_saida) == (100, 10)
+    assert "tokens_estimados" not in r.extras

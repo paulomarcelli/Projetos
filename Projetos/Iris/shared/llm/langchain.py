@@ -148,6 +148,11 @@ def criar_chat(
             raise LLMNotConfiguredError("OPENAI_API_KEY não está configurada.")
         chave, base_url = settings.openai_api_key, settings.openai_base_url
         timeout, tentativas = settings.openai_timeout_seconds, settings.openai_max_retries
+    elif settings.llm_provider == "catalysts":
+        if settings.catalysts_api_key is None:
+            raise LLMNotConfiguredError("CATALYSTS_API_KEY não está configurada.")
+        chave, base_url = settings.catalysts_api_key, settings.catalysts_base_url
+        timeout, tentativas = settings.llm_timeout_seconds, settings.llm_max_retries
     else:
         if settings.deepseek_api_key is None:
             raise LLMNotConfiguredError("DEEPSEEK_API_KEY não está configurada.")

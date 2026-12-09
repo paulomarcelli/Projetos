@@ -527,6 +527,7 @@ Variáveis (todas documentadas em `.env.example`):
 | `MAX_PDF_PAGES` | Páginas máximas por PDF (padrão 2000). |
 | `LLM_PROVIDER`, `DEEPSEEK_API_KEY`, `DEEPSEEK_BASE_URL`, `LLM_MODEL_*`, `LLM_*_TOKENS`, `LLM_TOKEN_BUDGET` | Provedor de LLM (DeepSeek por padrão), modelo por tarefa e limites. |
 | `OPENAI_API_KEY`, `OPENAI_MODEL`, `OPENAI_BASE_URL`, `OPENAI_TIMEOUT_SECONDS`, `OPENAI_MAX_RETRIES` | Provedor alternativo (`LLM_PROVIDER=openai`). |
+| `CATALYSTS_API_KEY`, `CATALYSTS_MODEL`, `CATALYSTS_BASE_URL` | Revenda compatível com a OpenAI (`LLM_PROVIDER=catalysts`). O `usage` vem zerado, então os tokens são estimados localmente; o custo real é o saldo no site da Catalysts. |
 | `EMBEDDINGS_BACKEND`, `EMBEDDING_MODEL`, `EMBEDDING_DIM`, `RERANK_BACKEND`, `RERANK_MODEL`, `RAG_K_INICIAL`, `RAG_K_MAXIMO`, `RAG_MAX_POR_FONTE` | Embeddings e rerank locais e recuperação adaptativa. |
 
 Valores inválidos fazem a API (e as migrações) pararem na inicialização com uma mensagem que cita **o nome** da variável e o motivo, nunca o valor.

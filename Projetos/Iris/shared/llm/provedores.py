@@ -3,6 +3,9 @@
 
     TokenGuard (estimativa antes de chamar) → cache versionado → provedor → Monitor
 
+Catalysts (`LLM_PROVIDER=catalysts`): revenda compatível com a OpenAI; um modelo só
+(`CATALYSTS_MODEL`) em todas as tarefas. Como o `usage` dela vem zerado, os tokens são estimados.
+
 Configuração por ambiente (shared/config.py): LLM_PROVIDER, DEEPSEEK_BASE_URL, DEEPSEEK_API_KEY,
 LLM_MODEL_<TAREFA>. Modelos conferidos em 04/12/2026 em GET https://api.deepseek.com/models e em
 https://api-docs.deepseek.com/quick_start/pricing:
@@ -42,7 +45,7 @@ from shared.llm.erros import (
     LLMUnavailableError,
     traduzir_erro,
 )
-from shared.llm.tokens import estimar_mensagens
+from shared.llm.tokens import estimar_mensagens, estimar_tokens
 
 logger = logging.getLogger(__name__)
 
@@ -77,6 +80,9 @@ OPENAI = PerfilDoProvedor(
 )
 NVIDIA = PerfilDoProvedor(
     "nvidia", "NVIDIA", "NVIDIA_API_KEY", "NVIDIA_MODEL_*", "max_tokens", False, True
+)
+CATALYSTS = PerfilDoProvedor(
+    "catalysts", "Catalysts", "CATALYSTS_API_KEY", "CATALYSTS_MODEL", "max_tokens", False
 )
 ERROS_QUE_CAEM_NA_RESERVA = (LLMRateLimitError, LLMUnavailableError)
 
@@ -117,6 +123,8 @@ def modelo_da_tarefa(settings: Settings, tarefa: str) -> str:
         return configurado
     if settings.llm_provider == "openai":
         return settings.openai_model
+    if settings.llm_provider == "catalysts":
+        return settings.catalysts_model
     return _PADRAO_DEEPSEEK[tarefa]
 
 
@@ -183,15 +191,24 @@ class ProvedorCompativelOpenAI:
         texto = (escolha.message.content or "") if escolha is not None else ""
         uso = getattr(resposta, "usage", None)
         detalhes = getattr(uso, "completion_tokens_details", None)
+        entrada = getattr(uso, "prompt_tokens", None)
+        saida = getattr(uso, "completion_tokens", None)
+        extras: dict[str, Any] = {}
+        if not entrada and not saida:
+            # Sem contagem do provedor (a Catalysts devolve `usage` zerado): estima aqui, para o
+            # orçamento e o custo não ficarem em zero. O raciocínio oculto não entra na estimativa.
+            entrada = estimar_mensagens(pedido.mensagens)
+            saida = estimar_tokens(texto)
+            extras["tokens_estimados"] = True
         return RespostaLLM(
             texto=texto,
             modelo=getattr(resposta, "model", None) or modelo,
-            tokens_entrada=getattr(uso, "prompt_tokens", None),
-            tokens_saida=getattr(uso, "completion_tokens", None),
+            tokens_entrada=entrada,
+            tokens_saida=saida,
             tokens_cache_acerto=getattr(uso, "prompt_cache_hit_tokens", None) or 0,
-            tokens_cache_falha=getattr(uso, "prompt_cache_miss_tokens", None)
-            or (getattr(uso, "prompt_tokens", None) or 0),
+            tokens_cache_falha=getattr(uso, "prompt_cache_miss_tokens", None) or (entrada or 0),
             tokens_raciocinio=getattr(detalhes, "reasoning_tokens", None) or 0,
+            extras=extras,
             provedor=self.perfil.nome,
         )
 
@@ -229,6 +246,15 @@ def criar_provedor(settings: Settings, *, sdk: Any | None = None) -> ProvedorCom
             base_url=settings.openai_base_url,
             timeout=settings.openai_timeout_seconds,
             max_retries=settings.openai_max_retries,
+            sdk=sdk,
+        )
+    if settings.llm_provider == "catalysts":
+        return ProvedorCompativelOpenAI(
+            CATALYSTS,
+            settings.catalysts_api_key,
+            base_url=settings.catalysts_base_url,
+            timeout=settings.llm_timeout_seconds,
+            max_retries=settings.llm_max_retries,
             sdk=sdk,
         )
     return ProvedorCompativelOpenAI(

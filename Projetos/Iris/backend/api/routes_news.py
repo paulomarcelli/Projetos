@@ -58,8 +58,8 @@ def llm_nao_configurado() -> ErroDocumento:
     return ErroDocumento(
         503,
         "llm_not_configured",
-        "Configure o provedor de LLM (LLM_PROVIDER e DEEPSEEK_API_KEY ou OPENAI_API_KEY) para usar "
-        "perguntas com IA.",
+        "Configure o provedor de LLM (LLM_PROVIDER e DEEPSEEK_API_KEY, OPENAI_API_KEY ou "
+        "CATALYSTS_API_KEY) para usar perguntas com IA.",
     )
 
 

@@ -52,6 +52,25 @@ function LadoDaMarca() {
   );
 }
 
+/** Enquanto uma tela de conta carrega: o esqueleto do formulário, para o cartão não encolher a uma faixa vazia. */
+function EsperaDoCartao() {
+  return (
+    <div aria-hidden="true" className="flex flex-col gap-6">
+      <div className="flex flex-col gap-3">
+        <span className="v3-esqueleto block h-7 w-32" />
+        <span className="v3-esqueleto block h-4 w-3/4" />
+      </div>
+      {[0, 1].map((i) => (
+        <div key={i} className="flex flex-col gap-2">
+          <span className="v3-esqueleto block h-3.5 w-16" />
+          <span className="v3-esqueleto block h-11 w-full" />
+        </div>
+      ))}
+      <span className="v3-esqueleto block h-11 w-full rounded-full" />
+    </div>
+  );
+}
+
 function VoltarAoSite() {
   return (
     <Link to={ROTAS.landing} className="inline-flex min-h-11 items-center gap-1.5 rounded-[10px] px-2 v3-legenda font-medium text-v3-texto-2 hover:text-v3-texto">
@@ -73,9 +92,26 @@ export function LayoutConta() {
       primeira.current = false;
       return;
     }
-    const t = window.setTimeout(() => area.current?.querySelector<HTMLElement>("h1")?.focus({ preventScroll: true }), 240);
+    // rev7: a tela nova pode ainda estar carregando (sob demanda) quando a saída termina; espera o h1 aparecer (até 3 s)
+    // em vez de tentar uma vez só e deixar o foco no <body>.
+    let t = 0;
+    let tentativas = 0;
+    const focar = () => {
+      const h1 = area.current?.querySelector<HTMLElement>("h1");
+      if (h1) h1.focus({ preventScroll: true });
+      else if (tentativas++ < 30) t = window.setTimeout(focar, 100);
+    };
+    t = window.setTimeout(focar, 240);
     return () => window.clearTimeout(t);
   }, [local.pathname]);
+
+  // rev7: as quatro telas de conta são leves; buscá-las logo evita o cartão vazio na primeira troca.
+  useEffect(() => {
+    void import("./PaginaEntrar");
+    void import("./PaginaCriarConta");
+    void import("./PaginaRecuperarSenha");
+    void import("./PaginaRedefinirSenha");
+  }, []);
 
   return (
     <Movimento>
@@ -103,7 +139,7 @@ export function LayoutConta() {
                   exit={{ opacity: 0, transform: "translateY(-6px)", filter: "blur(2px)", transition: { duration: 0.14, ease: CURVA_SAIDA } }}
                 >
                   {/* Cada tela é carregada sob demanda: a espera fica dentro do cartão, sem piscar a moldura. */}
-                  <Suspense fallback={null}>{outlet}</Suspense>
+                  <Suspense fallback={<EsperaDoCartao />}>{outlet}</Suspense>
                 </m.div>
               </AnimatePresence>
             </div>

@@ -485,3 +485,9 @@ Uma linha por tarefa. Resultado: **perfeito** (sem retrabalho), **com ajustes** 
   meça `scrollWidth` e use `overflow-x: clip` no contêiner.
 - 04/12/2026 · Iris Horizonte: a "cara de jornal" vinha de rótulo em caixa-alta espaçada, numeração 1/01, faixa lateral
   colorida e títulos 650. A assinatura nova é o arco do horizonte (uma vez por tela, nunca sob texto).
+
+- **09/12/2026 · Iris rev7.** Sem Apple no login, só Google (decisão do Paulo). A plataforma (/app) anima só com CSS
+  (`.v4-surge` com `--i`); Motion só na landing e nas telas de conta. Para capturas da Iris: `vite --mode previa`
+  (HashRouter, dados de exemplo) e `page.route('**/auth/eu')` para ligar o Google. `whileInView` com 30% deixava cartão
+  vazio no pé da tela: use 15% + margem, e a moldura entra junto (BLOCO).
+| 09/12/2026 | Iris rev7 para a apresentação: Monitoramento, login só com Google, landing e passada visual; 9 commits locais em iris/rev7-correcoes | com ajustes (Apple pedida e depois retirada) | cerca de 2 h | sem créditos | Confirmar provedores com o Paulo antes de codar. |

@@ -530,3 +530,91 @@
   border: 1px dashed var(--color-v3-linha-forte);
   border-radius: 8px;
 }
+
+/* ------------------------------------------------------------------ telas de conta: cartão e provedores (rev7) */
+/* No celular, o formulário fica solto na página (o cartão só comeria largura); do tablet em diante, um cartão chapado
+   de superfície, com fio e a sombra elevada, centrado na metade direita. */
+@media (min-width: 640px) {
+  .v4-cartao-conta {
+    background: var(--color-v3-superficie);
+    border: 1px solid var(--color-v3-linha);
+    border-radius: 18px;
+    box-shadow: var(--shadow-v3-elevada);
+    padding: 36px 36px 32px;
+    max-width: 452px !important;
+  }
+}
+/* Botões de provedor: 44 px, largura toda, o logo à esquerda do texto. As cores seguem as diretrizes de cada marca. */
+.v4-botao-provedor {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: var(--radius-v3-padrao);
+  border: 1px solid transparent;
+  font-weight: 500;
+  font-size: calc(0.9375rem * var(--escala-texto, 1));
+  line-height: 1.2;
+  white-space: nowrap;
+  text-decoration: none;
+  transition: background-color 140ms var(--ease-saida), border-color 140ms var(--ease-saida), transform 160ms var(--ease-saida);
+}
+.v4-botao-provedor:active {
+  transform: scale(0.98);
+}
+/* Google, tema escuro (padrão do app): fundo #131314, fio #8E918F, texto #E3E3E3 */
+.v4-provedor-google {
+  background: #131314;
+  border-color: #8e918f;
+  color: #e3e3e3;
+}
+/* Apple, tema escuro: botão branco, texto e maçã pretos */
+.v4-provedor-apple {
+  background: #ffffff;
+  color: #000000;
+}
+:root[data-tema="claro"] .v4-provedor-google {
+  background: #ffffff;
+  border-color: #747775;
+  color: #1f1f1f;
+}
+:root[data-tema="claro"] .v4-provedor-apple {
+  background: #000000;
+  color: #ffffff;
+}
+@media (hover: hover) and (pointer: fine) {
+  .v4-provedor-google:hover {
+    background: #1c1d1f;
+  }
+  .v4-provedor-apple:hover {
+    background: #e8e8ea;
+  }
+  :root[data-tema="claro"] .v4-provedor-google:hover {
+    background: #f4f5f6;
+  }
+  :root[data-tema="claro"] .v4-provedor-apple:hover {
+    background: #1f1f21;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .v4-botao-provedor:active {
+    transform: none;
+  }
+}
+.v4-divisor-ou {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--color-v3-texto-3);
+  font-size: calc(0.8125rem * var(--escala-texto, 1));
+}
+.v4-divisor-ou::before,
+.v4-divisor-ou::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--color-v3-linha-forte);
+}

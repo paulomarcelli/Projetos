@@ -7,8 +7,10 @@
  * grafismo "presente e três futuros" continua, agora ao fundo e em baixa opacidade, com a legenda no rodapé.
  * - Barra do topo (64 px; 80 no desktop): lockup à esquerda, "← Voltar ao site" à direita, em todos os tamanhos.
  * - Ordem no DOM = ordem visual (M5): a marca e a volta ao site vêm antes do `main` no Tab.
- * - Troca de tela: o conteúdo do cartão sai (8 px para cima + opacidade, 160 ms) e o novo entra (8 px de baixo,
- *   220 ms); com "reduzir movimento", só a opacidade (Motion com reducedMotion="user"). O foco vai para o h1 novo.
+ * - Troca de tela (rev7): o conteúdo do cartão sai (6 px para cima, opacidade e 2 px de desfoque, 140 ms) e o novo
+ *   entra (10 px de baixo, 280 ms, curva de saída); com "reduzir movimento", só a opacidade (Motion com
+ *   reducedMotion="user"). O foco vai para o h1 novo.
+ * - Cartão (rev7): do tablet em diante, superfície com fio e sombra elevada (.v4-cartao-conta, v4.css).
  */
 import { ArrowLeft } from "lucide-react";
 import { AnimatePresence, m } from "motion/react";
@@ -22,7 +24,7 @@ import { ChipEpistemico } from "../../components/v3/primitivos";
 import { MARCA } from "../../config/marca";
 import { ROTAS } from "../../config/rotas";
 
-const TIPO = { Fato: "fato", Inferência: "inferencia", Hipótese: "hipotese" } as const;
+const TIPO = { Fato: "fato", Inferência: "inferencia", Hipótese: "hipotese", Limitação: "limitacao" } as const;
 
 /**
  * v4 (Sofia, 04/12/2026): o lado da marca, só em telas largas. Diz o que a Iris faz e como ela separa o que sabe do
@@ -96,9 +98,9 @@ export function LayoutConta() {
               <AnimatePresence mode="wait" initial={false}>
                 <m.div
                   key={local.pathname}
-                  initial={{ opacity: 0, transform: "translateY(8px)" }}
-                  animate={{ opacity: 1, transform: "translateY(0px)", transition: { duration: 0.22, ease: CURVA_SAIDA } }}
-                  exit={{ opacity: 0, transform: "translateY(-8px)", transition: { duration: 0.16, ease: CURVA_SAIDA } }}
+                  initial={{ opacity: 0, transform: "translateY(10px)", filter: "blur(2px)" }}
+                  animate={{ opacity: 1, transform: "translateY(0px)", filter: "blur(0px)", transition: { duration: 0.28, ease: CURVA_SAIDA } }}
+                  exit={{ opacity: 0, transform: "translateY(-6px)", filter: "blur(2px)", transition: { duration: 0.14, ease: CURVA_SAIDA } }}
                 >
                   {/* Cada tela é carregada sob demanda: a espera fica dentro do cartão, sem piscar a moldura. */}
                   <Suspense fallback={null}>{outlet}</Suspense>

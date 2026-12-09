@@ -8,6 +8,8 @@
  *
  * Validação: no envio, com mensagem específica por campo e foco no primeiro inválido; as regras
  * da senha ficam visíveis o tempo todo e são marcadas enquanto se digita.
+ * Provedores (rev7): o mesmo "Continuar com o Google" (e, quando o servidor tiver, "Continuar com a Apple") da
+ * entrada, no alto e só quando configurados; a conta nasce no servidor na volta do provedor.
  * Resultado: `ok` mostra o estado "confirme o e-mail" (só depois do servidor); `indisponivel`
  * (situação atual) diz que nenhuma conta foi criada.
  */
@@ -15,6 +17,7 @@ import { Lock, Mail, MailCheck, User } from "lucide-react";
 import { useId, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import {
+  AreaDeProvedores,
   BotaoEnviar,
   Campo,
   CampoSenha,
@@ -24,6 +27,7 @@ import {
   ResultadoIndisponivel,
   ResumoDeErros,
   TituloAuth,
+  useProvedores,
 } from "../../components/autenticacao/pecas";
 import { autenticacao, type CampoAuth, type ResultadoAuth } from "../../services/autenticacao";
 import { validarEmail, validarSenhaNova } from "../../utils/validadores";
@@ -42,6 +46,7 @@ export function PaginaCriarConta() {
   const [carregando, setCarregando] = useState(false);
   const [resultado, setResultado] = useState<ResultadoAuth | null>(null);
   const navegar = useNavigate();
+  const provedores = useProvedores();
 
   const enviar = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -88,6 +93,7 @@ export function PaginaCriarConta() {
   return (
     <div className="flex flex-col gap-6">
       <TituloAuth titulo="Crie a sua conta">Só o necessário para começar: nome, e-mail e senha.</TituloAuth>
+      <AreaDeProvedores {...provedores} />
 
       <form onSubmit={enviar} noValidate className="flex flex-col gap-5">
         <ResumoDeErros quantos={quantos} vez={vez} />

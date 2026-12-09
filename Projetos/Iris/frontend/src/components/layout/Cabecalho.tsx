@@ -20,11 +20,16 @@ type Props = {
 };
 
 const ROTULOS_EXTRAS: Record<string, string> = { configuracoes: "Configurações" };
+const FILHAS_DE_CONFIGURACOES: Record<string, string> = { [ROTAS.ajuda]: "Ajuda", [ROTAS.designSystem]: "Sistema de design" };
 
 function trilhaPadrao(caminho: string): ItemDaTrilha[] {
   const id = destinoAtivo(caminho);
   const d = DESTINOS.find((x) => x.id === id);
   const rotulo = d?.rotulo ?? (id ? ROTULOS_EXTRAS[id] : undefined);
+  // Ajuda e Design system moram sob Configurações no menu; a trilha diz onde a pessoa está de fato (rev7: dizia só
+  // "Configurações" na página de Ajuda).
+  const filha = FILHAS_DE_CONFIGURACOES[caminho.replace(/\/$/, "")];
+  if (filha) return [{ rotulo: "Iris", para: ROTAS.inicio }, { rotulo: "Configurações", para: ROTAS.configuracoes }, { rotulo: filha }];
   return rotulo ? [{ rotulo: "Iris", para: ROTAS.inicio }, { rotulo }] : [{ rotulo: "Iris" }];
 }
 

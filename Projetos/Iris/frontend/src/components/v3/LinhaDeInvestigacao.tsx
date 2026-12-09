@@ -27,7 +27,8 @@ export function LinhaDeInvestigacao({ item, aoRemover }: { item: ItemInvestigaca
   ].filter(Boolean);
   return (
     <li className="hz-cartao-futuro mb-3 flex items-start gap-2">
-      <Link to={item.para} className="group flex min-w-0 flex-1 items-start gap-4 rounded-[inherit] px-4 py-4 sm:px-5">
+      {/* rev7: no celular, a pílula do tipo desce para baixo do texto (ao lado, ela espremia a pergunta em 5 linhas) */}
+      <Link to={item.para} className="group grid min-w-0 flex-1 grid-cols-[20px_minmax(0,1fr)] items-start gap-x-4 gap-y-2.5 rounded-[inherit] px-4 py-4 sm:grid-cols-[20px_minmax(0,1fr)_auto] sm:px-5">
         <Icone size={20} strokeWidth={1.75} aria-hidden="true" className="mt-0.5 shrink-0 text-v3-texto-2" />
         <span className="flex min-w-0 flex-1 flex-col gap-1">
           <span className="v3-corpo font-semibold text-v3-texto [overflow-wrap:anywhere] group-hover:underline">{item.titulo}</span>
@@ -47,9 +48,9 @@ export function LinhaDeInvestigacao({ item, aoRemover }: { item: ItemInvestigaca
             </span>
           ) : null}
         </span>
-        <span className="flex shrink-0 items-center gap-3">
+        <span className="col-start-2 flex shrink-0 items-center gap-3 sm:col-start-3 sm:row-start-1">
           <span className="rounded-full border border-v3-linha-forte px-2.5 py-0.5 v3-legenda text-v3-texto-2">{item.emAndamento ? "Em andamento" : t.rotulo}</span>
-          <ChevronRight size={18} aria-hidden="true" className="text-v3-texto-3" />
+          <ChevronRight size={18} aria-hidden="true" className="text-v3-texto-3 max-sm:hidden" />
         </span>
       </Link>
       {aoRemover &&

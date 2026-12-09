@@ -398,7 +398,7 @@ export function PaginaAjuda() {
           <ol className="m-0 flex list-none flex-col p-0">
             {METODO.map((m, i) => (
               <li key={m.titulo} className="grid grid-cols-[2rem_minmax(0,1fr)] gap-x-3 border-t border-v3-linha py-4">
-                <span className="pt-0.5 v3-numeral text-v3-texto-3">{i + 1}</span>
+                <span className="pt-0.5 v3-numeral text-v3-texto-3">{String(i + 1).padStart(2, "0")}</span>
                 <div className="flex flex-col gap-1">
                   <p className="m-0 v3-corpo font-semibold text-v3-texto">{m.titulo}</p>
                   <p className="m-0 v3-legenda text-v3-texto-2">{m.texto}</p>

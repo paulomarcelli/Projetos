@@ -40,7 +40,7 @@ function Numero({ rotulo, valor, apoio, i }: { rotulo: string; valor: ReactNode;
 }
 
 function Resumo({ investigacoes, sinais, variaveis, carregando }: { investigacoes: number; sinais: number; variaveis: number; carregando: boolean }) {
-  const esqueleto = <span aria-hidden="true" className="v3-esqueleto inline-block h-9 w-12 align-middle" />;
+  const esqueleto = <span aria-hidden="true" className="v3-esqueleto block h-9 w-12 rounded-[8px]" />;
   return (
     <section aria-label="Resumo do monitoramento" className="v4-painel-resumo">
       <dl className="v4-grade-resumo m-0 grid grid-cols-2 sm:grid-cols-3">
@@ -197,7 +197,7 @@ function CarregandoSinais() {
       <span className="sr-only">Carregando os sinais das investigações…</span>
       {[0, 1].map((g) => (
         <div key={g} aria-hidden="true" className="v4-grupo-sinais">
-          <div className="flex flex-col gap-2 border-b border-v3-linha px-5 py-4 sm:px-6">
+          <div className="flex flex-col gap-2 px-5 py-4 sm:px-6">
             <span className="v3-esqueleto h-3 w-28" />
             <span className="v3-esqueleto h-4 w-3/4" />
           </div>

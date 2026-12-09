@@ -304,18 +304,9 @@ describe("login no servidor (Fase 6)", () => {
     conta("/entrar");
     expect(await screen.findByRole("link", { name: "Continuar com o Google" })).toHaveAttribute("href", "/auth/google/inicio");
     expect(screen.getByRole("separator", { name: "ou" })).toBeInTheDocument();
-    // a Apple ainda não existe no servidor: sem `apple: true`, o botão fica escondido
-    expect(screen.queryByRole("link", { name: "Continuar com a Apple" })).not.toBeInTheDocument();
     cleanup();
     conta("/criar-conta");
     expect(await screen.findByRole("link", { name: "Continuar com o Google" })).toHaveAttribute("href", "/auth/google/inicio");
-  });
-
-  it("'Continuar com a Apple' aparece quando o servidor trouxer apple: true", async () => {
-    servidor({ "/auth/eu": { status: 200, corpo: { ...EU_SEM_SESSAO, apple: true } } });
-    conta("/entrar");
-    expect(await screen.findByRole("link", { name: "Continuar com a Apple" })).toHaveAttribute("href", "/auth/apple/inicio");
-    expect(screen.queryByRole("link", { name: "Continuar com o Google" })).not.toBeInTheDocument();
   });
 
   it("volta do Google com erro: avisa sem detalhes", () => {

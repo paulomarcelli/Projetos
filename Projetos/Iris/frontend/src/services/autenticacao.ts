@@ -21,14 +21,10 @@ export type ResultadoAuth =
   | { tipo: "indisponivel" };
 
 export type Conta = { id: string; nome: string; email: string; google: boolean };
-/** `apple`: opcional porque o servidor ainda não tem o login com a Apple; sem o campo, o botão fica escondido. */
-export type Situacao = { usuario: Conta | null; loginExigido: boolean; google: boolean; apple?: boolean; emailEnvio: boolean };
+export type Situacao = { usuario: Conta | null; loginExigido: boolean; google: boolean; emailEnvio: boolean };
 
 /** Início do login com o Google: navegação de página inteira (o servidor redireciona ao Google). */
 export const ENTRAR_COM_GOOGLE = `${API_BASE}/auth/google/inicio`;
-
-/** Início do login com a Apple (preparado; o servidor ainda não tem esta rota, e o botão só aparece com `apple: true`). */
-export const ENTRAR_COM_APPLE = `${API_BASE}/auth/apple/inicio`;
 
 const SEM_CONEXAO = "Não foi possível falar com o servidor. Confira a conexão e tente de novo.";
 const CONTA_NAO_CRIADA = "Não foi possível criar a conta com estes dados. Se você já tem conta, entre com a sua senha.";
@@ -62,8 +58,8 @@ export async function situacao(): Promise<Situacao | null> {
   try {
     const r = await fetch(`${API_BASE}/auth/eu`, { credentials: "same-origin", headers: { Accept: "application/json" } });
     if (!r.ok) return null;
-    const d = (await r.json()) as { usuario: Conta | null; login_exigido: boolean; google: boolean; apple?: boolean; email_envio: boolean };
-    return { usuario: d.usuario, loginExigido: d.login_exigido, google: d.google, apple: d.apple ?? false, emailEnvio: d.email_envio };
+    const d = (await r.json()) as { usuario: Conta | null; login_exigido: boolean; google: boolean; email_envio: boolean };
+    return { usuario: d.usuario, loginExigido: d.login_exigido, google: d.google, emailEnvio: d.email_envio };
   } catch {
     return null;
   }

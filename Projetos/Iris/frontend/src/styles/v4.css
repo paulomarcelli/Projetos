@@ -531,7 +531,7 @@
   border-radius: 8px;
 }
 
-/* ------------------------------------------------------------------ telas de conta: cartão e provedores (rev7) */
+/* ------------------------------------------------------------------ telas de conta: cartão e Google (rev7) */
 /* No celular, o formulário fica solto na página (o cartão só comeria largura); do tablet em diante, um cartão chapado
    de superfície, com fio e a sombra elevada, centrado na metade direita. */
 @media (min-width: 640px) {
@@ -544,7 +544,7 @@
     max-width: 452px !important;
   }
 }
-/* Botões de provedor: 44 px, largura toda, o logo à esquerda do texto. As cores seguem as diretrizes de cada marca. */
+/* Botão do Google: 44 px, largura toda, o G à esquerda do texto. As cores seguem as diretrizes do Google. */
 .v4-botao-provedor {
   display: inline-flex;
   align-items: center;
@@ -571,32 +571,17 @@
   border-color: #8e918f;
   color: #e3e3e3;
 }
-/* Apple, tema escuro: botão branco, texto e maçã pretos */
-.v4-provedor-apple {
-  background: #ffffff;
-  color: #000000;
-}
 :root[data-tema="claro"] .v4-provedor-google {
   background: #ffffff;
   border-color: #747775;
   color: #1f1f1f;
 }
-:root[data-tema="claro"] .v4-provedor-apple {
-  background: #000000;
-  color: #ffffff;
-}
 @media (hover: hover) and (pointer: fine) {
   .v4-provedor-google:hover {
     background: #1c1d1f;
   }
-  .v4-provedor-apple:hover {
-    background: #e8e8ea;
-  }
   :root[data-tema="claro"] .v4-provedor-google:hover {
     background: #f4f5f6;
-  }
-  :root[data-tema="claro"] .v4-provedor-apple:hover {
-    background: #1f1f21;
   }
 }
 @media (prefers-reduced-motion: reduce) {

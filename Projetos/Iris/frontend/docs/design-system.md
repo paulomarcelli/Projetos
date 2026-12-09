@@ -207,3 +207,25 @@ Atual (código): `src/config/marca-geometria.ts`, `src/components/common/Marca.t
 - **C:** símbolo de A com "IRIS" em Inter SemiBold, para o caso de a Inter ser a fonte única.
 Tinta e ciano ficam como hoje (escuro `#F3F6FA` / `#52C7E8`; claro `#0B1220` / `#0A6F91`); o ouro não entra na logo.
 Observação para a Karol: `Marca.tsx` usa `var(--color-abismo)` como tinta do "tom claro"; no tema claro `abismo` é `#F1F3F6`, claro sobre claro. Conferir onde `tom="claro"` é usado.
+
+## 12. rev7 · Monitoramento, conta e movimento (Sofia, 09/12/2026)
+
+Feito direto no código, sem Figma (pedido: não gastar créditos). Tokens só `--color-v3-*`; `variaveis.css` intacto.
+Classes novas em `src/styles/v4.css`:
+
+| Classe | Uso |
+|---|---|
+| `.v4-surge` + `--i` | Entrada em sequência só com CSS (opacidade e 8 px, 420 ms, `--ease-saida`, 55 ms por item, teto de 440 ms). Desligada com reduzir movimento. É o stagger da plataforma, que não carrega o Motion. |
+| `.v4-painel-resumo`, `.v4-grade-resumo`, `.v4-numero-resumo` | Faixa de resumo com números inteiros (nunca porcentagem). No celular, dois números lado a lado e o terceiro embaixo. |
+| `.v4-ponto-desligado` | Estado "desligado": círculo vazio, neutro (não é erro nem atenção). |
+| `.v4-cartao-estado` | Estado honesto de recurso que ainda não existe: recuo + fio, com "Já funciona" e "Ainda não". |
+| `.v4-grupo-sinais`, `.v4-linha-sinal`, `.v4-impactos` | Sinais agrupados por investigação; de 1100 px em diante, os impactos numa coluna de 15 rem. |
+| `.v4-chip-impacto` (`data-sentido`) | ↑ reforça: chip cheio (cor suave do cenário). ↓ enfraquece: só contorno tracejado. A cor é sempre a do cenário; seta e palavra (no `aria-label`) dizem o sentido. |
+| `.v4-selo-exemplo`, `.v4-trilho-exemplo`, `.v4-no-exemplo`, `.v4-especime`, `.v4-especime-bloco` | Linha do tempo de FORMATO (acontecimento → impacto → premissa revisada), tracejada e marcada "Exemplo de formato". Nunca com acontecimento inventado. |
+| `.v4-cartao-conta` | Cartão das telas de conta do tablet em diante (superfície, fio, sombra elevada, 18 px de raio). No celular, o formulário fica solto. |
+| `.v4-botao-provedor`, `.v4-provedor-google` | "Continuar com o Google": G oficial nas quatro cores, cores do Google por tema (claro `#FFF`/fio `#747775`/texto `#1F1F1F`; escuro `#131314`/`#8E918F`/`#E3E3E3`). Só com `google: true` em `/auth/eu`. Sem Apple (decisão do Paulo, 09/12). |
+| `.v4-divisor-ou` | Divisor "ou" entre o provedor e o formulário. |
+
+Landing (`components/landing/revela.ts`): revelação com 15% visível e 8% de folga no pé; `BLOCO()` para cartões que
+escalonam os filhos (a moldura entra junto, nada de cartão vazio); título 18 px/0,75 s, texto 12 px/0,5 s, quadro de
+foto 20 px/0,9 s.

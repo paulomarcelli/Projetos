@@ -178,6 +178,7 @@ Veja o `README.md` do projeto. Em resumo:
    - alinha a transcrição com o roteiro e gera `videos/<tema>.json`, com as palavras, os trechos e as cenas.
 4. Crie ou reaproveite as cenas em `src/cenas/` (uma por trecho) e registre em `src/cenas/index.ts`.
 5. Renderize com o Remotion, em 1080 × 1920 e 30 fps (veja o `README.md`).
+   Antes de renderizar, a Sofia aplica a skill `olho-de-artista` (`.claude/skills/olho-de-artista/`): quadros de estilo aprovados antes de animar, nada linear, hold de 1 s, área segura do TikTok e do Shorts, e folha de contato com nota antes de mostrar ao Paulo.
 
 ## 6. Estratégia e monetização
 

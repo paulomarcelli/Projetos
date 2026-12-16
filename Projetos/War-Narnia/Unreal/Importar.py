@@ -1,5 +1,5 @@
 """Gerar a cena inicial com UnrealEditor -ExecutePythonScript. Não sobrescreve um nível editado."""
-import json, math, shutil
+import json, math, os, shutil
 from pathlib import Path
 import unreal as u
 
@@ -14,13 +14,15 @@ assets=u.EditorAssetLibrary
 matlib=u.MaterialEditingLibrary
 dados=json.loads((fontes/'mesa.json').read_text('utf8'))
 assert len(dados['mapa'])==42 and len(dados['rotas'])==89
-if assets.does_asset_exist(alvo):
+# Relevo.py refaz só os recursos listados aqui, mantendo o nível salvo.
+REFAZER=set(os.environ.get('MESA_REFAZER','').split(','))-{''}
+if assets.does_asset_exist(alvo) and not REFAZER:
     raise RuntimeError('Tabuleiro já existe. Abra o nível salvo em vez de importar novamente.')
 assets.make_directory(destino)
 
 def importar(arquivo,classe):
     atual=destino+'/'+arquivo.stem
-    if assets.does_asset_exist(atual):
+    if assets.does_asset_exist(atual) and arquivo.stem not in REFAZER:
         return assets.load_asset(atual)
     # Preserva caminhos relativos nos metadados da Unreal.
     if arquivo.suffix.lower()=='.png':
@@ -32,7 +34,7 @@ def importar(arquivo,classe):
     t.destination_path=destino
     t.automated=True
     t.save=True
-    t.replace_existing=False
+    t.replace_existing=arquivo.stem in REFAZER
     if arquivo.suffix.lower()=='.fbx':
         op=u.FbxImportUI()
         op.set_editor_property('automated_import_should_detect_type',False)
@@ -61,8 +63,12 @@ u.SystemLibrary.execute_console_command(u.get_editor_subsystem(u.UnrealEditorSub
 def material(nome,cor=None,imagem=None):
     caminho=destino+'/'+nome
     if assets.does_asset_exist(caminho):
-        return assets.load_asset(caminho)
-    mat=ferramentas.create_asset(nome,destino,u.Material,u.MaterialFactoryNew())
+        if nome not in REFAZER:
+            return assets.load_asset(caminho)
+        mat=assets.load_asset(caminho)
+        matlib.delete_all_material_expressions(mat)
+    else:
+        mat=ferramentas.create_asset(nome,destino,u.Material,u.MaterialFactoryNew())
     mat.set_editor_property('two_sided',True)
     def cria(tipo,x=-380,y=0):
         return matlib.create_material_expression(mat,tipo,x,y)
@@ -223,9 +229,79 @@ def material(nome,cor=None,imagem=None):
             ''')
             matlib.connect_material_expressions(cria(u.MaterialExpressionTextureCoordinate),'',detalhe_solo,'P')
             matlib.connect_material_expressions(base,'',detalhe_solo,'C')
-            base=detalhe_solo
-        matlib.connect_material_property(base,'',u.MaterialProperty.MP_BASE_COLOR)
-        if not cor:
+            # O alfa do vértice separa terra e mar. O limiar em 0,5 segue a costa
+            # interpolada dentro de cada triângulo, sem a escada da grade.
+            def custom(saida,pinos,codigo,y):
+                no=cria(u.MaterialExpressionCustom,-90,y)
+                no.set_editor_property('output_type',saida)
+                entradas=[]
+                for nome_pino in pinos:
+                    pino=u.CustomInput()
+                    pino.set_editor_property('input_name',nome_pino)
+                    entradas.append(pino)
+                no.set_editor_property('inputs',entradas)
+                no.set_editor_property('code',codigo)
+                return no
+            mascara=custom(u.CustomMaterialOutputType.CMOT_FLOAT1,('A',),'return smoothstep(.46,.54,A);',320)
+            matlib.connect_material_expressions(cor_vertice,'A',mascara,'A')
+            solo=custom(u.CustomMaterialOutputType.CMOT_FLOAT3,('L','A','W','T'),'''
+                float2 nv=W.xy+float2(T*9.,T*4.);
+                float nuvem=sin(nv.x*.0071+sin(nv.y*.009))*sin(nv.y*.0093-.6)+.55*sin((nv.x-nv.y)*.0137+1.3);
+                return L*smoothstep(.46,.54,A)*(1.-.24*smoothstep(.45,.95,nuvem));
+            ''',800)
+            for origem,saida,pino in [(detalhe_solo,'','L'),(cor_vertice,'A','A'),(cria(u.MaterialExpressionWorldPosition),'','W'),(cria(u.MaterialExpressionTime),'','T')]:
+                if not matlib.connect_material_expressions(origem,saida,solo,pino):raise ValueError(pino)
+            litoral=custom(u.CustomMaterialOutputType.CMOT_FLOAT3,('P','C','A','T','L','W'),'''
+                float m=smoothstep(.46,.54,A);
+                float4 ondas[3]={float4(.94,.34,1.25,140.),float4(.37,.93,.72,76.),float4(-.8,.6,.38,41.)};
+                float h=0.;float2 g=0.;
+                for(int i=0;i<3;i++){
+                    float k=6.2831853/ondas[i].w;
+                    float f=k*dot(ondas[i].xy,W.xy)-sqrt(9.8*k)*3.1*T;
+                    h+=ondas[i].z*sin(f);
+                    g+=ondas[i].z*k*cos(f)*ondas[i].xy;
+                }
+                float2 v=P*float2(1672.,941.);
+                float q=sin(v.x*.054+T+sin(v.y*.11+T)) + sin(v.y*.17-T+v.x*.042);
+                float n=sin(.18*v.x-.41*v.y+T)+cos(.42*v.x+.63*v.y+q)+.71*sin(.98*v.x+sin(v.y*1.2)+T);
+                float w=sin(v.y*1.42+q*1.74+sin(.16*v.x+T)*2.+T*2.2+n);
+                float spec=pow(saturate(w*.45+.12*q+.22*n+.15),16.);
+                float caustic=pow(saturate(.55+.45*cos(v.y*.41+q*2.+sin(v.x*.32-T))),7.);
+                float3 mar=C*float3(.47,.7,.76)*(.86+.08*q+caustic*.22+n*.03)+float3(.92,.95,1.)*spec*.08;
+                float vai=.5+.5*sin(T*1.1+v.x*.045+v.y*.031);
+                float faixa=(A-.5+.07+.05*vai)/.04;
+                float espuma=exp(-faixa*faixa)*(.62+.38*sin(v.x*.9+v.y*.7+T*2.));
+                mar+=float3(.5,.58,.58)*espuma*.62*step(.002,A);
+                mar*=.94+.05*h+.03*g.x;
+                float2 nv=W.xy+float2(T*9.,T*4.);
+                float nuvem=sin(nv.x*.0071+sin(nv.y*.009))*sin(nv.y*.0093-.6)+.55*sin((nv.x-nv.y)*.0137+1.3);
+                float sombra=1.-.3*smoothstep(.45,.95,nuvem);
+                return (L*.085*m+mar*(1.-m))*(.4+.6*sombra);
+            ''',480)
+            for origem,saida,pino in [(cria(u.MaterialExpressionTextureCoordinate),'','P'),(cor_vertice,'RGB','C'),(cor_vertice,'A','A'),
+                                      (cria(u.MaterialExpressionTime),'','T'),(detalhe_solo,'','L'),(cria(u.MaterialExpressionWorldPosition),'','W')]:
+                if not matlib.connect_material_expressions(origem,saida,litoral,pino):raise ValueError(pino)
+            matlib.connect_material_property(solo,'',u.MaterialProperty.MP_BASE_COLOR)
+            matlib.connect_material_property(litoral,'',u.MaterialProperty.MP_EMISSIVE_COLOR)
+            matlib.connect_material_property(mascara,'',u.MaterialProperty.MP_SPECULAR)
+            onda=custom(u.CustomMaterialOutputType.CMOT_FLOAT3,('W','A','T'),'''
+                float4 ondas[3]={float4(.94,.34,1.25,140.),float4(.37,.93,.72,76.),float4(-.8,.6,.38,41.)};
+                float h=0.;float2 g=0.;
+                for(int i=0;i<3;i++){
+                    float k=6.2831853/ondas[i].w;
+                    float f=k*dot(ondas[i].xy,W.xy)-sqrt(9.8*k)*3.1*T;
+                    h+=ondas[i].z*sin(f);
+                    g+=ondas[i].z*k*cos(f)*ondas[i].xy;
+                }
+                return float3(0,0,h*(1.-smoothstep(.3,.5,A)));
+            ''',640)
+            for origem,saida,pino in [(cria(u.MaterialExpressionWorldPosition),'','W'),(cor_vertice,'A','A'),(cria(u.MaterialExpressionTime),'','T')]:
+                if not matlib.connect_material_expressions(origem,saida,onda,pino):raise ValueError(pino)
+            matlib.connect_material_property(onda,'',u.MaterialProperty.MP_WORLD_POSITION_OFFSET)
+            base=None
+        if base is not None:
+            matlib.connect_material_property(base,'',u.MaterialProperty.MP_BASE_COLOR)
+        if not cor and base is not None:
             indireta=cria(u.MaterialExpressionMultiply)
             indireta.set_editor_property('const_b',.085)
             matlib.connect_material_expressions(base,'',indireta,'A')

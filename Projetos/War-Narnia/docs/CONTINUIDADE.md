@@ -6,6 +6,17 @@ Usar a branch `astra/jogo-3d` do repositório paulomarcelli/Projetos. Conferir o
 
 Atualizar este arquivo junto de cada entrega, com decisões, testes feitos e pendências. Enviar os commits desta branch ao GitHub sem force push. Preservar .claude/ e agentes/. Sem merge, publicação do jogo, segredos, configuração pessoal ou gastos.
 
+## 16 de dezembro • Costas, mar vivo e batalha animada
+
+Referência de arte do Paulo: maquete de fantasia sobre mesa de madeira num terraço, mar turquesa com espuma, falésias, rochas no mar e cachoeiras, luz do sol filtrada por folhas.
+
+- Costas sem degraus: Terreno.py grava no alfa do vértice uma máscara de terra (1) e mar (0), com a costa em 0,5. O relevo passou a ter um só material, M_Terra, que separa terra e mar pelo limiar dentro de cada triângulo. A costa segue curva contínua em vez da grade de 3 px. M_Mar ficou sem uso no relevo.
+- Mar com física: M_Terra desloca os vértices do mar com três ondas (World Position Offset), com velocidade pela relação de dispersão de águas profundas. A mesma função existe em `Sea()` no Campanha.cpp. Os quatro navios leem as ondas na proa, na popa e nos bordos para subir, arfar e balançar. Há faixa de arrebentação animada na costa e água rasa clara.
+- Vida: sombras de nuvens atravessam terra e mar.
+- Batalha terrestre: investida em passos curtos, antecipação e golpe do atacante. Quem perde tropa cai e se levanta, e quem conquista comemora com saltos. Ainda são transformações das miniaturas rígidas, sem esqueleto.
+- Para refazer só o relevo, com o editor fechado: Blender com `-b --factory-startup -P Unreal/Terreno.py`, depois `./Unreal/Gerar.ps1 -Relevo`. Relevo.py reaproveita a parte de importação e materiais de Importar.py com `MESA_REFAZER=Relevo,M_Terra` e mantém o nível salvo. Testado com o ensaio (`FIM_ENSAIO terra=1 mar=1`) e com a gravação.
+- Pendências para chegar à referência: mesa e terraço em volta do tabuleiro com câmera em perspectiva, o que exige revisar o mapeamento de cliques do HUD, que hoje supõe câmera ortográfica. Faltam também falésias na costa, rochas no mar, cachoeiras, árvores balançando ao vento e animação articulada dos soldados.
+
 ## 16 de dezembro • Revisão de arte e combate
 
 - Para entrar na partida use `Jogar-Unreal.cmd` no Windows após preparar as dependências abaixo. `./Unreal/Jogar.ps1 -Gravar` cria uma sequência de teste e um MP4 de 30 fps em Unreal/Saved/Frames, com FFmpeg instalado. A gravação usa tempo fixo e não mede desempenho.

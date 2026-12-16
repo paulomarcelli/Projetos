@@ -1,4 +1,4 @@
-param([string]$Engine = 'C:\Program Files\Epic Games\UE_5.9',[switch]$Capturar)
+param([string]$Engine = 'C:\Program Files\Epic Games\UE_5.9',[switch]$Capturar,[switch]$Relevo)
 $ErrorActionPreference = 'Stop'
 $Editor = Join-Path $Engine 'Engine\Binaries\Win64\UnrealEditor-Cmd.exe'
 $Projeto = Join-Path $PSScriptRoot 'MesaReinos.uproject'
@@ -13,6 +13,9 @@ function Invoke-MesaEditor([string]$Nome,[string]$Sinal) {
 }
 if (-not (Test-Path -LiteralPath (Join-Path $PSScriptRoot 'Content\Mesa\Tabuleiro.umap'))) {
     Invoke-MesaEditor 'Importar' 'MESA_OK'
+}
+if ($Relevo) {
+    Invoke-MesaEditor 'Relevo' 'RELEVO_OK'
 }
 Invoke-MesaEditor 'Validar' 'VALIDACAO_MESA_OK'
 if ($Capturar) {

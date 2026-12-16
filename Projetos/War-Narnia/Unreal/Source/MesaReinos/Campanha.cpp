@@ -22,6 +22,16 @@ const TCHAR* Mat[]={TEXT("vermelho"),TEXT("verde"),TEXT("azul"),TEXT("amarelo")}
 const FLinearColor Ink(.009f,.023f,.034f,.96f), Gold(.96f,.63f,.22f), Paper(1,.92f,.75f), Muted(.54f,.67f,.68f);
 const FLinearColor Trim[]={{.59f,.022f,.048f},{.008f,.28f,.133f},{.018f,.16f,.59f},{.86f,.407f,.033f}};
 float S(float U){ return FMath::SmoothStep(0.f,1.f,U); }
+// Mesmas ondas do material M_Terra (World Position Offset). Unidades do mundo.
+const FVector4f Waves[]={FVector4f(.94f,.34f,1.25f,140.f),FVector4f(.37f,.93f,.72f,76.f),FVector4f(-.8f,.6f,.38f,41.f)};
+float Sea(float X,float Y,float T){
+    float H=0;
+    for(const auto& W:Waves){
+        const float K=2*PI/W.W;
+        H+=W.Z*FMath::Sin(K*(W.X*X+W.Y*Y)-FMath::Sqrt(9.8f*K)*3.1f*T);
+    }
+    return H;
+}
 }
 using namespace Mesa;
 
@@ -174,10 +184,16 @@ void ACampanhaHUD::Shot(const FString& File){
 void ACampanhaHUD::Animate(float Dt)
 {
     Clock+=Dt;
+    // Flutuação: altura das ondas na proa, popa e bordos define arfagem e balanço.
     for(int I=0;I<Ships.Num();++I){
-        auto& P=Ships[I];auto R=P.Base.Rotator();
-        R.Roll+=2.6f*FMath::Sin(1.7f*Clock+I);R.Pitch+=1.6f*FMath::Sin(1.21f*Clock+2*I);
-        P.Actor->SetActorLocationAndRotation(P.Base.GetLocation()+FVector(0,0,2*FMath::Sin(2*Clock+I)),R);
+        auto& P=Ships[I];
+        const FVector C=P.Base.GetLocation(),F=P.Base.GetRotation().GetForwardVector()*19,Rt=P.Base.GetRotation().GetRightVector()*8;
+        auto H=[&](FVector V){return Sea(V.X,V.Y,Clock);};
+        const float Heave=.25f*(H(C+F)+H(C-F)+H(C+Rt)+H(C-Rt));
+        auto R=P.Base.Rotator();
+        R.Pitch+=FMath::RadiansToDegrees(FMath::Atan2(H(C+F)-H(C-F),38.f))*1.6f;
+        R.Roll+=FMath::RadiansToDegrees(FMath::Atan2(H(C+Rt)-H(C-Rt),16.f))*1.4f;
+        P.Actor->SetActorLocationAndRotation(C+FVector(0,0,1.3f*Heave),R);
     }
     if(Fight.Time<0)return;
     Fight.Time+=Dt*(Test&&!Recording?1.6f:Fast?2.15f:.79f);
@@ -219,11 +235,19 @@ void ACampanhaHUD::Animate(float Dt)
             auto& Unit=I?B:A;
             const float Sign=I?1:-1;
             const float Range=65-(I?14:43)*Push+6*Brace+13*Stun;
-            FVector Spot=Mid+FVector(Sign*Range,24,16+8*FMath::Sin(PI*Push));
+            // Investida em passos curtos, golpe com antecipação e queda de quem perde tropa.
+            const float Steps=I?0.f:FMath::Abs(FMath::Sin(PI*5.f*FMath::Clamp((T-.18f)/.42f,0.f,1.f)))*Push;
+            const float WindUp=S((T-.46f)/.1f)*(1-S((T-.56f)/.05f));
+            const float Swing=S((T-.56f)/.06f)*(1-S((T-.7f)/.25f));
+            const bool Lost=Fight.Loss[I]>0;
+            const float Fall=Lost?S((T-.68f)/.16f)*(1-S((T-1.5f)/.3f)):0.f;
+            const bool Won=!I&&B.Team==Fight.Team[0]&&Fight.Team[0]!=Fight.Team[1];
+            const float Cheer=Won?FMath::Abs(FMath::Sin(PI*3.f*FMath::Clamp((T-1.12f)/.55f,0.f,1.f))):0.f;
+            FVector Spot=Mid+FVector(Sign*(Range+9*Fall),24,16+8*FMath::Sin(PI*Push)+9*Steps+12*Cheer-6*Fall);
             auto R=Unit.Base.Rotator();
             R.Yaw+=FMath::FindDeltaAngleDegrees(R.Yaw,Sign*54.f)*Focus;
-            R.Roll=Sign*(-11*Push+5*Brace+24*Stun);
-            R.Pitch=7*Stun;
+            R.Roll=Sign*(-11*Push+5*Brace+24*Stun+12*WindUp-26*Swing*(I?0:1)+58*Fall);
+            R.Pitch=7*Stun+(I?0.f:-14*WindUp+22*Swing)-9*Fall;
             Unit.Actor->SetActorLocationAndRotation(FMath::Lerp(Unit.Base.GetLocation(),Spot,Focus),R);
             Unit.Actor->SetActorScale3D(Unit.Base.GetScale3D()*(1+.47f*Focus));
         }

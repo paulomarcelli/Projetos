@@ -77,6 +77,9 @@ wood=rgb('75402a')*(1+large*.14+grain*.12+.14*np.sin(y*.83+mid*2+x*.022))[...,No
 wood[(edge<6)|((edge>=21)&(edge<25))]=rgb('d99c42')
 col=np.where((edge<29)[...,None],wood,col)
 height=np.where(edge<29,5+7*smooth((29-edge)/7),height)
+# Alfa do vértice: 1 em terra, 0 no mar. A costa fica no meio-termo 0,5,
+# e o material desenha o contorno pela interpolação, sem degraus da grade.
+mascara=np.where(edge<29,1.,np.clip(.5+dist/12,0,1))
 def xyz(a,b,z):
     return ((a-836)*.01,-(b-470.5+.8*z)/60,z*.01)
 points=np.stack(((x-836)*.01,-(y-470.5+.8*height)/60,height*.01),-1).reshape(-1,3).tolist()
@@ -84,7 +87,6 @@ colors=np.clip(col,0,255).reshape(-1,3).tolist()
 uv=np.stack([x/1672,1-y/941],-1).reshape(-1,2).tolist()
 idx=np.arange(W*H).reshape(H,W)[:-1,:-1].ravel()
 faces=np.stack([idx,idx+W,idx+W+1,idx+1],-1).tolist()
-is_water=((dist[:-1,:-1]<=0)&(edge[:-1,:-1]>=29)).flatten()
 # Florestas em grupos e cristas rochosas integradas em uma malha.
 def cone(a,b,z,r,h,shade,top,n=6):
     k=len(points)
@@ -176,15 +178,14 @@ for f in mesh.polygons:
     if f.index>=len(idx):break
     f.use_smooth=True
 mesh.materials.append(bpy.data.materials.new('Terra'))
-mesh.materials.append(bpy.data.materials.new('Mar'))
-indices=np.zeros(len(faces),dtype=np.int32)
-indices[:len(is_water)]=is_water
-mesh.polygons.foreach_set('material_index',indices)
 loop=np.empty(len(mesh.loops),dtype=np.int32)
 mesh.loops.foreach_get('vertex_index',loop)
 attr=mesh.color_attributes.new(name='Color',type='BYTE_COLOR',domain='CORNER')
 rgba=np.ones((len(loop),4),np.float32)
 rgba[:,:3]=np.array(colors)[loop]/255
+alfa=np.ones(len(points),np.float32)
+alfa[:W*H]=mascara.ravel()
+rgba[:,3]=alfa[loop]
 attr.data.foreach_set('color_srgb',rgba.ravel())
 layer=mesh.uv_layers.new()
 layer.data.foreach_set('uv',np.array(uv,dtype=np.float32)[loop].ravel())

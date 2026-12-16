@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Duelo de Nárnia</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Tiny5&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --fundo: #14121a;
+      --painel: #221d2b;
+      --borda: #5b4a3a;
+      --texto: #f1e6cf;
+      --texto-2: #b9a98c;
+      --ataque: #d8403a;
+      --defesa: #f2c230;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      background: var(--fundo);
+      color: var(--texto);
+      font-family: "Tiny5", ui-monospace, monospace;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      padding: 16px;
+    }
+    h1 { margin: 4px 0 0; font-size: 22px; letter-spacing: 1px; color: var(--defesa); text-align: center; }
+    #palco {
+      width: min(100%, 1280px);
+      aspect-ratio: 16 / 9;
+      border: 4px solid var(--borda);
+      box-shadow: 0 0 0 4px #000, 0 12px 0 #000;
+      image-rendering: pixelated;
+      background: #000;
+    }
+    #palco canvas { image-rendering: pixelated; }
+    .controles {
+      width: min(100%, 1280px);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: center;
+    }
+    button, .lado {
+      font: inherit;
+      font-size: 15px;
+      color: var(--texto);
+      background: var(--painel);
+      border: 3px solid var(--borda);
+      box-shadow: 0 4px 0 #000;
+      padding: 10px 12px;
+    }
+    button { cursor: pointer; min-height: 44px; }
+    button:hover:not(:disabled) { border-color: var(--defesa); }
+    button:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 2px 0 #000; }
+    button:disabled { opacity: .45; cursor: not-allowed; }
+    button:focus-visible { outline: 3px solid var(--defesa); outline-offset: 2px; }
+    #atacar { background: #6e1f1b; border-color: var(--ataque); font-size: 17px; }
+    .lado { display: inline-flex; align-items: center; gap: 8px; }
+    .lado button { min-height: 32px; min-width: 32px; padding: 4px 8px; box-shadow: 0 2px 0 #000; }
+    .lado b { min-width: 2ch; text-align: center; }
+    .lado.vermelho { border-color: var(--ataque); }
+    .lado.amarelo { border-color: var(--defesa); }
+    label.rapido { font-size: 15px; display: inline-flex; gap: 8px; align-items: center; cursor: pointer; }
+    label.rapido input { width: 18px; height: 18px; accent-color: var(--defesa); }
+    p.nota { max-width: 72ch; font-size: 13px; line-height: 1.8; color: var(--texto-2); text-align: center; margin: 0; }
+  </style>
+</head>
+<body>
+  <h1>DUELO DE NÁRNIA · PROTÓTIPO</h1>
+  <div id="palco" aria-label="Cena do duelo"></div>
+
+  <div class="controles">
+    <span class="lado vermelho" aria-label="Exércitos do ataque">
+      ATAQUE <button data-lado="ataque" data-passo="-1" aria-label="Menos um exército no ataque">−</button>
+      <b id="n-ataque">6</b>
+      <button data-lado="ataque" data-passo="1" aria-label="Mais um exército no ataque">+</button>
+    </span>
+    <button id="atacar">⚔ ATACAR (ESPAÇO)</button>
+    <span class="lado amarelo" aria-label="Exércitos da defesa">
+      DEFESA <button data-lado="defesa" data-passo="-1" aria-label="Menos um exército na defesa">−</button>
+      <b id="n-defesa">4</b>
+      <button data-lado="defesa" data-passo="1" aria-label="Mais um exército na defesa">+</button>
+    </span>
+  </div>
+  <div class="controles">
+    <button id="trocar">⇄ TROCAR QUEM ATACA (T)</button>
+    <button id="novo">↺ NOVO DUELO (R)</button>
+    <label class="rapido"><input type="checkbox" id="rapido" /> RÁPIDO</label>
+  </div>
+  <p class="nota">
+    Protótipo: sprites tirados dos GIFs (cavaleiro: parado, defesa e ataque; Susana: parado e ataque).
+    A defesa da Susana, o dano e a queda são feitos em código. Os dados aqui rolam no navegador;
+    no jogo, quem rola é o servidor.
+  </p>
+
+  <script src="https://cdn.jsdelivr.net/npm/phaser@3.80.1/dist/phaser.min.js"></script>
+  <script type="module" src="./duelo.js"></script>
+</body>
+</html>

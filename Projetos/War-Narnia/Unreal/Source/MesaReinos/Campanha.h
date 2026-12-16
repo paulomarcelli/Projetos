@@ -6,6 +6,7 @@
 
 class AStaticMeshActor;
 class ACameraActor;
+class UMaterialInstanceDynamic;
 class FJsonObject;
 
 UCLASS()
@@ -50,7 +51,13 @@ private:
     UPROPERTY() TArray<TObjectPtr<UMaterialInterface>> Colors;
     UPROPERTY() TArray<TObjectPtr<AStaticMeshActor>> Dice;
     UPROPERTY() TObjectPtr<ACameraActor> Camera;
+    UPROPERTY() TArray<TObjectPtr<AStaticMeshActor>> Fleet;
+    UPROPERTY() TArray<TObjectPtr<UMaterialInstanceDynamic>> Sails;
     FVector Start;
+    FRotator Overhead;
+    bool Compact=false, Recording=false;
+    int ClipFrame=0, TestClick=0;
+    FString ClipDir;
     FString Service, Key, Phase, Heading, Mission, Source, Target, Error;
     int Version=-1, Round=0, Turn=0, Left=0, Winner=-1, Bonus=0, Choice=0, TradeChoice=0;
     float Delay=0, Scale=1, OX=0, OY=0, Clock=0;

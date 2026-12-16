@@ -35,16 +35,32 @@ function borders(){
     }
     cx=cmd==='L'?x:a;cy=cmd==='L'?y:b;
   }
-  return lines;
+  // Recorte na costa e nas silhuetas dos castelos.
+  return lines.filter(([x=0,y=0]) =>
+    !(x<450 && y>541) && !(x>1110 && y>600) &&
+    !(x>994 && x<1114 && y>552 && y<624) &&
+    !(x>877 && x<957 && y>288 && y<355));
+
 }
 const lines=borders();
 const sea = (from:string,to:string) => NARNIA_MAP.connections.some(c=>c.kind==='sea'&&
   ((c.a===from&&c.b===to)||(c.b===from&&c.a===to)));
 function campaign(rng:Rng){
   let state=createGame([...houses],rng).state;
+  // O motor lista os extremos para os bots. A interface oferece os valores intermediários.
+  function options():GameAction[]{
+    const actions:GameAction[]=[];
+    for(const move of legalActions(state,me)){
+      if(move.type==='place'||move.type==='fortify'){
+        for(let count=2;count<move.count;count++)actions.push({...move,count});
+      }
+      actions.push(move);
+    }
+    return actions;
+  }
   function snapshot(events:GameEvent[]=[],initial=false){
     const v=getPlayerView(state,me);
-    const moves=legalActions(state,me);
+    const moves=options();
     const battle=events.find(e=>e.type==='attack');
     return {
       version:v.version, round:v.round, phase:v.phase, title:phases[v.phase],
@@ -63,7 +79,7 @@ function campaign(rng:Rng){
   function play(version:number,index:number,auto=false){
     if(version!==state.version || state.winner) return snapshot();
     const player=currentPlayer(state);
-    const action:GameAction|undefined=(player!==me||auto)?botAction(state,rng):legalActions(state,me)[index];
+    const action:GameAction|undefined=(player!==me||auto)?botAction(state,rng):options()[index];
     if(!action || (player!==me&&index!==-1)) return snapshot();
     const result=applyAction(state,player,action,rng);
     state=result.state;

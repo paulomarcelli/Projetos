@@ -8,6 +8,7 @@
 #include "Camera/CameraComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Materials/MaterialInterface.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "GameFramework/PlayerController.h"
 #include "HttpModule.h"
 #include "Interfaces/IHttpResponse.h"
@@ -39,7 +40,7 @@ void ACampanhaHUD::BeginPlay()
     PlayerOwner->SetInputMode(Input);
     for(TActorIterator<ACameraActor> It(GetWorld());It;++It)
         if(FMath::Abs(It->GetActorLocation().X)<20 && It->GetCameraComponent()->ProjectionMode==ECameraProjectionMode::Orthographic)
-        { Camera=*It; Start=It->GetActorLocation(); PlayerOwner->SetViewTarget(Camera);
+        { Camera=*It; Start=It->GetActorLocation(); Overhead=It->GetActorRotation(); PlayerOwner->SetViewTarget(Camera);
             auto& PP=Camera->GetCameraComponent()->PostProcessSettings;
             PP.bOverride_VignetteIntensity=true;PP.VignetteIntensity=.34f;
             PP.bOverride_BloomIntensity=true;PP.BloomIntensity=.19f; break; }
@@ -48,6 +49,7 @@ void ACampanhaHUD::BeginPlay()
     for(TActorIterator<AStaticMeshActor> It(GetWorld());It;++It){
         UStaticMesh* M=It->GetStaticMeshComponent()->GetStaticMesh();
         if(!M) continue;
+        if(It->GetActorLocation().X>1600&&M->GetName()!=TEXT("Fundo"))It->SetActorHiddenInGame(true);
         FPiece P; P.Actor=*It; P.Base=It->GetActorTransform();
         if(M->GetName()==TEXT("soldado")&&It->Tags.Num()) Pieces.Add(It->Tags[0].ToString(),P);
         if(M->GetName()==TEXT("navio")){
@@ -56,6 +58,18 @@ void ACampanhaHUD::BeginPlay()
         }
     }
     Ships.Sort([](const FPiece& A,const FPiece& B){return A.Team<B.Team;});
+    for(int I=0;I<4;I++){
+        const bool Sail=I%2!=0;
+        auto* A=GetWorld()->SpawnActor<AStaticMeshActor>();
+        auto* C=A->GetStaticMeshComponent();
+        C->SetMobility(EComponentMobility::Movable);
+        C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+        C->SetStaticMesh(LoadObject<UStaticMesh>(nullptr,Sail?TEXT("/Game/Mesa/Pano.Pano"):TEXT("/Game/Mesa/nau.nau")));
+        C->SetMaterial(0,LoadObject<UMaterialInterface>(nullptr,Sail?TEXT("/Game/Mesa/M_Vela.M_Vela"):TEXT("/Game/Mesa/M_Miniaturas.M_Miniaturas")));
+        if(Sail)Sails.Add(C->CreateDynamicMaterialInstance(0));
+        A->SetActorHiddenInGame(true);
+        Fleet.Add(A);
+    }
     for(int I=0;I<6;I++){
         auto* A=GetWorld()->SpawnActor<AStaticMeshActor>();
         auto* C=A->GetStaticMeshComponent(); C->SetMobility(EComponentMobility::Movable);
@@ -66,6 +80,8 @@ void ACampanhaHUD::BeginPlay()
         A->SetActorHiddenInGame(true); A->SetActorScale3D(FVector(.55f));Dice.Add(A);
     }
     Test=FParse::Param(FCommandLine::Get(),TEXT("Ensaio"));
+    FGuid FilmId;
+    Recording=Test&&FParse::Value(FCommandLine::Get(),TEXT("MesaFilme="),ClipDir)&&FGuid::Parse(ClipDir,FilmId);
     FString File,Info,Port;
     if(!Camera||Pieces.Num()!=42||Ships.Num()!=4||Colors.Contains(nullptr)){
         Error=TEXT("Cena incompleta. Valide o mapa com Gerar.ps1.");return;
@@ -130,6 +146,11 @@ void ACampanhaHUD::Receive(const TSharedPtr<FJsonObject>& D)
         Fight.Sea=B->GetBoolField(TEXT("sea"));Fight.Time=0;
         for(int I=0;I<2;I++){
             Fight.Team[I]=B->GetIntegerField(I?TEXT("d"):TEXT("a"));
+            if(Fight.Sea){
+                Fleet[I*2]->GetStaticMeshComponent()->SetMaterial(1,Colors[Fight.Team[I]]);
+                auto Tint=Trim[Fight.Team[I]];Tint.A=float(Fight.Team[I]);
+                if(Sails[I])Sails[I]->SetVectorParameterValue(TEXT("Casa"),Tint);
+            }
             Fight.Loss[I]=B->GetIntegerField(I?TEXT("defenderLosses"):TEXT("attackerLosses"));
             Fight.Dice[I].Reset();
             for(auto N:B->GetArrayField(I?TEXT("defenseDice"):TEXT("attackDice")))Fight.Dice[I].Add(int(N->AsNumber()));
@@ -159,35 +180,53 @@ void ACampanhaHUD::Animate(float Dt)
         P.Actor->SetActorLocationAndRotation(P.Base.GetLocation()+FVector(0,0,2*FMath::Sin(2*Clock+I)),R);
     }
     if(Fight.Time<0)return;
-    Fight.Time+=Dt*(Test?2.8f:Fast?2.15f:1.f);
+    Fight.Time+=Dt*(Test&&!Recording?1.6f:Fast?2.15f:.79f);
     const float T=Fight.Time;
     auto& A=Pieces.FindChecked(Fight.From);
     auto& B=Pieces.FindChecked(Fight.To);
     const FVector P=A.Base.GetLocation(),Q=B.Base.GetLocation();
     const float Focus=S(T/.43f)*(1-S((T-1.46f)/.54f));
-    const float Width=FMath::Lerp(1672.f,float(FMath::Clamp((P-Q).Size()*1.7,600.,1320.)),Focus);
+    const float Width=Fight.Sea?1672.f-65*Focus:FMath::Lerp(1672.f,422.f,Focus);
     Camera->GetCameraComponent()->SetOrthoWidth(Width);
-    Camera->SetActorLocation(Start+((P+Q)*.5f-FVector(0,0,34))*Focus);
-    const float Push=S((T-.18f)/.42f)*(1-S((T-.78f)/.54f));
-    const float Brace=S(T/.18f)*(1-S((T-.18f)/.23f));
-    const float Impact=S((T-.57f)/.12f)*(1-S((T-.72f)/.56f));
-    for(int I=0;I<2;I++){
-        auto& Soldier=I?B:A;
-        auto& Piece=Fight.Sea?Ships[Fight.Team[I]]:Soldier;
-        const FVector Origin=I?Q:P, Direction=((I?P:Q)-Origin).GetSafeNormal();
-        float Lunge=(I?.16f:.54f)*Push-.045f*Brace-.13f*Impact*(Fight.Loss[I]>0);
-        FVector TargetPos=Origin+(I?P-Q:Q-P)*Lunge;
-        TargetPos.Z+=FMath::Sin(PI*Push)*(I?9:19)+6*Push;
-        if(Fight.Sea){
-            TargetPos.Z+=48;
-            TargetPos=FMath::Lerp(Piece.Base.GetLocation(),TargetPos,Focus);
-            Soldier.Actor->SetActorHiddenInGame(Focus>.58f);
+    const FVector Mid=(P+Q)*.5f;
+    if(Fight.Sea){
+        Camera->SetActorLocationAndRotation(FVector(2600+27*Focus,2853.17,927),FRotator(-18,-90,0));
+    }else{
+        Camera->SetActorLocation(Start+(Mid+FVector(0,0,23))*Focus);
+        for(auto& KV:Pieces){
+            auto& Other=KV.Value;
+            if(&Other!=&A && &Other!=&B)
+                Other.Actor->SetActorScale3D(Other.Base.GetScale3D()*(1-.999f*S(Focus*1.45f)));
         }
-        auto R=Piece.Base.Rotator();
-        R.Yaw+=FMath::FindDeltaAngleDegrees(R.Yaw,Direction.Rotation().Yaw-(Fight.Sea?0:90))*Focus;
-        R.Pitch+=(Fight.Loss[I]?24.f:6.f)*Impact-12*Push+6*Brace;
-        R.Roll+=(I?1:-1)*Impact*(Fight.Loss[I]?29:8);
-        Piece.Actor->SetActorLocationAndRotation(TargetPos,R);
+    }
+    const float Push=S((T-.18f)/.45f)*(1-S((T-.91f)/.49f));
+    const float Brace=S(T/.18f)*(1-S((T-.18f)/.23f));
+    const float Impact=S((T-.6f)/.15f)*(1-S((T-.8f)/.52f));
+    for(int I=0;I<2;I++){
+        const float Stun=Fight.Loss[I]?Impact:.17f*Impact;
+        if(Fight.Sea){
+            const float Wave=FMath::Sin(Clock*3.7f+I*2);
+            const float Shift=Push*24-15*Stun;
+            const FVector Loc=I?FVector(3122-Shift,-103,38+5*Wave):FVector(2703+Shift,0,-54+6*Wave);
+            const float K=I?2.13f:3.06f;
+            const FRotator Angle(2*Wave+4*Stun,I?-16:17+2*Push,3*Wave+(I?-9:9)*Stun);
+            for(int J=0;J<2;J++){
+                AStaticMeshActor* O=Fleet[I*2+J];
+                O->SetActorHiddenInGame(false);
+                O->SetActorTransform(FTransform(Angle,Loc,FVector(I?-K:K,K,K)));
+            }
+        }else{
+            auto& Unit=I?B:A;
+            const float Sign=I?1:-1;
+            const float Range=65-(I?14:43)*Push+6*Brace+13*Stun;
+            FVector Spot=Mid+FVector(Sign*Range,24,16+8*FMath::Sin(PI*Push));
+            auto R=Unit.Base.Rotator();
+            R.Yaw+=FMath::FindDeltaAngleDegrees(R.Yaw,Sign*54.f)*Focus;
+            R.Roll=Sign*(-11*Push+5*Brace+24*Stun);
+            R.Pitch=7*Stun;
+            Unit.Actor->SetActorLocationAndRotation(FMath::Lerp(Unit.Base.GetLocation(),Spot,Focus),R);
+            Unit.Actor->SetActorScale3D(Unit.Base.GetScale3D()*(1+.47f*Focus));
+        }
     }
     if(T>1.01f)B.Actor->GetStaticMeshComponent()->SetMaterial(1,Colors[B.Team]);
     for(int I=0;I<6;I++){
@@ -202,21 +241,24 @@ void ACampanhaHUD::Animate(float Dt)
         if(N==3||N==4)Face.Pitch=N==3?90:-90;
         if(N==Side||N==7-Side)Face.Roll=N==Side?90:-90;
         const float Bounce=FMath::Abs(FMath::Sin(U*PI*2.9f))*(1-U);
-        const float Offset=(Row?1:-1)*(.058f+.049f*J+.11f*(1-S(U)));
+        const float Offset=(Row?1:-1)*(.132f+.10f*(1-S(U)))+.058f*(J-(Fight.Dice[Row].Num()-1)*.5f);
         FVector Pos=Camera->GetActorLocation()+Camera->GetActorForwardVector()*2250+
             Camera->GetActorRightVector()*Width*Offset+Camera->GetActorUpVector()*Width*(-.145f+.104f*Bounce);
         const float Spin=(1-S(U))*360;
-        FQuat R=FRotator(0,0,53.13f).Quaternion()*FRotator(Spin*2,Spin,Spin).Quaternion()*Face.Quaternion();
+        FQuat R=FRotator(0,0,Fight.Sea?72.f:53.13f).Quaternion()*FRotator(11+J*2,9-J*7,-18).Quaternion()*FRotator(Spin*2,Spin,Spin).Quaternion()*Face.Quaternion();
         Die->SetActorLocationAndRotation(Pos,R);
-        Die->SetActorScale3D(FVector(Width*.00037f*S(U*6)*(1-S((T-1.45f)/.2f))));
+        Die->SetActorScale3D(FVector(Width*.000418f*S(U*6)*(1-S((T-1.45f)/.2f))));
     }
-    if(Test&&T>=.69f&&T<1.45f&&!(Fight.Sea?Naval:Ground)){
+    if(Test&&T>=1.043f&&T<1.45f&&!(Fight.Sea?Naval:Ground)){
         (Fight.Sea?Naval:Ground)=true;
-        Shot(Fight.Sea?TEXT("Naval"):TEXT("Terra"));
+        if(!Recording)Shot(Fight.Sea?TEXT("Naval"):TEXT("Terra"));
     }
     if(T>=2){
         Fight.Time=-1;
-        A.Actor->SetActorTransform(A.Base); B.Actor->SetActorTransform(B.Base);
+        Camera->GetCameraComponent()->SetOrthoWidth(1672.f);
+        Camera->SetActorLocationAndRotation(Start,Overhead);
+        for(auto O:Fleet)O->SetActorHiddenInGame(true);
+        for(auto& KV:Pieces)KV.Value.Actor->SetActorTransform(KV.Value.Base);
         Delay=Test?.01f:.16f;
     }
 }
@@ -243,18 +285,32 @@ void ACampanhaHUD::DrawHUD()
     if(!Canvas||!PlayerOwner)return;
     Scale=FMath::Min(Canvas->SizeX/1672.f,Canvas->SizeY/941.f);
     OX=(Canvas->SizeX-1672*Scale)*.5f; OY=(Canvas->SizeY-941*Scale)*.5f;
-    const float Dt=FMath::Min(GetWorld()->GetDeltaSeconds(),.08f);
+    const float Dt=Recording?1.f/30:FMath::Min(GetWorld()->GetDeltaSeconds(),.08f);
     float MX=-1,MY=-1; PlayerOwner->GetMousePosition(MX,MY);
     const bool Down=PlayerOwner->IsInputKeyDown(EKeys::LeftMouseButton);
     bool Click=Down&&!WasDown;WasDown=Down;
     MX=(MX-OX)/Scale; MY=(MY-OY)/Scale;
     if(!Error.IsEmpty()||Version<0){
+        if(Test&&(!Error.IsEmpty()||GetWorld()->GetTimeSeconds()>20))FPlatformMisc::RequestExit(false);
         Box(340,421,992,94,Ink);
         Label(Error.IsEmpty()?TEXT("Preparando a campanha…"):Error,836,449,29,Paper,true);
         if(Click&&!Pending)Send(TEXT("/read"));
         return;
     }
     Animate(Dt);
+    if(Recording&&Snapped){
+        Shot(ClipDir/FString::Printf(TEXT("%04d"),ClipFrame++));
+    }
+    if(Test&&Turn==0&&Version==7&&!Pending&&TestClick<5){
+        if(!Recording&&TestClick==0)Shot(TEXT("Reforcos"));
+        if(!Recording&&TestClick==1)Shot(TEXT("Objetivo"));
+        if(!Recording&&TestClick==3)Shot(TEXT("Selecao"));
+        if(TestClick==1){MX=1500;MY=52;Click=true;}
+        if(TestClick==2){MX=1200;MY=631;Click=true;}
+        if(TestClick==3){MX=Pieces[Moves[0].From].Pos.X;MY=Pieces[Moves[0].From].Pos.Y;Click=true;}
+        if(TestClick==4){MX=1050;MY=810;Click=true;}
+        TestClick++;
+    }
     auto Play=[this](int Id){Send(FString::Printf(TEXT("/play/%d/%d"),Version,Id));};
     auto Button=[&](const FString& Title,float X,float Y,float W,bool Primary=false){
         bool Hot=MX>=X&&MX<X+W&&MY>=Y&&MY<Y+45;
@@ -264,12 +320,24 @@ void ACampanhaHUD::DrawHUD()
         if(Hit)Click=false;
         return Hit;
     };
-    if(Test&&!Snapped&&Clock>.85f&&Fight.Time<0){Shot(TEXT("Partida"));Snapped=true;}
+    if(Test&&!Snapped&&Clock>.85f&&Fight.Time<0){if(!Recording)Shot(TEXT("Partida"));Snapped=true;}
+
     if(Test&&((Ground&&Naval&&Fight.Time<0)||Clock>100||Winner>=0)){
         UE_LOG(LogTemp,Display,TEXT("FIM_ENSAIO v%d terra=%d mar=%d"),Version,int(Ground),int(Naval));
         FPlatformMisc::RequestExit(false);return;
     }
     if(Fight.Time>=0){
+        const float Hit=S((Fight.Time-.59f)/.075f)*(1-S((Fight.Time-.67f)/.31f));
+        if(Hit>0){
+            for(int I=0;I<22;I++){
+                float Age=S((Fight.Time-.55f)/.48f);
+                const float Arc=I*2.39996f;
+                const float R=Age*(50+11*(I%8));
+                FVector2D Dir(cos(Arc),sin(Arc));
+                FVector2D Pos=FVector2D(Fight.Sea?1172:846,(Fight.Sea?392:417)+Age*Age*42)+Dir*R;
+                Segment(Pos,Pos+Dir*(3+Hit*8),Fight.Sea?FLinearColor(.63f,.95f,1,Hit):FLinearColor(1,.64f,.18f,Hit),2.4f);
+            }
+        }
         Box(385,20,902,82,Ink);Box(385,101,902,2,Gold);
         Label(Fight.Sea?TEXT("CONFRONTO NAVAL"):TEXT("BATALHA TERRESTRE"),836,30,18,Gold,true);
         Label(Pieces[Fight.From].Label+TEXT("   >   ")+Pieces[Fight.To].Label,836,55,30,Paper,true);
@@ -279,24 +347,24 @@ void ACampanhaHUD::DrawHUD()
             FString Text=FString(Names[Fight.Team[I]])+TEXT("    ");
             if(Fight.Time>.84f){
                 for(auto N:Fight.Dice[I])Text+=FString::Printf(TEXT(" %d "),N);
-                Text+=FString::Printf(TEXT("     •     -%d"),Fight.Loss[I]);
+                Text+=Fight.Loss[I]?FString::Printf(TEXT("    •    -%d"),Fight.Loss[I]):TEXT("    •    intacto");
             } else Text+=I?TEXT("Defesa"):TEXT("Ataque");
             Label(Text,X+215,833,24,Paper,true);
         }
         return;
     }
-    if(!Pending&&!ShowCards&&Winner<0&&(Turn!=0||Test)&&(!Test||Snapped)){
+    if(!(Test&&Version==7)&&!Pending&&!ShowCards&&Winner<0&&(Turn!=0||Test)&&(!Test||Snapped)){
         Delay-=Dt;
         if(Delay<=0){
             int Id=Turn?-1:-2;
-            if(Test&&!Turn&&Version<35&&Moves.Num()) Id=Moves[0].Id;
+            if(Test&&!Turn&&Version<35&&Moves.Num()){Id=Moves[0].Id;}
             Play(Id);
         }
     }
     if(Borders)for(const auto& L:Lines){
         FVector2D A(L.X,L.Y),B(L.Z,L.W);
-        Segment(A,B,{.028f,.016f,.006f,.57f},2.85f);
-        Segment(A,B,{1,.81f,.42f,.83f},1.24f);
+        Segment(A,B,{.012f,.008f,.004f,.54f},2.15f);
+        Segment(A,B,{1,.76f,.33f,.56f},1.f);
     }
     FString Hover;
     float Best=51;
@@ -320,18 +388,35 @@ void ACampanhaHUD::DrawHUD()
         bool Legal=Moves.ContainsByPredicate([&](const FMove& M){
             return Source.IsEmpty()?M.From==KV.Key:M.From==Source&&M.To==KV.Key;
         });
-        const float X=P.Pos.X,Y=P.Pos.Y;
+        const float X=P.Pos.X; float Y=P.Pos.Y;
+        const float Shift=KV.Key==TEXT("desfiladeiro-branco")?27:KV.Key==TEXT("castelo-de-telmar")?30:KV.Key==TEXT("tashbaan")?32:0;
         if(Selected||Legal){
             for(int I=0;I<24;I++){
                 auto Ring=[&](int J){return FVector2D(X+24*cos(J*PI/12),Y-6+12*sin(J*PI/12));};
                 Segment(Ring(I),Ring(I+1),Selected?Paper:Gold,Selected?3.1f:2);
             }
         }
-        const float W=FMath::Clamp(7.5f*P.Label.Len()+33,65.f,144.f);
-        Box(X-W*.5f,Y+4,W,23,Selected?Gold:Ink);
-        Box(X-W*.5f,Y+4,24,23,Trim[P.Team]);
+        Y+=Shift;
+        FString Caption=P.Label;
+        if(!Selected){
+            Caption.ReplaceInline(TEXT("Terras dos Gigantes"),TEXT("Gigantes"));
+            Caption.ReplaceInline(TEXT("Passagem do Norte"),TEXT("Passo Norte"));
+            Caption.ReplaceInline(TEXT("Desfiladeiro Branco"),TEXT("Desfiladeiro"));
+            Caption.ReplaceInline(TEXT("Fortaleza da Fronteira"),TEXT("Fronteira"));
+            Caption.ReplaceInline(TEXT("Colinas de Arquelândia"),TEXT("Colinas"));
+            Caption.ReplaceInline(TEXT("Bosques de Nárnia"),TEXT("Bosques"));
+            Caption.ReplaceInline(TEXT("Deserto de Calormânia"),TEXT("Grande Deserto"));
+            Caption.ReplaceInline(TEXT("Estrada das Caravanas"),TEXT("Caravanas"));
+        }
+        if(Compact&&!Selected)Caption.Reset();
+        float TW,TH;GetTextSize(Caption,TW,TH,GEngine->GetMediumFont(),1);
+        const float W=Caption.IsEmpty()?24:35+TW*15/FMath::Max(TH,1.f);
+        Box(X-W*.5f-1,Y+4,W+2,23,{.035f,.017f,.01f,.62f});
+        Box(X-W*.5f,Y+5,W,21,Selected?Gold:Ink);
+        Box(X-W*.5f,Y+26,W,1,Selected?Paper:Gold);
+        Box(X-W*.5f,Y+5,24,21,Trim[P.Team]);
         Label(FString::FromInt(P.Count),X-W*.5f+12,Y+6,16,P.Team==3?Ink:Paper,true);
-        Label(P.Label,X+12,Y+7,P.Label.Len()>17?13:15,Selected?Ink:Paper,true);
+        if(!Caption.IsEmpty())Label(Caption,X+12,Y+7,15,Selected?Ink:Paper,true);
     }
     Box(37,27,1598,58,Ink);Box(37,85,1598,2,Gold);
     Label(TEXT("N Á R N I A"),63,41,26,Gold);
@@ -368,17 +453,22 @@ void ACampanhaHUD::DrawHUD()
         else Note=Source.IsEmpty()?TEXT("Selecione a origem marcada em ouro"):TEXT("Escolha um destino vizinho");
         if(!Source.IsEmpty())Note=Pieces[Source].Label+(Target.IsEmpty()?TEXT("   ·   ")+Note:TEXT("   >   ")+Pieces[Target].Label);
         if(Available.Num()){
+            if(Phase==TEXT("reinforce"))Note=Pieces[Source].Label+TEXT("   ·   Escolha a quantidade");
             Choice=FMath::Clamp(Choice,0,Available.Num()-1);
             if(Button(TEXT("<"),785,795,43))Choice=(Choice+Available.Num()-1)%Available.Num();
             if(Button(TEXT(">"),909,795,43))Choice=(Choice+1)%Available.Num();
             Label(FString::FromInt(Available[Choice].N),869,804,24,Gold,true);
             FString Verb=Phase==TEXT("attack")?TEXT("Atacar"):Phase==TEXT("fortify")?TEXT("Mover"):Phase==TEXT("occupy")?TEXT("Ocupar"):TEXT("Reforçar");
-            if(Button(Verb,978,795,205,true))Play(Available[Choice].Id);
+            if(Button(Verb,978,795,205,true)){
+                if(Test)UE_LOG(LogTemp,Display,TEXT("COMANDO_HUD %s %s"),*Verb,*Source);
+                Play(Available[Choice].Id);
+            }
         }
         if(End&&Button(End->Kind==TEXT("end-attack")?TEXT("Remanejar"):End->Kind==TEXT("end-reinforce")&&Round>1?TEXT("Ir ao ataque"):TEXT("Fim do turno"),1262,795,260,true))Play(End->Id);
     }
     Label(FString(Names[Turn])+TEXT("    /    ")+Action,132,781,29,Paper);
     Label(Note,132,824,Note.Len()>80?16:20,Muted);
+    if(Button(Compact?TEXT("Ver nomes"):TEXT("Só tropas"),1030,885,152))Compact=!Compact;
     if(Button(Fast?TEXT("Ritmo rápido"):TEXT("Ritmo normal"),1191,885,171))Fast=!Fast;
     if(Button(Borders?TEXT("Ocultar divisas"):TEXT("Ver divisas"),1371,885,206))Borders=!Borders;
     Label(TEXT("Você joga com Nárnia     •     Botão direito para cancelar a seleção"),101,895,17,Paper);

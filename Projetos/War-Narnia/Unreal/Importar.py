@@ -94,7 +94,42 @@ def material(nome,cor=None,imagem=None):
             matlib.connect_material_expressions(onda,'',base,'UVs')
         mat.set_editor_property('shading_model',u.MaterialShadingModel.MSM_UNLIT)
         if nome=='M_Vela':
-            matlib.connect_material_property(base,'RGB',u.MaterialProperty.MP_EMISSIVE_COLOR)
+            uv=cria(u.MaterialExpressionTextureCoordinate)
+            tinta=cria(u.MaterialExpressionVectorParameter)
+            tinta.set_editor_property('parameter_name','Casa')
+            tinta.set_editor_property('default_value',u.LinearColor(.64,.01,.02,0))
+            desenho=cria(u.MaterialExpressionCustom)
+            desenho.set_editor_property('output_type',u.CustomMaterialOutputType.CMOT_FLOAT3)
+            entradas=[]
+            for tag in ['C','P','K','Id','T']:
+                entrada=u.CustomInput()
+                entrada.set_editor_property('input_name',tag)
+                entradas.append(entrada)
+            desenho.set_editor_property('inputs',entradas)
+            desenho.set_editor_property('code','''
+                if(Id<.5) return C*.58;
+                float2 v=P-.5;
+                v.x+=sin(P.y*6.28)*.016*sin(T*3.);
+                float a=atan2(v.y,v.x),r=length(v*float2(1.28,1));
+                float borda=min(.5-abs(v.x),.5-abs(v.y));
+                float filigrana=1.-smoothstep(.003,.008,abs(borda-.044));
+                float brasao=0.;
+                if(Id<1.5){
+                    float x=abs(v.x);
+                    float penas=frac(x*26.)*.074;
+                    float asas=step(abs(v.y+.63*x+.032),.118-.25*x+penas*.4)*step(x,.204);
+                    float corpo=step(x,.024+abs(v.y)*.14)*step(abs(v.y),.188);
+                    float cabeca=step(length(v-float2(.014,-.17)),.055);
+                    brasao=asas+corpo+cabeca;
+                }
+                else if(Id<2.5) brasao=step(abs(sin(a*3.))*r,.026)*step(r,.26)+step(abs(r-.13),.012);
+                else brasao=step(r,.14)+step(abs(sin(a*8.))*r,.048)*step(r,.235);
+                float trama=.61+.17*cos(16.*P.x+sin(P.y*7.+T))+.12*sin(6.*P.y+T)+.055*sin(P.x*305.);
+                return lerp(Id>2.5?float3(.46,.126,.002):K,float3(.94,.58,.13),saturate(brasao+filigrana+step(abs(r-.293),.005)))*trama;
+            ''')
+            for origem,saida,tag in [(base,'RGB','C'),(uv,'','P'),(tinta,'','K'),(tinta,'A','Id'),(cria(u.MaterialExpressionTime),'','T')]:
+                if not matlib.connect_material_expressions(origem,saida,desenho,tag):raise ValueError(tag)
+            matlib.connect_material_property(desenho,'',u.MaterialProperty.MP_EMISSIVE_COLOR)
         else:
             acabamento=cria(u.MaterialExpressionCustom,-90,120)
             acabamento.set_editor_property('output_type',u.CustomMaterialOutputType.CMOT_FLOAT3)
@@ -109,7 +144,7 @@ def material(nome,cor=None,imagem=None):
                 float2 p=P*float2(1672,941);
                 float2 a=(p-float2(1273,877))/float2(78,18);
                 float2 b=(p-float2(1453,831))/float2(81,20);
-                float sombra=exp(-dot(a,a)*1.4)+exp(-dot(b,b)*1.4);
+                float sombra=.32*(exp(-dot(a,a)*1.4)+exp(-dot(b,b)*1.4));
                 float2 casco=(p-float2(953,516))/float2(205,47);
                 casco.y-=casco.x*.33;
                 float3 luz=C*.56*(1.-.78*sombra)*(1.-.8*exp(-dot(casco,casco)));
@@ -122,7 +157,10 @@ def material(nome,cor=None,imagem=None):
                 float rastro=p.y-462.-.241*(p.x-785.);
                 float cauda=abs(rastro)-.105*(785.-p.x);
                 float trilha=exp(-abs(cauda+marola*7.+crista*6.)*.16)*smoothstep(460.,780.,p.x)*(1.-smoothstep(780.,845.,p.x));
-                float onda=espuma*(1.-smoothstep(156.,208.,abs(x)))+trilha*(.46+.43*ruido);
+                float2 arco=(p-float2(1351,395))/float2(148.,24.);
+                luz*=1.-.64*exp(-dot(arco,arco));
+                float arco2=exp(-abs(arco.y+.63*arco.x*arco.x+marola*.25)*4.)*(1.-smoothstep(.6,1.14,abs(arco.x)));
+                float onda=arco2*max(.0,.36+ruido)+espuma*(1.-smoothstep(156.,208.,abs(x)))+trilha*(.46+.43*ruido);
                 return luz+float3(.58,.87,.99)*onda;
             ''')
             for origem,saida,entrada in [(coords,'','P'),(base,'RGB','C'),(tempo,'','T')]:
@@ -145,7 +183,7 @@ def material(nome,cor=None,imagem=None):
                 float w=sin(v.y*1.42+q*1.74+sin(.16*v.x+T)*2.+T*2.2+n);
                 float spec=pow(saturate(w*.45+.12*q+.22*n+.15),16.);
                 float caustic=pow(saturate(.55+.45*cos(v.y*.41+q*2.+sin(v.x*.32-T))),7.);
-                return C*float3(.38,.47,.59)*(.84+.15*q+caustic*.32+n*.052)+float3(.92,.95,1.)*spec*.5;
+                return C*float3(.29,.34,.49)*(.81+.14*q+caustic*.32+n*.047)+float3(.92,.95,1.)*spec*.17;
             ''')
             for node,port,key in [(u.MaterialExpressionTextureCoordinate,'','P'),(u.MaterialExpressionVertexColor,'RGB','C'),(u.MaterialExpressionTime,'','T')]:
                 matlib.connect_material_expressions(cria(node,-800),'RGB' if port else '',base,key)
@@ -163,7 +201,35 @@ def material(nome,cor=None,imagem=None):
             base=cria(u.MaterialExpressionMultiply)
             matlib.connect_material_expressions(cor_vertice,'RGB',base,'A')
             matlib.connect_material_expressions(cor_vertice,'RGB',base,'B')
+        if nome=='M_Terra':
+            detalhe_solo=cria(u.MaterialExpressionCustom)
+            detalhe_solo.set_editor_property('output_type',u.CustomMaterialOutputType.CMOT_FLOAT3)
+            entradas=[]
+            for nome_pino in ('P','C'):
+                pino=u.CustomInput()
+                pino.set_editor_property('input_name',nome_pino)
+                entradas.append(pino)
+            detalhe_solo.set_editor_property('inputs',entradas)
+            detalhe_solo.set_editor_property('code','''
+                float2 p=P*float2(1672,941);
+                float2 uv=floor(p*2.6);
+                float3 h=frac(uv.xyx*.1031);
+                h+=dot(h,h.yzx+33.33);
+                float grao=frac((h.x+h.y)*h.z);
+                float manchas=.045*sin(p.x*1.22+p.y*.86+sin(p.x*.21))+.09*sin(p.x*.33-p.y*.52);
+                float terra=step(.01,P.x)*step(.01,P.y);
+                float grama=step(C.r*.99,C.g)*step(C.b,C.g*.73);
+                return C*(1.+terra*(manchas+(grao-.5)*(.26+grama*.36)))+terra*grama*step(.975,grao)*float3(.066,.052,.003);
+            ''')
+            matlib.connect_material_expressions(cria(u.MaterialExpressionTextureCoordinate),'',detalhe_solo,'P')
+            matlib.connect_material_expressions(base,'',detalhe_solo,'C')
+            base=detalhe_solo
         matlib.connect_material_property(base,'',u.MaterialProperty.MP_BASE_COLOR)
+        if not cor:
+            indireta=cria(u.MaterialExpressionMultiply)
+            indireta.set_editor_property('const_b',.085)
+            matlib.connect_material_expressions(base,'',indireta,'A')
+            matlib.connect_material_property(indireta,'',u.MaterialProperty.MP_EMISSIVE_COLOR)
         asp=cria(u.MaterialExpressionConstant,-280,210)
         asp.set_editor_property('r',.46)
         matlib.connect_material_property(asp,'',u.MaterialProperty.MP_ROUGHNESS)
@@ -173,6 +239,7 @@ def material(nome,cor=None,imagem=None):
     return mat
 
 mar=material('M_Mar')
+terra=material('M_Terra')
 alturas=json.loads((fontes/'alturas.json').read_text())
 def altura(x,y):return alturas[f'{x},{y}']
 pecas=material('M_Miniaturas')
@@ -195,16 +262,16 @@ def peca(nome,x,y,altura,z=0,cor=None,label=None):
     esc=altura/100
     obj.set_actor_scale3d(u.Vector(esc,esc,esc))
     for i in range(max(1,comp.get_num_materials())):
-        comp.set_material(i,mar if nome=='Relevo' and i==1 else faccoes[cor] if cor and i==1 else pecas)
+        comp.set_material(i,(mar if i==1 else terra) if nome=='Relevo' else faccoes[cor] if cor and i==1 else pecas)
     if cor:
         comp.set_mobility(u.ComponentMobility.MOVABLE)
     return obj
 
 peca('Relevo',836,470.5,100)
-for k,x,y,h,z in [('paravel',971,394,107,3),('gelo',1033,184,91,51),('telmar',310,237,86,6),('sul',1068,620,100,1)]:
-    peca(k,x,y,h*1.16,altura(x,y)-3)
+for k,x,y,h,z in [('paravel',917,348,102,3),('gelo',1035,198,80,51),('telmar',321,231,77,6),('sul',1068,603,91,1)]:
+    peca(k,x,y,h*1.06,altura(x,y)-4)
 for i,local in enumerate(dados['mapa']):
-    a=peca('soldado',local['x'],local['y'],56,altura(local['x'],local['y'])+3,local['color'],local['name'])
+    a=peca('soldado',local['x']+{0:27,12:-46,28:-37,21:-49}.get(i,0),local['y']+{0:-10,12:23,28:14,21:6}.get(i,0),55,altura(local['x'],local['y'])+8+(31 if i in (0,12,28,21) else 0),local['color'],local['name'])
     a.set_editor_property('tags',[u.Name(local['id']),u.Name(local['region'])])
 for i,(x,y) in enumerate([(207,644),(1250,206),(1318,551),(1277,676)]):
     peca('navio',x,y,84,2,list(faccoes)[i])

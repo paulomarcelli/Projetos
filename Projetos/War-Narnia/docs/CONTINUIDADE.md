@@ -6,6 +6,14 @@ Usar a branch `astra/jogo-3d` do repositório paulomarcelli/Projetos. Conferir o
 
 Atualizar este arquivo junto de cada entrega, com decisões, testes feitos e pendências. Enviar os commits desta branch ao GitHub sem force push. Preservar .claude/ e agentes/. Sem merge, publicação do jogo, segredos, configuração pessoal ou gastos.
 
+## 16 de dezembro • Revisão de arte e combate
+
+- Para entrar na partida use `Jogar-Unreal.cmd` no Windows após preparar as dependências abaixo. `./Unreal/Jogar.ps1 -Gravar` cria uma sequência de teste e um MP4 de 30 fps em Unreal/Saved/Frames, com FFmpeg instalado. A gravação usa tempo fixo e não mede desempenho.
+- O ensaio já percorre a interface com entradas sintéticas, incluindo abrir e fechar Cartas, escolher território e confirmar o primeiro reforço. Os demais comandos de teste continuam automatizados. Verificar `COMANDO_HUD` e `FIM_ENSAIO` em Saved/Logs/Partida.log. A interface permite reforço e remanejamento em quantidades intermediárias.
+- A câmera naval usa duas naus de inspeção, velas com material dinâmico por facção e dados 3D. O combate terrestre aproxima as miniaturas e retira as peças vizinhas da vista durante a disputa. Ainda são miniaturas rígidas. Faltam animação articulada, espuma que siga o casco, acabamento das margens e testes físicos no Android.
+- O relevo atualizado contém 259.034 faces antes da triangulação e 230 árvores com copas em camadas. A galeria de natureza do Tripo serviu como referência visual. Todas as malhas de vegetação foram geradas pelo script local. Nenhum arquivo ou crédito do Tripo foi usado.
+- As orientações de Unreal do repositório quodsoler/unreal-engine-skills foram consultadas no commit f3742d7. A instalação das skills pertence ao ambiente local. O jogo e seu build independem delas.
+
 ## 16 de dezembro • Partida solo na Unreal
 
 Na pasta do jogo, execute `npm ci`, `./Unreal/Compilar.ps1` e `./Unreal/Jogar.ps1` no PowerShell. Para repetir a partida de verificação em segundo plano use `./Unreal/Jogar.ps1 -Ensaio`. As capturas ficam em Unreal/Saved/Frames. Testado com Unreal 5.9.0, Build Tools 2022 MSVC 14.44, SDK do Windows 10.0.26100 e SDK .NET Framework 4.8. O módulo C++ muda o requisito de abertura do editor. Compile antes de abrir ou importar.

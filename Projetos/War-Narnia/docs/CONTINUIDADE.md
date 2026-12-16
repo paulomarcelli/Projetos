@@ -30,7 +30,7 @@ Testes anteriores à migração passaram no cliente (12) e no servidor (41, um p
 
 ## Verificação da referência web
 
-A repetição final passou sem erros de comunicação. Foram 40 testes no pacote compartilhado, 41 no servidor e 12 no cliente, com uma tarefa pendente no servidor. As 220 partidas de teste terminaram com média de 49,7 turnos e máximo de 15.728 ações. O build passou com aviso de tamanho do pacote Three.js.
+A repetição final passou sem erros de comunicação. Foram 40 testes no pacote compartilhado, 41 no servidor e 16 no cliente, com uma tarefa pendente no servidor. As 220 partidas de teste terminaram com média de 49,7 turnos e máximo de 15.728 ações. O build passou com aviso de tamanho do pacote Three.js.
 
 Após o build, o comando `node --import tsx tools/sala.ts` abriu dois contextos independentes do Chrome. Um criou a sala e o outro entrou por convite em 390 × 844. Os dois receberam 42 territórios. O teste de privacidade fica em packages/server/test/game.test.ts. A edição local em arquivo HTML foi aberta com sucesso e alternou de 3D para 2D e de volta para 3D.
 

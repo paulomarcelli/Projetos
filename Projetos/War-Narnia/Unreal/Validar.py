@@ -16,6 +16,16 @@ assert len([o for o in lista if isinstance(o,u.CameraActor)])==2
 for obj in lista:
     if isinstance(obj,u.StaticMeshActor):
         comp=obj.static_mesh_component
-        if comp.get_editor_property('static_mesh') is None or comp.get_material(0) is None:
+        if comp.get_editor_property('static_mesh') is None or not comp.get_num_materials():
             raise RuntimeError('Peça sem geometria ou material '+obj.get_actor_label())
-u.log('VALIDACAO_MESA_OK | 42 peças identificadas e duas câmeras')
+        if any(comp.get_material(i) is None for i in range(comp.get_num_materials())):
+            raise RuntimeError('Material ausente em '+obj.get_actor_label())
+        if set(map(str,obj.get_editor_property('tags'))) & ids:
+            assert comp.get_num_materials() >= 2
+            assert comp.get_material(1).get_name() in {'M_vermelho','M_amarelo','M_azul','M_verde'}
+malhas=[a.static_mesh_component.get_editor_property('static_mesh').get_name()
+        for a in lista if isinstance(a,u.StaticMeshActor)]
+assert malhas.count('soldado')==42 and malhas.count('navio')==4
+for nome in ('Relevo','gelo','paravel','telmar','sul','nau','Pano','Fundo','Ataque','Defesa'):
+    assert malhas.count(nome)==1, nome
+u.log('VALIDACAO_MESA_OK | 42 territórios, quatro navios, quatro castelos, dois dados de inspeção e duas câmeras')

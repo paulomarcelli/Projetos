@@ -4,6 +4,7 @@
   "Category": "Games",
   "Description": "Mesa de campanha • Nárnia",
   "Plugins": [
+    { "Name": "AndroidFileServer", "Enabled": false },
     {
       "Name": "PythonScriptPlugin",
       "Enabled": true,

@@ -6,6 +6,16 @@ Usar a branch `astra/jogo-3d` do repositório paulomarcelli/Projetos. Conferir o
 
 Atualizar este arquivo junto de cada entrega, com decisões, testes feitos e pendências. Enviar os commits desta branch ao GitHub sem force push. Preservar .claude/ e agentes/. Sem merge, publicação do jogo, segredos, configuração pessoal ou gastos.
 
+## 16 de dezembro de 2026 • Cena nativa validada
+
+A Unreal 5.9.0 no Windows importou 16 malhas FBX, três texturas e oito materiais. O nível salvo em `Unreal/Content/Mesa/Tabuleiro.umap` abre com o projeto `Unreal/MesaReinos.uproject`. A câmera tática é a inicial do jogador. Para a vista ampliada, selecione a câmera Porto de Cair Paravel no editor e use Pilot.
+
+Com o editor fechado, rode `./Unreal/Gerar.ps1 -Capturar` na pasta do jogo usando PowerShell. O script respeita o mapa existente. Em uma cópia de trabalho sem Content/Mesa, ele também cria a cena a partir de Import e dos PNGs do cliente. Para regenerar, preserve antes uma cópia das edições manuais em outra pasta. Os PNGs locais de Import são cópias temporárias para reimportação. O servidor de arquivos de desenvolvimento do Android fica desabilitado no projeto.
+
+- A validação reabre o nível e confere as 42 peças identificadas, materiais, quatro navios, quatro castelos, dois dados de inspeção e duas câmeras. Os logs das etapas ficam em Unreal/Saved/Logs. O editor registrou erros internos de automação ao iniciar. Os testes da cena são independentes e exigem os sinais de sucesso das etapas.
+- [Mesa tática](capturas-3d/Unreal-Mesa.png) e [Porto](capturas-3d/Unreal-Porto.png) foram capturados na Unreal em 1672 × 941. São imagens do editor. A mesa combina pintura projetada sobre relevo e miniaturas 3D. O porto usa fundo pintado, nau e dados 3D. O material anima a água por distorção e calcula a espuma na posição de inspeção da nau. Falta vincular o rastro e as sombras ao movimento das peças.
+- A próxima etapa é conectar seleção de território e estado público da partida à câmera tática. Trazer nomes, fronteiras, contadores e brasões com controle de sobreposição. Em seguida, reproduzir os resultados de combate com até três dados de cada cor, movimentos dos soldados e navios. Testar a privacidade das cartas entre dois dispositivos antes de empacotar. A versão nativa ainda não recebe comandos de partida. SDK e NDK Android, builds de Windows e APK e testes em aparelho seguem pendentes.
+
 ## Decisões de 15 de dezembro de 2026
 
 - O alvo principal agora é Unreal Engine 5.9 para Windows e Android, com modelos do Blender. Manter o cliente web jogável como referência funcional da migração.

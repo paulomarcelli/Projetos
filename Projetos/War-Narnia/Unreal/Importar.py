@@ -1,5 +1,5 @@
 """Gerar a cena inicial com UnrealEditor -ExecutePythonScript. Não sobrescreve um nível editado."""
-import json, math
+import json, math, shutil
 from pathlib import Path
 import unreal as u
 
@@ -22,6 +22,11 @@ def importar(arquivo,classe):
     atual=destino+'/'+arquivo.stem
     if assets.does_asset_exist(atual):
         return assets.load_asset(atual)
+    # Preserva caminhos relativos nos metadados da Unreal.
+    if arquivo.suffix.lower()=='.png':
+        local=fontes/arquivo.name
+        shutil.copyfile(arquivo,local)
+        arquivo=local
     t=u.AssetImportTask()
     t.filename=str(arquivo)
     t.destination_path=destino
@@ -40,6 +45,8 @@ def importar(arquivo,classe):
         st.set_editor_property('vertex_color_import_option',u.VertexColorImportOption.REPLACE)
         st.set_editor_property('auto_generate_collision',False)
         t.options=op
+    elif arquivo.suffix.lower()=='.png':
+        t.factory=u.TextureFactory()
     ferramentas.import_asset_tasks([t])
     for obj in t.get_objects():
         if isinstance(obj,classe):
@@ -47,6 +54,9 @@ def importar(arquivo,classe):
     raise RuntimeError('Falhou a importação de '+arquivo.name)
 
 modelos={p.stem:importar(p,u.StaticMesh) for p in sorted(fontes.glob('*.fbx'))}
+# O importador legado evita guardar o nome do computador nas texturas.
+u.SystemLibrary.execute_console_command(u.get_editor_subsystem(u.UnrealEditorSubsystem).get_editor_world(),
+                                        'Interchange.FeatureFlags.Import.Texture 0')
 arte=importar(raiz.parent/'packages/client/public/assets/mesa.png',u.Texture2D)
 def material(nome,cor=None,imagem=None):
     caminho=destino+'/'+nome
@@ -83,7 +93,41 @@ def material(nome,cor=None,imagem=None):
                 if not matlib.connect_material_expressions(origem,saida,onda,entrada):raise ValueError(entrada)
             matlib.connect_material_expressions(onda,'',base,'UVs')
         mat.set_editor_property('shading_model',u.MaterialShadingModel.MSM_UNLIT)
-        matlib.connect_material_property(base,'RGB',u.MaterialProperty.MP_EMISSIVE_COLOR)
+        if nome=='M_Vela':
+            matlib.connect_material_property(base,'RGB',u.MaterialProperty.MP_EMISSIVE_COLOR)
+        else:
+            acabamento=cria(u.MaterialExpressionCustom,-90,120)
+            acabamento.set_editor_property('output_type',u.CustomMaterialOutputType.CMOT_FLOAT3)
+            entradas=[]
+            for identificador in ('P','C','T'):
+                entrada=u.CustomInput()
+                entrada.set_editor_property('input_name',identificador)
+                entradas.append(entrada)
+            acabamento.set_editor_property('inputs',entradas)
+            # Coordenadas na pintura do porto. Os dados e a nau estão nas posições de inspeção.
+            acabamento.set_editor_property('code','return C*.58;' if nome=='M_Pintura' else '''
+                float2 p=P*float2(1672,941);
+                float2 a=(p-float2(1273,877))/float2(78,18);
+                float2 b=(p-float2(1453,831))/float2(81,20);
+                float sombra=exp(-dot(a,a)*1.4)+exp(-dot(b,b)*1.4);
+                float2 casco=(p-float2(953,516))/float2(205,47);
+                casco.y-=casco.x*.33;
+                float3 luz=C*.56*(1.-.78*sombra)*(1.-.8*exp(-dot(casco,casco)));
+                float x=p.x-950.;
+                float y=p.y-535.-x*.082+.00089*x*x;
+                float marola=sin(p.x*.088+T*3.+sin(p.y*.13))*sin(p.y*.39-T*2.);
+                float crista=sin(p.x*.22+p.y*.33+marola+T*2.3)+sin(p.x*.043-p.y*.22+T);
+                float ruido=sin(p.x*.31+marola*1.6+crista)*cos(p.y*.53+T*1.6+sin(p.x*.17));
+                float espuma=exp(-abs(y+marola*5.+ruido*2.+crista*3.)*.18)*smoothstep(0.,.8,ruido+.5);
+                float rastro=p.y-462.-.241*(p.x-785.);
+                float cauda=abs(rastro)-.105*(785.-p.x);
+                float trilha=exp(-abs(cauda+marola*7.+crista*6.)*.16)*smoothstep(460.,780.,p.x)*(1.-smoothstep(780.,845.,p.x));
+                float onda=espuma*(1.-smoothstep(156.,208.,abs(x)))+trilha*(.46+.43*ruido);
+                return luz+float3(.58,.87,.99)*onda;
+            ''')
+            for origem,saida,entrada in [(coords,'','P'),(base,'RGB','C'),(tempo,'','T')]:
+                if not matlib.connect_material_expressions(origem,saida,acabamento,entrada):raise ValueError(entrada)
+            matlib.connect_material_property(acabamento,'',u.MaterialProperty.MP_EMISSIVE_COLOR)
     else:
         if cor:
             base=cria(u.MaterialExpressionConstant3Vector)
@@ -138,7 +182,7 @@ for j,(x,y) in enumerate([(540,314),(612,305),(398,382),(1076,266),(884,362),(44
         peca('pinheiro' if i%3 else 'arvore',x+20*math.sin(4*i),y+10*math.cos(2*i),19+i*3,6)
 for i in range(6):
     peca('palmeira',830+63*math.cos(i),598+23*math.sin(i),37)
-for pitch,yaw,forca,cor,nome in [(-55,-35,3.6,(255,224,178),'Sol da tarde'),(-26,132,1.6,(159,203,255),'Luz do oceano')]:
+for pitch,yaw,forca,cor,nome in [(-55,-35,2.85,(255,224,178),'Sol da tarde'),(-18,-155,0.8,(159,203,255),'Luz do oceano')]:
     luz=cria(u.DirectionalLight,(0,0,500),(pitch,yaw),nome)
     c=luz.get_component_by_class(u.DirectionalLightComponent)
     c.set_mobility(u.ComponentMobility.MOVABLE)
@@ -162,9 +206,10 @@ def detalhe(nome,pos,esc,rot,m):
         c.set_material(i,faccoes['vermelho'] if nome=='nau' and i==1 else m)
     return o
 # O cenário fica atrás da peça. A projeção alinha o casco ao plano d'água.
-detalhe('Fundo',(2600,-570,-190),1,(-18,0),porto)
-detalhe('nau',(2730,0,0),3.05,(0,22),pecas)
-detalhe('Pano',(2730,0,0),3.05,(0,22),vela)
+fundo=detalhe('Fundo',(2600,-570,-185.205),1.003,(0,0),porto)
+fundo.set_actor_rotation(u.Rotator(roll=-18,pitch=0,yaw=0),False)
+detalhe('nau',(2730,0,-55),3.05,(0,22),pecas)
+detalhe('Pano',(2730,0,-55),3.05,(0,22),vela)
 detalhe('Ataque',(3230,820,-28),1.08,(15,29),pecas)
 detalhe('Defesa',(3050,865,-58),1.12,(24,-21),pecas)
 inspecao=cria(u.CameraActor,(2600,2853.17,927.05),(-18,-90),'Porto de Cair Paravel')
@@ -173,7 +218,7 @@ lente.set_editor_property('projection_mode',u.CameraProjectionMode.ORTHOGRAPHIC)
 lente.set_editor_property('ortho_width',1672.0)
 lente.set_editor_property('aspect_ratio',1672/941)
 lente.set_editor_property('constrain_aspect_ratio',True)
-niveis.set_level_viewport_camera_info(cam.get_actor_location(),cam.get_actor_rotation()) if hasattr(niveis,'set_level_viewport_camera_info') else None
+
 if not niveis.save_current_level():raise RuntimeError('Erro ao salvar o mapa')
 assets.save_directory(destino)
 u.log('MESA_OK | 42 territórios, 4 castelos e 4 navios')

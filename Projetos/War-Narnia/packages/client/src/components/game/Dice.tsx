@@ -1,18 +1,53 @@
-/**
- * Dados do combate. Mostra SOMENTE os valores que o servidor enviou no evento
- * 'attack' — o cliente nunca sorteia nada. A animação é curta (≤ 320ms) e só
- * marca a chegada do resultado; com movimento reduzido vira um fade.
- */
+import { useEffect, useRef, useState } from 'react';
+import type { Bandeja } from './Dados3D';
+import './Dados3D.css';
+
+/** Representação acessível e alternativa sem WebGL. */
 const PIPS: Record<number, [number, number][]> = {
   1: [[0, 0]],
-  2: [[-1, -1], [1, 1]],
-  3: [[-1, -1], [0, 0], [1, 1]],
-  4: [[-1, -1], [1, -1], [-1, 1], [1, 1]],
-  5: [[-1, -1], [1, -1], [0, 0], [-1, 1], [1, 1]],
-  6: [[-1, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [1, 1]],
+  2: [
+    [-1, -1],
+    [1, 1],
+  ],
+  3: [
+    [-1, -1],
+    [0, 0],
+    [1, 1],
+  ],
+  4: [
+    [-1, -1],
+    [1, -1],
+    [-1, 1],
+    [1, 1],
+  ],
+  5: [
+    [-1, -1],
+    [1, -1],
+    [0, 0],
+    [-1, 1],
+    [1, 1],
+  ],
+  6: [
+    [-1, -1],
+    [1, -1],
+    [-1, 0],
+    [1, 0],
+    [-1, 1],
+    [1, 1],
+  ],
 };
 
-export function Die({ value, side, index = 0, lost = false }: { value: number; side: 'attack' | 'defense'; index?: number; lost?: boolean }) {
+export function Die({
+  value,
+  side,
+  index = 0,
+  lost = false,
+}: {
+  value: number;
+  side: 'attack' | 'defense';
+  index?: number;
+  lost?: boolean;
+}) {
   const pips = PIPS[value] ?? [];
   return (
     <span
@@ -32,22 +67,65 @@ export function Die({ value, side, index = 0, lost = false }: { value: number; s
 
 /** Compara pares (maior × maior): marca qual dado perdeu cada duelo. */
 export function DiceDuel({ attack, defense, seq }: { attack: number[]; defense: number[]; seq: number }) {
-  const a = [...attack];
-  const d = [...defense];
-  const sa = [...a].sort((x, y) => y - x);
-  const sd = [...d].sort((x, y) => y - x);
+  const sa = [...attack].sort((x, y) => y - x);
+  const sd = [...defense].sort((x, y) => y - x);
   const pairs = Math.min(sa.length, sd.length);
-  // Índices perdedores na ordem ordenada; exibimos na ordem ordenada para ficar claro.
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const cena = useRef<Bandeja | null>(null);
+  const [ativa, ativar] = useState(false);
+  const chave = JSON.stringify([sa, sd]);
+  useEffect(() => {
+    const tela = canvas.current;
+    if (!tela || !window.WebGL2RenderingContext) return;
+    let atual = true;
+    function falha() {
+      atual = false;
+      cena.current?.liberar();
+      cena.current = null;
+      ativar(false);
+    }
+    tela.addEventListener('webglcontextlost', falha);
+    void import('./Dados3D')
+      .then(({ criarBandeja }) => {
+        if (!atual) return;
+        cena.current = criarBandeja(tela);
+        ativar(true);
+      })
+      .catch(falha);
+    return () => {
+      atual = false;
+      tela.removeEventListener('webglcontextlost', falha);
+      cena.current?.liberar();
+      cena.current = null;
+    };
+  }, []);
+  useEffect(() => {
+    if (!ativa) return;
+    const [ataque, defesa] = JSON.parse(chave) as [number[], number[]];
+    cena.current?.mostrar(ataque, defesa);
+  }, [ativa, chave, seq]);
   return (
-    <div className="dice-duel" key={seq}>
+    <div className={ativa ? 'dice-duel bandeja-ativa' : 'dice-duel'}>
+      <button
+        type="button"
+        className="bandeja-dados"
+        hidden={!ativa}
+        aria-label="Repetir animação dos dados sem alterar o resultado"
+        onClick={() => cena.current?.repetir()}
+      >
+        <canvas ref={canvas} width="384" height="224" aria-hidden="true" />
+        <span aria-hidden="true">↻ Repetir</span>
+      </button>
       <div className="dice-duel__row" aria-label="Dados de ataque">
         <span className="dice-duel__label">Ataque</span>
+        {ativa && <strong aria-hidden="true">{sa.join(' · ')}</strong>}
         {sa.map((v, i) => (
           <Die key={`a${seq}-${i}`} value={v} side="attack" index={i} lost={i < pairs && v <= sd[i]!} />
         ))}
       </div>
       <div className="dice-duel__row" aria-label="Dados de defesa">
         <span className="dice-duel__label">Defesa</span>
+        {ativa && <strong aria-hidden="true">{sd.join(' · ')}</strong>}
         {sd.map((v, i) => (
           <Die key={`d${seq}-${i}`} value={v} side="defense" index={i} lost={i < pairs && sa[i]! > v} />
         ))}

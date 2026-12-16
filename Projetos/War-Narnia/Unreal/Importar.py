@@ -57,7 +57,7 @@ modelos={p.stem:importar(p,u.StaticMesh) for p in sorted(fontes.glob('*.fbx'))}
 # O importador legado evita guardar o nome do computador nas texturas.
 u.SystemLibrary.execute_console_command(u.get_editor_subsystem(u.UnrealEditorSubsystem).get_editor_world(),
                                         'Interchange.FeatureFlags.Import.Texture 0')
-arte=importar(raiz.parent/'packages/client/public/assets/mesa.png',u.Texture2D)
+
 def material(nome,cor=None,imagem=None):
     caminho=destino+'/'+nome
     if assets.does_asset_exist(caminho):
@@ -129,11 +129,40 @@ def material(nome,cor=None,imagem=None):
                 if not matlib.connect_material_expressions(origem,saida,acabamento,entrada):raise ValueError(entrada)
             matlib.connect_material_property(acabamento,'',u.MaterialProperty.MP_EMISSIVE_COLOR)
     else:
+        if nome=='M_Mar':
+            base=cria(u.MaterialExpressionCustom)
+            base.set_editor_property('output_type',u.CustomMaterialOutputType.CMOT_FLOAT3)
+            entradas=[]
+            for identificador in ('P','C','T'):
+                entrada=u.CustomInput()
+                entrada.set_editor_property('input_name',identificador)
+                entradas.append(entrada)
+            base.set_editor_property('inputs',entradas)
+            base.set_editor_property('code','''
+                float2 v=P*float2(1672.,941.);
+                float q=sin(v.x*.054+T+sin(v.y*.11+T)) + sin(v.y*.17-T+v.x*.042);
+                float n=sin(.18*v.x-.41*v.y+T)+cos(.42*v.x+.63*v.y+q)+.71*sin(.98*v.x+sin(v.y*1.2)+T);
+                float w=sin(v.y*1.42+q*1.74+sin(.16*v.x+T)*2.+T*2.2+n);
+                float spec=pow(saturate(w*.45+.12*q+.22*n+.15),16.);
+                float caustic=pow(saturate(.55+.45*cos(v.y*.41+q*2.+sin(v.x*.32-T))),7.);
+                return C*float3(.38,.47,.59)*(.84+.15*q+caustic*.32+n*.052)+float3(.92,.95,1.)*spec*.5;
+            ''')
+            for node,port,key in [(u.MaterialExpressionTextureCoordinate,'','P'),(u.MaterialExpressionVertexColor,'RGB','C'),(u.MaterialExpressionTime,'','T')]:
+                matlib.connect_material_expressions(cria(node,-800),'RGB' if port else '',base,key)
+            mat.set_editor_property('shading_model',u.MaterialShadingModel.MSM_UNLIT)
+            matlib.connect_material_property(base,'',u.MaterialProperty.MP_EMISSIVE_COLOR)
+            matlib.layout_material_expressions(mat)
+            matlib.recompile_material(mat)
+            assets.save_loaded_asset(mat)
+            return mat
         if cor:
             base=cria(u.MaterialExpressionConstant3Vector)
             base.set_editor_property('constant',u.LinearColor(*cor,1.0))
         else:
-            base=cria(u.MaterialExpressionVertexColor)
+            cor_vertice=cria(u.MaterialExpressionVertexColor,-620,50)
+            base=cria(u.MaterialExpressionMultiply)
+            matlib.connect_material_expressions(cor_vertice,'RGB',base,'A')
+            matlib.connect_material_expressions(cor_vertice,'RGB',base,'B')
         matlib.connect_material_property(base,'',u.MaterialProperty.MP_BASE_COLOR)
         asp=cria(u.MaterialExpressionConstant,-280,210)
         asp.set_editor_property('r',.46)
@@ -143,7 +172,9 @@ def material(nome,cor=None,imagem=None):
     assets.save_loaded_asset(mat)
     return mat
 
-mapa=material('M_Pintura',imagem=arte)
+mar=material('M_Mar')
+alturas=json.loads((fontes/'alturas.json').read_text())
+def altura(x,y):return alturas[f'{x},{y}']
 pecas=material('M_Miniaturas')
 faccoes={k:material('M_'+k,v) for k,v in {
     'vermelho':(.61,.012,.028),'azul':(.018,.144,.65),'verde':(.008,.213,.094),'amarelo':(.97,.49,.014)
@@ -164,25 +195,20 @@ def peca(nome,x,y,altura,z=0,cor=None,label=None):
     esc=altura/100
     obj.set_actor_scale3d(u.Vector(esc,esc,esc))
     for i in range(max(1,comp.get_num_materials())):
-        comp.set_material(i,mapa if nome=='Relevo' else faccoes[cor] if cor and i==1 else pecas)
+        comp.set_material(i,mar if nome=='Relevo' and i==1 else faccoes[cor] if cor and i==1 else pecas)
     if cor:
         comp.set_mobility(u.ComponentMobility.MOVABLE)
     return obj
 
 peca('Relevo',836,470.5,100)
-for k,x,y,h,z in [('paravel',971,394,107,3),('gelo',1033,184,91,51),('telmar',310,237,89,6),('sul',1068,620,100,1)]:
-    peca(k,x,y,h,z)
+for k,x,y,h,z in [('paravel',971,394,107,3),('gelo',1033,184,91,51),('telmar',310,237,86,6),('sul',1068,620,100,1)]:
+    peca(k,x,y,h*1.16,altura(x,y)-3)
 for i,local in enumerate(dados['mapa']):
-    a=peca('soldado',local['x'],local['y'],49,74 if 7<=i<14 else 32,local['color'],local['name'])
+    a=peca('soldado',local['x'],local['y'],56,altura(local['x'],local['y'])+3,local['color'],local['name'])
     a.set_editor_property('tags',[u.Name(local['id']),u.Name(local['region'])])
-for i,(x,y) in enumerate([(200,657),(1244,231),(1318,539),(1250,663)]):
+for i,(x,y) in enumerate([(207,644),(1250,206),(1318,551),(1277,676)]):
     peca('navio',x,y,84,2,list(faccoes)[i])
-for j,(x,y) in enumerate([(540,314),(612,305),(398,382),(1076,266),(884,362),(448,425),(574,244),(267,231),(1163,414),(1181,333)]):
-    for i in range(4):
-        peca('pinheiro' if i%3 else 'arvore',x+20*math.sin(4*i),y+10*math.cos(2*i),19+i*3,6)
-for i in range(6):
-    peca('palmeira',830+63*math.cos(i),598+23*math.sin(i),37)
-for pitch,yaw,forca,cor,nome in [(-55,-35,2.85,(255,224,178),'Sol da tarde'),(-18,-155,0.8,(159,203,255),'Luz do oceano')]:
+for pitch,yaw,forca,cor,nome in [(-51,-29,3.18,(255,224,178),'Sol da tarde'),(-28,-152,1.32,(159,203,255),'Luz do oceano')]:
     luz=cria(u.DirectionalLight,(0,0,500),(pitch,yaw),nome)
     c=luz.get_component_by_class(u.DirectionalLightComponent)
     c.set_mobility(u.ComponentMobility.MOVABLE)

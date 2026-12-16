@@ -2,6 +2,9 @@
   "FileVersion": 3,
   "EngineAssociation": "5.9",
   "Category": "Games",
+  "Modules": [
+    { "Name": "MesaReinos", "Type": "Runtime", "LoadingPhase": "Default" }
+  ],
   "Description": "Mesa de campanha • Nárnia",
   "Plugins": [
     { "Name": "AndroidFileServer", "Enabled": false },

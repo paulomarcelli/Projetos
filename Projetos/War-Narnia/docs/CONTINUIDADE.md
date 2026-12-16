@@ -6,7 +6,17 @@ Usar a branch `astra/jogo-3d` do repositório paulomarcelli/Projetos. Conferir o
 
 Atualizar este arquivo junto de cada entrega, com decisões, testes feitos e pendências. Enviar os commits desta branch ao GitHub sem force push. Preservar .claude/ e agentes/. Sem merge, publicação do jogo, segredos, configuração pessoal ou gastos.
 
-## 16 de dezembro de 2026 • Cena nativa validada
+## 16 de dezembro • Partida solo na Unreal
+
+Na pasta do jogo, execute `npm ci`, `./Unreal/Compilar.ps1` e `./Unreal/Jogar.ps1` no PowerShell. Para repetir a partida de verificação em segundo plano use `./Unreal/Jogar.ps1 -Ensaio`. As capturas ficam em Unreal/Saved/Frames. Testado com Unreal 5.9.0, Build Tools 2022 MSVC 14.44, SDK do Windows 10.0.26100 e SDK .NET Framework 4.8. O módulo C++ muda o requisito de abertura do editor. Compile antes de abrir ou importar.
+
+O cliente controla Nárnia e enfrenta três bots. Escolha uma miniatura destacada para reforçar e use os botões inferiores. Na segunda rodada, selecione origem e destino, escolha a quantidade e confirme. Botão direito cancela. Cartas mostra apenas o objetivo e a mão local. O lançador inicia uma sessão Node restrita a 127.0.0.1, com porta aleatória e chave temporária, e encerra o processo ao sair do jogo. A partida fica em memória. A integração de salas online ainda pertence ao cliente web e não existe APK ou EXE distribuível.
+
+O comando `node --import tsx Unreal/Campanha.ts --test` completou cinco partidas, com 1.834 ataques e 211 batalhas por mar. A execução em modo de jogo da Unreal confirmou dois tipos de combate na rodada 2. A lógica de comandos e dados fica no motor compartilhado. O ensaio aciona comandos de teste diretamente, sem simular um mouse físico.
+
+O mapa nativo foi substituído por uma malha sem pintura de fundo, com altitude, cursos d'água e vegetação gerados em Unreal/Terreno.py. O porto mantém sua arte de referência. Para regenerar, execute no Blender com `-b --factory-startup -P` os scripts tools/maquete.py, tools/porto.py, Unreal/Preparar.py, Unreal/Detalhes.py e Unreal/Terreno.py nessa ordem. Preserve Content/Mesa antes de gerar outro nível. A composição original do commit 4bda943 segue no histórico.
+
+## Histórico de 16 de dezembro • Primeira cena nativa
 
 A Unreal 5.9.0 no Windows importou 16 malhas FBX, três texturas e oito materiais. O nível salvo em `Unreal/Content/Mesa/Tabuleiro.umap` abre com o projeto `Unreal/MesaReinos.uproject`. A câmera tática é a inicial do jogador. Para a vista ampliada, selecione a câmera Porto de Cair Paravel no editor e use Pilot.
 

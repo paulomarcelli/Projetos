@@ -10,16 +10,13 @@ with bpy.data.libraries.load(str(src/'Miniaturas.blend')) as (lib,data):
     data.objects=lib.objects
 with bpy.data.libraries.load(str(src/'Nau.blend')) as (lib,data):
     data.objects=lib.objects
-with bpy.data.libraries.load(str(src/'Mapa.blend')) as (lib,data):
-    data.objects=['Relevo']
+# O relevo nativo é gerado separadamente por Terreno.py.
 context=bpy.context
 for obj in list(bpy.data.objects):
     if obj.type!='MESH':continue
     context.scene.collection.objects.link(obj)
     obj.location=(0,0,0)
-    if obj.name=='Relevo':
-        obj.data.materials.clear()
-        for v in obj.data.vertices:v.co*=.01
+    if obj.name=='Relevo':continue
     obj.select_set(True)
     context.view_layer.objects.active=obj
     bpy.ops.export_scene.fbx(filepath=str(out/(obj.name+'.fbx')),use_selection=True,object_types={'MESH'},axis_forward='-Y',axis_up='Z',colors_type='SRGB',use_triangles=True,bake_anim=False,path_mode='STRIP')

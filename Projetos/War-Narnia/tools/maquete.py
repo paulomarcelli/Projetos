@@ -74,61 +74,121 @@ def fim(nome):
     objetos.append(obj)
     print(nome,len(mesh.polygons))
     V.clear(); F.clear(); C.clear()
-def torre(x,y,z,r,h,c,tipo):
-    gelo=tipo=='gelo'
+# Arquitetura das quatro fortalezas. A frente da maquete é -Y.
+def arco(x,y,z,r,h,cor,borda,angulo=0):
+    def p(u,v,w):
+        return (x+u*cos(angulo)-v*sin(angulo),y+u*sin(angulo)+v*cos(angulo),z+w)
+    for largura,prof,tom in [(r*1.25,0,borda),(r,-.006,cor)]:
+        contorno=[p(-largura,prof,0),p(largura,prof,0)]
+        contorno += [p(largura*cos(j*pi/10),prof,h+largura*sin(j*pi/10)) for j in range(11)]
+        face(contorno,tom)
+    caixa(*p(0,-.006,-.011),r*2.8,.023,.015,borda,angulo)
+
+def flâmula(x,y,z,s,c):
+    haste((x,y,z),(x,y,z+.265*s),.008*s,ouro,8)
+    bola(x,y,z+.27*s,.015*s,ouro)
+    for i in range(10):
+        def pano(j,v):
+            t=j/10
+            return x+(1 if c=="equipe" else -1)*t*.255*s,y+s*.044*sin(7*t),z+s*(.245-.083*v-.04*t+.018*sin(7*t))
+        face([pano(i,0),pano(i,1),pano(i+1,1),pano(i+1,0)],c)
+        face([pano(i,.86),pano(i,1),pano(i+1,1),pano(i+1,.86)],ouro)
+
+def torre(x,y,z,r,h,tipo,principal=False):
+    c,borda,telha,estandarte=paleta[tipo]
     t=z+h
-    cilindro(x,y,z,r*1.15,h*.13,c)
-    cilindro(x,y,z,r,h,c,8,.93)
-    cilindro(x,y,t-.06,r,.065,ouro if tipo=='sul' else c,8,1.19)
-    for i in range(4):
-        a=i*pi/2
-        caixa(x+r*.92*sin(a),y-r*.92*cos(a),t-h*.36,r*.32,.018,h*.2,tinta if tipo!='telmar' else ouro,a)
+    n=12 if tipo!='telmar' else 8
+    perfil([aro(x,y,z+u*h,v*r,n) for u,v in [(0,1.18),(.15,1.08),(.23,1),(.91,.94),(1,1.12)]],c)
+    for u,v,cor in [(.14,1.11,borda),(.48,1.01,borda),(.86,1,borda),(.96,1.13,telha),(1,1.14,borda)]:
+        cilindro(x,y,z+h*u,r*v,r*.09,cor,n)
+    for j in range(n//2):
+        a=j*tau/(n//2)
+        for k in ([.25,.61] if h>r*3 else [.61]):
+            arco(x+r*sin(a),y-r*cos(a),z+h*k,r*.136,min(h*.136,r*.58),'2d2131' if j%3 else 'ffbf44',borda,a)
     if tipo=='telmar':
-        for i in range(6):
-            a=i*tau/6
-            caixa(x+r*cos(a),y+r*sin(a),t,r*.37,r*.5,r*.49,c,a)
+        for i in range(10):
+            a=i*tau/10
+            caixa(x+r*cos(a),y+r*sin(a),t,r*.32,r*.36,r*.42,c,a)
+        top=t+r*.43
+        if principal:
+            cilindro(x,y,t,r*.72,r*.74,'423f47',8)
+            cilindro(x,y,t+r*.74,r*.96,r*.95,telha,8,.045)
+            top=t+r*1.69
     elif tipo=='sul':
-        perfil([aro(x,y,t+r*e,r*s,10) for e,s in [(0,1),(.5,1.1),(1,.8),(1.55,.1)]],ouro)
-        bola(x,y,t+1.58*r,.019,bronze,5)
+        perfil([aro(x,y,t+r*u,r*v,20) for u,v in [(0,.94),(.21,1),(.55,.94),(.87,.74),(1.12,.42),(1.37,.05)]],telha)
+        for j in range(12):
+            a=tau*j/12
+            pts=[(x+v*r*cos(a),y+v*r*sin(a),t+r*u) for u,v in [(.06,1.01),(.52,.97),(.9,.73),(1.33,.07)]]
+            for p,q in zip(pts,pts[1:]):haste(p,q,.006,'ffde84')
+        top=t+1.42*r
     else:
-        punta=t+r*(3 if gelo else 2.2)
-        cilindro(x,y,t,r*1.35,punta-t,'74bddf' if gelo else '3d6486',8,.025)
-        cilindro(x,y,t,r*1.36,.028,neve if gelo else ouro)
-        bola(x,y,punta,.021,neve if gelo else ouro,5)
-for nome,c,base in [('paravel','e8cf9e','88715d'),('gelo','b5e3f3','6098b0'),('telmar','6a7280','4b4953'),('sul','d89755','ad6644')]:
-    cilindro(0,0,0,(.83,.68),.14,base,10,.88)
-    cilindro(0,0,.135,(.75,.62),.045,c,10)
-    caixa(0,0,.17,1.06,.76,.34,c)
-    caixa(0,0,.49,1.1,.8,.05,bronze if nome=='sul' else base)
-    for x in (-.49,.49):
-        for y in (-.34,.34):
-            torre(x,y,.15,.138,.5 if y<0 else .72,c,nome)
-    for x in (-.31,.31):
-        torre(x,.1,.45,.115,.6,c,nome)
-    torre(0,.12,.45,.225,.82,c,nome)
-    if nome=='telmar':
-        caixa(0,.12,1.27,.28,.28,.18,tinta)
-        cilindro(0,.12,1.45,.21,.24,sombra,4,.05)
-    caixa(0,-.398,.17,.25,.07,.22,sombra)
-    haste((0,-.37,.39),(0,-.434,.39),.125,sombra,10)
-    for i in range(9):
-        a=pi*i/8
-        caixa(.149*cos(a),-.428,.39+.149*sin(a)-.027,.053,.04,.054,ouro if nome!='gelo' else neve,a)
-    for x in (-.22,.22):
-        caixa(x,-.403,.17,.07,.064,.38,c)
-    if nome=='gelo':
-        for i in range(9):
-            a=tau*i/9
-            cilindro(.66*cos(a),.45*sin(a),.12,.078,.25+.31*(i%3),'9ed9f0',5,.04)
-    for j in range(14):
-        caixa(-.48+j*.074,-.39,.54,.045,.063,.076,c)
-    for j in range(5):
-        for lado in (-1,1):
-            dx=lado*(.26+j*.043)
-            caixa(dx,-.386,.26,.018,.024,.109,tinta)
-    for lado in (-1,1):
+        H=r*(3.6 if tipo=='gelo' else 2.28)
         for j in range(3):
-            torre(.29*lado,-.16+j*.22,.54,.077,.34+j*.082,c,nome)
+            cilindro(x,y,t+H*j/3,r*(1.28-j*.4),H*.36,telha if j!=1 else ('247683' if tipo=='paravel' else '81d9fa'),n,[.62,.49,.046][j])
+        cilindro(x,y,t,r*1.29,.019,borda,n)
+        top=t+H*1.06
+    bola(x,y,top,r*.099,ouro if tipo!='gelo' else neve)
+    if principal:flâmula(x,y,top,1.05,estandarte)
+
+paleta={'paravel':('e4c692','bb873e','0b4558','9c1428'),'gelo':('b3d9ed','edfaff','4c8cbc','1b5098'),
+        'telmar':('706770','be9c72','282637','0b674b'),'sul':('bd6840','ffcc8d','d39122','ba320e')}
+for nome,(c,borda,telha,bandeira) in paleta.items():
+    # Escarpas de alturas alternadas, pátio, escada e portão com aduelas.
+    for j in range(22):
+        a=j*tau/22
+        r=.126+.04*sin(j*13)
+        cilindro(.69*cos(a),.515*sin(a),0,r,.17+.05*cos(9*a),'715445' if nome=='sul' else ['5b5860','786961','514b52'][j%3],6,.67)
+    cilindro(0,0,.055,(.76,.58),.16,'655761',22,.97)
+    cilindro(0,0,.204,(.748,.566),.034,borda,22)
+    for i in range(7):
+        caixa(0,-.76+.046*i,.018,.33,.063,.032*(i+1),c)
+    caixa(0,-.372,.21,1.08,.23,.336,c)
+    for k in range(4):
+        caixa(0,-.489,.258+k*.074,1.01,.01,.006,borda)
+    for lado in (-1,1):
+        caixa(lado*.5,0,.21,.15,.78,.31,c)
+        for i in range(7):
+            caixa(lado*.5,-.315+.106*i,.51,.16,.067,.085,c)
+        for i in range(3):
+            arco(lado*(.24+.081*i),-.501,.321,.021,.077,'332831',borda)
+        for i in range(5):
+            caixa(lado*(.06+.092*i),-.407,.546,.056,.092,.062,c)
+        caixa(lado*.179,-.513,.21,.06,.105,.394,borda)
+        caixa(lado*.179,-.572,.345,.063,.014,.20,bandeira)
+        caixa(lado*.179,-.581,.38,.061,.008,.025,ouro)
+        torre(lado*.52,-.334,.186,.144,.47,nome)
+        torre(lado*.48,.272,.18,.17,.69 if nome!='telmar' else .52,nome)
+    arco(0,-.529,.235,.116,.17,'261a22',borda)
+    for i in range(-3,4):caixa(i*.029,-.54,.24,.022,.012,.185-.007*abs(i),'593124')
+    for j in range(11):
+        a=j*pi/10
+        caixa(.143*cos(a),-.535,.39+.143*sin(a),.037,.053,.04,marfim if j%2==0 else borda)
+    if nome=='paravel':
+        caixa(0,.09,.236,.73,.53,.526,c)
+        for i in range(-3,4):
+            arco(.087*i,-.18,.551,.027,.115,tinta,borda)
+        for i in (-1,1):
+            torre(i*.326,-.095,.52,.105,.48,nome)
+            torre(i*.211,.21,.66,.109,.538,nome)
+        torre(-.032,.11,.713,.167,.64,nome,True)
+    elif nome=='gelo':
+        for j in range(17):
+            a=tau*j/17
+            cilindro(.458*cos(a),.244*sin(a),.25,.107,.536+.38*(.5+.5*sin(9*a)),['b4f4ff','5a9bc7','739ab8'][j%3],5,.018)
+        for i in (-1,1):torre(i*.234,.134,.38,.137,.646,nome)
+        torre(0,.03,.291,.174,1.084,nome,True)
+    elif nome=='telmar':
+        for j in range(3):
+            caixa(0,.105,.212+j*.256,1.01-j*.141,.562-j*.071,.26,c)
+            caixa(0,.105,.435+j*.256,1.04-j*.141,.58-j*.071,.044,telha)
+            for i in range(-3,4):arco(i*.085,-.184+j*.035,.275+j*.256,.026,.08,tinta,borda)
+        torre(-.19,.064,.917,.186,.351,nome,True)
+        torre(.206,.134,.87,.155,.231,nome)
+    else:
+        for i in (-1,1):
+            torre(i*.34,-.13,.225,.124,.589,nome)
+            torre(i*.339,.239,.219,.072,.885,nome)
+        torre(0,.088,.236,.312,.593,nome,True)
     fim(nome)
 cilindro(0,0,0,.105,.71,madeira,7,.54)
 for i in range(7):
@@ -161,27 +221,61 @@ for i in range(9):
         face([p[(j+1)%4],p[j],ponto(.24,0,.94)],'376140')
 fim('palmeira')
 
-# Soldado de infantaria em base de latão
-cilindro(0,0,0,.31,.055,bronze,20)
-cilindro(0,0,.055,.30,.028,ouro,20,.93)
+# Guarda de capa longa, postura assimétrica e escudo com borda rebitada.
+def esfera(x,y,z,r,c):
+    a,b,h=r
+    perfil([aro(x,y,z+h*sin(q),(a*cos(q),b*cos(q)),14) for q in [-1.51,-1.04,-.52,0,.52,1.04,1.51]],c)
+aco='485568'; luz='bac9cd'; ouro='dba34c'
+for z,r,h,cor in [(0,.291,.026,'37232b'),(.026,.306,.031,ouro),(.057,.291,.022,'412834'),(.079,.269,.008,'817469')]:
+    cilindro(0,0,z,r,h,cor,32,.98)
+for lado in [-1,1]:
+    x=lado*.106; y=lado*.067
+    esfera(x,y-.03,.119,(.075,.111,.051),'372231')
+    joelho=(x,-.041+y*.7,.293)
+    haste((x,y,.125),joelho,.047,aco,10,1.23)
+    haste(joelho,(x*.62,0,.471),.069,'302b39',10,1.02)
+    esfera(x,-.092+y*.7,.295,(.058,.041,.066),ouro)
+    cilindro(x,y,.167,.053,.027,ouro,12)
+for j in range(18):
+    def capa(i,t):
+        u=i/18-.5
+        return (u*(.32+.26*t)-.066*t*t,.063+.159*t+.032*sin(i*1.36+t)-u*u*.28,.69-t*(.52+.025*cos(i*.57)))
+    for k in range(5):
+        face([capa(j,k/5),capa(j+1,k/5),capa(j+1,k/5+.2),capa(j,k/5+.2)],'equipe' if j not in [0,17] else ouro)
+perfil([aro(0,0,z,(w,d),16) for z,w,d in [(.376,.171,.133),(.475,.119,.09),(.561,.149,.102),(.66,.193,.124),(.695,.166,.103)]],'equipe')
+for z,r,h,c in [(.383,.174,.026,ouro),(.465,.142,.043,'45252b'),(.518,.143,.026,ouro),(.666,.175,.042,aco),(.705,.123,.029,ouro)]:
+    cilindro(0,0,z,(r,r*.789),h,c,16)
 for i in [-1,1]:
-    haste((.104*i,.06*i,.1),(.073*i,0,.45),.063,prata)
-    caixa(.104*i,.06*i-.04,.08,.132,.19,.098,sombra)
-    haste((.158*i,0,.63),(.226*i,-.12,.42),.068,prata)
-    bola(.16*i,0,.63,.087,ouro)
-cilindro(0,0,.32,.206,.34,'equipe',10,.68)
-cilindro(0,0,.43,.187,.047,ouro)
-bola(0,0,.79,(.145,.15,.16),prata,12)
-cilindro(0,0,.76,.158,.042,sombra,12)
-cilindro(0,0,.81,.163,.027,ouro,12)
-bola(0,.05,.935,(.035,.134,.084),'equipe')
-haste((-.2,-.19,.46),(-.2,-.23,.46),.212,ouro,12)
-haste((-.2,-.23,.46),(-.2,-.25,.46),.186,'equipe',12)
-bola(-.2,-.25,.46,.064,ouro)
-cilindro(.225,-.13,.082,.019,1.12,madeira)
+    haste((0,-.123,.549),(.131*i,-.061,.665),.021,ouro,7)
+    esfera(i*.166,0,.652,(.107,.123,.091),aco)
+    cilindro(i*.166,0,.636,(.112,.122),.026,ouro,12)
+    haste((i*.171,0,.634),(i*.223,-.049,.513),.059,aco,12)
+    haste((i*.223,-.049,.513),(i*.224,-.162,.585),.051,luz,12)
+    esfera(i*.224,-.162,.585,(.054,.061,.06),'402732')
+esfera(0,-.018,.819,(.127,.126,.155),aco)
+cilindro(0,-.018,.788,.129,.042,'160f21',16)
+cilindro(0,-.018,.828,.139,.025,ouro,16,.97)
+for i in range(-4,5):
+    a=i*.208
+    haste((.119*sin(a),-.021-.12*cos(a),.802),(.086*sin(a),-.027-.105*cos(a),.72+.004*abs(i)),.014,luz,6,.66)
+haste((0,-.164,.789),(0,-.151,.859),.017,ouro)
+for j in range(10):
+    t=j/9
+    esfera(0,.268*t-.04,.949+.099*sin(3.7*t)-.058*t,(.038,.048,.069-.046*t),'equipe')
+# Escudo convexo em forma de gota.
+for escala,dy,cor in [(1,0,ouro),(.89,-.014,'equipe')]:
+    pontos=[(-.161,.132),(0,.188),(.161,.132),(.152,-.034),(.11,-.124),(0,-.22),(-.11,-.124),(-.152,-.034)]
+    for j,(x,z) in enumerate(pontos):
+        X,Z=pontos[(j+1)%8]
+        face([(-.18+x*escala,-.216+dy,.533+z*escala),(-.18+X*escala,-.216+dy,.533+Z*escala),(-.18,-.278+dy,.533)],cor)
+        if escala==1:esfera(-.18+x*.947,-.232,.533+z*.947,(.011,.011,.011),marfim)
 for i in range(8):
-    caixa(.23+.033*i,-.13+.024*sin(i*.71),.95-.016*sin(i*.8),.036,.024,.2,'equipe')
-bola(.225,-.13,1.21,.038,ouro)
+    a=i*tau/8
+    haste((-.18,-.299,.533),(-.18+.106*cos(a),-.264,.533+.133*sin(a)),.021,ouro,6,.044)
+esfera(-.18,-.301,.533,(.039,.017,.039),marfim)
+haste((.224,-.158,.122),(.224,-.158,1.192),.016,madeira,10)
+for z in [.154,.642,.904,1.163]:cilindro(.224,-.158,z,.023,.04,ouro,10)
+flâmula(.224,-.158,.924,1.04,'equipe')
 fim('soldado')
 # Galeão com convés, amuradas, mastreação, cordame e pano abaulado
 for k in range(6):

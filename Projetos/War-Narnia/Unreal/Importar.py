@@ -1,0 +1,179 @@
+"""Gerar a cena inicial com UnrealEditor -ExecutePythonScript. Não sobrescreve um nível editado."""
+import json, math
+from pathlib import Path
+import unreal as u
+
+raiz=Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
+fontes=raiz/'Import'
+destino='/Game/Mesa'
+alvo=destino+'/Tabuleiro'
+ferramentas=u.AssetToolsHelpers.get_asset_tools()
+editor=u.get_editor_subsystem(u.EditorActorSubsystem)
+niveis=u.get_editor_subsystem(u.LevelEditorSubsystem)
+assets=u.EditorAssetLibrary
+matlib=u.MaterialEditingLibrary
+dados=json.loads((fontes/'mesa.json').read_text('utf8'))
+assert len(dados['mapa'])==42 and len(dados['rotas'])==89
+if assets.does_asset_exist(alvo):
+    raise RuntimeError('Tabuleiro já existe. Abra o nível salvo em vez de importar novamente.')
+assets.make_directory(destino)
+
+def importar(arquivo,classe):
+    atual=destino+'/'+arquivo.stem
+    if assets.does_asset_exist(atual):
+        return assets.load_asset(atual)
+    t=u.AssetImportTask()
+    t.filename=str(arquivo)
+    t.destination_path=destino
+    t.automated=True
+    t.save=True
+    t.replace_existing=False
+    if arquivo.suffix.lower()=='.fbx':
+        op=u.FbxImportUI()
+        op.set_editor_property('automated_import_should_detect_type',False)
+        op.set_editor_property('mesh_type_to_import',u.FBXImportType.FBXIT_STATIC_MESH)
+        op.set_editor_property('import_materials',False)
+        op.set_editor_property('import_textures',False)
+        op.set_editor_property('import_as_skeletal',False)
+        st=op.get_editor_property('static_mesh_import_data')
+        st.set_editor_property('combine_meshes',True)
+        st.set_editor_property('vertex_color_import_option',u.VertexColorImportOption.REPLACE)
+        st.set_editor_property('auto_generate_collision',False)
+        t.options=op
+    ferramentas.import_asset_tasks([t])
+    for obj in t.get_objects():
+        if isinstance(obj,classe):
+            return obj
+    raise RuntimeError('Falhou a importação de '+arquivo.name)
+
+modelos={p.stem:importar(p,u.StaticMesh) for p in sorted(fontes.glob('*.fbx'))}
+arte=importar(raiz.parent/'packages/client/public/assets/mesa.png',u.Texture2D)
+def material(nome,cor=None,imagem=None):
+    caminho=destino+'/'+nome
+    if assets.does_asset_exist(caminho):
+        return assets.load_asset(caminho)
+    mat=ferramentas.create_asset(nome,destino,u.Material,u.MaterialFactoryNew())
+    mat.set_editor_property('two_sided',True)
+    def cria(tipo,x=-380,y=0):
+        return matlib.create_material_expression(mat,tipo,x,y)
+    if imagem is not None:
+        base=cria(u.MaterialExpressionTextureSample)
+        base.set_editor_property('texture',imagem)
+        if nome!='M_Vela':
+            # Distorcer a segunda amostra apenas onde há azul e verde dominantes.
+            coords=cria(u.MaterialExpressionTextureCoordinate,-1350,0)
+            amostra=cria(u.MaterialExpressionTextureSample,-1080,125)
+            amostra.set_editor_property('texture',imagem)
+            tempo=cria(u.MaterialExpressionTime,-1080,375)
+            onda=cria(u.MaterialExpressionCustom,-705,0)
+            onda.set_editor_property('output_type',u.CustomMaterialOutputType.CMOT_FLOAT2)
+            entradas=[]
+            for identificador in ('P','C','T'):
+                entrada=u.CustomInput()
+                entrada.set_editor_property('input_name',identificador)
+                entradas.append(entrada)
+            onda.set_editor_property('inputs',entradas)
+            onda.set_editor_property('code','''
+                float agua=smoothstep(0.014,0.15,C.b-C.r)*smoothstep(0.009,0.075,C.g-C.r);
+                float a=sin(P.y*322.+T*1.83+sin(P.x*93.+T)+P.x*36.);
+                float b=sin(P.x*197.+P.y*128.+T+sin(P.y*91.-T));
+                return P+agua*float2(a*.00089,b*.00143);
+            ''')
+            for origem,saida,entrada in [(coords,'','P'),(amostra,'RGB','C'),(tempo,'','T')]:
+                if not matlib.connect_material_expressions(origem,saida,onda,entrada):raise ValueError(entrada)
+            matlib.connect_material_expressions(onda,'',base,'UVs')
+        mat.set_editor_property('shading_model',u.MaterialShadingModel.MSM_UNLIT)
+        matlib.connect_material_property(base,'RGB',u.MaterialProperty.MP_EMISSIVE_COLOR)
+    else:
+        if cor:
+            base=cria(u.MaterialExpressionConstant3Vector)
+            base.set_editor_property('constant',u.LinearColor(*cor,1.0))
+        else:
+            base=cria(u.MaterialExpressionVertexColor)
+        matlib.connect_material_property(base,'',u.MaterialProperty.MP_BASE_COLOR)
+        asp=cria(u.MaterialExpressionConstant,-280,210)
+        asp.set_editor_property('r',.46)
+        matlib.connect_material_property(asp,'',u.MaterialProperty.MP_ROUGHNESS)
+    matlib.layout_material_expressions(mat)
+    matlib.recompile_material(mat)
+    assets.save_loaded_asset(mat)
+    return mat
+
+mapa=material('M_Pintura',imagem=arte)
+pecas=material('M_Miniaturas')
+faccoes={k:material('M_'+k,v) for k,v in {
+    'vermelho':(.61,.012,.028),'azul':(.018,.144,.65),'verde':(.008,.213,.094),'amarelo':(.97,.49,.014)
+}.items()}
+imgs=raiz.parent/'packages/client/public/assets'
+porto=material('M_Porto',imagem=importar(imgs/'porto.png',u.Texture2D))
+vela=material('M_Vela',imagem=importar(imgs/'leao.png',u.Texture2D))
+if not niveis.new_level(alvo):raise RuntimeError('Não foi possível criar o nível')
+def cria(tipo,pos,rot,label):
+    actor=editor.spawn_actor_from_class(tipo,u.Vector(*pos),u.Rotator(roll=0,pitch=rot[0],yaw=rot[1]))
+    actor.set_actor_label(label)
+    return actor
+
+def peca(nome,x,y,altura,z=0,cor=None,label=None):
+    obj=cria(u.StaticMeshActor,(x-836,(y-470.5+.8*z)/.6,z),(0,0 if nome=='Relevo' else 18),label or nome)
+    comp=obj.static_mesh_component
+    comp.set_static_mesh(modelos[nome])
+    esc=altura/100
+    obj.set_actor_scale3d(u.Vector(esc,esc,esc))
+    for i in range(max(1,comp.get_num_materials())):
+        comp.set_material(i,mapa if nome=='Relevo' else faccoes[cor] if cor and i==1 else pecas)
+    if cor:
+        comp.set_mobility(u.ComponentMobility.MOVABLE)
+    return obj
+
+peca('Relevo',836,470.5,100)
+for k,x,y,h,z in [('paravel',971,394,107,3),('gelo',1033,184,91,51),('telmar',310,237,89,6),('sul',1068,620,100,1)]:
+    peca(k,x,y,h,z)
+for i,local in enumerate(dados['mapa']):
+    a=peca('soldado',local['x'],local['y'],49,74 if 7<=i<14 else 32,local['color'],local['name'])
+    a.set_editor_property('tags',[u.Name(local['id']),u.Name(local['region'])])
+for i,(x,y) in enumerate([(200,657),(1244,231),(1318,539),(1250,663)]):
+    peca('navio',x,y,84,2,list(faccoes)[i])
+for j,(x,y) in enumerate([(540,314),(612,305),(398,382),(1076,266),(884,362),(448,425),(574,244),(267,231),(1163,414),(1181,333)]):
+    for i in range(4):
+        peca('pinheiro' if i%3 else 'arvore',x+20*math.sin(4*i),y+10*math.cos(2*i),19+i*3,6)
+for i in range(6):
+    peca('palmeira',830+63*math.cos(i),598+23*math.sin(i),37)
+for pitch,yaw,forca,cor,nome in [(-55,-35,3.6,(255,224,178),'Sol da tarde'),(-26,132,1.6,(159,203,255),'Luz do oceano')]:
+    luz=cria(u.DirectionalLight,(0,0,500),(pitch,yaw),nome)
+    c=luz.get_component_by_class(u.DirectionalLightComponent)
+    c.set_mobility(u.ComponentMobility.MOVABLE)
+    c.set_intensity(forca)
+    c.set_light_color(u.LinearColor(*(n/255 for n in cor),1.0))
+cam=cria(u.CameraActor,(0,2400,1800),(-36.86989765,-90),'Câmera tática')
+cam.set_editor_property('auto_activate_for_player',u.AutoReceiveInput.PLAYER0)
+cc=cam.get_component_by_class(u.CameraComponent)
+cc.set_editor_property('projection_mode',u.CameraProjectionMode.ORTHOGRAPHIC)
+cc.set_editor_property('ortho_width',1672.0)
+cc.set_editor_property('aspect_ratio',1672/941)
+cc.set_editor_property('constrain_aspect_ratio',True)
+# Segundo enquadramento no mesmo nível. As duas câmeras são independentes.
+def detalhe(nome,pos,esc,rot,m):
+    o=cria(u.StaticMeshActor,pos,rot,nome)
+    c=o.static_mesh_component
+    c.set_static_mesh(modelos[nome])
+    c.set_mobility(u.ComponentMobility.MOVABLE)
+    o.set_actor_scale3d(u.Vector(esc,esc,esc))
+    for i in range(max(1,c.get_num_materials())):
+        c.set_material(i,faccoes['vermelho'] if nome=='nau' and i==1 else m)
+    return o
+# O cenário fica atrás da peça. A projeção alinha o casco ao plano d'água.
+detalhe('Fundo',(2600,-570,-190),1,(-18,0),porto)
+detalhe('nau',(2730,0,0),3.05,(0,22),pecas)
+detalhe('Pano',(2730,0,0),3.05,(0,22),vela)
+detalhe('Ataque',(3230,820,-28),1.08,(15,29),pecas)
+detalhe('Defesa',(3050,865,-58),1.12,(24,-21),pecas)
+inspecao=cria(u.CameraActor,(2600,2853.17,927.05),(-18,-90),'Porto de Cair Paravel')
+lente=inspecao.get_component_by_class(u.CameraComponent)
+lente.set_editor_property('projection_mode',u.CameraProjectionMode.ORTHOGRAPHIC)
+lente.set_editor_property('ortho_width',1672.0)
+lente.set_editor_property('aspect_ratio',1672/941)
+lente.set_editor_property('constrain_aspect_ratio',True)
+niveis.set_level_viewport_camera_info(cam.get_actor_location(),cam.get_actor_rotation()) if hasattr(niveis,'set_level_viewport_camera_info') else None
+if not niveis.save_current_level():raise RuntimeError('Erro ao salvar o mapa')
+assets.save_directory(destino)
+u.log('MESA_OK | 42 territórios, 4 castelos e 4 navios')

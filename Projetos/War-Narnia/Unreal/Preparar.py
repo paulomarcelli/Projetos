@@ -25,4 +25,3 @@ for obj in list(bpy.data.objects):
     bpy.ops.export_scene.fbx(filepath=str(out/(obj.name+'.fbx')),use_selection=True,object_types={'MESH'},axis_forward='-Y',axis_up='Z',colors_type='SRGB',use_triangles=True,bake_anim=False,path_mode='STRIP')
     obj.select_set(False)
 print('Peças exportadas:',len(list(out.glob('*.fbx'))))
-

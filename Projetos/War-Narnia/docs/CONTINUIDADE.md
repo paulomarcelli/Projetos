@@ -27,3 +27,15 @@ Usar Node 20+ e executar `npm ci`, `npm run build` e `npm start` na pasta do jog
 A pasta Unreal contém o projeto MesaReinos, o exportador Preparar.py para Blender e Dados.ts para gerar a disposição pública inicial. Executar `node --import tsx Unreal/Dados.ts` após alterações nas âncoras ou no grafo. Import/mesa.json é uma posição de exemplo sem objetivos ou mãos. A sessão de jogo ainda precisa ser conectada ao cliente nativo.
 
 Testes anteriores à migração passaram no cliente (12) e no servidor (41, um pendente). A simulação de 220 partidas com verificações por ação chegou ao fim após a troca de estratégia dos bots. A primeira execução reportou timeout de comunicação dos workers mesmo com 40 verificações aprovadas. O teste agora libera o loop de eventos entre partidas sem mudar limites ou asserções.
+
+## Verificação da referência web
+
+A repetição final passou sem erros de comunicação. Foram 40 testes no pacote compartilhado, 41 no servidor e 12 no cliente, com uma tarefa pendente no servidor. As 220 partidas de teste terminaram com média de 49,7 turnos e máximo de 15.728 ações. O build passou com aviso de tamanho do pacote Three.js.
+
+Após o build, o comando `node --import tsx tools/sala.ts` abriu dois contextos independentes do Chrome. Um criou a sala e o outro entrou por convite em 390 × 844. Os dois receberam 42 territórios. O teste de privacidade fica em packages/server/test/game.test.ts. A edição local em arquivo HTML foi aberta com sucesso e alternou de 3D para 2D e de volta para 3D.
+
+O Chrome automatizado no Windows com RTX 5050 registrou 295 quadros/s na mesa e 299 no porto em amostras curtas de 3,3 segundos, janela de 1440 × 900 sem limite de atualização. Não indica o desempenho de uma tela física ou do cliente Unreal. Capturas em [mesa](capturas-3d/MesaReal.png), [combate](capturas-3d/Combate.png) e [porto](capturas-3d/Confronto.png).
+
+## Preparação do editor
+
+Unreal/Detalhes.py exporta pelo Blender mais quatro objetos para a cena do porto. Importar.py cria os materiais, lê as malhas, posiciona as peças e configura duas câmeras. Gerar.ps1 automatiza a importação e executa Validar.py. As regras, os comandos e as animações interativas dependem da integração nativa. Não distribuir APK ou EXE desta etapa como jogo completo.

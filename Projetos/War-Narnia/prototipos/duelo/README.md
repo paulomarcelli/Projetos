@@ -38,3 +38,22 @@ sequência (parado, defesa, ataque). Veja os quadros, anote os intervalos de cad
 `regras.js` repete a regra do motor (`packages/shared/src/engine/game.ts`): até 3 dados no ataque
 (exércitos − 1), até 3 na defesa, compara do maior para o menor e empate é da defesa.
 Teste: `node prototipos/duelo/regras.test.mjs`.
+
+## Personagens (dezembro de 2026)
+
+Escolha quem ataca e quem defende nos seletores abaixo do palco.
+
+- **Exércitos** (as tropas do War comum, uma por facção): fauno lanceiro (Nárnia), boggle (Feiticeira Branca),
+  besteiro (Telmarinos), guerreiro de cimitarra (Calormanos) e o cavaleiro do primeiro teste.
+- **Heróis**: Aslan, Pedro, Susana, Edmundo, Lúcia e a Feiticeira Branca.
+
+Os GIFs novos têm fundo magenta. Conversão de cada um (índices dos quadros do GIF):
+
+```
+python3 -I ferramentas/gif_para_sprites.py ENTRADA.gif prototipos/duelo/sprites/NOME \
+    --tolerancia 45 --franja 3 --magenta --acoes parado=0-6 ataque=7-15 defesa=16-23 morte=24-29
+```
+
+`--magenta` tira os buracos da cor do fundo e o tom rosado que vaza na sombra e nos efeitos. A folha sai
+em grade de até 4096 px de largura, porque celulares não carregam textura mais larga (o Aslan ficava preto).
+Quando o GIF tem `ferido` ou `morte`, o duelo usa a animação; quando não tem, faz em código.

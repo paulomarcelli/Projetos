@@ -1,5 +1,5 @@
 /* global Phaser */
-// Protótipo do duelo: o cavaleiro e a Rainha Susana, com os sprites tirados dos GIFs
+// Protótipo do duelo: os heróis e soldados de Nárnia, com os sprites tirados dos GIFs
 // (ferramentas/gif_para_sprites.py). Resolução interna 640×360, pixel art escalado sem borrar.
 import { dadosDaDefesa, dadosDoAtaque, resolver, rolar } from './regras.js';
 
@@ -10,20 +10,26 @@ const POS = { esquerda: 168, direita: 472 };
 const FONTE = '"Tiny5", monospace'; // legível pequena e com os acentos maiúsculos (Á, É, Ó)
 const COR = { ataque: 0xd8403a, defesa: 0xf2c230, texto: '#f1e6cf', sombra: '#000000' };
 
-/** Quem é quem. `impacto` = índice (base 0) do quadro do ataque em que o golpe acerta. */
+/**
+ * Quem é quem.
+ * - `tipo`: 'exercito' (as tropas do War comum, uma por facção) ou 'heroi' (personagem especial).
+ * - `impacto`: índice (base 0) do quadro do ataque em que o golpe acerta (ou o tiro sai).
+ * - `tiro`: só quem ataca de longe. A textura do projétil e a altura de onde ele sai (acima dos pés).
+ * - `fps`: quadros por segundo de cada ação; o que faltar usa FPS_PADRAO.
+ */
+const FPS_PADRAO = { parado: 8, ataque: 12, defesa: 12, ferido: 12, morte: 10 };
 const HEROIS = {
-  cavaleiro: {
-    nome: 'CAVALEIRO DE NÁRNIA',
-    alcance: 'perto', // corre até o alvo
-    impacto: 4,
-    fps: { parado: 8, defesa: 12, ataque: 12 },
-  },
-  susana: {
-    nome: 'RAINHA SUSANA',
-    alcance: 'longe', // atira a flecha de onde está
-    impacto: 8,
-    fps: { parado: 8, ataque: 14 },
-  },
+  pedro: { nome: 'REI PEDRO', tipo: 'heroi', faccao: 'Nárnia', alcance: 'perto', impacto: 7 },
+  susana: { nome: 'RAINHA SUSANA', tipo: 'heroi', faccao: 'Nárnia', alcance: 'longe', impacto: 8, tiro: { textura: 'flecha', altura: 82 }, fps: { ataque: 14 } },
+  edmundo: { nome: 'REI EDMUNDO', tipo: 'heroi', faccao: 'Nárnia', alcance: 'perto', impacto: 3 },
+  lucia: { nome: 'RAINHA LÚCIA', tipo: 'heroi', faccao: 'Nárnia', alcance: 'perto', impacto: 3 },
+  aslan: { nome: 'ASLAN', tipo: 'heroi', faccao: 'Nárnia', alcance: 'perto', impacto: 6 },
+  cavaleiro: { nome: 'CAVALEIRO DE NÁRNIA', tipo: 'exercito', faccao: 'Nárnia', alcance: 'perto', impacto: 4 },
+  fauno: { nome: 'FAUNO LANCEIRO', tipo: 'exercito', faccao: 'Nárnia', alcance: 'perto', impacto: 4 },
+  jadis: { nome: 'FEITICEIRA BRANCA', tipo: 'heroi', faccao: 'Feiticeira Branca', alcance: 'longe', impacto: 3, tiro: { textura: 'gelo', altura: 92 } },
+  boggle: { nome: 'BOGGLE DA FEITICEIRA', tipo: 'exercito', faccao: 'Feiticeira Branca', alcance: 'perto', impacto: 7 },
+  telmarino: { nome: 'BESTEIRO TELMARINO', tipo: 'exercito', faccao: 'Telmarinos', alcance: 'longe', impacto: 3, tiro: { textura: 'virote', altura: 86 } },
+  calormano: { nome: 'GUERREIRO CALORMANO', tipo: 'exercito', faccao: 'Calormanos', alcance: 'perto', impacto: 6 },
 };
 
 const plural = (n, palavra) => `${n} ${palavra}${n === 1 ? '' : 'S'}`;
@@ -51,8 +57,8 @@ class Duelo extends Phaser.Scene {
     this.criarAnimacoes();
 
     this.exercitos = { ataque: 6, defesa: 4 };
-    this.atacanteId = 'cavaleiro';
-    this.defensorId = 'susana';
+    this.atacanteId = 'fauno';
+    this.defensorId = 'boggle';
     this.ocupado = false;
     this.dadosNaTela = [];
 
@@ -60,7 +66,7 @@ class Duelo extends Phaser.Scene {
     for (const id of Object.keys(HEROIS)) {
       const s = this.add.sprite(0, CHAO, id, 0).setDepth(10);
       const sombra = this.add.ellipse(0, CHAO + 1, 56, 8, 0x000000, 0.45).setDepth(9);
-      this.lutadores[id] = { s, sombra };
+      this.lutadores[id] = { id, s, sombra };
     }
 
     this.paineis = {
@@ -76,9 +82,9 @@ class Duelo extends Phaser.Scene {
       .setOrigin(0.5)
       .setDepth(50);
 
+    this.ligarControles();
     this.posicionar();
     this.atualizarPaineis();
-    this.ligarControles();
     window.__duelo = this; // para os testes no navegador
   }
 
@@ -173,6 +179,20 @@ class Duelo extends Phaser.Scene {
     f.fillStyle(0xc8362f).fillRect(0, 0, 4, 2).fillRect(0, 4, 4, 2);
     f.generateTexture('flecha', 31, 6);
     f.destroy();
+    // virote da besta: curto e grosso
+    const v = this.make.graphics({ add: false });
+    v.fillStyle(0x3a2a1e).fillRect(0, 2, 16, 3);
+    v.fillStyle(0xb8bcc8).fillRect(16, 1, 4, 5).fillRect(20, 2, 2, 3);
+    v.fillStyle(0x6b6b6b).fillRect(0, 0, 3, 2).fillRect(0, 5, 3, 2);
+    v.generateTexture('virote', 22, 7);
+    v.destroy();
+    // rajada de gelo da Feiticeira: lasca clara com rastro
+    const gz = this.make.graphics({ add: false });
+    gz.fillStyle(0x5fa8d8).fillRect(0, 4, 6, 2).fillRect(8, 3, 6, 4);
+    gz.fillStyle(0xbfe6ff).fillRect(14, 2, 10, 6).fillRect(24, 3, 4, 4);
+    gz.fillStyle(0xffffff).fillRect(18, 4, 8, 2).fillRect(28, 4, 2, 2);
+    gz.generateTexture('gelo', 30, 10);
+    gz.destroy();
   }
 
   criarAnimacoes() {
@@ -181,7 +201,7 @@ class Duelo extends Phaser.Scene {
         this.anims.create({
           key: `${id}-${acao}`,
           frames: this.anims.generateFrameNumbers(id, { frames: dados.quadros }),
-          frameRate: HEROIS[id].fps[acao] ?? 10,
+          frameRate: HEROIS[id].fps?.[acao] ?? FPS_PADRAO[acao] ?? 10,
           repeat: acao === 'parado' ? -1 : 0,
         });
       }
@@ -204,6 +224,11 @@ class Duelo extends Phaser.Scene {
 
   // ---------- estado e posições ----------
   posicionar() {
+    for (const { s, sombra } of Object.values(this.lutadores)) {
+      this.tweens.killTweensOf([s, sombra]);
+      s.stop().setVisible(false);
+      sombra.setVisible(false);
+    }
     const lugares = [
       [this.atacanteId, POS.esquerda, false],
       [this.defensorId, POS.direita, true],
@@ -215,6 +240,7 @@ class Duelo extends Phaser.Scene {
       s.setFlipX(virado).setOrigin(virado ? 1 - meta.ancora.x : meta.ancora.x, meta.ancora.y);
       s.setPosition(x, CHAO).setAlpha(1).clearTint().setVisible(true).setScale(1);
       sombra.setPosition(x, CHAO + 1).setVisible(true).setAlpha(0.45);
+      s.setDepth(virado ? 10 : 11); // quem ataca passa na frente
       s.play(`${id}-parado`);
       s.anims.setProgress(Math.random()); // não respiram juntos
     }
@@ -232,10 +258,46 @@ class Duelo extends Phaser.Scene {
     document.getElementById('n-defesa').textContent = ed;
     const podeAtacar = !this.ocupado && dadosDoAtaque(ea) > 0 && ed > 0;
     document.getElementById('atacar').disabled = !podeAtacar;
+    document.getElementById('quem-ataque').value = this.atacanteId;
+    document.getElementById('quem-defesa').value = this.defensorId;
+    for (const sel of document.querySelectorAll('select')) sel.disabled = this.ocupado;
     for (const b of document.querySelectorAll('[data-lado], #trocar, #novo')) b.disabled = this.ocupado;
   }
 
+  escolher(lado, id) {
+    if (this.ocupado) return;
+    const outro = lado === 'ataque' ? this.defensorId : this.atacanteId;
+    const atual = lado === 'ataque' ? this.atacanteId : this.defensorId;
+    if (id === outro) {
+      // escolheu quem já está do outro lado: os dois trocam de lugar
+      if (lado === 'ataque') this.defensorId = atual;
+      else this.atacanteId = atual;
+    }
+    if (lado === 'ataque') this.atacanteId = id;
+    else this.defensorId = id;
+    this.novo();
+  }
+
   ligarControles() {
+    for (const [lado, sel] of [['ataque', 'quem-ataque'], ['defesa', 'quem-defesa']]) {
+      const el = document.getElementById(sel);
+      const grupos = {};
+      // primeiro os exércitos (o War comum), depois os heróis
+      for (const tipo of ['exercito', 'heroi']) {
+        for (const [id, h] of Object.entries(HEROIS)) {
+          if (h.tipo !== tipo) continue;
+          const grupo = tipo === 'exercito' ? 'Exércitos' : `Heróis · ${h.faccao}`;
+          (grupos[grupo] ??= []).push([id, tipo === 'exercito' ? `${h.nome} (${h.faccao})` : h.nome]);
+        }
+      }
+      for (const [faccao, itens] of Object.entries(grupos)) {
+        const g = document.createElement('optgroup');
+        g.label = faccao;
+        for (const [id, nome] of itens) g.append(new Option(nome, id));
+        el.append(g);
+      }
+      el.addEventListener('change', () => this.escolher(lado, el.value));
+    }
     document.getElementById('atacar').addEventListener('click', () => this.atacar());
     document.getElementById('trocar').addEventListener('click', () => this.trocar());
     document.getElementById('novo').addEventListener('click', () => this.novo());
@@ -250,7 +312,7 @@ class Duelo extends Phaser.Scene {
       });
     }
     window.addEventListener('keydown', (e) => {
-      if (e.target instanceof HTMLInputElement) return;
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return;
       if (e.code === 'Space') { e.preventDefault(); if (!document.getElementById('atacar').disabled) this.atacar(); }
       if (e.key === 't' || e.key === 'T') this.trocar();
       if (e.key === 'r' || e.key === 'R') this.novo();
@@ -306,7 +368,9 @@ class Duelo extends Phaser.Scene {
     // corpo a corpo: avança até o alvo; à distância: fica e atira
     const origemX = atacante.s.x;
     if (heroi.alcance === 'perto') {
-      await this.correr(atacante, defensor.s.x - 96);
+      // para na frente do alvo: metade "útil" de cada quadro (o quadro inclui a arma e os efeitos)
+      const folga = (this.metas[this.atacanteId].quadro.largura + this.metas[this.defensorId].quadro.largura) * 0.22;
+      await this.correr(atacante, defensor.s.x - folga);
     }
 
     await new Promise((ok) => {
@@ -314,7 +378,7 @@ class Duelo extends Phaser.Scene {
       const aoAtualizar = (_anim, quadro) => {
         if (!acertou && quadro.index - 1 >= heroi.impacto) {
           acertou = true;
-          if (heroi.alcance === 'longe') this.atirarFlecha(atacante, defensor).then(() => this.reagir(r));
+          if (heroi.alcance === 'longe') this.atirar(atacante, defensor, heroi.tiro).then(() => this.reagir(r));
           else this.reagir(r);
         }
       };
@@ -410,9 +474,9 @@ class Duelo extends Phaser.Scene {
     s.y = CHAO;
   }
 
-  async atirarFlecha(atacante, defensor) {
+  async atirar(atacante, defensor, tiro) {
     const dir = atacante.s.flipX ? -1 : 1;
-    const f = this.add.image(atacante.s.x + dir * 70, CHAO - 82, 'flecha').setScale(2).setDepth(20).setFlipX(dir < 0);
+    const f = this.add.image(atacante.s.x + dir * 70, CHAO - tiro.altura, tiro.textura).setScale(2).setDepth(20).setFlipX(dir < 0);
     await animar(this, { targets: f, x: defensor.s.x - dir * 18, duration: 180, ease: 'Linear' });
     f.destroy();
   }
@@ -438,7 +502,20 @@ class Duelo extends Phaser.Scene {
   }
 
   async ferir(lutador, perdas) {
-    const { s } = lutador;
+    const { s, id } = lutador;
+    if (this.metas[id].acoes.ferido) {
+      // o GIF tem a reação: toca a animação com o tremor e o número
+      this.cameras.main.shake(140, 0.006);
+      this.flutuar(s.x, CHAO - 134, `-${perdas}`, '#ff7a70');
+      s.setTintFill(0xffffff);
+      this.time.delayedCall(60, () => s.clearTint());
+      await new Promise((ok) => {
+        s.once('animationcomplete', ok);
+        s.play(`${id}-ferido`);
+      });
+      s.play(`${id}-parado`);
+      return;
+    }
     const recuo = s.flipX ? 8 : -8;
     this.cameras.main.shake(140, 0.006);
     this.flutuar(s.x, CHAO - 134, `-${perdas}`, '#ff7a70');
@@ -452,7 +529,17 @@ class Duelo extends Phaser.Scene {
   }
 
   async cair(lutador) {
-    const { s, sombra } = lutador;
+    const { s, sombra, id } = lutador;
+    if (this.metas[id].acoes.morte) {
+      // o GIF tem a queda: toca até o fim e o corpo fica no chão, apagado
+      await new Promise((ok) => {
+        s.once('animationcomplete', ok);
+        s.play(`${id}-morte`);
+      });
+      await animar(this, { targets: s, alpha: 0.55, duration: 400, ease: 'Stepped', easeParams: [3] });
+      sombra.setVisible(false);
+      return;
+    }
     s.anims.pause();
     s.setTintFill(0xffffff);
     await esperar(this, 90);
@@ -478,7 +565,9 @@ class Duelo extends Phaser.Scene {
 }
 
 async function iniciar() {
-  const [cavaleiro, susana] = await Promise.all(['cavaleiro', 'susana'].map((n) => fetch(`sprites/${n}.json`).then((r) => r.json())));
+  const ids = Object.keys(HEROIS);
+  const lidos = await Promise.all(ids.map((n) => fetch(`sprites/${n}.json`).then((r) => r.json())));
+  const metas = Object.fromEntries(ids.map((id, i) => [id, lidos[i]]));
   // espera a fonte de pixel (até 2 s); sem ela, cai no monospace
   await Promise.race([document.fonts.load('12px "Tiny5"'), new Promise((ok) => setTimeout(ok, 2000))]);
   new Phaser.Game({
@@ -490,7 +579,7 @@ async function iniciar() {
     roundPixels: true,
     backgroundColor: '#14121a',
     scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
-    scene: new Duelo({ cavaleiro, susana }),
+    scene: new Duelo(metas),
   });
 }
 

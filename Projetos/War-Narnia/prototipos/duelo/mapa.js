@@ -1,0 +1,426 @@
+// Telas da partida offline: montar os jogadores, sorteio das cartas, o mapa e a ponte com o duelo.
+import {
+  FACCOES, REGIOES, TERRITORIOS, VIZINHOS, ROTAS, LARGURA_MAPA, ALTURA_MAPA,
+  sortearFaccoes, novaPartida, jogadorDaVez, territoriosDe, regioesDominadas, colocar, podeAtacarDe, alvosDe,
+  proximaFase, remanejar, registrarRolada, maxOcupar, ocupar, trocaValida, valorDaTroca, trocar, trocaObrigatoria, simboloDe,
+} from './partida.js';
+
+const CHAVE = 'war-narnia-partida';
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+
+let ctx = null; // { mostrar, estado }
+let p = null; // a partida
+let selecionado = null;
+let batalha = null; // { de, para }
+let escolhidas = new Set(); // cartas marcadas para trocar
+
+// ---------- cartas de território (todas no mesmo modelo) ----------
+const ICONES = {
+  espada: '<path d="M11 1h2v12h-2zM8 13h8v2H8zM11 15h2v5h-2zM10 20h4v2h-4z"/>',
+  escudo: '<path d="M4 3h16v8c0 5-4 8-8 10-4-2-8-5-8-10zM7 6v5c0 3 2 5 5 7V6z"/>',
+  lampiao: '<path fill-rule="evenodd" d="M10 1h4v2h-4zM7 3h10v3H7zM8 6h8v11H8zM10 8v7h4V8zM6 17h12v3H6zM9 20h6v2H9z"/><path d="M11 10h2v4h-2z"/>',
+  coringa: '<path d="M12 1l3 7 7 1-5 5 1 8-6-4-6 4 1-8-5-5 7-1z"/>',
+};
+const icone = (simbolo, classe = 'simbolo') =>
+  `<svg class="${classe}" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">${ICONES[simbolo]}</svg>`;
+const NOME_SIMBOLO = { espada: 'espada', escudo: 'escudo', lampiao: 'lampião', coringa: 'coringa' };
+
+// o recorte do mapa em volta do território vira a imagem da carta
+const RECORTE = { l: 220, a: 150 };
+function recorte(x, y) {
+  const cx = Math.min(Math.max(x - RECORTE.l / 2, 0), LARGURA_MAPA - RECORTE.l);
+  const cy = Math.min(Math.max(y + 14 - RECORTE.a / 2, 0), ALTURA_MAPA - RECORTE.a);
+  return [
+    `background-size:${((LARGURA_MAPA / RECORTE.l) * 100).toFixed(2)}% auto`,
+    `background-position:${((cx / (LARGURA_MAPA - RECORTE.l)) * 100).toFixed(2)}% ${((cy / (ALTURA_MAPA - RECORTE.a)) * 100).toFixed(2)}%`,
+  ].join(';');
+}
+
+export function cartaHTML(carta, { tamanho = '', marcada = false, botao = false } = {}) {
+  const coringa = carta.startsWith('coringa');
+  const t = TERRITORIOS[carta];
+  const simbolo = simboloDe(carta);
+  const nome = coringa ? 'CORINGA' : t.nome.toUpperCase();
+  const regiao = coringa ? 'vale qualquer símbolo' : REGIOES[t.regiao].nome;
+  const img = coringa ? recorte(1440, 136) : recorte(t.x, t.y);
+  const tag = botao ? 'button' : 'div';
+  const extra = botao ? ` type="button" data-carta="${carta}" aria-pressed="${marcada}"` : '';
+  const rotulo = `Carta ${coringa ? 'coringa' : `de ${t.nome}, ${regiao}`}, símbolo ${NOME_SIMBOLO[simbolo]}`;
+  return `<${tag} class="carta r-${coringa ? 'coringa' : t.regiao} ${tamanho}${marcada ? ' marcada' : ''}"${extra} aria-label="${esc(rotulo)}">
+    <span class="carta-topo">${coringa ? 'CORINGA' : 'TERRITÓRIO'}</span>
+    <span class="carta-nome">${esc(nome)}</span>
+    <span class="carta-img" style="${img}"></span>
+    <span class="carta-pe"><span class="carta-regiao">${esc(regiao)}</span>${icone(simbolo)}</span>
+  </${tag}>`;
+}
+
+// ---------- montar a partida ----------
+function linhaJogador(i) {
+  const opcoes = ['<option value="">🎲 Sortear</option>', ...Object.entries(FACCOES).map(([id, f]) => `<option value="${id}">${f.nome}</option>`)].join('');
+  return `<div class="jogador-linha">
+    <label for="nome-${i}">Jogador ${i + 1}</label>
+    <input id="nome-${i}" maxlength="14" value="Jogador ${i + 1}" autocomplete="off" />
+    <label class="sr" for="faccao-${i}">Exército do jogador ${i + 1}</label>
+    <select id="faccao-${i}">${opcoes}</select>
+  </div>`;
+}
+
+function montarJogadores(n) {
+  const guardados = [...document.querySelectorAll('.jogador-linha')].map((_, i) => ({ nome: $(`nome-${i}`).value, f: $(`faccao-${i}`).value }));
+  $('lista-jogadores').innerHTML = Array.from({ length: n }, (_, i) => linhaJogador(i)).join('');
+  guardados.slice(0, n).forEach((g, i) => {
+    $(`nome-${i}`).value = g.nome;
+    $(`faccao-${i}`).value = g.f;
+  });
+  $('aviso-nova').textContent = '';
+}
+
+function comecarPartida() {
+  const linhas = [...document.querySelectorAll('.jogador-linha')];
+  const escolhas = linhas.map((_, i) => $(`faccao-${i}`).value || null);
+  const repetidas = escolhas.filter((f, i) => f && escolhas.indexOf(f) !== i);
+  if (repetidas.length) {
+    $('aviso-nova').textContent = `Dois jogadores escolheram ${FACCOES[repetidas[0]].nome}. Cada exército só pode ter um dono.`;
+    return;
+  }
+  const faccoes = sortearFaccoes(escolhas);
+  const jogadores = linhas.map((_, i) => ({ nome: $(`nome-${i}`).value.trim() || `Jogador ${i + 1}`, faccao: faccoes[i] }));
+  p = novaPartida(jogadores);
+  salvar();
+  ctx.mostrar('sorteio');
+}
+
+// ---------- sorteio dos territórios ----------
+function desenharSorteio() {
+  $('sorteio-ordem').textContent = `Ordem dos turnos: ${p.ordem.map((j) => p.jogadores[j].nome).join(' → ')}.`;
+  $('sorteio-maos').innerHTML = p.ordem
+    .map((j, n) => {
+      const jog = p.jogadores[j];
+      const f = FACCOES[jog.faccao];
+      const cartas = jog.distribuicao.map((c, k) => `<li style="--k:${k}">${cartaHTML(c, { tamanho: 'mini' })}</li>`).join('');
+      return `<section class="mao" style="--cor:${f.cor}">
+        <h3><span class="ficha" style="background:${f.cor}"></span>${n + 1}º · ${esc(jog.nome)} · ${f.nome} <small>${jog.distribuicao.length} territórios</small></h3>
+        <ul class="cartas">${cartas}</ul>
+      </section>`;
+    })
+    .join('');
+}
+
+// ---------- o mapa ----------
+const FASES = { reforcar: 'REFORÇAR', atacar: 'ATACAR', remanejar: 'REMANEJAR' };
+
+function dica() {
+  const j = jogadorDaVez(p);
+  const nome = p.jogadores[j].nome;
+  if (p.vencedor !== null) return `${p.jogadores[p.vencedor].nome} conquistou Nárnia!`;
+  if (p.fase === 'reforcar') {
+    if (trocaObrigatoria(p)) return `${nome}: você tem 5 cartas. Troque 3 antes de colocar os exércitos.`;
+    if (p.reforco > 0) return `${nome}: coloque ${p.reforco} ${p.reforco === 1 ? 'exército' : 'exércitos'}. Clique nos seus territórios.${p.rodada === 1 ? ' Na 1ª rodada ninguém ataca.' : ''}`;
+    return `${nome}: reforço colocado. ${p.rodada === 1 ? 'Passe a vez.' : 'Siga para o ataque.'}`;
+  }
+  if (p.fase === 'atacar') {
+    if (!selecionado) return `${nome}: escolha um território seu com 2 ou mais exércitos para atacar.`;
+    return `${TERRITORIOS[selecionado].nome} ataca: escolha um vizinho inimigo (marcado em vermelho).`;
+  }
+  if (!selecionado) return `${nome}: mova exércitos entre territórios seus vizinhos, ou passe a vez.`;
+  return `Clique num vizinho seu para mandar 1 exército de ${TERRITORIOS[selecionado].nome} (${p.podeMover[selecionado] ?? 0} podem sair).`;
+}
+
+function alvosAtuais() {
+  if (!selecionado) return [];
+  if (p.fase === 'atacar') return alvosDe(p, selecionado);
+  if (p.fase === 'remanejar') return [...VIZINHOS[selecionado]].filter((v) => p.dono[v] === p.dono[selecionado]);
+  return [];
+}
+
+function desenharMapa() {
+  const j = jogadorDaVez(p);
+  const f = FACCOES[p.jogadores[j].faccao];
+  $('vez').innerHTML = `<span class="ficha" style="background:${f.cor}"></span>VEZ DE ${esc(p.jogadores[j].nome.toUpperCase())} <small>${f.nome} · rodada ${p.rodada}</small>`;
+  for (const li of document.querySelectorAll('#fases li')) {
+    li.classList.toggle('atual', li.dataset.fase === p.fase);
+    li.classList.toggle('pula', p.rodada === 1 && li.dataset.fase !== 'reforcar');
+  }
+  $('dica').textContent = dica();
+
+  const alvos = alvosAtuais();
+  $('marcadores').innerHTML = Object.values(TERRITORIOS)
+    .map((t) => {
+      const dono = p.jogadores[p.dono[t.id]];
+      const fc = FACCOES[dono.faccao];
+      const classes = ['marcador'];
+      if (t.id === selecionado) classes.push('selecionado');
+      if (alvos.includes(t.id)) classes.push(p.fase === 'atacar' ? 'alvo' : 'amigo');
+      const ativo = clicavel(t.id, alvos);
+      const nome = `${t.nome}: ${dono.nome}, ${fc.nome}, ${p.exercitos[t.id]} ${p.exercitos[t.id] === 1 ? 'exército' : 'exércitos'}`;
+      return `<button type="button" class="${classes.join(' ')}" data-t="${t.id}" ${ativo ? '' : 'aria-disabled="true"'}
+        style="left:${(t.x / LARGURA_MAPA) * 100}%;top:${(t.y / ALTURA_MAPA) * 100}%;--cor:${fc.cor};--txt:${fc.texto}"
+        aria-label="${esc(nome)}" title="${esc(nome)}">${p.exercitos[t.id]}</button>`;
+    })
+    .join('');
+
+  // as rotas do território escolhido
+  $('rotas').innerHTML = alvos
+    .map((v) => {
+      const a = TERRITORIOS[selecionado];
+      const b = TERRITORIOS[v];
+      const mar = ROTAS.some((r) => r.tipo === 'mar' && ((r.a === a.id && r.b === v) || (r.b === a.id && r.a === v)));
+      return `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" class="${p.fase === 'atacar' ? 'r-ataque' : 'r-amigo'}${mar ? ' r-mar' : ''}"/>`;
+    })
+    .join('');
+
+  // placar dos jogadores
+  $('jogadores').innerHTML = p.ordem
+    .map((idx) => {
+      const jog = p.jogadores[idx];
+      const fc = FACCOES[jog.faccao];
+      const ts = territoriosDe(p, idx);
+      const total = ts.reduce((s, t) => s + p.exercitos[t], 0);
+      const regioes = regioesDominadas(p, idx).map((r) => REGIOES[r].nome).join(', ');
+      const almas = Array.from({ length: 6 }, (_, k) => `<i class="${k < jog.almas ? 'cheia' : ''}"></i>`).join('');
+      return `<li class="${idx === j ? 'da-vez' : ''}${jog.vivo ? '' : ' fora'}" style="--cor:${fc.cor}">
+        <b><span class="ficha" style="background:${fc.cor}"></span>${esc(jog.nome)}</b>
+        <span>${fc.nome}${jog.vivo ? '' : ' · fora do jogo'}</span>
+        <span>${ts.length} territórios · ${total} exércitos · ${jog.cartas.length} cartas</span>
+        <span class="almas" aria-label="${jog.almas} de 6 almas">ALMAS ${almas}</span>
+        ${regioes ? `<span class="regioes">Domina: ${esc(regioes)}</span>` : ''}
+      </li>`;
+    })
+    .join('');
+
+  desenharGaveta();
+  if (trocaObrigatoria(p)) $('gaveta').open = true;
+  const proxima = $('proxima');
+  proxima.textContent = p.fase === 'reforcar' && p.rodada > 1 ? 'IR PARA O ATAQUE ▶' : p.fase === 'atacar' ? 'IR PARA O REMANEJAMENTO ▶' : 'PASSAR A VEZ ▶';
+  proxima.disabled = p.vencedor !== null || (p.fase === 'reforcar' && (p.reforco > 0 || trocaObrigatoria(p)));
+  $('registro').textContent = p.registro.slice(0, 3).join(' ');
+}
+
+function clicavel(id, alvos) {
+  const j = jogadorDaVez(p);
+  if (p.vencedor !== null) return false;
+  if (p.fase === 'reforcar') return p.dono[id] === j && p.reforco > 0 && !trocaObrigatoria(p);
+  if (p.fase === 'atacar') return podeAtacarDe(p, id) || alvos.includes(id);
+  return (p.dono[id] === j && (p.podeMover[id] ?? 0) > 0) || alvos.includes(id);
+}
+
+function clicarTerritorio(id) {
+  const alvos = alvosAtuais();
+  if (!clicavel(id, alvos)) return;
+  if (p.fase === 'reforcar') {
+    colocar(p, id, 1);
+  } else if (p.fase === 'atacar') {
+    if (alvos.includes(id)) return abrirDuelo(selecionado, id);
+    selecionado = selecionado === id ? null : id;
+  } else if (alvos.includes(id)) {
+    remanejar(p, selecionado, id);
+    if ((p.podeMover[selecionado] ?? 0) < 1) selecionado = null;
+  } else {
+    selecionado = selecionado === id ? null : id;
+  }
+  salvar();
+  desenharMapa();
+  document.querySelector(`.marcador[data-t="${id}"]`)?.focus();
+}
+
+function avancar() {
+  const antes = jogadorDaVez(p);
+  if (!proximaFase(p)) return;
+  selecionado = null;
+  salvar();
+  desenharMapa();
+  if (jogadorDaVez(p) !== antes) anunciar(`Vez de ${p.jogadores[jogadorDaVez(p)].nome}`);
+}
+
+function anunciar(texto) {
+  const el = $('anuncio');
+  el.textContent = texto;
+  el.classList.remove('mostra');
+  void el.offsetWidth;
+  el.classList.add('mostra');
+}
+
+// ---------- a gaveta de cartas do jogador da vez: a mão (para trocar) e os territórios dele ----------
+function desenharGaveta() {
+  const j = jogadorDaVez(p);
+  const jog = p.jogadores[j];
+  const meus = territoriosDe(p, j);
+  $('gaveta-resumo').textContent = `🂠 CARTAS DE ${jog.nome.toUpperCase()}: ${jog.cartas.length} NA MÃO · ${meus.length} TERRITÓRIOS`;
+  $('meus-territorios').innerHTML = Object.keys(REGIOES)
+    .map((r) => {
+      const ts = meus.filter((t) => TERRITORIOS[t].regiao === r);
+      if (!ts.length) return '';
+      const total = Object.values(TERRITORIOS).filter((t) => t.regiao === r).length;
+      return `<li class="grupo"><h4>${REGIOES[r].nome} <small>${ts.length} de ${total}${ts.length === total ? ` · domina, +${REGIOES[r].bonus}` : ''}</small></h4>
+        <ul class="cartas">${ts.map((t) => `<li>${cartaHTML(t, { tamanho: 'mini' })}<span class="na-carta">${p.exercitos[t]} ${p.exercitos[t] === 1 ? 'exército' : 'exércitos'}</span></li>`).join('')}</ul></li>`;
+    })
+    .join('');
+  desenharCartas();
+}
+
+function desenharCartas() {
+  const j = jogadorDaVez(p);
+  const mao = p.jogadores[j].cartas;
+  for (const c of [...escolhidas]) if (!mao.includes(c)) escolhidas.delete(c);
+  $('mao').innerHTML = mao.length
+    ? mao.map((c) => `<li>${cartaHTML(c, { botao: true, marcada: escolhidas.has(c) })}</li>`).join('')
+    : '<li class="vazio">Sem cartas. Você ganha uma no fim do turno em que conquistar pelo menos um território.</li>';
+  const sel = [...escolhidas];
+  const ok = p.fase === 'reforcar' && trocaValida(sel);
+  const b = $('trocar-cartas');
+  b.disabled = !ok;
+  b.textContent = `TROCAR 3 CARTAS (+${valorDaTroca(p.trocasFeitas)} EXÉRCITOS)`;
+  $('aviso-cartas').textContent =
+    p.fase !== 'reforcar'
+      ? 'A troca só pode ser feita na fase de reforço.'
+      : sel.length === 3 && !ok
+        ? 'Essas 3 não formam troca: precisam ser 3 símbolos iguais ou 3 diferentes (o coringa vale qualquer um).'
+        : 'Marque 3 cartas: 3 símbolos iguais ou 3 diferentes. Território seu na carta ganha +2 exércitos nele.';
+}
+
+// ---------- a ponte com o duelo ----------
+function abrirDuelo(de, para) {
+  const a = p.jogadores[p.dono[de]];
+  const d = p.jogadores[p.dono[para]];
+  batalha = { de, para };
+  const e = ctx.estado;
+  e.modo = 'partida';
+  e.atacanteId = FACCOES[a.faccao].soldado;
+  e.defensorId = FACCOES[d.faccao].soldado;
+  e.exercitos = { ataque: p.exercitos[de], defesa: p.exercitos[para] };
+  e.almas = { ataque: a.almas, defesa: d.almas };
+  e.lugares = { ataque: TERRITORIOS[de].nome.toUpperCase(), defesa: TERRITORIOS[para].nome.toUpperCase() };
+  e.aoRolar = (r) => {
+    registrarRolada(p, de, para, r.perdasAtaque, r.perdasDefesa);
+    salvar();
+  };
+  e.aoAcabar = ({ conquistou }) => {
+    if (conquistou) mostrarOcupar();
+    else atualizarBotoesDaBatalha();
+  };
+  $('ocupar').hidden = true;
+  $('titulo-batalha').textContent = `${a.nome.toUpperCase()} ATACA ${d.nome.toUpperCase()}: ${TERRITORIOS[de].nome} → ${TERRITORIOS[para].nome}`;
+  selecionado = null;
+  ctx.mostrar('batalha');
+  atualizarBotoesDaBatalha();
+}
+
+function atualizarBotoesDaBatalha() {
+  $('recuar').textContent = p.exercitos[batalha.de] < 2 ? '◀ VOLTAR AO MAPA' : '🏳 PARAR O ATAQUE E VOLTAR AO MAPA';
+}
+
+let ocupando = 1;
+function mostrarOcupar() {
+  ocupando = maxOcupar(p, batalha.de);
+  $('ocupar').hidden = false;
+  $('rolar').hidden = true;
+  $('recuar').hidden = true;
+  $('ocupar-onde').textContent = `Quantos exércitos de ${TERRITORIOS[batalha.de].nome} entram em ${TERRITORIOS[batalha.para].nome}? (de 1 a ${maxOcupar(p, batalha.de)})`;
+  desenharOcupar();
+  $('ocupar-ok').focus();
+}
+function desenharOcupar() {
+  $('n-ocupar').textContent = ocupando;
+}
+
+function confirmarOcupar() {
+  ocupar(p, batalha.de, batalha.para, ocupando);
+  batalha = null;
+  salvar();
+  ctx.mostrar('mapa');
+  if (p.vencedor !== null) anunciar(`${p.jogadores[p.vencedor].nome} venceu!`);
+}
+
+// ---------- guardar a partida neste navegador ----------
+function salvar() {
+  try {
+    localStorage.setItem(CHAVE, JSON.stringify(p));
+  } catch {
+    /* sem armazenamento: a partida só vive nesta aba */
+  }
+}
+function carregar() {
+  try {
+    const s = localStorage.getItem(CHAVE);
+    return s ? JSON.parse(s) : null;
+  } catch {
+    return null;
+  }
+}
+function atualizarMenu() {
+  const guardada = carregar();
+  $('continuar').hidden = !guardada || guardada.vencedor !== null;
+}
+
+// ---------- ligar tudo ----------
+export function ligarMapa(contexto) {
+  ctx = contexto;
+  montarJogadores(2);
+  for (const b of document.querySelectorAll('[data-n-jogadores]')) {
+    b.addEventListener('click', () => {
+      for (const o of document.querySelectorAll('[data-n-jogadores]')) o.setAttribute('aria-pressed', String(o === b));
+      montarJogadores(Number(b.dataset.nJogadores));
+    });
+  }
+  $('comecar-partida').addEventListener('click', comecarPartida);
+  $('ir-mapa').addEventListener('click', () => ctx.mostrar('mapa'));
+  $('continuar').addEventListener('click', () => {
+    p = carregar();
+    if (p) ctx.mostrar('mapa');
+  });
+  $('marcadores').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-t]');
+    if (b) clicarTerritorio(b.dataset.t);
+  });
+  $('proxima').addEventListener('click', avancar);
+  $('mao').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-carta]');
+    if (!b) return;
+    const c = b.dataset.carta;
+    if (escolhidas.has(c)) escolhidas.delete(c);
+    else if (escolhidas.size < 3) escolhidas.add(c);
+    desenharCartas();
+  });
+  $('trocar-cartas').addEventListener('click', () => {
+    if (trocar(p, [...escolhidas])) {
+      escolhidas = new Set();
+      salvar();
+      desenharMapa();
+    }
+  });
+  $('recuar').addEventListener('click', () => {
+    batalha = null;
+    ctx.mostrar('mapa');
+  });
+  for (const b of document.querySelectorAll('[data-ocupar]')) {
+    b.addEventListener('click', () => {
+      ocupando = Math.min(Math.max(ocupando + Number(b.dataset.ocupar), 1), maxOcupar(p, batalha.de));
+      desenharOcupar();
+    });
+  }
+  $('ocupar-ok').addEventListener('click', confirmarOcupar);
+
+  document.addEventListener('tela', (e) => {
+    const nome = e.detail;
+    const naPartida = ctx.estado.modo === 'partida';
+    document.body.classList.toggle('em-partida', nome === 'batalha' && naPartida);
+    if (nome === 'menu') atualizarMenu();
+    if (nome === 'sorteio') desenharSorteio();
+    if (nome === 'mapa') {
+      ctx.estado.modo = 'rapida';
+      ctx.estado.aoRolar = ctx.estado.aoAcabar = null;
+      $('rolar').hidden = false;
+      $('recuar').hidden = false;
+      desenharMapa();
+    }
+    if (nome === 'preparar') {
+      ctx.estado.modo = 'rapida';
+      ctx.estado.lugares = null;
+      ctx.estado.almas = { ataque: 0, defesa: 0 };
+      ctx.estado.aoRolar = ctx.estado.aoAcabar = null;
+    }
+  });
+  atualizarMenu();
+  window.__partida = () => p; // para os testes no navegador
+}

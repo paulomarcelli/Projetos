@@ -2,6 +2,7 @@
 // Protótipo do duelo: os heróis e soldados de Nárnia, com os sprites tirados dos GIFs
 // (ferramentas/gif_para_sprites.py). Resolução interna 640×360, pixel art escalado sem borrar.
 import { dadosDaDefesa, dadosDoAtaque, resolver, rolar } from './regras.js';
+import { ligarMapa } from './mapa.js';
 
 const L = 640;
 const A = 360;
@@ -64,7 +65,17 @@ function salvarOpcoes() {
 }
 
 /** A batalha montada na tela "Batalha rápida". No mapa, isso virá do próprio jogo. */
-const estado = { atacanteId: 'fauno', defensorId: 'boggle', exercitos: { ataque: 6, defesa: 4 } };
+// o que a próxima batalha usa: vem da "Batalha rápida" ou do mapa (modo 'partida', ver mapa.js)
+const estado = {
+  modo: 'rapida',
+  atacanteId: 'fauno',
+  defensorId: 'boggle',
+  exercitos: { ataque: 6, defesa: 4 },
+  almas: { ataque: 0, defesa: 0 },
+  lugares: null, // nomes dos territórios, na partida
+  aoRolar: null, // (resultado) => void, depois de cada rolada
+  aoAcabar: null, // ({ conquistou }) => void, quando a batalha não tem mais como seguir
+};
 
 const plural = (n, palavra) => `${n} ${palavra}${n === 1 ? '' : 'S'}`;
 const esperar = (cena, ms) => new Promise((ok) => cena.time.delayedCall(ms, ok));
@@ -382,8 +393,11 @@ class Duelo extends Phaser.Scene {
 
   atualizarPaineis() {
     const p = this.paineis;
-    p.ataque.nome.setText(HEROIS[this.atacanteId].nome);
-    p.defesa.nome.setText(HEROIS[this.defensorId].nome);
+    const lugares = estado.modo === 'partida' ? estado.lugares : null;
+    p.ataque.titulo.setText(lugares ? `ATAQUE · ${HEROIS[this.atacanteId].faccao.toUpperCase()}` : 'ATAQUE');
+    p.defesa.titulo.setText(lugares ? `DEFESA · ${HEROIS[this.defensorId].faccao.toUpperCase()}` : 'DEFESA');
+    p.ataque.nome.setText(lugares?.ataque ?? HEROIS[this.atacanteId].nome);
+    p.defesa.nome.setText(lugares?.defesa ?? HEROIS[this.defensorId].nome);
     const ea = this.exercitos.ataque;
     const ed = this.exercitos.defesa;
     p.ataque.tropas.setText(`${plural(ea, 'EXÉRCITO')} · ${plural(dadosDoAtaque(ea), 'DADO')}`);
@@ -405,7 +419,7 @@ class Duelo extends Phaser.Scene {
     this.atacanteId = estado.atacanteId;
     this.defensorId = estado.defensorId;
     this.exercitos = { ...estado.exercitos };
-    this.almas = { ataque: { almas: 0 }, defesa: { almas: 0 } };
+    this.almas = { ataque: { almas: estado.almas?.ataque ?? 0 }, defesa: { almas: estado.almas?.defesa ?? 0 } };
     this.limparDados();
     this.aviso.setText('');
     this.placar.setText('');
@@ -474,6 +488,7 @@ class Duelo extends Phaser.Scene {
 
     this.exercitos.ataque -= r.perdasAtaque;
     this.exercitos.defesa -= r.perdasDefesa;
+    estado.aoRolar?.(r);
     this.atualizarPaineis();
     await Promise.all([
       r.perdasAtaque ? this.perderTropas('ataque', r.perdasAtaque) : null,
@@ -490,6 +505,9 @@ class Duelo extends Phaser.Scene {
 
     this.ocupado = false;
     this.atualizarPaineis();
+    if (this.exercitos.defesa <= 0 || dadosDoAtaque(this.exercitos.ataque) === 0) {
+      estado.aoAcabar?.({ conquistou: this.exercitos.defesa <= 0 });
+    }
   }
 
   async rolarDados(r) {
@@ -645,7 +663,7 @@ class Duelo extends Phaser.Scene {
 }
 
 // ---------- telas: menu, online, opções, preparar e batalha ----------
-const TELAS = ['menu', 'online', 'opcoes', 'preparar', 'batalha'];
+const TELAS = ['menu', 'online', 'opcoes', 'nova', 'sorteio', 'mapa', 'preparar', 'batalha'];
 let metas = null;
 let jogo = null;
 let cena = null;
@@ -654,6 +672,7 @@ let cenaPronta = null;
 function mostrar(nome) {
   for (const t of TELAS) document.getElementById(`tela-${t}`).hidden = t !== nome;
   window.scrollTo(0, 0);
+  document.dispatchEvent(new CustomEvent('tela', { detail: nome })); // mapa.js ouve
   if (nome === 'preparar') atualizarPreparo();
   if (nome === 'batalha') abrirBatalha();
   // o foco vai para o título da tela, para quem navega pelo teclado ou leitor de tela
@@ -793,7 +812,7 @@ function ligarBatalha() {
       e.preventDefault();
       if (!document.getElementById('rolar').disabled) cena?.atacar();
     }
-    if ((e.key === 'r' || e.key === 'R') && !cena?.ocupado) cena?.novo();
+    if ((e.key === 'r' || e.key === 'R') && !cena?.ocupado && estado.modo === 'rapida') cena?.novo();
   });
 }
 
@@ -807,6 +826,7 @@ async function iniciar() {
   ligarPreparo();
   ligarOpcoes();
   ligarBatalha();
+  ligarMapa({ mostrar, estado });
   aplicarOpcoesNaPagina();
   window.__jogo = { mostrar, estado, opcoes, cena: () => cena }; // para os testes no navegador
 }

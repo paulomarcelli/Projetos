@@ -114,6 +114,127 @@
     #rolar { font-size: 1.25rem; padding: 0.8rem 1.6rem; }
     .regra { font-size: 0.8rem; color: var(--texto-2); text-align: center; line-height: 1.8; margin: 0; max-width: 80ch; }
     .regra b { color: var(--texto); font-weight: normal; }
+
+    .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    .ficha { display: inline-block; width: 0.8rem; height: 0.8rem; border: 2px solid #000; margin-right: 0.45rem; vertical-align: -0.1rem; }
+    .aviso-erro { color: #ff7a70; font-size: 0.85rem; min-height: 1.2em; margin: 0; }
+
+    /* ---------- nova partida ---------- */
+    .quantos { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; }
+    .quantos button[aria-pressed="true"] { border-color: var(--defesa); background: #3a2f1c; }
+    #lista-jogadores { display: flex; flex-direction: column; gap: 0.6rem; }
+    .jogador-linha { display: grid; grid-template-columns: 6.5rem 1fr 1fr; gap: 0.5rem; align-items: center; font-size: 0.9rem; }
+    .jogador-linha input { font: inherit; color: var(--texto); background: #16131c; border: 3px solid var(--borda); padding: 0.5rem; min-height: 44px; min-width: 0; }
+    @media (max-width: 560px) { .jogador-linha { grid-template-columns: 1fr 1fr; } .jogador-linha > label:first-child { grid-column: 1 / -1; } }
+
+    /* ---------- cartas de território: um modelo só ---------- */
+    .carta {
+      --moldura: #6b5a3a;
+      font: inherit; color: #2b1f12; cursor: default; text-align: center;
+      display: flex; flex-direction: column; gap: 0.25rem;
+      width: 9.5rem; padding: 0.35rem; min-height: 0;
+      background: var(--moldura);
+      border: 3px solid #000; box-shadow: inset 0 0 0 2px rgba(255,255,255,.25), 0 4px 0 #000;
+    }
+    button.carta { cursor: pointer; }
+    button.carta:hover { border-color: #000; transform: translateY(-2px); }
+    .carta.marcada { outline: 4px solid var(--defesa); outline-offset: 2px; transform: translateY(-6px); }
+    .carta-topo { font-size: 0.55rem; letter-spacing: 1px; color: #fff4d6; text-shadow: 1px 1px 0 #000; }
+    .carta-nome { background: #f3e4c0; border: 2px solid #000; font-size: 0.72rem; padding: 0.2rem 0.15rem; line-height: 1.15; min-height: 2.1rem; display: grid; place-items: center; }
+    .carta-img { display: block; aspect-ratio: 220 / 150; border: 2px solid #000; background-image: url(mapa/mapa.webp); background-repeat: no-repeat; image-rendering: auto; }
+    .carta-pe { display: flex; align-items: center; justify-content: space-between; gap: 0.25rem; background: #f3e4c0; border: 2px solid #000; padding: 0.2rem 0.3rem; }
+    .carta-regiao { font-size: 0.55rem; text-align: left; line-height: 1.2; }
+    .carta .simbolo { width: 1.4rem; height: 1.4rem; flex: none; color: #2b1f12; background: var(--moldura); border: 2px solid #000; padding: 0.1rem; }
+    .carta.mini { width: 7.2rem; }
+    .carta.mini .carta-nome { font-size: 0.6rem; min-height: 1.8rem; }
+    .carta.mini .carta-regiao { font-size: 0.5rem; }
+    .carta.mini .simbolo { width: 1.15rem; height: 1.15rem; }
+    .r-norte { --moldura: #a9cfe4; } .r-narnia { --moldura: #d4a537; } .r-telmar { --moldura: #8c8a3e; }
+    .r-arquelandia { --moldura: #5e9e57; } .r-calormania { --moldura: #e07b39; } .r-ilhas { --moldura: #9a6fd0; }
+    .r-coringa { --moldura: #2b2340; } .r-coringa .carta-topo { color: var(--defesa); }
+    .cartas { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.6rem; justify-content: center; }
+    .cartas > li { display: flex; flex-direction: column; align-items: center; gap: 0.2rem; }
+    .na-carta { font-size: 0.7rem; color: var(--texto-2); }
+
+    /* sorteio */
+    #tela-sorteio .cartao { width: min(100%, 72rem); }
+    .mao { border: 3px solid var(--cor); padding: 0.8rem; display: flex; flex-direction: column; gap: 0.7rem; }
+    .mao h3 { margin: 0; font-weight: normal; font-size: 1rem; }
+    .mao h3 small { color: var(--texto-2); margin-left: 0.4rem; }
+    .mao .cartas > li { animation: virar .35s steps(4) both; animation-delay: calc(var(--k) * 60ms); }
+    @keyframes virar { from { transform: rotateY(90deg); opacity: 0; } to { transform: none; opacity: 1; } }
+
+    /* ---------- o mapa ---------- */
+    #tela-mapa { width: min(100%, 1400px); }
+    .barra { width: 100%; display: flex; flex-wrap: wrap; gap: 0.6rem 1rem; align-items: center; justify-content: space-between; background: var(--painel); border: 3px solid var(--borda); padding: 0.6rem 0.8rem; }
+    #vez { font-size: 1.05rem; color: var(--texto); }
+    #vez small { color: var(--texto-2); font-size: 0.75rem; margin-left: 0.4rem; }
+    .fases { list-style: none; display: flex; gap: 0.3rem; margin: 0; padding: 0; font-size: 0.8rem; }
+    .fases li { border: 2px solid var(--borda); padding: 0.25rem 0.5rem; color: var(--texto-2); }
+    .fases li.atual { border-color: var(--defesa); color: var(--fundo); background: var(--defesa); }
+    .fases li.pula { text-decoration: line-through; opacity: .5; }
+    #dica { margin: 0; width: 100%; font-size: 0.9rem; line-height: 1.5; color: var(--texto); }
+    .mapa-caixa { width: 100%; overflow-x: auto; padding: 4px 4px 14px; }
+    .mapa { min-width: 50rem; position: relative; width: 100%; aspect-ratio: 16 / 9; border: 4px solid var(--borda); box-shadow: 0 0 0 4px #000, 0 10px 0 #000; container-type: inline-size; }
+    .mapa img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+    #marcadores { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+    #marcadores .marcador { pointer-events: auto; }
+    #rotas { z-index: 1; position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+    #rotas line { stroke-width: 5; stroke-linecap: round; }
+    #rotas .r-ataque { stroke: #ff4b3e; }
+    #rotas .r-amigo { stroke: #7cf08a; }
+    #rotas .r-mar { stroke-dasharray: 10 8; }
+    .marcador {
+      position: absolute; transform: translate(-50%, -50%);
+      min-width: 0; min-height: 0; width: max(1.6rem, 2.3cqi); height: max(1.6rem, 2.3cqi); padding: 0;
+      display: grid; place-items: center;
+      font-size: max(0.85rem, 1.45cqi); line-height: 1; color: var(--txt);
+      background: var(--cor); border: 3px solid #000; border-radius: 50%; box-shadow: 0 3px 0 #000;
+    }
+    .marcador[aria-disabled="true"] { cursor: default; }
+    .marcador:active:not(:disabled) { transform: translate(-50%, -42%); box-shadow: 0 1px 0 #000; }
+    .marcador:not([aria-disabled="true"]):hover { border-color: #fff; }
+    .marcador.selecionado { outline: 4px solid #fff; outline-offset: 2px; z-index: 2; }
+    .marcador.alvo { outline: 4px solid #ff4b3e; outline-offset: 2px; animation: piscar 0.8s steps(2) infinite; z-index: 2; }
+    .marcador.amigo { outline: 4px solid #7cf08a; outline-offset: 2px; z-index: 2; }
+    @keyframes piscar { 50% { outline-color: #fff; } }
+    #anuncio { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); pointer-events: none; opacity: 0; font-size: clamp(1.2rem, 4cqi, 2.6rem); color: var(--defesa); text-shadow: 3px 3px 0 #000, -2px -2px 0 #000; white-space: nowrap; }
+    #anuncio.mostra { animation: anuncio 2.2s steps(6) both; }
+    @keyframes anuncio { 0% { opacity: 0; } 15%, 75% { opacity: 1; } 100% { opacity: 0; } }
+    .jogadores { list-style: none; margin: 0; padding: 0; width: 100%; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: 0.6rem; }
+    .jogadores li { background: var(--painel); border: 3px solid var(--borda); padding: 0.6rem; display: flex; flex-direction: column; gap: 0.3rem; font-size: 0.8rem; color: var(--texto-2); }
+    .jogadores li.da-vez { border-color: var(--cor); }
+    .jogadores li.fora { opacity: .45; }
+    .jogadores b { color: var(--texto); font-weight: normal; font-size: 0.95rem; }
+    .almas { color: #9fd8ff; display: flex; gap: 0.2rem; align-items: center; }
+    .almas i { width: 0.55rem; height: 0.8rem; background: #3a3348; border: 1px solid #000; border-radius: 40% 40% 20% 20%; }
+    .almas i.cheia { background: #9fd8ff; }
+    .regioes { color: var(--defesa); }
+
+    /* gaveta das cartas do jogador */
+    .gaveta { width: 100%; background: var(--painel); border: 3px solid var(--borda); }
+    .gaveta summary { cursor: pointer; padding: 0.7rem 0.8rem; font-size: 0.95rem; min-height: 44px; list-style: none; }
+    .gaveta summary::before { content: '▶ '; }
+    .gaveta[open] summary::before { content: '▼ '; }
+    .gaveta summary:focus-visible { outline: 3px solid var(--defesa); outline-offset: -3px; }
+    .gaveta-corpo { padding: 0 0.8rem 0.9rem; display: flex; flex-direction: column; gap: 0.9rem; }
+    .gaveta h3 { margin: 0; font-weight: normal; font-size: 0.95rem; color: var(--defesa); }
+    .gaveta .cartas { justify-content: flex-start; }
+    #mao .vazio { font-size: 0.85rem; color: var(--texto-2); }
+    #meus-territorios { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.7rem; }
+    .grupo h4 { margin: 0 0 0.4rem; font-weight: normal; font-size: 0.85rem; }
+    .grupo h4 small { color: var(--texto-2); }
+
+    /* batalha dentro da partida */
+    #titulo-batalha { margin: 0; font-size: 0.95rem; font-weight: normal; color: var(--texto); text-align: center; }
+    body:not(.em-partida) .so-partida, body.em-partida .so-rapida { display: none !important; }
+    #ocupar { border: 3px solid var(--defesa); background: var(--painel); padding: 0.8rem 1rem; display: flex; flex-direction: column; gap: 0.6rem; align-items: center; }
+    #ocupar p { margin: 0; font-size: 0.9rem; text-align: center; line-height: 1.6; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .mao .cartas > li, .marcador.alvo, #anuncio.mostra { animation-duration: 0s; animation-iteration-count: 1; }
+      #anuncio.mostra { opacity: 1; animation: none; }
+    }
   </style>
 </head>
 <body>
@@ -121,11 +242,13 @@
   <section id="tela-menu" class="tela" aria-labelledby="titulo-jogo">
     <h1 class="titulo" id="titulo-jogo"><span class="war">WAR</span><span class="narnia">NÁRNIA</span></h1>
     <nav class="menu" aria-label="Menu do jogo">
-      <button class="primario" data-ir="preparar">⚔ JOGAR OFFLINE</button>
+      <button class="primario" id="continuar" hidden>▶ CONTINUAR PARTIDA</button>
+      <button class="primario" data-ir="nova">⚔ JOGAR OFFLINE</button>
+      <button data-ir="preparar">🎲 BATALHA RÁPIDA</button>
       <button data-ir="online">🌐 JOGAR ONLINE <span class="selo">EM BREVE</span></button>
       <button data-ir="opcoes">⚙ OPÇÕES</button>
     </nav>
-    <p class="nota">Protótipo das batalhas. O mapa e as partidas completas entram aqui quando estiverem prontos.</p>
+    <p class="nota">Jogar offline: até 4 jogadores no mesmo aparelho, cada um com um exército. Batalha rápida: só o duelo, para treinar.</p>
   </section>
 
   <!-- ONLINE -->
@@ -162,6 +285,71 @@
       <p class="dados-auto">As opções ficam salvas neste navegador.</p>
       <div class="linha"><button class="voltar" data-ir="menu">← MENU</button></div>
     </div>
+  </section>
+
+  <!-- NOVA PARTIDA -->
+  <section id="tela-nova" class="tela" hidden aria-labelledby="t-nova">
+    <div class="cartao">
+      <h2 id="t-nova">NOVA PARTIDA</h2>
+      <p class="dados-auto">Cada jogador fica com um dos 4 exércitos: Nárnia, Feiticeira Branca, Telmarinos ou Calormanos. Escolha ou deixe no sorteio. Todos jogam neste aparelho, um de cada vez.</p>
+      <div class="quantos" role="group" aria-label="Quantos jogadores">
+        <span>Jogadores:</span>
+        <button type="button" data-n-jogadores="2" aria-pressed="true">2</button>
+        <button type="button" data-n-jogadores="3" aria-pressed="false">3</button>
+        <button type="button" data-n-jogadores="4" aria-pressed="false">4</button>
+      </div>
+      <div id="lista-jogadores"></div>
+      <p class="aviso-erro" id="aviso-nova" role="alert"></p>
+      <div class="linha"><button class="primario" id="comecar-partida">🎲 SORTEAR OS TERRITÓRIOS</button></div>
+      <div class="linha"><button class="voltar" data-ir="menu">← MENU</button></div>
+    </div>
+  </section>
+
+  <!-- SORTEIO DOS TERRITÓRIOS -->
+  <section id="tela-sorteio" class="tela" hidden aria-labelledby="t-sorteio">
+    <div class="cartao">
+      <h2 id="t-sorteio">SORTEIO DOS TERRITÓRIOS</h2>
+      <p>As 42 cartas de território foram embaralhadas e distribuídas. Cada carta é um território seu no mapa, com 1 exército. Depois do sorteio as cartas voltam para o baralho: nas trocas, você ganha cartas conquistando territórios.</p>
+      <p class="dados-auto" id="sorteio-ordem"></p>
+      <div id="sorteio-maos" style="display:flex;flex-direction:column;gap:.9rem"></div>
+      <div class="linha"><button class="primario" id="ir-mapa">🗺 IR PARA O MAPA</button></div>
+    </div>
+  </section>
+
+  <!-- MAPA -->
+  <section id="tela-mapa" class="tela" hidden aria-labelledby="vez">
+    <div class="barra">
+      <h2 id="vez" style="margin:0;font-weight:normal"></h2>
+      <ol class="fases" id="fases" aria-label="Fases do turno">
+        <li data-fase="reforcar">1 REFORÇAR</li>
+        <li data-fase="atacar">2 ATACAR</li>
+        <li data-fase="remanejar">3 REMANEJAR</li>
+      </ol>
+      <button class="primario" id="proxima">PRÓXIMA FASE ▶</button>
+      <p id="dica" role="status" aria-live="polite"></p>
+    </div>
+    <div class="mapa-caixa" tabindex="0" aria-label="Mapa (no celular, arraste para o lado)">
+    <div class="mapa">
+      <img src="mapa/mapa.webp" alt="Mapa de War Nárnia com as 6 regiões e os 42 territórios" />
+      <svg id="rotas" viewBox="0 0 1600 900" aria-hidden="true"></svg>
+      <div id="marcadores"></div>
+      <div id="anuncio" aria-live="assertive"></div>
+    </div>
+    </div>
+    <details class="gaveta" id="gaveta">
+      <summary id="gaveta-resumo">🂠 CARTAS</summary>
+      <div class="gaveta-corpo">
+        <h3>Cartas na mão (para trocar)</h3>
+        <ul class="cartas" id="mao"></ul>
+        <p class="dados-auto" id="aviso-cartas"></p>
+        <div class="linha" style="justify-content:flex-start"><button id="trocar-cartas" disabled>TROCAR 3 CARTAS</button></div>
+        <h3>Meus territórios no mapa</h3>
+        <ul id="meus-territorios"></ul>
+      </div>
+    </details>
+    <ul class="jogadores" id="jogadores" aria-label="Jogadores"></ul>
+    <p class="nota" id="registro" aria-live="polite"></p>
+    <div class="linha"><button class="voltar" data-ir="menu">☰ MENU (a partida fica salva)</button></div>
   </section>
 
   <!-- PREPARAR A BATALHA (jogo offline, enquanto o mapa não entra) -->
@@ -203,8 +391,19 @@
 
   <!-- BATALHA -->
   <section id="tela-batalha" class="tela" hidden aria-label="Batalha">
+    <h2 id="titulo-batalha" class="so-partida"></h2>
     <div id="palco" aria-label="Cena da batalha"></div>
     <button class="primario" id="rolar">🎲 ROLAR DADOS (ESPAÇO)</button>
+    <div id="ocupar" class="so-partida" hidden>
+      <p><b>Território conquistado!</b> <span id="ocupar-onde"></span></p>
+      <div class="contador">Exércitos
+        <button data-ocupar="-1" aria-label="Menos um exército">−</button>
+        <b id="n-ocupar" aria-live="polite">1</b>
+        <button data-ocupar="1" aria-label="Mais um exército">+</button>
+      </div>
+      <button class="primario" id="ocupar-ok">OCUPAR E VOLTAR AO MAPA ▶</button>
+    </div>
+    <button class="so-partida" id="recuar">🏳 PARAR O ATAQUE E VOLTAR AO MAPA</button>
     <p class="regra" id="regra">
       <b>Os dados saem dos exércitos:</b> o ataque rola 1 dado por exército, menos o que fica guardando o território (até 3);
       a defesa rola 1 por exército (até 3). Compara o maior com o maior, o segundo com o segundo;
@@ -212,9 +411,9 @@
       Cada exército perdido vira uma <b>alma</b> (até 6; com 6 cheias, as próximas não contam).
     </p>
     <div class="linha">
-      <button id="nova" class="voltar">↺ RECOMEÇAR (R)</button>
-      <button class="voltar" data-ir="preparar">⚔ OUTRA BATALHA</button>
-      <button class="voltar" data-ir="menu">☰ MENU</button>
+      <button id="nova" class="voltar so-rapida">↺ RECOMEÇAR (R)</button>
+      <button class="voltar so-rapida" data-ir="preparar">⚔ OUTRA BATALHA</button>
+      <button class="voltar so-rapida" data-ir="menu">☰ MENU</button>
     </div>
   </section>
 

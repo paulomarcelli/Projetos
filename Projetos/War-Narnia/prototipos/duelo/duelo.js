@@ -32,14 +32,49 @@ const HEROIS = {
   calormano: { nome: 'GUERREIRO CALORMANO', tipo: 'exercito', faccao: 'Calormanos', alcance: 'perto', impacto: 6 },
 };
 
+/** Cor de cada facção: os ícones de exército na batalha (e, no mapa, as peças e os barcos). */
+const COR_FACCAO = {
+  'Nárnia': 0xe0b03a,
+  'Feiticeira Branca': 0xbfe3f5,
+  Telmarinos: 0xb0384e,
+  Calormanos: 0xe07b39,
+};
+const MAX_ALMAS = 6; // cada exército perdido vira uma alma; passou de 6, vai para a reserva
+const ICONES_POR_LINHA = 20;
+
+/** Opções do jogador (tela Opções), salvas no navegador. */
+const OPCOES_PADRAO = {
+  escala: 1,
+  rapido: false,
+  movimento: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false,
+  regra: true,
+};
+const opcoes = { ...OPCOES_PADRAO };
+try {
+  Object.assign(opcoes, JSON.parse(localStorage.getItem('war-narnia-opcoes') || '{}'));
+} catch {
+  /* sem armazenamento (aba privada, prévia): fica com o padrão */
+}
+function salvarOpcoes() {
+  try {
+    localStorage.setItem('war-narnia-opcoes', JSON.stringify(opcoes));
+  } catch {
+    /* idem */
+  }
+}
+
+/** A batalha montada na tela "Batalha rápida". No mapa, isso virá do próprio jogo. */
+const estado = { atacanteId: 'fauno', defensorId: 'boggle', exercitos: { ataque: 6, defesa: 4 } };
+
 const plural = (n, palavra) => `${n} ${palavra}${n === 1 ? '' : 'S'}`;
 const esperar = (cena, ms) => new Promise((ok) => cena.time.delayedCall(ms, ok));
 const animar = (cena, cfg) => new Promise((ok) => cena.tweens.add({ ...cfg, onComplete: ok }));
 
 class Duelo extends Phaser.Scene {
-  constructor(metas) {
+  constructor(metas, aoFicarPronta) {
     super('duelo');
     this.metas = metas;
+    this.aoFicarPronta = aoFicarPronta;
   }
 
   preload() {
@@ -56,9 +91,6 @@ class Duelo extends Phaser.Scene {
     this.criarTexturasDosDados();
     this.criarAnimacoes();
 
-    this.exercitos = { ataque: 6, defesa: 4 };
-    this.atacanteId = 'fauno';
-    this.defensorId = 'boggle';
     this.ocupado = false;
     this.dadosNaTela = [];
 
@@ -69,10 +101,6 @@ class Duelo extends Phaser.Scene {
       this.lutadores[id] = { id, s, sombra };
     }
 
-    this.paineis = {
-      ataque: this.criarPainel(12, 'ataque'),
-      defesa: this.criarPainel(L - 12 - 236, 'defesa'),
-    };
     this.aviso = this.add
       .text(L / 2, 172, '', { fontFamily: FONTE, resolution: 3, fontSize: '16px', color: '#fff4d6', stroke: '#000', strokeThickness: 4, align: 'center' })
       .setOrigin(0.5)
@@ -82,10 +110,10 @@ class Duelo extends Phaser.Scene {
       .setOrigin(0.5)
       .setDepth(50);
 
-    this.ligarControles();
-    this.posicionar();
-    this.atualizarPaineis();
+    this.aplicarOpcoes();
+    this.novo();
     window.__duelo = this; // para os testes no navegador
+    this.aoFicarPronta?.();
   }
 
   // ---------- cenário em pixel art, feito em código ----------
@@ -193,6 +221,25 @@ class Duelo extends Phaser.Scene {
     gz.fillStyle(0xffffff).fillRect(18, 4, 8, 2).fillRect(28, 4, 2, 2);
     gz.generateTexture('gelo', 30, 10);
     gz.destroy();
+    // ícone de exército: soldadinho de elmo e escudo, branco com contorno (o tint pinta na cor da facção)
+    const t = this.make.graphics({ add: false });
+    t.fillStyle(0x000000).fillRect(2, 0, 5, 1).fillRect(1, 1, 7, 4).fillRect(0, 5, 9, 5).fillRect(1, 10, 3, 2).fillRect(5, 10, 3, 2);
+    t.fillStyle(0xffffff).fillRect(2, 1, 5, 3).fillRect(1, 6, 7, 3).fillRect(2, 10, 1, 1).fillRect(6, 10, 1, 1);
+    t.fillStyle(0x000000).fillRect(3, 2, 3, 1); // viseira
+    t.fillStyle(0xbfbfbf).fillRect(1, 8, 7, 1); // sombra do escudo
+    t.generateTexture('tropa', 9, 12);
+    t.destroy();
+    // alma: chama azul-clara
+    const a = this.make.graphics({ add: false });
+    a.fillStyle(0x0d2a3d).fillRect(3, 0, 3, 1).fillRect(2, 1, 5, 2).fillRect(1, 3, 7, 6).fillRect(2, 9, 5, 2);
+    a.fillStyle(0x9fd8ff).fillRect(3, 1, 3, 2).fillRect(2, 3, 5, 6).fillRect(3, 9, 3, 1);
+    a.fillStyle(0xffffff).fillRect(3, 4, 1, 2).fillRect(5, 4, 1, 2); // olhinhos
+    a.generateTexture('alma', 9, 11);
+    a.destroy();
+    const vz = this.make.graphics({ add: false }); // espaço vazio de alma
+    vz.fillStyle(0x3a3346).fillRect(2, 1, 5, 2).fillRect(1, 3, 7, 6).fillRect(2, 9, 5, 2);
+    vz.generateTexture('alma-vazia', 9, 11);
+    vz.destroy();
   }
 
   criarAnimacoes() {
@@ -208,18 +255,110 @@ class Duelo extends Phaser.Scene {
     }
   }
 
+  /** Tamanho de fonte em px, já na escala escolhida nas Opções. */
+  fs(px) {
+    return `${Math.round(px * opcoes.escala)}px`;
+  }
+
+  /** Painel de um lado: título, nome, exércitos e dados, ícones dos exércitos e as almas. */
   criarPainel(x, lado) {
     const cor = lado === 'ataque' ? COR.ataque : COR.defesa;
+    const lh = Math.round(13 * opcoes.escala); // altura da linha de texto
+    const larg = 236;
+    const yIcones = 14 + lh * 3 + 3;
+    const yAlmas = yIcones + Math.max(15, Math.round(12 * opcoes.escala) + 4);
+    const alt = yAlmas + Math.max(14, Math.round(11 * opcoes.escala) + 6) - 10;
     const g = this.add.graphics().setDepth(40);
-    g.fillStyle(0x000000).fillRect(x - 2, 8, 240, 52);
-    g.fillStyle(0x221d2b).fillRect(x, 10, 236, 48);
-    g.fillStyle(cor).fillRect(x, 10, 236, 3).fillRect(x, 10, 3, 48).fillRect(x + 233, 10, 3, 48).fillRect(x, 55, 236, 3);
-    const titulo = this.add
-      .text(x + 10, 14, lado === 'ataque' ? 'ATAQUE' : 'DEFESA', { fontFamily: FONTE, resolution: 3, fontSize: '12px', color: lado === 'ataque' ? '#ff7a70' : '#ffd95e' })
-      .setDepth(41);
-    const nome = this.add.text(x + 10, 27, '', { fontFamily: FONTE, resolution: 3, fontSize: '12px', color: COR.texto }).setDepth(41);
-    const tropas = this.add.text(x + 10, 40, '', { fontFamily: FONTE, resolution: 3, fontSize: '12px', color: '#b9a98c' }).setDepth(41);
-    return { titulo, nome, tropas };
+    g.fillStyle(0x000000).fillRect(x - 2, 8, larg + 4, alt + 4);
+    g.fillStyle(0x221d2b).fillRect(x, 10, larg, alt);
+    g.fillStyle(cor).fillRect(x, 10, larg, 3).fillRect(x, 10, 3, alt).fillRect(x + larg - 3, 10, 3, alt).fillRect(x, 10 + alt - 3, larg, 3);
+    const estilo = (c, px = 12) => ({ fontFamily: FONTE, resolution: 3, fontSize: this.fs(px), color: c });
+    const titulo = this.add.text(x + 10, 14, lado === 'ataque' ? 'ATAQUE' : 'DEFESA', estilo(lado === 'ataque' ? '#ff7a70' : '#ffd95e')).setDepth(41);
+    const nome = this.add.text(x + 10, 14 + lh, '', estilo(COR.texto)).setDepth(41);
+    const tropas = this.add.text(x + 10, 14 + lh * 2, '', estilo('#b9a98c')).setDepth(41);
+    const rotuloAlmas = this.add.text(x + 10, yAlmas - 1, 'ALMAS', estilo('#9fd8ff', 10)).setDepth(41);
+    const reserva = this.add.text(x + larg - 10, yAlmas - 1, '', estilo('#b9a98c', 10)).setOrigin(1, 0).setDepth(41);
+    const xAlmas = x + 14 + rotuloAlmas.width;
+    return { x, larg, fundo: 10 + alt, yIcones, yAlmas, xAlmas, objs: [g, titulo, nome, tropas, rotuloAlmas, reserva], titulo, nome, tropas, reserva, icones: [], almas: [] };
+  }
+
+  construirPaineis() {
+    for (const p of Object.values(this.paineis ?? {})) {
+      for (const o of [...p.objs, ...p.icones, ...p.almas]) o.destroy();
+    }
+    this.paineis = {
+      ataque: this.criarPainel(12, 'ataque'),
+      defesa: this.criarPainel(L - 12 - 236, 'defesa'),
+    };
+    // dados, placar e aviso descem junto quando a letra cresce
+    this.yDados = this.paineis.ataque.fundo + 26;
+    this.placar.setY(this.yDados + 32).setFontSize(this.fs(12));
+    this.aviso.setY(this.yDados + 84).setFontSize(this.fs(16));
+  }
+
+  /** Desenha os soldadinhos de cada lado: um por exército, na cor da facção. */
+  desenharTropas() {
+    for (const lado of ['ataque', 'defesa']) {
+      const p = this.paineis[lado];
+      for (const o of p.icones) o.destroy();
+      p.icones = [];
+      const id = lado === 'ataque' ? this.atacanteId : this.defensorId;
+      const cor = COR_FACCAO[HEROIS[id].faccao];
+      const n = this.exercitos[lado];
+      const cabem = n > ICONES_POR_LINHA ? ICONES_POR_LINHA - 1 : n;
+      for (let i = 0; i < cabem; i++) {
+        p.icones.push(this.add.image(p.x + 10 + i * 11, p.yIcones, 'tropa').setOrigin(0, 0).setTint(cor).setDepth(42));
+      }
+      if (n > cabem) {
+        p.icones.push(
+          this.add.text(p.x + 10 + cabem * 11, p.yIcones - 1, `+${n - cabem}`, { fontFamily: FONTE, resolution: 3, fontSize: this.fs(10), color: COR.texto }).setDepth(42),
+        );
+      }
+    }
+  }
+
+  /** As 6 almas de cada lado (cheias e vazias) e o que passou para a reserva. */
+  desenharAlmas() {
+    for (const lado of ['ataque', 'defesa']) {
+      const p = this.paineis[lado];
+      for (const o of p.almas) o.destroy();
+      p.almas = [];
+      const { almas, reserva } = this.almas[lado];
+      for (let i = 0; i < MAX_ALMAS; i++) {
+        p.almas.push(this.add.image(p.xAlmas + i * 11, p.yAlmas, i < almas ? 'alma' : 'alma-vazia').setOrigin(0, 0).setDepth(42));
+      }
+      p.reserva.setText(reserva ? `RESERVA ${reserva}` : '');
+    }
+  }
+
+  /** Os exércitos perdidos saem da fila piscando e viram almas. */
+  async perderTropas(lado, perdas) {
+    const p = this.paineis[lado];
+    const somem = p.icones.filter((o) => o.type === 'Image').slice(-perdas);
+    for (const o of somem) o.setTintFill(0xffffff);
+    await esperar(this, 80);
+    await Promise.all(somem.map((o) => animar(this, { targets: o, alpha: 0, y: o.y - 6, duration: 260, ease: 'Stepped', easeParams: [3] })));
+    const a = this.almas[lado];
+    const antes = a.almas;
+    for (let i = 0; i < perdas; i++) {
+      if (a.almas < MAX_ALMAS) a.almas++;
+      else a.reserva++;
+    }
+    this.desenharTropas();
+    this.desenharAlmas();
+    // as almas novas dão um pulinho
+    for (const o of p.almas.slice(antes, a.almas)) this.tweens.add({ targets: o, y: o.y - 4, duration: 120, yoyo: true, repeat: 1 });
+  }
+
+  /** Aplica as Opções: tamanho da letra, velocidade e movimento. */
+  aplicarOpcoes() {
+    this.construirPaineis();
+    if (this.exercitos) {
+      this.desenharTropas();
+      this.desenharAlmas();
+      this.atualizarPaineis();
+    }
+    this.velocidade(opcoes.rapido ? 3 : 1);
   }
 
   // ---------- estado e posições ----------
@@ -254,69 +393,9 @@ class Duelo extends Phaser.Scene {
     const ed = this.exercitos.defesa;
     p.ataque.tropas.setText(`${plural(ea, 'EXÉRCITO')} · ${plural(dadosDoAtaque(ea), 'DADO')}`);
     p.defesa.tropas.setText(`${plural(ed, 'EXÉRCITO')} · ${plural(dadosDaDefesa(ed), 'DADO')}`);
-    document.getElementById('n-ataque').textContent = ea;
-    document.getElementById('n-defesa').textContent = ed;
-    const podeAtacar = !this.ocupado && dadosDoAtaque(ea) > 0 && ed > 0;
-    document.getElementById('atacar').disabled = !podeAtacar;
-    document.getElementById('quem-ataque').value = this.atacanteId;
-    document.getElementById('quem-defesa').value = this.defensorId;
-    for (const sel of document.querySelectorAll('select')) sel.disabled = this.ocupado;
-    for (const b of document.querySelectorAll('[data-lado], #trocar, #novo')) b.disabled = this.ocupado;
-  }
-
-  escolher(lado, id) {
-    if (this.ocupado) return;
-    const outro = lado === 'ataque' ? this.defensorId : this.atacanteId;
-    const atual = lado === 'ataque' ? this.atacanteId : this.defensorId;
-    if (id === outro) {
-      // escolheu quem já está do outro lado: os dois trocam de lugar
-      if (lado === 'ataque') this.defensorId = atual;
-      else this.atacanteId = atual;
-    }
-    if (lado === 'ataque') this.atacanteId = id;
-    else this.defensorId = id;
-    this.novo();
-  }
-
-  ligarControles() {
-    for (const [lado, sel] of [['ataque', 'quem-ataque'], ['defesa', 'quem-defesa']]) {
-      const el = document.getElementById(sel);
-      const grupos = {};
-      // primeiro os exércitos (o War comum), depois os heróis
-      for (const tipo of ['exercito', 'heroi']) {
-        for (const [id, h] of Object.entries(HEROIS)) {
-          if (h.tipo !== tipo) continue;
-          const grupo = tipo === 'exercito' ? 'Exércitos' : `Heróis · ${h.faccao}`;
-          (grupos[grupo] ??= []).push([id, tipo === 'exercito' ? `${h.nome} (${h.faccao})` : h.nome]);
-        }
-      }
-      for (const [faccao, itens] of Object.entries(grupos)) {
-        const g = document.createElement('optgroup');
-        g.label = faccao;
-        for (const [id, nome] of itens) g.append(new Option(nome, id));
-        el.append(g);
-      }
-      el.addEventListener('change', () => this.escolher(lado, el.value));
-    }
-    document.getElementById('atacar').addEventListener('click', () => this.atacar());
-    document.getElementById('trocar').addEventListener('click', () => this.trocar());
-    document.getElementById('novo').addEventListener('click', () => this.novo());
-    document.getElementById('rapido').addEventListener('change', (e) => this.velocidade(e.target.checked ? 3 : 1));
-    for (const b of document.querySelectorAll('[data-lado]')) {
-      b.addEventListener('click', () => {
-        const lado = b.dataset.lado;
-        this.exercitos[lado] = Phaser.Math.Clamp(this.exercitos[lado] + Number(b.dataset.passo), 1, 30);
-        this.limparDados();
-        this.posicionar();
-        this.atualizarPaineis();
-      });
-    }
-    window.addEventListener('keydown', (e) => {
-      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return;
-      if (e.code === 'Space') { e.preventDefault(); if (!document.getElementById('atacar').disabled) this.atacar(); }
-      if (e.key === 't' || e.key === 'T') this.trocar();
-      if (e.key === 'r' || e.key === 'R') this.novo();
-    });
+    const podeRolar = !this.ocupado && dadosDoAtaque(ea) > 0 && ed > 0;
+    document.getElementById('rolar').disabled = !podeRolar;
+    for (const b of document.querySelectorAll('#tela-batalha button:not(#rolar)')) b.disabled = this.ocupado;
   }
 
   velocidade(v) {
@@ -325,19 +404,19 @@ class Duelo extends Phaser.Scene {
     this.time.timeScale = v;
   }
 
-  trocar() {
-    if (this.ocupado) return;
-    [this.atacanteId, this.defensorId] = [this.defensorId, this.atacanteId];
-    this.novo();
-  }
-
+  /** Começa de novo com o que foi montado na tela "Batalha rápida". */
   novo() {
     if (this.ocupado) return;
-    this.exercitos = { ataque: 6, defesa: 4 };
+    this.atacanteId = estado.atacanteId;
+    this.defensorId = estado.defensorId;
+    this.exercitos = { ...estado.exercitos };
+    this.almas = { ataque: { almas: 0, reserva: 0 }, defesa: { almas: 0, reserva: 0 } };
     this.limparDados();
     this.aviso.setText('');
     this.placar.setText('');
     this.posicionar();
+    this.desenharTropas();
+    this.desenharAlmas();
     this.atualizarPaineis();
   }
 
@@ -400,6 +479,11 @@ class Duelo extends Phaser.Scene {
 
     this.exercitos.ataque -= r.perdasAtaque;
     this.exercitos.defesa -= r.perdasDefesa;
+    this.atualizarPaineis();
+    await Promise.all([
+      r.perdasAtaque ? this.perderTropas('ataque', r.perdasAtaque) : null,
+      r.perdasDefesa ? this.perderTropas('defesa', r.perdasDefesa) : null,
+    ]);
 
     if (this.exercitos.defesa <= 0) {
       await this.cair(defensor);
@@ -418,7 +502,7 @@ class Duelo extends Phaser.Scene {
     const criar = (tipo, valores, cx) =>
       valores.map((_, i) => {
         const x = cx + (i - (valores.length - 1) / 2) * 40;
-        const d = this.add.image(x, 92, `dado-${tipo}-1`).setScale(2).setDepth(45);
+        const d = this.add.image(x, this.yDados, `dado-${tipo}-1`).setScale(2).setDepth(45);
         this.dadosNaTela.push(d);
         return d;
       });
@@ -428,7 +512,8 @@ class Duelo extends Phaser.Scene {
     // rolando: troca de face e pula, depois assenta
     const todos = [...dA.map((d) => ['vermelho', d]), ...dD.map((d) => ['amarelo', d])];
     for (const [i, [, d]] of todos.entries()) {
-      this.tweens.add({ targets: d, y: 80, duration: 90, yoyo: true, repeat: 3, delay: i * 30, ease: 'Sine.easeOut' });
+      if (opcoes.movimento) continue; // menos movimento: os dados só trocam de face
+      this.tweens.add({ targets: d, y: this.yDados - 12, duration: 90, yoyo: true, repeat: 3, delay: i * 30, ease: 'Sine.easeOut' });
       this.tweens.add({ targets: d, angle: { from: -12, to: 12 }, duration: 90, yoyo: true, repeat: 3, delay: i * 30 });
     }
     for (let passo = 0; passo < 9; passo++) {
@@ -437,8 +522,8 @@ class Duelo extends Phaser.Scene {
     }
     // valores finais, já em ordem decrescente (é assim que o War compara)
     for (const [, d] of todos) this.tweens.killTweensOf(d);
-    dA.forEach((d, i) => d.setTexture(`dado-vermelho-${r.ataque[i]}`).setAngle(0).setY(92));
-    dD.forEach((d, i) => d.setTexture(`dado-amarelo-${r.defesa[i]}`).setAngle(0).setY(92));
+    dA.forEach((d, i) => d.setTexture(`dado-vermelho-${r.ataque[i]}`).setAngle(0).setY(this.yDados));
+    dD.forEach((d, i) => d.setTexture(`dado-amarelo-${r.defesa[i]}`).setAngle(0).setY(this.yDados));
     await esperar(this, 250);
 
     // compara par a par: quem perde ganha um X
@@ -449,7 +534,7 @@ class Duelo extends Phaser.Scene {
       // o X fica no canto, para o número do dado continuar visível
       const x = this.add.image(perdedor.x + 13, perdedor.y - 13, 'marca-perdeu').setDepth(46);
       this.dadosNaTela.push(x);
-      this.tweens.add({ targets: vencedor, y: 86, duration: 120, yoyo: true });
+      this.tweens.add({ targets: vencedor, y: this.yDados - 6, duration: 120, yoyo: true });
       await esperar(this, 220);
     }
     // dados sem par (o lado com mais dados) ficam apagados
@@ -505,7 +590,7 @@ class Duelo extends Phaser.Scene {
     const { s, id } = lutador;
     if (this.metas[id].acoes.ferido) {
       // o GIF tem a reação: toca a animação com o tremor e o número
-      this.cameras.main.shake(140, 0.006);
+      if (!opcoes.movimento) this.cameras.main.shake(140, 0.006);
       this.flutuar(s.x, CHAO - 134, `-${perdas}`, '#ff7a70');
       s.setTintFill(0xffffff);
       this.time.delayedCall(60, () => s.clearTint());
@@ -517,7 +602,7 @@ class Duelo extends Phaser.Scene {
       return;
     }
     const recuo = s.flipX ? 8 : -8;
-    this.cameras.main.shake(140, 0.006);
+    if (!opcoes.movimento) this.cameras.main.shake(140, 0.006);
     this.flutuar(s.x, CHAO - 134, `-${perdas}`, '#ff7a70');
     for (let i = 0; i < 3; i++) {
       s.setTintFill(i % 2 ? 0xff4040 : 0xffffff);
@@ -553,7 +638,7 @@ class Duelo extends Phaser.Scene {
 
   flutuar(x, y, texto, cor) {
     const t = this.add
-      .text(x, y, texto, { fontFamily: FONTE, resolution: 3, fontSize: '16px', color: cor, stroke: '#000', strokeThickness: 4 })
+      .text(x, y, texto, { fontFamily: FONTE, resolution: 3, fontSize: this.fs(16), color: cor, stroke: '#000', strokeThickness: 4 })
       .setOrigin(0.5)
       .setDepth(60);
     this.tweens.add({ targets: t, y: y - 24, alpha: 0, duration: 900, delay: 300, ease: 'Quad.easeOut', onComplete: () => t.destroy() });
@@ -564,23 +649,171 @@ class Duelo extends Phaser.Scene {
   }
 }
 
+// ---------- telas: menu, online, opções, preparar e batalha ----------
+const TELAS = ['menu', 'online', 'opcoes', 'preparar', 'batalha'];
+let metas = null;
+let jogo = null;
+let cena = null;
+let cenaPronta = null;
+
+function mostrar(nome) {
+  for (const t of TELAS) document.getElementById(`tela-${t}`).hidden = t !== nome;
+  window.scrollTo(0, 0);
+  if (nome === 'preparar') atualizarPreparo();
+  if (nome === 'batalha') abrirBatalha();
+  // o foco vai para o título da tela, para quem navega pelo teclado ou leitor de tela
+  document.querySelector(`#tela-${nome} h1, #tela-${nome} h2`)?.setAttribute('tabindex', '-1');
+  document.querySelector(`#tela-${nome} h1, #tela-${nome} h2`)?.focus({ preventScroll: true });
+}
+
+/** O Phaser só nasce quando a batalha aparece pela primeira vez (escondido, o palco não tem tamanho). */
+async function abrirBatalha() {
+  if (!jogo) {
+    cenaPronta = new Promise((ok) => {
+      cena = new Duelo(metas, ok);
+    });
+    jogo = new Phaser.Game({
+      type: Phaser.AUTO,
+      parent: 'palco',
+      width: L,
+      height: A,
+      pixelArt: true,
+      roundPixels: true,
+      backgroundColor: '#14121a',
+      scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
+      scene: cena,
+    });
+    await cenaPronta;
+    return;
+  }
+  await cenaPronta;
+  jogo.scale.refresh();
+  cena.novo();
+}
+
+// ---------- preparar a batalha ----------
+function preencherSeletores() {
+  for (const [lado, sel] of [['ataque', 'quem-ataque'], ['defesa', 'quem-defesa']]) {
+    const el = document.getElementById(sel);
+    const grupos = {};
+    // primeiro os exércitos (as tropas do War comum), depois os heróis
+    for (const tipo of ['exercito', 'heroi']) {
+      for (const [id, h] of Object.entries(HEROIS)) {
+        if (h.tipo !== tipo) continue;
+        const grupo = tipo === 'exercito' ? 'Exércitos' : `Heróis · ${h.faccao}`;
+        (grupos[grupo] ??= []).push([id, tipo === 'exercito' ? `${h.nome} (${h.faccao})` : h.nome]);
+      }
+    }
+    for (const [nomeGrupo, itens] of Object.entries(grupos)) {
+      const g = document.createElement('optgroup');
+      g.label = nomeGrupo;
+      for (const [id, nome] of itens) g.append(new Option(nome, id));
+      el.append(g);
+    }
+    el.addEventListener('change', () => escolher(lado, el.value));
+  }
+}
+
+function escolher(lado, id) {
+  const chave = lado === 'ataque' ? 'atacanteId' : 'defensorId';
+  const outra = lado === 'ataque' ? 'defensorId' : 'atacanteId';
+  // escolheu quem já está do outro lado: os dois trocam de lugar
+  if (estado[outra] === id) estado[outra] = estado[chave];
+  estado[chave] = id;
+  atualizarPreparo();
+}
+
+function atualizarPreparo() {
+  const { ataque, defesa } = estado.exercitos;
+  document.getElementById('quem-ataque').value = estado.atacanteId;
+  document.getElementById('quem-defesa').value = estado.defensorId;
+  document.getElementById('n-ataque').textContent = ataque;
+  document.getElementById('n-defesa').textContent = defesa;
+  document.getElementById('d-ataque').textContent = `🎲 Rola ${plural(dadosDoAtaque(ataque), 'dado').toLowerCase()} (1 exército fica no território; até 3).`;
+  document.getElementById('d-defesa').textContent = `🎲 Rola ${plural(dadosDaDefesa(defesa), 'dado').toLowerCase()} (1 por exército; até 3).`;
+}
+
+function ligarPreparo() {
+  preencherSeletores();
+  for (const b of document.querySelectorAll('[data-lado]')) {
+    b.addEventListener('click', () => {
+      const lado = b.dataset.lado;
+      const minimo = lado === 'ataque' ? 2 : 1; // com 1 exército não dá para atacar
+      estado.exercitos[lado] = Phaser.Math.Clamp(estado.exercitos[lado] + Number(b.dataset.passo), minimo, 30);
+      atualizarPreparo();
+    });
+  }
+  document.getElementById('trocar').addEventListener('click', () => {
+    [estado.atacanteId, estado.defensorId] = [estado.defensorId, estado.atacanteId];
+    atualizarPreparo();
+  });
+  document.getElementById('comecar').addEventListener('click', () => mostrar('batalha'));
+}
+
+// ---------- opções ----------
+function aplicarOpcoesNaPagina() {
+  document.documentElement.style.setProperty('--escala', opcoes.escala);
+  document.getElementById('regra').hidden = !opcoes.regra;
+  cena?.aplicarOpcoes?.();
+}
+
+function ligarOpcoes() {
+  for (const r of document.querySelectorAll('input[name="escala"]')) {
+    r.checked = Number(r.value) === Number(opcoes.escala);
+    r.addEventListener('change', () => {
+      opcoes.escala = Number(r.value);
+      salvarOpcoes();
+      aplicarOpcoesNaPagina();
+    });
+  }
+  for (const [id, chave] of [['op-rapido', 'rapido'], ['op-movimento', 'movimento'], ['op-regra', 'regra']]) {
+    const el = document.getElementById(id);
+    el.checked = !!opcoes[chave];
+    el.addEventListener('change', () => {
+      opcoes[chave] = el.checked;
+      salvarOpcoes();
+      aplicarOpcoesNaPagina();
+    });
+  }
+  const aviso = document.getElementById('op-tela-cheia-aviso');
+  document.getElementById('op-tela-cheia').addEventListener('click', async () => {
+    aviso.textContent = '';
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else await document.documentElement.requestFullscreen();
+    } catch {
+      aviso.textContent = 'Este navegador não deixou abrir em tela cheia aqui.';
+    }
+  });
+}
+
+// ---------- batalha ----------
+function ligarBatalha() {
+  document.getElementById('rolar').addEventListener('click', () => cena?.atacar());
+  document.getElementById('nova').addEventListener('click', () => cena?.novo());
+  window.addEventListener('keydown', (e) => {
+    if (document.getElementById('tela-batalha').hidden) return;
+    if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return;
+    if (e.code === 'Space') {
+      e.preventDefault();
+      if (!document.getElementById('rolar').disabled) cena?.atacar();
+    }
+    if ((e.key === 'r' || e.key === 'R') && !cena?.ocupado) cena?.novo();
+  });
+}
+
 async function iniciar() {
   const ids = Object.keys(HEROIS);
   const lidos = await Promise.all(ids.map((n) => fetch(`sprites/${n}.json`).then((r) => r.json())));
-  const metas = Object.fromEntries(ids.map((id, i) => [id, lidos[i]]));
+  metas = Object.fromEntries(ids.map((id, i) => [id, lidos[i]]));
   // espera a fonte de pixel (até 2 s); sem ela, cai no monospace
   await Promise.race([document.fonts.load('12px "Tiny5"'), new Promise((ok) => setTimeout(ok, 2000))]);
-  new Phaser.Game({
-    type: Phaser.AUTO,
-    parent: 'palco',
-    width: L,
-    height: A,
-    pixelArt: true,
-    roundPixels: true,
-    backgroundColor: '#14121a',
-    scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
-    scene: new Duelo(metas),
-  });
+  for (const b of document.querySelectorAll('[data-ir]')) b.addEventListener('click', () => mostrar(b.dataset.ir));
+  ligarPreparo();
+  ligarOpcoes();
+  ligarBatalha();
+  aplicarOpcoesNaPagina();
+  window.__jogo = { mostrar, estado, opcoes, cena: () => cena }; // para os testes no navegador
 }
 
 iniciar();

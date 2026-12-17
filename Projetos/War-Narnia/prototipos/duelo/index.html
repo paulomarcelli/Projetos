@@ -3,12 +3,13 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Duelo de Nárnia</title>
+  <title>War Nárnia</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Tiny5&display=swap" rel="stylesheet" />
   <style>
     :root {
+      color-scheme: dark;
       --fundo: #14121a;
       --painel: #221d2b;
       --borda: #5b4a3a;
@@ -17,7 +18,10 @@
       --ataque: #d8403a;
       --defesa: #f2c230;
     }
+    /* a opção "tamanho da letra" muda só esta conta: tudo abaixo é em rem */
+    html { font-size: calc(16px * var(--escala, 1)); }
     * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
     body {
       margin: 0;
       min-height: 100dvh;
@@ -27,12 +31,79 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 14px;
       padding: 16px;
     }
-    h1 { margin: 4px 0 0; font-size: 22px; letter-spacing: 1px; color: var(--defesa); text-align: center; }
+    .tela { width: min(100%, 1280px); display: flex; flex-direction: column; align-items: center; gap: 0.9rem; }
+
+    /* ---------- botões e caixas em pixel ---------- */
+    button, select {
+      font: inherit;
+      font-size: 0.95rem;
+      color: var(--texto);
+      background: var(--painel);
+      border: 3px solid var(--borda);
+      box-shadow: 0 4px 0 #000;
+      padding: 0.6rem 0.75rem;
+    }
+    button { cursor: pointer; min-height: 44px; }
+    button:hover:not(:disabled) { border-color: var(--defesa); }
+    button:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 2px 0 #000; }
+    button:disabled, select:disabled { opacity: .45; cursor: not-allowed; }
+    button:focus-visible, select:focus-visible, input:focus-visible { outline: 3px solid var(--defesa); outline-offset: 2px; }
+    select { min-height: 44px; cursor: pointer; max-width: 100%; }
+    .primario { background: #6e1f1b; border-color: var(--ataque); font-size: 1.1rem; }
+    .linha { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; justify-content: center; }
+    .voltar { font-size: 0.85rem; }
+    .nota { max-width: 72ch; font-size: 0.8rem; line-height: 1.8; color: var(--texto-2); text-align: center; margin: 0; }
+
+    /* ---------- menu ---------- */
+    #tela-menu { min-height: calc(100dvh - 32px); justify-content: center; gap: 1.6rem; }
+    .titulo { margin: 0; text-align: center; line-height: 0.95; color: var(--defesa); text-shadow: 4px 4px 0 #000, -2px -2px 0 #6e1f1b; }
+    .titulo .war { display: block; font-size: clamp(3.5rem, 14vw, 7rem); letter-spacing: 0.4rem; }
+    .titulo .narnia { display: block; font-size: clamp(1.6rem, 6vw, 3rem); letter-spacing: 0.3rem; color: var(--texto); }
+    .menu { display: flex; flex-direction: column; gap: 0.8rem; width: min(100%, 22rem); }
+    .menu button { font-size: 1.15rem; padding: 0.9rem 1rem; }
+    .menu .primario { font-size: 1.25rem; }
+    .selo { font-size: 0.7rem; color: var(--fundo); background: var(--defesa); padding: 0.1rem 0.4rem; margin-left: 0.4rem; vertical-align: middle; }
+
+    /* ---------- cartões (online, opções, preparar) ---------- */
+    .cartao {
+      width: min(100%, 44rem);
+      background: var(--painel);
+      border: 3px solid var(--borda);
+      box-shadow: 0 0 0 3px #000, 0 8px 0 #000;
+      padding: 1.2rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+    .cartao h2 { margin: 0; font-size: 1.4rem; color: var(--defesa); text-align: center; letter-spacing: 1px; font-weight: normal; }
+    .cartao p { margin: 0; line-height: 1.7; font-size: 0.9rem; }
+    fieldset { border: 2px solid var(--borda); padding: 0.8rem; margin: 0; display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+    legend { padding: 0 0.4rem; color: var(--texto-2); font-size: 0.85rem; }
+    .opcao { display: inline-flex; align-items: center; gap: 0.5rem; cursor: pointer; font-size: 0.95rem; min-height: 44px; }
+    .opcao input { width: 1.1rem; height: 1.1rem; accent-color: var(--defesa); }
+    .tamanhos label { position: relative; border: 3px solid var(--borda); padding: 0.35rem 0.7rem; cursor: pointer; min-height: 44px; display: inline-flex; align-items: center; }
+    .tamanhos label:has(input:checked) { border-color: var(--defesa); background: #3a2f1c; }
+    .tamanhos input { position: absolute; opacity: 0; pointer-events: none; }
+    .tamanhos label:has(input:focus-visible) { outline: 3px solid var(--defesa); outline-offset: 2px; }
+
+    /* preparar a batalha */
+    .lados { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: 0.8rem; }
+    .lado { border: 3px solid var(--borda); padding: 0.8rem; display: flex; flex-direction: column; gap: 0.6rem; }
+    .lado.vermelho { border-color: var(--ataque); }
+    .lado.amarelo { border-color: var(--defesa); }
+    .lado h3 { margin: 0; font-size: 1rem; font-weight: normal; }
+    .lado.vermelho h3 { color: #ff7a70; }
+    .lado.amarelo h3 { color: #ffd95e; }
+    .contador { display: flex; align-items: center; gap: 0.5rem; font-size: 0.9rem; }
+    .contador button { min-width: 44px; padding: 0.2rem 0.5rem; }
+    .contador b { min-width: 2ch; text-align: center; font-size: 1.1rem; font-weight: normal; }
+    .dados-auto { font-size: 0.85rem; color: var(--texto-2); }
+
+    /* ---------- batalha ---------- */
     #palco {
-      width: min(100%, 1280px);
+      width: 100%;
       aspect-ratio: 16 / 9;
       border: 4px solid var(--borda);
       box-shadow: 0 0 0 4px #000, 0 12px 0 #000;
@@ -40,76 +111,112 @@
       background: #000;
     }
     #palco canvas { image-rendering: pixelated; }
-    .controles {
-      width: min(100%, 1280px);
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      align-items: center;
-      justify-content: center;
-    }
-    button, .lado, select {
-      font: inherit;
-      font-size: 15px;
-      color: var(--texto);
-      background: var(--painel);
-      border: 3px solid var(--borda);
-      box-shadow: 0 4px 0 #000;
-      padding: 10px 12px;
-    }
-    button { cursor: pointer; min-height: 44px; }
-    button:hover:not(:disabled) { border-color: var(--defesa); }
-    button:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 2px 0 #000; }
-    button:disabled { opacity: .45; cursor: not-allowed; }
-    button:focus-visible { outline: 3px solid var(--defesa); outline-offset: 2px; }
-    #atacar { background: #6e1f1b; border-color: var(--ataque); font-size: 17px; }
-    .lado { display: inline-flex; align-items: center; gap: 8px; }
-    .lado button { min-height: 32px; min-width: 32px; padding: 4px 8px; box-shadow: 0 2px 0 #000; }
-    .lado b { min-width: 2ch; text-align: center; }
-    .lado.vermelho { border-color: var(--ataque); }
-    .lado.amarelo { border-color: var(--defesa); }
-    label.quem { display: inline-flex; align-items: center; gap: 8px; font-size: 15px; }
-    label.quem select { min-height: 44px; cursor: pointer; max-width: 70vw; }
-    label.quem.vermelho select { border-color: var(--ataque); }
-    label.quem.amarelo select { border-color: var(--defesa); }
-    select:focus-visible { outline: 3px solid var(--defesa); outline-offset: 2px; }
-    select:disabled { opacity: .45; cursor: not-allowed; }
-    label.rapido { font-size: 15px; display: inline-flex; gap: 8px; align-items: center; cursor: pointer; }
-    label.rapido input { width: 18px; height: 18px; accent-color: var(--defesa); }
-    p.nota { max-width: 72ch; font-size: 13px; line-height: 1.8; color: var(--texto-2); text-align: center; margin: 0; }
+    #rolar { font-size: 1.25rem; padding: 0.8rem 1.6rem; }
+    .regra { font-size: 0.8rem; color: var(--texto-2); text-align: center; line-height: 1.8; margin: 0; max-width: 80ch; }
+    .regra b { color: var(--texto); font-weight: normal; }
   </style>
 </head>
 <body>
-  <h1>DUELO DE NÁRNIA · PROTÓTIPO</h1>
-  <div id="palco" aria-label="Cena do duelo"></div>
+  <!-- MENU -->
+  <section id="tela-menu" class="tela" aria-labelledby="titulo-jogo">
+    <h1 class="titulo" id="titulo-jogo"><span class="war">WAR</span><span class="narnia">NÁRNIA</span></h1>
+    <nav class="menu" aria-label="Menu do jogo">
+      <button class="primario" data-ir="preparar">⚔ JOGAR OFFLINE</button>
+      <button data-ir="online">🌐 JOGAR ONLINE <span class="selo">EM BREVE</span></button>
+      <button data-ir="opcoes">⚙ OPÇÕES</button>
+    </nav>
+    <p class="nota">Protótipo das batalhas. O mapa e as partidas completas entram aqui quando estiverem prontos.</p>
+  </section>
 
-  <div class="controles">
-    <label class="quem vermelho">QUEM ATACA <select id="quem-ataque"></select></label>
-    <label class="quem amarelo">QUEM DEFENDE <select id="quem-defesa"></select></label>
-  </div>
-  <div class="controles">
-    <span class="lado vermelho" aria-label="Exércitos do ataque">
-      ATAQUE <button data-lado="ataque" data-passo="-1" aria-label="Menos um exército no ataque">−</button>
-      <b id="n-ataque">6</b>
-      <button data-lado="ataque" data-passo="1" aria-label="Mais um exército no ataque">+</button>
-    </span>
-    <button id="atacar">⚔ ATACAR (ESPAÇO)</button>
-    <span class="lado amarelo" aria-label="Exércitos da defesa">
-      DEFESA <button data-lado="defesa" data-passo="-1" aria-label="Menos um exército na defesa">−</button>
-      <b id="n-defesa">4</b>
-      <button data-lado="defesa" data-passo="1" aria-label="Mais um exército na defesa">+</button>
-    </span>
-  </div>
-  <div class="controles">
-    <button id="trocar">⇄ TROCAR QUEM ATACA (T)</button>
-    <button id="novo">↺ NOVO DUELO (R)</button>
-    <label class="rapido"><input type="checkbox" id="rapido" /> RÁPIDO</label>
-  </div>
-  <p class="nota">
-    Protótipo: sprites tirados dos GIFs. Quando o GIF não tem a defesa, o ferimento ou a queda,
-    o jogo faz em código (clarão, tremor e o corpo afundando). Os dados aqui rolam no navegador;
-    no jogo, quem rola é o servidor.
-  </p>
+  <!-- ONLINE -->
+  <section id="tela-online" class="tela" hidden aria-labelledby="t-online">
+    <div class="cartao">
+      <h2 id="t-online">JOGAR ONLINE</h2>
+      <p>Em breve. As partidas online vão ser em salas com código de convite, cada jogador no seu navegador. O servidor das salas já existe no projeto; esta tela abre quando o mapa estiver ligado a ele.</p>
+      <div class="linha"><button class="voltar" data-ir="menu">← MENU</button></div>
+    </div>
+  </section>
+
+  <!-- OPÇÕES -->
+  <section id="tela-opcoes" class="tela" hidden aria-labelledby="t-opcoes">
+    <div class="cartao">
+      <h2 id="t-opcoes">OPÇÕES</h2>
+      <fieldset class="tamanhos">
+        <legend>Tamanho da letra</legend>
+        <label><input type="radio" name="escala" value="0.9" />PEQUENA</label>
+        <label><input type="radio" name="escala" value="1" />NORMAL</label>
+        <label><input type="radio" name="escala" value="1.2" />GRANDE</label>
+        <label><input type="radio" name="escala" value="1.4" />MUITO GRANDE</label>
+      </fieldset>
+      <fieldset>
+        <legend>Batalha</legend>
+        <label class="opcao"><input type="checkbox" id="op-rapido" /> Animações rápidas</label>
+        <label class="opcao"><input type="checkbox" id="op-movimento" /> Menos movimento (a tela não treme)</label>
+        <label class="opcao"><input type="checkbox" id="op-regra" /> Mostrar como os dados funcionam</label>
+      </fieldset>
+      <fieldset>
+        <legend>Tela</legend>
+        <button id="op-tela-cheia">⛶ TELA CHEIA</button>
+        <span id="op-tela-cheia-aviso" class="dados-auto" role="status"></span>
+      </fieldset>
+      <p class="dados-auto">As opções ficam salvas neste navegador.</p>
+      <div class="linha"><button class="voltar" data-ir="menu">← MENU</button></div>
+    </div>
+  </section>
+
+  <!-- PREPARAR A BATALHA (jogo offline, enquanto o mapa não entra) -->
+  <section id="tela-preparar" class="tela" hidden aria-labelledby="t-preparar">
+    <div class="cartao">
+      <h2 id="t-preparar">BATALHA RÁPIDA</h2>
+      <p class="dados-auto">Escolha quem luta e quantos exércitos cada território tem. No mapa, isso vai vir do próprio jogo.</p>
+      <div class="lados">
+        <div class="lado vermelho">
+          <h3>⚔ ATACANTE</h3>
+          <label class="contador" for="quem-ataque">Quem ataca</label>
+          <select id="quem-ataque"></select>
+          <div class="contador">Exércitos
+            <button data-lado="ataque" data-passo="-1" aria-label="Menos um exército no ataque">−</button>
+            <b id="n-ataque" aria-live="polite">6</b>
+            <button data-lado="ataque" data-passo="1" aria-label="Mais um exército no ataque">+</button>
+          </div>
+          <span class="dados-auto" id="d-ataque"></span>
+        </div>
+        <div class="lado amarelo">
+          <h3>🛡 DEFENSOR</h3>
+          <label class="contador" for="quem-defesa">Quem defende</label>
+          <select id="quem-defesa"></select>
+          <div class="contador">Exércitos
+            <button data-lado="defesa" data-passo="-1" aria-label="Menos um exército na defesa">−</button>
+            <b id="n-defesa" aria-live="polite">4</b>
+            <button data-lado="defesa" data-passo="1" aria-label="Mais um exército na defesa">+</button>
+          </div>
+          <span class="dados-auto" id="d-defesa"></span>
+        </div>
+      </div>
+      <div class="linha">
+        <button id="trocar">⇄ TROCAR OS LADOS</button>
+        <button class="primario" id="comecar">⚔ COMEÇAR BATALHA</button>
+      </div>
+      <div class="linha"><button class="voltar" data-ir="menu">← MENU</button></div>
+    </div>
+  </section>
+
+  <!-- BATALHA -->
+  <section id="tela-batalha" class="tela" hidden aria-label="Batalha">
+    <div id="palco" aria-label="Cena da batalha"></div>
+    <button class="primario" id="rolar">🎲 ROLAR DADOS (ESPAÇO)</button>
+    <p class="regra" id="regra">
+      <b>Os dados saem dos exércitos:</b> o ataque rola 1 dado por exército, menos o que fica guardando o território (até 3);
+      a defesa rola 1 por exército (até 3). Compara o maior com o maior, o segundo com o segundo;
+      só conta o número de dados do lado que rolou menos. <b>Empate é da defesa.</b>
+      Cada exército perdido vira uma <b>alma</b> (até 6; as outras vão para a reserva).
+    </p>
+    <div class="linha">
+      <button id="nova" class="voltar">↺ RECOMEÇAR (R)</button>
+      <button class="voltar" data-ir="preparar">⚔ OUTRA BATALHA</button>
+      <button class="voltar" data-ir="menu">☰ MENU</button>
+    </div>
+  </section>
 
   <script src="https://cdn.jsdelivr.net/npm/phaser@3.80.1/dist/phaser.min.js"></script>
   <script type="module" src="./duelo.js"></script>

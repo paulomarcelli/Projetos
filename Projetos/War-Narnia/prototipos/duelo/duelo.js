@@ -39,7 +39,7 @@ const COR_FACCAO = {
   Telmarinos: 0xb0384e,
   Calormanos: 0xe07b39,
 };
-const MAX_ALMAS = 6; // cada exército perdido vira uma alma; passou de 6, vai para a reserva
+const MAX_ALMAS = 6; // cada exército perdido vira uma alma; com 6 cheias, as próximas não contam (gastou, zera e volta a juntar)
 const ICONES_POR_LINHA = 20;
 
 /** Opções do jogador (tela Opções), salvas no navegador. */
@@ -277,9 +277,8 @@ class Duelo extends Phaser.Scene {
     const nome = this.add.text(x + 10, 14 + lh, '', estilo(COR.texto)).setDepth(41);
     const tropas = this.add.text(x + 10, 14 + lh * 2, '', estilo('#b9a98c')).setDepth(41);
     const rotuloAlmas = this.add.text(x + 10, yAlmas - 1, 'ALMAS', estilo('#9fd8ff', 10)).setDepth(41);
-    const reserva = this.add.text(x + larg - 10, yAlmas - 1, '', estilo('#b9a98c', 10)).setOrigin(1, 0).setDepth(41);
     const xAlmas = x + 14 + rotuloAlmas.width;
-    return { x, larg, fundo: 10 + alt, yIcones, yAlmas, xAlmas, objs: [g, titulo, nome, tropas, rotuloAlmas, reserva], titulo, nome, tropas, reserva, icones: [], almas: [] };
+    return { x, larg, fundo: 10 + alt, yIcones, yAlmas, xAlmas, objs: [g, titulo, nome, tropas, rotuloAlmas], titulo, nome, tropas, icones: [], almas: [] };
   }
 
   construirPaineis() {
@@ -317,17 +316,16 @@ class Duelo extends Phaser.Scene {
     }
   }
 
-  /** As 6 almas de cada lado (cheias e vazias) e o que passou para a reserva. */
+  /** As 6 almas de cada lado, cheias e vazias. */
   desenharAlmas() {
     for (const lado of ['ataque', 'defesa']) {
       const p = this.paineis[lado];
       for (const o of p.almas) o.destroy();
       p.almas = [];
-      const { almas, reserva } = this.almas[lado];
+      const { almas } = this.almas[lado];
       for (let i = 0; i < MAX_ALMAS; i++) {
         p.almas.push(this.add.image(p.xAlmas + i * 11, p.yAlmas, i < almas ? 'alma' : 'alma-vazia').setOrigin(0, 0).setDepth(42));
       }
-      p.reserva.setText(reserva ? `RESERVA ${reserva}` : '');
     }
   }
 
@@ -340,10 +338,7 @@ class Duelo extends Phaser.Scene {
     await Promise.all(somem.map((o) => animar(this, { targets: o, alpha: 0, y: o.y - 6, duration: 260, ease: 'Stepped', easeParams: [3] })));
     const a = this.almas[lado];
     const antes = a.almas;
-    for (let i = 0; i < perdas; i++) {
-      if (a.almas < MAX_ALMAS) a.almas++;
-      else a.reserva++;
-    }
+    a.almas = Math.min(MAX_ALMAS, a.almas + perdas);
     this.desenharTropas();
     this.desenharAlmas();
     // as almas novas dão um pulinho
@@ -410,7 +405,7 @@ class Duelo extends Phaser.Scene {
     this.atacanteId = estado.atacanteId;
     this.defensorId = estado.defensorId;
     this.exercitos = { ...estado.exercitos };
-    this.almas = { ataque: { almas: 0, reserva: 0 }, defesa: { almas: 0, reserva: 0 } };
+    this.almas = { ataque: { almas: 0 }, defesa: { almas: 0 } };
     this.limparDados();
     this.aviso.setText('');
     this.placar.setText('');

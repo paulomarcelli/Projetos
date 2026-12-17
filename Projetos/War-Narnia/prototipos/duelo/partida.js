@@ -260,7 +260,10 @@ function passarVez(p) {
   const j = jogadorDaVez(p);
   if (p.conquistouNoTurno) {
     const carta = comprarCarta(p);
-    if (carta) p.jogadores[j].cartas.push(carta);
+    if (carta) {
+      p.jogadores[j].cartas.push(carta);
+      p.novaCarta = { jogador: j, carta }; // a tela mostra a carta ganha antes de passar a vez
+    }
   }
   p.conquistouNoTurno = false;
   do {

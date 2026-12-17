@@ -164,18 +164,34 @@
     .mao .cartas > li { animation: virar .35s steps(4) both; animation-delay: calc(var(--k) * 60ms); }
     @keyframes virar { from { transform: rotateY(90deg); opacity: 0; } to { transform: none; opacity: 1; } }
 
-    /* ---------- o mapa ---------- */
-    #tela-mapa { width: min(100%, 1400px); }
-    .barra { width: 100%; display: flex; flex-wrap: wrap; gap: 0.6rem 1rem; align-items: center; justify-content: space-between; background: var(--painel); border: 3px solid var(--borda); padding: 0.6rem 0.8rem; }
-    #vez { font-size: 1.05rem; color: var(--texto); }
-    #vez small { color: var(--texto-2); font-size: 0.75rem; margin-left: 0.4rem; }
-    .fases { list-style: none; display: flex; gap: 0.3rem; margin: 0; padding: 0; font-size: 0.8rem; }
-    .fases li { border: 2px solid var(--borda); padding: 0.25rem 0.5rem; color: var(--texto-2); }
+    /* ---------- o mapa: mesa com o mapa, a coluna do turno e o suporte das cartas ---------- */
+    #tela-mapa { width: min(100%, 1500px); gap: 1rem; }
+    .mesa { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) 19rem; gap: 1rem; align-items: start; }
+    @media (max-width: 1000px) {
+      .mesa { grid-template-columns: 1fr; }
+      .mesa .lateral { display: contents; }
+      .mesa .turno { order: 1; } .mesa .principal { order: 2; } .mesa .jogadores { order: 3; } .mesa .lateral .nota { order: 4; }
+      #tela-mapa .suporte { order: 0; }
+    }
+    .principal { display: flex; flex-direction: column; min-width: 0; }
+
+    .lateral { display: flex; flex-direction: column; gap: 0.8rem; position: sticky; top: 0.5rem; }
+    .turno { position: relative; background: var(--painel); border: 3px solid var(--borda); box-shadow: 0 0 0 3px #000, 0 6px 0 #000; padding: 0.9rem; display: flex; flex-direction: column; gap: 0.7rem; }
+    .menu-mini { position: absolute; top: 0.5rem; right: 0.5rem; min-height: 0; min-width: 0; padding: 0.15rem 0.5rem; font-size: 0.9rem; box-shadow: 0 2px 0 #000; }
+    #vez { margin: 0; padding-right: 2.4rem; font-weight: normal; font-size: 1.15rem; line-height: 1.3; color: var(--texto); }
+    #vez small { display: block; color: var(--texto-2); font-size: 0.75rem; margin-top: 0.2rem; }
+    .fases { list-style: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.25rem; margin: 0; padding: 0; font-size: 0.62rem; text-align: center; }
+    .fases li { border: 2px solid var(--borda); padding: 0.3rem 0.1rem; color: var(--texto-2); }
+    .fases li b { display: block; font-size: 1rem; font-weight: normal; }
     .fases li.atual { border-color: var(--defesa); color: var(--fundo); background: var(--defesa); }
-    .fases li.pula { text-decoration: line-through; opacity: .5; }
-    #dica { margin: 0; width: 100%; font-size: 0.9rem; line-height: 1.5; color: var(--texto); }
-    .mapa-caixa { width: 100%; overflow-x: auto; padding: 4px 4px 14px; }
-    .mapa { min-width: 50rem; position: relative; width: 100%; aspect-ratio: 16 / 9; border: 4px solid var(--borda); box-shadow: 0 0 0 4px #000, 0 10px 0 #000; container-type: inline-size; }
+    .fases li.pula { opacity: .35; }
+    #dica { margin: 0; font-size: 0.85rem; line-height: 1.55; color: var(--texto); background: #16131c; border-left: 4px solid var(--defesa); padding: 0.5rem 0.6rem; }
+    #proxima { width: 100%; font-size: 0.95rem; }
+    .lateral .voltar small { color: var(--texto-2); }
+    .lateral .nota { text-align: left; }
+
+    .mapa-caixa { width: 100%; overflow-x: auto; }
+    .mapa { min-width: 50rem; position: relative; width: 100%; aspect-ratio: 16 / 9; border: 4px solid var(--borda); box-shadow: 0 0 0 4px #000; container-type: inline-size; }
     .mapa img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
     #marcadores { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
     #marcadores .marcador { pointer-events: auto; }
@@ -198,32 +214,108 @@
     .marcador.alvo { outline: 4px solid #ff4b3e; outline-offset: 2px; animation: piscar 0.8s steps(2) infinite; z-index: 2; }
     .marcador.amigo { outline: 4px solid #7cf08a; outline-offset: 2px; z-index: 2; }
     @keyframes piscar { 50% { outline-color: #fff; } }
-    #anuncio { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); pointer-events: none; opacity: 0; font-size: clamp(1.2rem, 4cqi, 2.6rem); color: var(--defesa); text-shadow: 3px 3px 0 #000, -2px -2px 0 #000; white-space: nowrap; }
+    #anuncio { position: absolute; z-index: 3; left: 50%; top: 42%; transform: translate(-50%, -50%); pointer-events: none; opacity: 0; font-size: clamp(1.2rem, 4cqi, 2.6rem); color: var(--defesa); text-shadow: 3px 3px 0 #000, -2px -2px 0 #000; white-space: nowrap; }
     #anuncio.mostra { animation: anuncio 2.2s steps(6) both; }
     @keyframes anuncio { 0% { opacity: 0; } 15%, 75% { opacity: 1; } 100% { opacity: 0; } }
-    .jogadores { list-style: none; margin: 0; padding: 0; width: 100%; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: 0.6rem; }
-    .jogadores li { background: var(--painel); border: 3px solid var(--borda); padding: 0.6rem; display: flex; flex-direction: column; gap: 0.3rem; font-size: 0.8rem; color: var(--texto-2); }
-    .jogadores li.da-vez { border-color: var(--cor); }
+
+    .jogadores { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.5rem; }
+    @media (max-width: 1000px) { .jogadores { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); } }
+    .jogadores li { background: var(--painel); border: 3px solid var(--borda); border-left: 8px solid var(--cor); padding: 0.4rem 0.55rem; display: flex; flex-direction: column; gap: 0.15rem; font-size: 0.68rem; color: var(--texto-2); }
+    .jogadores li.da-vez { border-color: var(--cor); background: #2b2436; }
     .jogadores li.fora { opacity: .45; }
-    .jogadores b { color: var(--texto); font-weight: normal; font-size: 0.95rem; }
+    .jogadores b { color: var(--texto); font-weight: normal; font-size: 0.85rem; }
+    .jogadores b small { color: var(--texto-2); font-size: 0.65rem; margin-left: 0.3rem; }
     .almas { color: #9fd8ff; display: flex; gap: 0.2rem; align-items: center; }
     .almas i { width: 0.55rem; height: 0.8rem; background: #3a3348; border: 1px solid #000; border-radius: 40% 40% 20% 20%; }
     .almas i.cheia { background: #9fd8ff; }
     .regioes { color: var(--defesa); }
-
-    /* gaveta das cartas do jogador */
-    .gaveta { width: 100%; background: var(--painel); border: 3px solid var(--borda); }
-    .gaveta summary { cursor: pointer; padding: 0.7rem 0.8rem; font-size: 0.95rem; min-height: 44px; list-style: none; }
-    .gaveta summary::before { content: '▶ '; }
-    .gaveta[open] summary::before { content: '▼ '; }
-    .gaveta summary:focus-visible { outline: 3px solid var(--defesa); outline-offset: -3px; }
-    .gaveta-corpo { padding: 0 0.8rem 0.9rem; display: flex; flex-direction: column; gap: 0.9rem; }
-    .gaveta h3 { margin: 0; font-weight: normal; font-size: 0.95rem; color: var(--defesa); }
-    .gaveta .cartas { justify-content: flex-start; }
-    #mao .vazio { font-size: 0.85rem; color: var(--texto-2); }
-    #meus-territorios { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.7rem; }
-    .grupo h4 { margin: 0 0 0.4rem; font-weight: normal; font-size: 0.85rem; }
+    #meus-territorios { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.9rem; }
+    .grupo h4 { margin: 0 0 0.4rem; font-weight: normal; font-size: 0.9rem; }
     .grupo h4 small { color: var(--texto-2); }
+    #meus-territorios .cartas { justify-content: flex-start; }
+
+    /* ---------- o suporte de madeira com a mão ---------- */
+    .suporte {
+      --madeira: #7a4a26; --madeira-clara: #a8693a; --madeira-escura: #4a2a14;
+      width: 100%; margin-top: -0.2rem;
+      background: var(--painel);
+      border: 3px solid var(--borda); box-shadow: 0 0 0 3px #000; padding: 0.6rem 0.8rem 0;
+    }
+    .suporte.chama .tabua { box-shadow: 0 0 0 3px var(--defesa), 0 -4px 18px #f2c23088; }
+    .suporte-placa { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; align-items: center; justify-content: space-between; }
+    .suporte-placa h3 { margin: 0; font-weight: normal; font-size: 1rem; color: var(--defesa); }
+    .suporte-info { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; align-items: center; font-size: 0.65rem; color: var(--texto-2); line-height: 1.3; }
+    .suporte-info b { font-size: 1.05rem; font-weight: normal; color: var(--texto); }
+    .montes { display: flex; gap: 0.6rem; flex-wrap: wrap; }
+    .monte { display: inline-flex; gap: 0.6rem; align-items: center; text-align: left; font-size: 0.65rem; color: var(--texto-2); line-height: 1.3; padding: 0.4rem 0.8rem 0.4rem 0.5rem; }
+    .monte b { font-size: 1.05rem; font-weight: normal; color: var(--texto); }
+    .monte[aria-expanded="true"] { border-color: var(--defesa); background: #3a2f1c; color: var(--texto); }
+    .monte .carta.verso { width: 2.4rem; height: 3.3rem; min-height: 0; padding: 0.1rem; font-size: 0.4rem; box-shadow: 2px 2px 0 #000, 4px 4px 0 #3a2f1c, 6px 6px 0 #000; }
+    .monte.invoca .carta.verso { background: repeating-linear-gradient(45deg, #1d3340 0 6px, #24414f 6px 12px); box-shadow: inset 0 0 0 2px #9fd8ff, 2px 2px 0 #000; color: #9fd8ff; font-size: 1rem; }
+    .info { font-size: 0.65rem; color: var(--texto-2); line-height: 1.3; }
+    .info b { font-size: 1.05rem; font-weight: normal; color: var(--texto); }
+    .troca { display: inline-flex; gap: 0.6rem; align-items: center; padding-right: 1rem; border-right: 2px solid var(--borda); }
+    .troca button { font-size: 0.8rem; padding: 0.4rem 0.7rem; }
+    .aviso-cartas { margin: 0.35rem 0 0; font-size: 0.72rem; color: var(--texto-2); }
+    .suporte:not([data-aberto="territorio"]) .aviso-cartas, .suporte:not([data-aberto="territorio"]) .troca { display: none; }
+    .suporte[data-aberto=""] .prateleira { padding-top: 0.4rem; }
+    .suporte[data-aberto=""] .mao-cartas { display: none; }
+    .prateleira { position: relative; padding-top: 1.6rem; margin: 0 -0.8rem; overflow: hidden; }
+    .mao-cartas { list-style: none; margin: 0; padding: 0 1rem; display: flex; justify-content: center; align-items: flex-end; min-height: 6rem; position: relative; z-index: 1; overflow-x: auto; overflow-y: visible; }
+    .mao-cartas .carta.grande { width: 7rem; }
+    .mao-cartas .carta.grande .carta-nome { font-size: 0.6rem; min-height: 1.9rem; }
+    .mao-cartas > li { flex: none; margin: 0 -0.6rem; display: flex; flex-direction: column; align-items: center; transform: rotate(var(--giro, 0deg)) translateY(var(--sobe, 0)); transform-origin: 50% 120%; transition: transform .12s steps(2); margin-bottom: -1.6rem; }
+    .mao-cartas > li:hover, .mao-cartas > li:focus-within, .mao-cartas > li:has(.marcada) { --sobe: -1.2rem; z-index: 2; }
+    .mao-cartas .carta.marcada { transform: none; }
+    .mao-cartas .na-carta { position: absolute; bottom: calc(100% + 0.2rem); white-space: nowrap; background: #000; color: #7cf08a; padding: 0.1rem 0.3rem; font-size: 0.6rem; }
+    .mao-cartas > li { position: relative; }
+    .mao-cartas .vazio { margin: 0 auto 1.9rem; display: flex; flex-wrap: wrap; justify-content: center; text-align: center; gap: 0.6rem 1rem; align-items: center; max-width: 40rem; min-width: 0; flex: 1 1 auto; white-space: normal; font-size: 0.85rem; color: var(--texto-2); line-height: 1.6; }
+    .mao-cartas .vazio b { color: var(--texto); font-weight: normal; }
+    .mao-cartas .vazio .carta.verso { width: 3.4rem; height: 4.7rem; font-size: 0.5rem; opacity: .6; }
+    /* a tábua: frente do suporte, na frente do pé das cartas */
+    .tabua {
+      position: relative; z-index: 2; height: 2rem;
+      background:
+        repeating-linear-gradient(90deg, transparent 0 46px, #0000002e 46px 48px, transparent 48px 120px, #ffffff14 120px 122px),
+        linear-gradient(var(--madeira-clara) 0 4px, var(--madeira) 4px 70%, var(--madeira-escura) 70% 100%);
+      border-top: 3px solid #000; border-bottom: 3px solid #000;
+      box-shadow: inset 0 3px 0 #c98a52;
+    }
+    .tabua::before, .tabua::after { content: ''; position: absolute; top: 45%; width: 6px; height: 6px; background: #d9c08a; border: 2px solid #000; }
+    .tabua::before { left: 1.2rem; } .tabua::after { right: 1.2rem; }
+
+    /* verso da carta e carta grande */
+    .carta.verso {
+      display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 0.1rem;
+      background: repeating-linear-gradient(45deg, #2b2340 0 6px, #352a4f 6px 12px);
+      color: var(--defesa); text-shadow: 1px 1px 0 #000; letter-spacing: 1px;
+      border: 3px solid #000; box-shadow: inset 0 0 0 2px var(--defesa);
+    }
+    .carta.grande { width: 8.6rem; }
+    .carta.grande .carta-nome { font-size: 0.68rem; }
+    .carta.grande .carta-regiao { font-size: 0.52rem; }
+    @media (max-width: 600px) { .carta.grande { width: 7rem; } .mao-cartas { justify-content: flex-start; } }
+    #dlg-compras { background: var(--painel); color: var(--texto); border: 4px solid var(--borda); box-shadow: 0 0 0 4px #000, 0 10px 0 #000; padding: 1.2rem; width: min(94vw, 60rem); max-height: 90dvh; }
+    #dlg-compras::backdrop { background: #000a; }
+    #dlg-compras h2 { margin: 0 0 .5rem; font-weight: normal; color: var(--defesa); }
+    #dlg-compras h3 { margin: 1rem 0 .5rem; font-weight: normal; color: var(--defesa); font-size: 1rem; }
+    #dlg-compras p { margin: 0 0 .4rem; line-height: 1.6; }
+    .loja-itens { list-style: none; margin: 0; padding: 0; }
+    .item-barco { display: flex; gap: 1rem; align-items: center; border: 3px solid var(--borda); padding: .6rem .8rem; font-size: .9rem; }
+    .item-barco .barco { font-size: 2rem; }
+    .item-barco button { margin-left: auto; }
+    .loja-cartas { justify-content: flex-start; }
+    .loja-cartas button { font-size: .7rem; padding: .3rem .5rem; min-height: 36px; }
+    .carta.invocacao .carta-img.heroi { display: grid; place-items: end center; background: radial-gradient(#3a3050, #14121a); overflow: hidden; }
+    .carta.invocacao canvas { width: 160%; height: auto; image-rendering: pixelated; margin-bottom: -4%; }
+    .custo { display: inline-flex; align-items: center; gap: .2rem; font-size: .75rem; }
+    .custo i { width: .55rem; height: .8rem; background: #9fd8ff; border: 1px solid #000; border-radius: 40% 40% 20% 20%; }
+    #dlg-revelar { background: var(--painel); color: var(--texto); border: 4px solid var(--defesa); box-shadow: 0 0 0 4px #000, 0 10px 0 #000; padding: 1.4rem; text-align: center; max-width: min(92vw, 26rem); }
+    #dlg-revelar::backdrop { background: #000a; }
+    #dlg-revelar p { margin: 0 0 1rem; line-height: 1.6; }
+    #revelar-carta { display: flex; justify-content: center; margin-bottom: 1.2rem; }
+    #revelar-carta .carta { width: 12rem; animation: virar .4s steps(4) both; }
+    #revelar-carta .carta-nome { font-size: 0.9rem; }
 
     /* batalha dentro da partida */
     #titulo-batalha { margin: 0; font-size: 0.95rem; font-weight: normal; color: var(--texto); text-align: center; }
@@ -318,38 +410,68 @@
 
   <!-- MAPA -->
   <section id="tela-mapa" class="tela" hidden aria-labelledby="vez">
-    <div class="barra">
-      <h2 id="vez" style="margin:0;font-weight:normal"></h2>
-      <ol class="fases" id="fases" aria-label="Fases do turno">
-        <li data-fase="reforcar">1 REFORÇAR</li>
-        <li data-fase="atacar">2 ATACAR</li>
-        <li data-fase="remanejar">3 REMANEJAR</li>
-      </ol>
-      <button class="primario" id="proxima">PRÓXIMA FASE ▶</button>
-      <p id="dica" role="status" aria-live="polite"></p>
-    </div>
-    <div class="mapa-caixa" tabindex="0" aria-label="Mapa (no celular, arraste para o lado)">
-    <div class="mapa">
-      <img src="mapa/mapa.webp" alt="Mapa de War Nárnia com as 6 regiões e os 42 territórios" />
-      <svg id="rotas" viewBox="0 0 1600 900" aria-hidden="true"></svg>
-      <div id="marcadores"></div>
-      <div id="anuncio" aria-live="assertive"></div>
-    </div>
-    </div>
-    <details class="gaveta" id="gaveta">
-      <summary id="gaveta-resumo">🂠 CARTAS</summary>
-      <div class="gaveta-corpo">
-        <h3>Cartas na mão (para trocar)</h3>
-        <ul class="cartas" id="mao"></ul>
-        <p class="dados-auto" id="aviso-cartas"></p>
-        <div class="linha" style="justify-content:flex-start"><button id="trocar-cartas" disabled>TROCAR 3 CARTAS</button></div>
-        <h3>Meus territórios no mapa</h3>
-        <ul id="meus-territorios"></ul>
+    <div class="mesa">
+      <div class="principal">
+        <div id="aba-mapa">
+          <div class="mapa-caixa" tabindex="0" aria-label="Mapa (no celular, arraste para o lado)">
+            <div class="mapa">
+              <img src="mapa/mapa.webp" alt="Mapa de War Nárnia com as 6 regiões e os 42 territórios" />
+              <svg id="rotas" viewBox="0 0 1600 900" aria-hidden="true"></svg>
+              <div id="marcadores"></div>
+              <div id="anuncio" aria-live="assertive"></div>
+            </div>
+          </div>
+        </div>
       </div>
-    </details>
-    <ul class="jogadores" id="jogadores" aria-label="Jogadores"></ul>
-    <p class="nota" id="registro" aria-live="polite"></p>
-    <div class="linha"><button class="voltar" data-ir="menu">☰ MENU (a partida fica salva)</button></div>
+
+      <aside class="lateral" aria-label="Turno e jogadores">
+        <div class="turno">
+          <button class="menu-mini" data-ir="menu" title="Menu (a partida fica salva)" aria-label="Menu (a partida fica salva)">☰</button>
+          <h2 id="vez"></h2>
+          <ol class="fases" id="fases" aria-label="Fases do turno">
+            <li data-fase="reforcar"><b>1</b> REFORÇAR</li>
+            <li data-fase="atacar"><b>2</b> ATACAR</li>
+            <li data-fase="remanejar"><b>3</b> REMANEJAR</li>
+          </ol>
+          <p id="dica" role="status" aria-live="polite"></p>
+          <button class="primario" id="proxima">PRÓXIMA FASE ▶</button>
+        </div>
+        <ul class="jogadores" id="jogadores" aria-label="Jogadores"></ul>
+        <p class="nota" id="registro" aria-live="polite"></p>
+      </aside>
+    </div>
+
+    <!-- a mão do jogador: uma tábua de madeira com dois montes; clicar num monte abre as cartas -->
+    <div class="suporte" id="suporte" aria-labelledby="cartas-de">
+      <div class="suporte-placa">
+        <h3 id="cartas-de">Mão</h3>
+        <div class="montes" role="group" aria-label="Montes de cartas">
+          <button class="monte" id="monte-territorio" aria-expanded="true" aria-controls="mao">
+            <span class="carta verso mini" aria-hidden="true"><span>WAR</span><span>NÁRNIA</span></span>
+            <span>TERRITÓRIO<br /><b id="n-territorio">0</b> <small>cartas</small></span>
+          </button>
+          <button class="monte invoca" id="monte-invocacao" aria-expanded="false" aria-controls="invocacoes">
+            <span class="carta verso mini" aria-hidden="true"><span>✦</span></span>
+            <span>INVOCAÇÕES<br /><b id="n-invocacao">0</b> <small>cartas</small></span>
+          </button>
+        </div>
+        <div class="suporte-info">
+          <span class="troca" id="linha-troca">
+            <span class="info">PRÓXIMA TROCA<br /><b id="troca-valor">+4</b></span>
+            <button id="trocar-cartas" disabled>TROCAR 3</button>
+          </span>
+          <span class="info">BARALHO<br /><b id="baralho-n">44</b></span>
+          <span class="info">ALMAS<br /><b id="almas-n">0</b><small>/6</small></span>
+          <button id="abrir-compras">🛒 COMPRAS</button>
+        </div>
+      </div>
+      <p class="aviso-cartas" id="aviso-cartas" role="status"></p>
+      <div class="prateleira">
+        <ul class="mao-cartas" id="mao" aria-label="Cartas de território na mão"></ul>
+        <ul class="mao-cartas" id="invocacoes" aria-label="Cartas de invocação" hidden></ul>
+        <div class="tabua" aria-hidden="true"></div>
+      </div>
+    </div>
   </section>
 
   <!-- PREPARAR A BATALHA (jogo offline, enquanto o mapa não entra) -->
@@ -416,6 +538,24 @@
       <button class="voltar so-rapida" data-ir="menu">☰ MENU</button>
     </div>
   </section>
+
+  <dialog id="dlg-compras" aria-labelledby="compras-titulo">
+    <h2 id="compras-titulo">🛒 COMPRAS</h2>
+    <p id="compras-almas"></p>
+    <p class="dados-auto">Cada exército perdido em batalha vira uma alma (até 6). As almas pagam as compras. Os custos ainda vão ser definidos.</p>
+    <h3>Barcos</h3>
+    <ul class="loja-itens"><li class="item-barco"><span class="barco" aria-hidden="true">⛵</span><span>Barco · <b>1 alma</b><br /><small>leva exércitos pelas rotas do mar</small></span><button disabled>EM BREVE</button></li></ul>
+    <h3>Invocações</h3>
+    <ul class="cartas loja-cartas" id="loja-invocacoes"></ul>
+    <div class="linha"><button class="primario" id="fechar-compras">FECHAR</button></div>
+  </dialog>
+
+  <dialog id="dlg-revelar" aria-labelledby="revelar-titulo">
+    <h2 id="revelar-titulo" style="margin:0 0 .4rem;font-weight:normal;color:var(--defesa)">NOVA CARTA!</h2>
+    <p id="revelar-quem"></p>
+    <div id="revelar-carta"></div>
+    <button class="primario" id="revelar-ok">GUARDAR NA MÃO</button>
+  </dialog>
 
   <script src="https://cdn.jsdelivr.net/npm/phaser@3.80.1/dist/phaser.min.js"></script>
   <script type="module" src="./duelo.js"></script>

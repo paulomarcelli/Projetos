@@ -180,8 +180,7 @@ function desenharMapa() {
       const regioes = regioesDominadas(p, idx).map((r) => REGIOES[r].nome).join(', ');
       const almas = Array.from({ length: 6 }, (_, k) => `<i class="${k < jog.almas ? 'cheia' : ''}"></i>`).join('');
       return `<li class="${idx === j ? 'da-vez' : ''}${jog.vivo ? '' : ' fora'}" style="--cor:${fc.cor}">
-        <b><span class="ficha" style="background:${fc.cor}"></span>${esc(jog.nome)}</b>
-        <span>${fc.nome}${jog.vivo ? '' : ' · fora do jogo'}</span>
+        <b>${esc(jog.nome)}<small>${fc.nome}${jog.vivo ? '' : ' · fora do jogo'}</small></b>
         <span>${ts.length} territórios · ${total} exércitos · ${jog.cartas.length} cartas</span>
         <span class="almas" aria-label="${jog.almas} de 6 almas">ALMAS ${almas}</span>
         ${regioes ? `<span class="regioes">Domina: ${esc(regioes)}</span>` : ''}
@@ -189,8 +188,7 @@ function desenharMapa() {
     })
     .join('');
 
-  desenharGaveta();
-  if (trocaObrigatoria(p)) $('gaveta').open = true;
+  desenharMao();
   const proxima = $('proxima');
   proxima.textContent = p.fase === 'reforcar' && p.rodada > 1 ? 'IR PARA O ATAQUE ▶' : p.fase === 'atacar' ? 'IR PARA O REMANEJAMENTO ▶' : 'PASSAR A VEZ ▶';
   proxima.disabled = p.vencedor !== null || (p.fase === 'reforcar' && (p.reforco > 0 || trocaObrigatoria(p)));
@@ -228,9 +226,25 @@ function avancar() {
   const antes = jogadorDaVez(p);
   if (!proximaFase(p)) return;
   selecionado = null;
+  const ganhou = p.novaCarta;
+  p.novaCarta = null;
   salvar();
   desenharMapa();
-  if (jogadorDaVez(p) !== antes) anunciar(`Vez de ${p.jogadores[jogadorDaVez(p)].nome}`);
+  if (jogadorDaVez(p) === antes) return;
+  const vez = () => anunciar(`Vez de ${p.jogadores[jogadorDaVez(p)].nome}`);
+  if (ganhou) revelarCarta(ganhou, vez);
+  else vez();
+}
+
+/** A carta ganha no fim do turno aparece grande, antes de passar a vez. */
+function revelarCarta({ jogador, carta }, depois) {
+  const jog = p.jogadores[jogador];
+  $('revelar-quem').textContent = `${jog.nome} conquistou território neste turno e ganhou uma carta`;
+  $('revelar-carta').innerHTML = cartaHTML(carta, { tamanho: 'grande' });
+  const dlg = $('dlg-revelar');
+  dlg.addEventListener('close', depois, { once: true });
+  dlg.showModal();
+  $('revelar-ok').focus();
 }
 
 function anunciar(texto) {
@@ -241,22 +255,88 @@ function anunciar(texto) {
   el.classList.add('mostra');
 }
 
-// ---------- a gaveta de cartas do jogador da vez: a mão (para trocar) e os territórios dele ----------
-function desenharGaveta() {
+// ---------- a tábua de madeira: dois montes (território e invocações); clicar abre o leque ----------
+let monteAberto = 'territorio'; // 'territorio' | 'invocacao' | null
+
+// heróis que viram cartas de invocação (o custo em almas ainda vai ser definido)
+const INVOCACOES = [
+  { id: 'aslan', nome: 'Aslan', faccao: 'narnia' },
+  { id: 'pedro', nome: 'Rei Pedro', faccao: 'narnia' },
+  { id: 'susana', nome: 'Rainha Susana', faccao: 'narnia' },
+  { id: 'edmundo', nome: 'Rei Edmundo', faccao: 'narnia' },
+  { id: 'lucia', nome: 'Rainha Lúcia', faccao: 'narnia' },
+  { id: 'jadis', nome: 'Jadis, a Feiticeira Branca', faccao: 'feiticeira' },
+];
+
+export function cartaInvocacaoHTML(inv, { tamanho = '' } = {}) {
+  const f = FACCOES[inv.faccao];
+  return `<div class="carta invocacao ${tamanho}" style="--moldura:${f.cor}" aria-label="${esc(`Carta de invocação: ${inv.nome}, ${f.nome}`)}">
+    <span class="carta-topo">INVOCAÇÃO</span>
+    <span class="carta-nome">${esc(inv.nome.toUpperCase())}</span>
+    <span class="carta-img heroi"><canvas data-sprite="${inv.id}"></canvas></span>
+    <span class="carta-pe"><span class="carta-regiao">${esc(f.nome)}</span><span class="custo" title="Custo em almas">? <i></i></span></span>
+  </div>`;
+}
+
+// o 1º quadro do sprite do herói vira a imagem da carta
+const folhas = {};
+function pintarSprites(raiz) {
+  for (const c of raiz.querySelectorAll('canvas[data-sprite]')) {
+    const id = c.dataset.sprite;
+    folhas[id] ??= fetch(`sprites/${id}.json`)
+      .then((r) => r.json())
+      .then((meta) => new Promise((ok, falha) => {
+        const img = new Image();
+        img.onload = () => ok({ img, meta });
+        img.onerror = falha;
+        img.src = `sprites/${meta.imagem}`;
+      }));
+    folhas[id]
+      .then(({ img, meta }) => {
+        const { largura, altura } = meta.quadro;
+        c.width = largura;
+        c.height = altura;
+        c.getContext('2d').drawImage(img, 0, 0, largura, altura, 0, 0, largura, altura);
+      })
+      .catch(() => {});
+  }
+}
+
+function abrirMonte(nome) {
+  monteAberto = monteAberto === nome ? null : nome;
+  desenharMao();
+}
+
+function desenharMao() {
   const j = jogadorDaVez(p);
   const jog = p.jogadores[j];
-  const meus = territoriosDe(p, j);
-  $('gaveta-resumo').textContent = `🂠 CARTAS DE ${jog.nome.toUpperCase()}: ${jog.cartas.length} NA MÃO · ${meus.length} TERRITÓRIOS`;
-  $('meus-territorios').innerHTML = Object.keys(REGIOES)
-    .map((r) => {
-      const ts = meus.filter((t) => TERRITORIOS[t].regiao === r);
-      if (!ts.length) return '';
-      const total = Object.values(TERRITORIOS).filter((t) => t.regiao === r).length;
-      return `<li class="grupo"><h4>${REGIOES[r].nome} <small>${ts.length} de ${total}${ts.length === total ? ` · domina, +${REGIOES[r].bonus}` : ''}</small></h4>
-        <ul class="cartas">${ts.map((t) => `<li>${cartaHTML(t, { tamanho: 'mini' })}<span class="na-carta">${p.exercitos[t]} ${p.exercitos[t] === 1 ? 'exército' : 'exércitos'}</span></li>`).join('')}</ul></li>`;
-    })
-    .join('');
+  if (trocaObrigatoria(p)) monteAberto = 'territorio';
+  $('n-territorio').textContent = jog.cartas.length;
+  $('n-invocacao').textContent = 0;
+  $('suporte').classList.toggle('chama', trocaObrigatoria(p) || (p.fase === 'reforcar' && temTroca(jog.cartas)));
+  $('cartas-de').textContent = `Mão de ${jog.nome}`;
+  $('baralho-n').textContent = p.baralho.length;
+  $('troca-valor').textContent = `+${valorDaTroca(p.trocasFeitas)}`;
+  $('almas-n').textContent = jog.almas;
+  for (const [nome, el] of [['territorio', $('monte-territorio')], ['invocacao', $('monte-invocacao')]]) {
+    el.setAttribute('aria-expanded', String(monteAberto === nome));
+  }
+  $('suporte').dataset.aberto = monteAberto ?? '';
+  $('mao').hidden = monteAberto !== 'territorio';
+  $('linha-troca').hidden = monteAberto !== 'territorio';
+  $('invocacoes').hidden = monteAberto !== 'invocacao';
+  if (monteAberto === 'invocacao') {
+    $('invocacoes').innerHTML = `<li class="vazio"><span class="carta verso grande" aria-hidden="true"><span>WAR</span><span>NÁRNIA</span></span>
+      <span>Nenhuma invocação ainda. Heróis como Aslan e Jadis vão ser comprados com <b>almas</b> na aba de compras.</span></li>`;
+  }
   desenharCartas();
+}
+
+function temTroca(mao) {
+  for (let a = 0; a < mao.length; a++)
+    for (let b = a + 1; b < mao.length; b++)
+      for (let c = b + 1; c < mao.length; c++) if (trocaValida([mao[a], mao[b], mao[c]])) return true;
+  return false;
 }
 
 function desenharCartas() {
@@ -264,19 +344,29 @@ function desenharCartas() {
   const mao = p.jogadores[j].cartas;
   for (const c of [...escolhidas]) if (!mao.includes(c)) escolhidas.delete(c);
   $('mao').innerHTML = mao.length
-    ? mao.map((c) => `<li>${cartaHTML(c, { botao: true, marcada: escolhidas.has(c) })}</li>`).join('')
-    : '<li class="vazio">Sem cartas. Você ganha uma no fim do turno em que conquistar pelo menos um território.</li>';
+    ? mao.map((c, k) => `<li style="--giro:${((k - (mao.length - 1) / 2) * 3).toFixed(1)}deg">${cartaHTML(c, { tamanho: 'grande', botao: true, marcada: escolhidas.has(c) })}${p.dono[c] === j ? '<span class="na-carta seu">território seu: +2 na troca</span>' : ''}</li>`).join('')
+    : `<li class="vazio"><span class="carta verso grande" aria-hidden="true"><span>WAR</span><span>NÁRNIA</span></span>
+        <span>Nenhuma carta ainda. <b>Conquiste pelo menos um território no seu turno</b> e, quando passar a vez, você ganha 1 carta do baralho.</span></li>`;
   const sel = [...escolhidas];
   const ok = p.fase === 'reforcar' && trocaValida(sel);
   const b = $('trocar-cartas');
   b.disabled = !ok;
-  b.textContent = `TROCAR 3 CARTAS (+${valorDaTroca(p.trocasFeitas)} EXÉRCITOS)`;
+  b.textContent = 'TROCAR 3';
   $('aviso-cartas').textContent =
     p.fase !== 'reforcar'
       ? 'A troca só pode ser feita na fase de reforço.'
       : sel.length === 3 && !ok
         ? 'Essas 3 não formam troca: precisam ser 3 símbolos iguais ou 3 diferentes (o coringa vale qualquer um).'
         : 'Marque 3 cartas: 3 símbolos iguais ou 3 diferentes. Território seu na carta ganha +2 exércitos nele.';
+}
+
+// ---------- compras: barcos e invocações, pagos com almas ----------
+function abrirCompras() {
+  const jog = p.jogadores[jogadorDaVez(p)];
+  $('compras-almas').textContent = `${jog.nome} tem ${jog.almas} ${jog.almas === 1 ? 'alma' : 'almas'} (máximo 6).`;
+  $('loja-invocacoes').innerHTML = INVOCACOES.map((inv) => `<li>${cartaInvocacaoHTML(inv, { tamanho: 'grande' })}<button disabled>EM BREVE</button></li>`).join('');
+  pintarSprites($('loja-invocacoes'));
+  $('dlg-compras').showModal();
 }
 
 // ---------- a ponte com o duelo ----------
@@ -374,6 +464,11 @@ export function ligarMapa(contexto) {
     if (b) clicarTerritorio(b.dataset.t);
   });
   $('proxima').addEventListener('click', avancar);
+  $('monte-territorio').addEventListener('click', () => abrirMonte('territorio'));
+  $('monte-invocacao').addEventListener('click', () => abrirMonte('invocacao'));
+  $('abrir-compras').addEventListener('click', abrirCompras);
+  $('fechar-compras').addEventListener('click', () => $('dlg-compras').close());
+  $('revelar-ok').addEventListener('click', () => $('dlg-revelar').close());
   $('mao').addEventListener('click', (e) => {
     const b = e.target.closest('[data-carta]');
     if (!b) return;

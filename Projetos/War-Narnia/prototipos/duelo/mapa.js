@@ -617,10 +617,17 @@ $('suporte').addEventListener('click',e=>{
 });
 
 const faccaoDoPorto=i=>p.jogadores[p.dono[PORTOS[i].territorio]].faccao;
+// Vinheta marítima em tinta sépia, independente das fontes do aparelho.
+const seloPorto=`<svg viewBox="0 0 48 48" aria-hidden="true" fill="#492716">
+  <circle cx="24" cy="24" r="22" fill="#f6dfaa" stroke="#492716" stroke-width="2.5"/>
+  <circle cx="24" cy="24" r="19" fill="none" stroke="#b28445" stroke-width="1.4"/>
+  <path d="M23 30V8h2v22zM24 9l-10 2 10 3zM21 14Q14 20 11 27l10-1zM27 13q8 5 10 14l-10-2z"/>
+  <path d="M8 28q15 4 32-1l-7 7H15zM12 36q3 2 6 0t6 0 6 0 6 0" stroke="#492716" stroke-width="1.8" stroke-linejoin="round"/>
+</svg>`;
 function mapearPortos(){
   $('frota').hidden=!p.frota;
   if(!p.frota)return;
-  $('frota').textContent='⚓ FROTA · '+reserva(p,jogadorDaVez(p))+' na reserva';
+  $('frota').textContent='FROTA · '+reserva(p,jogadorDaVez(p))+' na reserva';
   PORTOS.forEach(({x,y,territorio},i)=>{
     const el=document.createElement('button'),ocupado=p.frota.navios[i]!=null;
     el.className='porto';
@@ -628,7 +635,8 @@ function mapearPortos(){
     el.title=TERRITORIOS[territorio].nome+(ocupado?' • entrada bloqueada':' • porto livre');
     if(ocupado){
       const img=new Image();img.src=nau(faccaoDoPorto(i)).toDataURL();img.alt=el.title;el.append(img);
-    }else el.textContent='⚓';
+    }else el.innerHTML=seloPorto;
+    el.setAttribute('aria-label',el.title);
     el.onclick=()=>frota(p.dono[territorio]===jogadorDaVez(p)?i:i^1);
     $('marcadores').append(el);
   });

@@ -298,7 +298,7 @@ export function cartaInvocacaoHTML(inv) {
   </button>`;
 }
 
-function virarCarta(event){
+export function virarCarta(event){
     
   const carta=event.target.closest('button[data-virar]');
   if(!carta)return;
@@ -452,14 +452,14 @@ function abrirDuelo(de, para) {
     else atualizarBotoesDaBatalha();
   };
   $('ocupar').hidden = true;
-  $('titulo-batalha').textContent = `${a.nome.toUpperCase()} ATACA ${d.nome.toUpperCase()}: ${TERRITORIOS[de].nome} → ${TERRITORIOS[para].nome}`;
+  $('titulo-batalha').textContent = `${a.nome}  ⚔  ${d.nome}`;
   selecionado = null;
   ctx.mostrar('batalha');
   atualizarBotoesDaBatalha();
 }
 
 function atualizarBotoesDaBatalha() {
-  $('recuar').textContent = p.exercitos[batalha.de] < 2 ? '◀ VOLTAR AO MAPA' : '🏳 PARAR O ATAQUE E VOLTAR AO MAPA';
+  $('recuar').textContent = p.exercitos[batalha.de] < 2 ? 'Voltar ao mapa' : 'Recuar';
 }
 
 let ocupando = 1;

@@ -4,7 +4,7 @@ import { som, trilha } from './som.js';
 // Protótipo do duelo: os heróis e soldados de Nárnia, com os sprites tirados dos GIFs
 // (ferramentas/gif_para_sprites.py). Resolução interna 640×360, pixel art escalado sem borrar.
 import { PODERES, rodadaMagica, dadosDaDefesa, dadosDoAtaque, resolver, rolar } from './regras.js';
-import { ligarMapa } from './mapa.js';
+import { ligarMapa, cartaInvocacaoHTML, virarCarta } from './mapa.js';
 
 const FUNDOS = ["cair", "bosque", "beruna", "lampiao", "tashbaan", "ilhas", "cavernas", "planicies", "neve"];
 const densidade=()=>Math.min(2,window.devicePixelRatio||1);
@@ -342,10 +342,16 @@ class Duelo extends Phaser.Scene {
         this.exercitos[lado],ataque?dadosDoAtaque(ea):dadosDaDefesa(ed),this.almas[lado].almas,cor,opcoes.escala);
     }
     const podeRolar = !this.ocupado && dadosDoAtaque(ea) > 0 && ed > 0;
-    for(const l of ['ataque','defesa']){
-      const el=document.getElementById('inv-'+l);
-      el.disabled=!podeRolar||!!this.usadas?.[l]||el.options.length<2;
-      if(this.usadas?.[l])document.getElementById('efeito-'+l).textContent='Invocação usada neste duelo.';
+    const fim=!dadosDoAtaque(ea)||ed<=0;
+    document.getElementById('rolar').hidden=fim;
+    document.getElementById('magias').hidden=fim||!this.temCartas;
+    for(const lado of ['ataque','defesa']){
+      const mao=document.getElementById('mao-'+lado);
+      for(const carta of mao.querySelectorAll('button')){
+        carta.classList.toggle('escolhida',this.escolhas[lado]===carta.dataset.virar);
+        carta.hidden=this.usadas[lado] && (estado.modo==='rapida'||this.usadas[lado]===carta.dataset.virar);
+      }
+      mao.querySelector('small').textContent=this.usadas[lado]?'Já invocou':this.retorno[lado]||'';
     }
     document.getElementById('rolar').disabled = !podeRolar;
     for (const b of document.querySelectorAll('#tela-batalha button:not(#rolar)')) b.disabled = this.ocupado;
@@ -363,13 +369,40 @@ class Duelo extends Phaser.Scene {
     const escolhido=estado.modo==='partida'?estado.cenario:document.getElementById('cenario').value;
     const outros=FUNDOS.filter(k=>k!==this.paisagem.texture.key);
     this.paisagem.setTexture(escolhido || Phaser.Utils.Array.GetRandom(outros)).setDisplaySize(640,360);
+    document.body.style.setProperty("--vista-duelo","url("+this.paisagem.texture.getSourceImage().src+")");
     this.usadas={};
+    this.escolhas={};
+    this.retorno={};
+    this.temCartas=false;
+    document.getElementById('regra').open=false;
     for(const lado of ['ataque','defesa']){
-      const el=document.getElementById('inv-'+lado);
+      const mao=document.getElementById('mao-'+lado);
       const ids=estado.modo==='rapida'?Object.keys(PODERES):estado.maos[lado];
-      el.innerHTML='<option value="">'+(ids.length?'Sem invocação':'Sem cartas')+'</option>'+ids.map(id=>`<option value="${id}">${PODERES[id].nome} · ${PODERES[id].titulo}</option>`).join('');
-      el.onchange=()=>document.getElementById('efeito-'+lado).textContent=PODERES[el.value]?.texto??'';
-      el.onchange();
+      this.temCartas ||= ids.length>0;
+      mao.innerHTML='<b>'+(lado==='ataque'?'Ataque':'Defesa')+'</b><div class="fila">'+
+        ids.map(id=>cartaInvocacaoHTML({id})).join('')+'</div><small role="status"></small>';
+      mao.hidden=!ids.length;
+      mao.onclick=e=>{
+        const carta=e.target.closest('[data-virar]');
+        if(!carta||this.ocupado)return;
+        const id=carta.dataset.virar;
+        const dlg=document.getElementById('consulta'),usar=document.getElementById('escolher-poder');
+        const area=document.getElementById('carta-duelo');
+        area.innerHTML=cartaInvocacaoHTML({id});
+        area.onclick=virarCarta;
+        const marcada=this.escolhas[lado]===id;
+        usar.hidden=!!this.usadas[lado];
+        usar.textContent=marcada?'Desmarcar':'Selecionar para '+lado;
+        usar.onclick=()=>{
+          this.escolhas[lado]=marcada?'':id;
+          this.retorno[lado]='';
+          this.atualizarPaineis();
+          dlg.close();
+        };
+        document.getElementById('fechar-poder').onclick=()=>dlg.close();
+        dlg.showModal();
+        requestAnimationFrame(()=>area.querySelector('button').click());
+      };
     }
     this.atacanteId = estado.atacanteId;
     this.defensorId = estado.defensorId;
@@ -400,7 +433,7 @@ class Duelo extends Phaser.Scene {
 
     const escolhas={};
     this.limparDados();
-    for(const l of ['ataque','defesa']) if(!this.usadas[l]) escolhas[l]=document.getElementById('inv-'+l).value;
+    for(const l of ['ataque','defesa']) if(!this.usadas[l]) escolhas[l]=this.escolhas[l];
     const r=rodadaMagica(this.exercitos,escolhas);
     Object.assign(this.usadas,r.gastas);
     for(const efeito of r.efeitos.filter(e=>e.id!=='lucia')){
@@ -415,8 +448,8 @@ class Duelo extends Phaser.Scene {
       this.atualizarPaineis();
     }
     for(const l of ['ataque','defesa'])if(escolhas[l]&&!r.gastas[l]){
-      document.getElementById('inv-'+l).value='';
-      document.getElementById('efeito-'+l).textContent='Sem efeito nesta rolagem. Carta preservada.';
+      this.escolhas[l]='';
+      this.retorno[l]='Carta preservada';
     }
     this.ultimoResultado = r;
     await this.rolarDados(r);
@@ -1008,7 +1041,8 @@ function ligarBatalha() {
   document.getElementById('rolar').addEventListener('click', () => cena?.atacar());
   document.getElementById('nova').addEventListener('click', () => cena?.novo());
   window.addEventListener('keydown', (e) => {
-    if (!espera.hidden||document.getElementById('tela-batalha').hidden) return;
+    if (document.querySelector("dialog[open]")||!espera.hidden||document.getElementById('tela-batalha').hidden) return;
+    if (e.target.closest("button,summary") && e.code==="Space" && e.target.id!=="rolar") return;
     if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return;
     if (e.code === 'Space') {
       e.preventDefault();

@@ -534,10 +534,10 @@
     </div>
     <div id="palco" aria-label="Cena da batalha"></div>
     <div id="magias">
-      <label>Ataque · Invocação<select id="inv-ataque"></select><small id="efeito-ataque"></small></label>
-      <label>Defesa · Invocação<select id="inv-defesa"></select><small id="efeito-defesa"></small></label>
+      <div id="mao-ataque"></div>
+      <div id="mao-defesa"></div>
     </div>
-    <button class="primario" id="rolar">ROLAR DADOS (ESPAÇO)</button>
+    <button class="primario" id="rolar" aria-keyshortcuts="Space">⚄  Rolar dados</button>
     <div id="ocupar" class="so-partida" hidden>
       <p><b>Território conquistado!</b> <span id="ocupar-onde"></span></p>
       <div class="contador">Exércitos
@@ -545,22 +545,27 @@
         <b id="n-ocupar" aria-live="polite">1</b>
         <button data-ocupar="1" aria-label="Mais um exército">+</button>
       </div>
-      <button class="primario" id="ocupar-ok">OCUPAR E VOLTAR AO MAPA ▶</button>
+      <button class="primario" id="ocupar-ok">Ocupar</button>
     </div>
-    <button class="so-partida" id="recuar">🏳 PARAR O ATAQUE E VOLTAR AO MAPA</button>
-    <p class="regra" id="regra">
+    <button class="so-partida" id="recuar">Recuar</button>
+    <details class="regra" id="regra"><summary>Como jogar</summary><p>
       <b>Os dados saem dos exércitos:</b> o ataque rola 1 dado por exército, menos o que fica guardando o território (até 3);
       a defesa rola 1 por exército (até 3). Compara o maior com o maior, o segundo com o segundo;
       só conta o número de dados do lado que rolou menos. <b>Empate é da defesa.</b>
       Cada exército perdido vira uma <b>alma</b> (até 6; com 6 cheias, as próximas não contam).
-    </p>
+    </p></details>
     <div class="linha">
-      <button id="nova" class="voltar so-rapida">↺ RECOMEÇAR (R)</button>
-      <button class="voltar so-rapida" data-ir="preparar">OUTRA BATALHA</button>
+      <button id="nova" class="voltar so-rapida">↺ Reiniciar</button>
+      <button class="voltar so-rapida" data-ir="preparar">Outra batalha</button>
       <button class="voltar so-rapida" data-ir="menu">☰ MENU</button>
     </div>
   </section>
 
+  <dialog id="consulta">
+    <div id="carta-duelo"></div>
+    <button id="escolher-poder"></button>
+    <button id="fechar-poder">Fechar</button>
+  </dialog>
   <dialog id="dlg-compras" aria-labelledby="compras-titulo">
     <h2 id="compras-titulo">COMPRAS</h2>
     <p id="compras-almas"></p>

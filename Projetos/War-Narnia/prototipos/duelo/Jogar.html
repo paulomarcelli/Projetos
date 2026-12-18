@@ -617,6 +617,68 @@ dialog::backdrop{background:#180c09bf}
  #suporte .montes{max-width:100%}
  #suporte .monte{padding:6px;gap:4px}
 }
+
+/* Duelo */
+body:has(#tela-batalha:not([hidden])){
+ background:radial-gradient(ellipse at top,#344043d9,#151921f5 65%,#100f14),var(--madeira) center/cover fixed;
+}
+#tela-batalha{padding:8px 0;gap:10px}
+#tela-batalha #palco{border:0;box-shadow:0 10px 26px #0005;border-radius:9px}
+#titulo-batalha{color:#ead9b8;font-size:1rem;letter-spacing:.06em}
+#tela-batalha .linha{gap:6px}
+#tela-batalha button:not(#rolar,#ocupar-ok,.grimorio),#consulta button.grimorio,#consulta #fechar-poder{
+ background:none;border:0;outline:none;box-shadow:none;text-shadow:none;padding:5px 10px;
+ color:#f2debc;min-height:34px;text-transform:none;font-weight:normal
+}
+#tela-batalha button:focus-visible,#consulta button:focus-visible{outline:2px solid #f5ce7d!important}
+#tela-batalha #rolar,#tela-batalha #ocupar-ok,#consulta #escolher-poder{
+ background:linear-gradient(#f6db98,#cb9549);border:0;border-radius:24px;outline:0;
+ box-shadow:0 3px 12px #0004;color:#291c12;text-shadow:none;font-size:1rem;
+ padding:8px 25px;min-height:42px
+}
+#tela-batalha #recuar,#tela-batalha .linha button{font-size:.94rem}
+#tela-batalha .regra{order:9;max-width:54ch;cursor:pointer;padding:0 1rem;color:#ccbfa7}
+#ocupar{background:none;border:0;padding:0}
+#magias{width:min(100%,900px);gap:14px;text-align:center}
+#magias>div{min-width:0}
+#mao-defesa{grid-column:2}
+#magias b{color:#efd199;font-size:.91rem;font-weight:normal;letter-spacing:.08em}
+#magias .fila{display:flex;justify-content:safe center;padding:9px 6px;gap:7px;overflow-x:auto;scrollbar-width:thin;scrollbar-color:#9f815a transparent}
+#magias .fila button.grimorio{padding:0;min-height:0;min-width:0;background:none;border:0;outline:0;box-shadow:none;flex:0 0 clamp(48px,20vw,100px);position:relative;transition:transform .2s}
+#magias .fila:has(>button:nth-child(3)) button.grimorio{flex-basis:clamp(53px,14vw,64px)}
+#magias .fila .grimorio:hover{transform:translateY(-4px)}
+#magias .grimorio.escolhida .folha{outline:2px solid #ffda81;box-shadow:0 0 9px #ffd45a99;border-radius:5px}
+#magias .escolhida:after{content:'✓';position:absolute;right:-4px;top:-6px;background:#ffda81;color:#271c12;border-radius:50%;width:20px;line-height:20px;font-weight:bold}
+#magias .poder,#magias .virar-texto,#magias .fila:not(:has(button:not([hidden]))){display:none}
+#magias small:not(:empty){display:block}
+#consulta{background:#1a1b20;border:0;box-shadow:0 12px 35px #0008;border-radius:16px;text-align:center;padding:16px;max-height:96dvh}
+#consulta .grimorio{width:min(66vw,39dvh,280px);container-type:inline-size;perspective:1000px}
+#consulta .grimorio .poder{font-size:7.5cqw}
+#consulta .virar-texto{display:block;font-size:.9rem;padding:10px}
+#consulta #fechar-poder{display:block;margin:4px auto 0}
+@media(max-width:600px){
+ #tela-batalha{gap:6px}
+ #tela-batalha #palco{border-radius:0}
+ #tela-batalha .linha button{padding:4px 6px;font-size:.82rem}
+}
+@media(max-height:570px) and (orientation:landscape){
+ #tela-batalha{padding:5px;gap:4px;justify-items:center}
+ #magias{grid-template-columns:repeat(2,minmax(0,1fr));gap:3px}
+ #magias .fila button.grimorio{flex-basis:48px}
+ #tela-batalha #palco{grid-row:1/8}
+}
+body:has(#tela-batalha:not([hidden]))::before{
+ content:"";position:fixed;inset:-28px;z-index:-1;
+ background:linear-gradient(#09131c66,#0c1018ec 85%),var(--vista-duelo) center/cover;
+ filter:blur(16px);pointer-events:none
+}
+#magias .fila .grimorio .folha{width:100%}
+body.em-partida #tela-batalha>.linha{display:none}
+@media(max-width:600px) and (orientation:portrait){
+ #magias .fila:has(>button:nth-child(3)){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+ #magias .fila:has(>button:nth-child(3)):not(:has(button:not([hidden]))){display:none}
+ #tela-batalha{gap:10px}
+}
 </style></head>
 <body>
   <section class="tela" id="tela-inicio">
@@ -818,10 +880,10 @@ dialog::backdrop{background:#180c09bf}
     </div>
     <div id="palco" aria-label="Cena da batalha"></div>
     <div id="magias">
-      <label>Ataque · Invocação<select id="inv-ataque"></select><small id="efeito-ataque"></small></label>
-      <label>Defesa · Invocação<select id="inv-defesa"></select><small id="efeito-defesa"></small></label>
+      <div id="mao-ataque"></div>
+      <div id="mao-defesa"></div>
     </div>
-    <button class="primario" id="rolar">ROLAR DADOS (ESPAÇO)</button>
+    <button class="primario" id="rolar" aria-keyshortcuts="Space">⚄  Rolar dados</button>
     <div id="ocupar" class="so-partida" hidden>
       <p><b>Território conquistado!</b> <span id="ocupar-onde"></span></p>
       <div class="contador">Exércitos
@@ -829,22 +891,27 @@ dialog::backdrop{background:#180c09bf}
         <b id="n-ocupar" aria-live="polite">1</b>
         <button data-ocupar="1" aria-label="Mais um exército">+</button>
       </div>
-      <button class="primario" id="ocupar-ok">OCUPAR E VOLTAR AO MAPA ▶</button>
+      <button class="primario" id="ocupar-ok">Ocupar</button>
     </div>
-    <button class="so-partida" id="recuar">🏳 PARAR O ATAQUE E VOLTAR AO MAPA</button>
-    <p class="regra" id="regra">
+    <button class="so-partida" id="recuar">Recuar</button>
+    <details class="regra" id="regra"><summary>Como jogar</summary><p>
       <b>Os dados saem dos exércitos:</b> o ataque rola 1 dado por exército, menos o que fica guardando o território (até 3);
       a defesa rola 1 por exército (até 3). Compara o maior com o maior, o segundo com o segundo;
       só conta o número de dados do lado que rolou menos. <b>Empate é da defesa.</b>
       Cada exército perdido vira uma <b>alma</b> (até 6; com 6 cheias, as próximas não contam).
-    </p>
+    </p></details>
     <div class="linha">
-      <button id="nova" class="voltar so-rapida">↺ RECOMEÇAR (R)</button>
-      <button class="voltar so-rapida" data-ir="preparar">OUTRA BATALHA</button>
+      <button id="nova" class="voltar so-rapida">↺ Reiniciar</button>
+      <button class="voltar so-rapida" data-ir="preparar">Outra batalha</button>
       <button class="voltar so-rapida" data-ir="menu">☰ MENU</button>
     </div>
   </section>
 
+  <dialog id="consulta">
+    <div id="carta-duelo"></div>
+    <button id="escolher-poder"></button>
+    <button id="fechar-poder">Fechar</button>
+  </dialog>
   <dialog id="dlg-compras" aria-labelledby="compras-titulo">
     <h2 id="compras-titulo">COMPRAS</h2>
     <p id="compras-almas"></p>
@@ -2180,14 +2247,14 @@ function abrirDuelo(de, para) {
     else atualizarBotoesDaBatalha();
   };
   $('ocupar').hidden = true;
-  $('titulo-batalha').textContent = `${a.nome.toUpperCase()} ATACA ${d.nome.toUpperCase()}: ${TERRITORIOS[de].nome} → ${TERRITORIOS[para].nome}`;
+  $('titulo-batalha').textContent = `${a.nome}  ⚔  ${d.nome}`;
   selecionado = null;
   ctx.mostrar('batalha');
   atualizarBotoesDaBatalha();
 }
 
 function atualizarBotoesDaBatalha() {
-  $('recuar').textContent = p.exercitos[batalha.de] < 2 ? '◀ VOLTAR AO MAPA' : '🏳 PARAR O ATAQUE E VOLTAR AO MAPA';
+  $('recuar').textContent = p.exercitos[batalha.de] < 2 ? 'Voltar ao mapa' : 'Recuar';
 }
 
 let ocupando = 1;
@@ -2417,7 +2484,7 @@ $('treino-mar').onclick=()=>{
   arena(lado('ataque'),lado('defesa'));
 };
 
-return {cartaHTML,cartaInvocacaoHTML,ligarMapa};})();
+return {cartaHTML,cartaInvocacaoHTML,virarCarta,ligarMapa};})();
 const lib_atmosfera=(()=>{
 // Camadas no espaço lógico de 640 × 360. O painel é rasterizado só quando os valores mudam.
 function painel(cena,lado){
@@ -2482,6 +2549,7 @@ function painel(cena,lado){
 
 function ambiente(g,id,t){
   g.clear();
+  margens(g,id,t);
   const sin=Math.sin,cos=Math.cos;
   const neve=id==='neve'||id==='lampiao',sub=id==='cavernas',mar=id==='cair'||id==='ilhas';
   // Halo do lampião, sol do deserto e fornalhas subterrâneas.
@@ -2529,6 +2597,59 @@ function ambiente(g,id,t){
   }
 }
 
+// Faixas de arrebentação, correnteza e vegetação nas margens do palco.
+function margens(g,id,t){
+  const {sin,cos}=Math;
+  const praia=id==='ilhas',costa=id==='cair',rio=id==='beruna',mata=id==='bosque';
+  if(praia||costa||rio||mata){
+    const inicio=mata?202:0, fim=praia?640:costa?219:mata?444:490;
+    const base=praia?219:costa?224:mata?233:244;
+    for(let j=0;j<5;j++){
+      const fase=(t*.23+j*.2)%1;
+      const brilho=sin(fase*Math.PI);
+      const y=base+(fase-.5)*(praia?61:costa?35:15);
+      for(let x=inicio;x<fim-12;x+=12){
+        const a=x*.05+t+j*5;
+        const yy=y+sin(a)*1.3+cos(a*.45)*2;
+        const espuma=brilho*(.5+.46*sin(t*1.8+x*.117+j));
+        g.lineStyle(1.3,0xf1fffb,espuma*.85).lineBetween(x,yy,x+11,yy+cos(a)*.7);
+        g.lineStyle(2,0x17516b,espuma*.39).lineBetween(x,yy+2,x+10,yy+2);
+      }
+    }
+  }
+  if(id==='cavernas'){
+    for(const x of [245,545])for(let i=0;i<8;i++){
+      const y=172+((t*59+i*21)%54);
+      g.lineStyle(1,0xd2f3ff,.32).lineBetween(x+i,y,x+i-2,y+11);
+    }
+  }
+  if(mata||rio||costa||id==='planicies'){
+    for(const dir of [-1,1]){
+      const borda=dir===1?0:640;
+      for(let i=0;i<65;i++){
+        const x=borda+dir*((i*37)%144),h=(9+i%7*4)*(1-Math.abs(borda-x)/170);
+        const vento=sin(t*2+x*.03)*5+cos(t*3+i)*2;
+        g.fillStyle([0x354821,0x879041,0xbdab58,0x596a29][i%4],.78)
+          .fillTriangle(x-2,360,x+2,360,x+dir*5+vento,360-h);
+      }
+      if(!mata&&dir===-1)continue;
+      for(let k=0;k<3;k++){
+        const y=76+k*16,oscilacao=sin(t*1.45+k)*4;
+        const ponta=borda+dir*(96-k*25);
+        g.lineStyle(2.1,0x49381d,.95).lineBetween(borda,y,ponta,y+18+oscilacao);
+        for(let i=0;i<26;i++){
+          const u=i/26,x=borda+(ponta-borda)*u;
+          const cy=y+(18+oscilacao)*u;
+          const dy=(i%2?1:-1)*(7+i%8)+sin(i+t*2)*3;
+          const dx=dir*(6+sin(t*1.6+i)*4);
+          g.fillStyle([0x435121,0x738335,0x9ba142,0x556824][i%4],.93)
+            .fillTriangle(x,cy,x+dx,cy+dy,x+dx*.5+dir*5,cy+dy*.4);
+        }
+      }
+    }
+  }
+}
+
 return {painel,ambiente};})();
 const lib_duelo=(()=>{
 const { painel, ambiente } = lib_atmosfera;
@@ -2537,7 +2658,7 @@ const { som, trilha } = lib_som;
 // Protótipo do duelo: os heróis e soldados de Nárnia, com os sprites tirados dos GIFs
 // (ferramentas/gif_para_sprites.py). Resolução interna 640×360, pixel art escalado sem borrar.
 const { PODERES, rodadaMagica, dadosDaDefesa, dadosDoAtaque, resolver, rolar } = lib_regras;
-const { ligarMapa } = lib_mapa;
+const { ligarMapa, cartaInvocacaoHTML, virarCarta } = lib_mapa;
 
 const FUNDOS = ["cair", "bosque", "beruna", "lampiao", "tashbaan", "ilhas", "cavernas", "planicies", "neve"];
 const densidade=()=>Math.min(2,window.devicePixelRatio||1);
@@ -2875,10 +2996,16 @@ class Duelo extends Phaser.Scene {
         this.exercitos[lado],ataque?dadosDoAtaque(ea):dadosDaDefesa(ed),this.almas[lado].almas,cor,opcoes.escala);
     }
     const podeRolar = !this.ocupado && dadosDoAtaque(ea) > 0 && ed > 0;
-    for(const l of ['ataque','defesa']){
-      const el=document.getElementById('inv-'+l);
-      el.disabled=!podeRolar||!!this.usadas?.[l]||el.options.length<2;
-      if(this.usadas?.[l])document.getElementById('efeito-'+l).textContent='Invocação usada neste duelo.';
+    const fim=!dadosDoAtaque(ea)||ed<=0;
+    document.getElementById('rolar').hidden=fim;
+    document.getElementById('magias').hidden=fim||!this.temCartas;
+    for(const lado of ['ataque','defesa']){
+      const mao=document.getElementById('mao-'+lado);
+      for(const carta of mao.querySelectorAll('button')){
+        carta.classList.toggle('escolhida',this.escolhas[lado]===carta.dataset.virar);
+        carta.hidden=this.usadas[lado] && (estado.modo==='rapida'||this.usadas[lado]===carta.dataset.virar);
+      }
+      mao.querySelector('small').textContent=this.usadas[lado]?'Já invocou':this.retorno[lado]||'';
     }
     document.getElementById('rolar').disabled = !podeRolar;
     for (const b of document.querySelectorAll('#tela-batalha button:not(#rolar)')) b.disabled = this.ocupado;
@@ -2896,13 +3023,40 @@ class Duelo extends Phaser.Scene {
     const escolhido=estado.modo==='partida'?estado.cenario:document.getElementById('cenario').value;
     const outros=FUNDOS.filter(k=>k!==this.paisagem.texture.key);
     this.paisagem.setTexture(escolhido || Phaser.Utils.Array.GetRandom(outros)).setDisplaySize(640,360);
+    document.body.style.setProperty("--vista-duelo","url("+this.paisagem.texture.getSourceImage().src+")");
     this.usadas={};
+    this.escolhas={};
+    this.retorno={};
+    this.temCartas=false;
+    document.getElementById('regra').open=false;
     for(const lado of ['ataque','defesa']){
-      const el=document.getElementById('inv-'+lado);
+      const mao=document.getElementById('mao-'+lado);
       const ids=estado.modo==='rapida'?Object.keys(PODERES):estado.maos[lado];
-      el.innerHTML='<option value="">'+(ids.length?'Sem invocação':'Sem cartas')+'</option>'+ids.map(id=>`<option value="${id}">${PODERES[id].nome} · ${PODERES[id].titulo}</option>`).join('');
-      el.onchange=()=>document.getElementById('efeito-'+lado).textContent=PODERES[el.value]?.texto??'';
-      el.onchange();
+      this.temCartas ||= ids.length>0;
+      mao.innerHTML='<b>'+(lado==='ataque'?'Ataque':'Defesa')+'</b><div class="fila">'+
+        ids.map(id=>cartaInvocacaoHTML({id})).join('')+'</div><small role="status"></small>';
+      mao.hidden=!ids.length;
+      mao.onclick=e=>{
+        const carta=e.target.closest('[data-virar]');
+        if(!carta||this.ocupado)return;
+        const id=carta.dataset.virar;
+        const dlg=document.getElementById('consulta'),usar=document.getElementById('escolher-poder');
+        const area=document.getElementById('carta-duelo');
+        area.innerHTML=cartaInvocacaoHTML({id});
+        area.onclick=virarCarta;
+        const marcada=this.escolhas[lado]===id;
+        usar.hidden=!!this.usadas[lado];
+        usar.textContent=marcada?'Desmarcar':'Selecionar para '+lado;
+        usar.onclick=()=>{
+          this.escolhas[lado]=marcada?'':id;
+          this.retorno[lado]='';
+          this.atualizarPaineis();
+          dlg.close();
+        };
+        document.getElementById('fechar-poder').onclick=()=>dlg.close();
+        dlg.showModal();
+        requestAnimationFrame(()=>area.querySelector('button').click());
+      };
     }
     this.atacanteId = estado.atacanteId;
     this.defensorId = estado.defensorId;
@@ -2933,7 +3087,7 @@ class Duelo extends Phaser.Scene {
 
     const escolhas={};
     this.limparDados();
-    for(const l of ['ataque','defesa']) if(!this.usadas[l]) escolhas[l]=document.getElementById('inv-'+l).value;
+    for(const l of ['ataque','defesa']) if(!this.usadas[l]) escolhas[l]=this.escolhas[l];
     const r=rodadaMagica(this.exercitos,escolhas);
     Object.assign(this.usadas,r.gastas);
     for(const efeito of r.efeitos.filter(e=>e.id!=='lucia')){
@@ -2948,8 +3102,8 @@ class Duelo extends Phaser.Scene {
       this.atualizarPaineis();
     }
     for(const l of ['ataque','defesa'])if(escolhas[l]&&!r.gastas[l]){
-      document.getElementById('inv-'+l).value='';
-      document.getElementById('efeito-'+l).textContent='Sem efeito nesta rolagem. Carta preservada.';
+      this.escolhas[l]='';
+      this.retorno[l]='Carta preservada';
     }
     this.ultimoResultado = r;
     await this.rolarDados(r);
@@ -3541,7 +3695,8 @@ function ligarBatalha() {
   document.getElementById('rolar').addEventListener('click', () => cena?.atacar());
   document.getElementById('nova').addEventListener('click', () => cena?.novo());
   window.addEventListener('keydown', (e) => {
-    if (!espera.hidden||document.getElementById('tela-batalha').hidden) return;
+    if (document.querySelector("dialog[open]")||!espera.hidden||document.getElementById('tela-batalha').hidden) return;
+    if (e.target.closest("button,summary") && e.code==="Space" && e.target.id!=="rolar") return;
     if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return;
     if (e.code === 'Space') {
       e.preventDefault();

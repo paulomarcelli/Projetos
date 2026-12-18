@@ -61,6 +61,7 @@ export function painel(cena,lado){
 
 export function ambiente(g,id,t){
   g.clear();
+  margens(g,id,t);
   const sin=Math.sin,cos=Math.cos;
   const neve=id==='neve'||id==='lampiao',sub=id==='cavernas',mar=id==='cair'||id==='ilhas';
   // Halo do lampião, sol do deserto e fornalhas subterrâneas.
@@ -104,6 +105,59 @@ export function ambiente(g,id,t){
       const brilho=.45+.35*sin(t*2+i);
       if(sub||folhas)g.fillStyle(0xffbd47,.21*brilho).fillCircle(x,y,4*k);
       g.fillStyle(neve?0xffffff:0xffea98,neve?.84:brilho).fillCircle(x,y,k*(mar?.58:1));
+    }
+  }
+}
+
+// Faixas de arrebentação, correnteza e vegetação nas margens do palco.
+function margens(g,id,t){
+  const {sin,cos}=Math;
+  const praia=id==='ilhas',costa=id==='cair',rio=id==='beruna',mata=id==='bosque';
+  if(praia||costa||rio||mata){
+    const inicio=mata?202:0, fim=praia?640:costa?219:mata?444:490;
+    const base=praia?219:costa?224:mata?233:244;
+    for(let j=0;j<5;j++){
+      const fase=(t*.23+j*.2)%1;
+      const brilho=sin(fase*Math.PI);
+      const y=base+(fase-.5)*(praia?61:costa?35:15);
+      for(let x=inicio;x<fim-12;x+=12){
+        const a=x*.05+t+j*5;
+        const yy=y+sin(a)*1.3+cos(a*.45)*2;
+        const espuma=brilho*(.5+.46*sin(t*1.8+x*.117+j));
+        g.lineStyle(1.3,0xf1fffb,espuma*.85).lineBetween(x,yy,x+11,yy+cos(a)*.7);
+        g.lineStyle(2,0x17516b,espuma*.39).lineBetween(x,yy+2,x+10,yy+2);
+      }
+    }
+  }
+  if(id==='cavernas'){
+    for(const x of [245,545])for(let i=0;i<8;i++){
+      const y=172+((t*59+i*21)%54);
+      g.lineStyle(1,0xd2f3ff,.32).lineBetween(x+i,y,x+i-2,y+11);
+    }
+  }
+  if(mata||rio||costa||id==='planicies'){
+    for(const dir of [-1,1]){
+      const borda=dir===1?0:640;
+      for(let i=0;i<65;i++){
+        const x=borda+dir*((i*37)%144),h=(9+i%7*4)*(1-Math.abs(borda-x)/170);
+        const vento=sin(t*2+x*.03)*5+cos(t*3+i)*2;
+        g.fillStyle([0x354821,0x879041,0xbdab58,0x596a29][i%4],.78)
+          .fillTriangle(x-2,360,x+2,360,x+dir*5+vento,360-h);
+      }
+      if(!mata&&dir===-1)continue;
+      for(let k=0;k<3;k++){
+        const y=76+k*16,oscilacao=sin(t*1.45+k)*4;
+        const ponta=borda+dir*(96-k*25);
+        g.lineStyle(2.1,0x49381d,.95).lineBetween(borda,y,ponta,y+18+oscilacao);
+        for(let i=0;i<26;i++){
+          const u=i/26,x=borda+(ponta-borda)*u;
+          const cy=y+(18+oscilacao)*u;
+          const dy=(i%2?1:-1)*(7+i%8)+sin(i+t*2)*3;
+          const dx=dir*(6+sin(t*1.6+i)*4);
+          g.fillStyle([0x435121,0x738335,0x9ba142,0x556824][i%4],.93)
+            .fillTriangle(x,cy,x+dx,cy+dy,x+dx*.5+dir*5,cy+dy*.4);
+        }
+      }
     }
   }
 }

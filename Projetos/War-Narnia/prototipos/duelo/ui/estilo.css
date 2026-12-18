@@ -282,3 +282,65 @@ dialog::backdrop{background:#180c09bf}
  #suporte .montes{max-width:100%}
  #suporte .monte{padding:6px;gap:4px}
 }
+
+/* Duelo */
+body:has(#tela-batalha:not([hidden])){
+ background:radial-gradient(ellipse at top,#344043d9,#151921f5 65%,#100f14),var(--madeira) center/cover fixed;
+}
+#tela-batalha{padding:8px 0;gap:10px}
+#tela-batalha #palco{border:0;box-shadow:0 10px 26px #0005;border-radius:9px}
+#titulo-batalha{color:#ead9b8;font-size:1rem;letter-spacing:.06em}
+#tela-batalha .linha{gap:6px}
+#tela-batalha button:not(#rolar,#ocupar-ok,.grimorio),#consulta button.grimorio,#consulta #fechar-poder{
+ background:none;border:0;outline:none;box-shadow:none;text-shadow:none;padding:5px 10px;
+ color:#f2debc;min-height:34px;text-transform:none;font-weight:normal
+}
+#tela-batalha button:focus-visible,#consulta button:focus-visible{outline:2px solid #f5ce7d!important}
+#tela-batalha #rolar,#tela-batalha #ocupar-ok,#consulta #escolher-poder{
+ background:linear-gradient(#f6db98,#cb9549);border:0;border-radius:24px;outline:0;
+ box-shadow:0 3px 12px #0004;color:#291c12;text-shadow:none;font-size:1rem;
+ padding:8px 25px;min-height:42px
+}
+#tela-batalha #recuar,#tela-batalha .linha button{font-size:.94rem}
+#tela-batalha .regra{order:9;max-width:54ch;cursor:pointer;padding:0 1rem;color:#ccbfa7}
+#ocupar{background:none;border:0;padding:0}
+#magias{width:min(100%,900px);gap:14px;text-align:center}
+#magias>div{min-width:0}
+#mao-defesa{grid-column:2}
+#magias b{color:#efd199;font-size:.91rem;font-weight:normal;letter-spacing:.08em}
+#magias .fila{display:flex;justify-content:safe center;padding:9px 6px;gap:7px;overflow-x:auto;scrollbar-width:thin;scrollbar-color:#9f815a transparent}
+#magias .fila button.grimorio{padding:0;min-height:0;min-width:0;background:none;border:0;outline:0;box-shadow:none;flex:0 0 clamp(48px,20vw,100px);position:relative;transition:transform .2s}
+#magias .fila:has(>button:nth-child(3)) button.grimorio{flex-basis:clamp(53px,14vw,64px)}
+#magias .fila .grimorio:hover{transform:translateY(-4px)}
+#magias .grimorio.escolhida .folha{outline:2px solid #ffda81;box-shadow:0 0 9px #ffd45a99;border-radius:5px}
+#magias .escolhida:after{content:'✓';position:absolute;right:-4px;top:-6px;background:#ffda81;color:#271c12;border-radius:50%;width:20px;line-height:20px;font-weight:bold}
+#magias .poder,#magias .virar-texto,#magias .fila:not(:has(button:not([hidden]))){display:none}
+#magias small:not(:empty){display:block}
+#consulta{background:#1a1b20;border:0;box-shadow:0 12px 35px #0008;border-radius:16px;text-align:center;padding:16px;max-height:96dvh}
+#consulta .grimorio{width:min(66vw,39dvh,280px);container-type:inline-size;perspective:1000px}
+#consulta .grimorio .poder{font-size:7.5cqw}
+#consulta .virar-texto{display:block;font-size:.9rem;padding:10px}
+#consulta #fechar-poder{display:block;margin:4px auto 0}
+@media(max-width:600px){
+ #tela-batalha{gap:6px}
+ #tela-batalha #palco{border-radius:0}
+ #tela-batalha .linha button{padding:4px 6px;font-size:.82rem}
+}
+@media(max-height:570px) and (orientation:landscape){
+ #tela-batalha{padding:5px;gap:4px;justify-items:center}
+ #magias{grid-template-columns:repeat(2,minmax(0,1fr));gap:3px}
+ #magias .fila button.grimorio{flex-basis:48px}
+ #tela-batalha #palco{grid-row:1/8}
+}
+body:has(#tela-batalha:not([hidden]))::before{
+ content:"";position:fixed;inset:-28px;z-index:-1;
+ background:linear-gradient(#09131c66,#0c1018ec 85%),var(--vista-duelo) center/cover;
+ filter:blur(16px);pointer-events:none
+}
+#magias .fila .grimorio .folha{width:100%}
+body.em-partida #tela-batalha>.linha{display:none}
+@media(max-width:600px) and (orientation:portrait){
+ #magias .fila:has(>button:nth-child(3)){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+ #magias .fila:has(>button:nth-child(3)):not(:has(button:not([hidden]))){display:none}
+ #tela-batalha{gap:10px}
+}

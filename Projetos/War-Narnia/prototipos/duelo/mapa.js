@@ -437,6 +437,7 @@ function abrirDuelo(de, para) {
   e.exercitos = { ataque: p.exercitos[de], defesa: p.exercitos[para] };
   e.almas = { ataque: a.almas, defesa: d.almas };
   e.lugares = { ataque: TERRITORIOS[de].nome.toUpperCase(), defesa: TERRITORIOS[para].nome.toUpperCase() };
+  e.nomes={ataque:a.nome,defesa:d.nome};
   e.maos={ataque:a.invocacoes??[],defesa:d.invocacoes??[]};
   e.aoRolar = (r) => {
     for(const [l,j,t] of [['ataque',a,de],['defesa',d,para]]){

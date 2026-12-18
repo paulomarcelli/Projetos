@@ -15,7 +15,7 @@ exec(open('testes/navegador.py').read().split(' start();p.click')[0]+"""
  p.wait_for_timeout(200)
  assert p.evaluate('__duelo.clima.commandBuffer.length')<10
  p.evaluate('__jogo.opcoes.movimento=false;__duelo.velocidade(3)')
- p.click('#rolar');p.wait_for_function('!__duelo.ocupado')
+ p.click('#confirmar-mao');p.click('#confirmar-mao');p.click('#rolar');p.wait_for_function('!__duelo.ocupado')
  p.locator('#palco').screenshot(path=str(out/'dados.png'))
  print(errors);assert not errors
  b.close()

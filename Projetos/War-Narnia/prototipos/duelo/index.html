@@ -534,8 +534,11 @@
     </div>
     <div id="palco" aria-label="Cena da batalha"></div>
     <div id="magias">
+      <strong id="vez-privada" role="status"></strong>
+      <button id="ver-mao">Ver minhas cartas</button>
       <div id="mao-ataque"></div>
       <div id="mao-defesa"></div>
+      <button id="confirmar-mao">Passar</button>
     </div>
     <button class="primario" id="rolar" aria-keyshortcuts="Space">⚄  Rolar dados</button>
     <div id="ocupar" class="so-partida" hidden>
@@ -561,11 +564,6 @@
     </div>
   </section>
 
-  <dialog id="consulta">
-    <div id="carta-duelo"></div>
-    <button id="escolher-poder"></button>
-    <button id="fechar-poder">Fechar</button>
-  </dialog>
   <dialog id="dlg-compras" aria-labelledby="compras-titulo">
     <h2 id="compras-titulo">COMPRAS</h2>
     <p id="compras-almas"></p>

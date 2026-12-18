@@ -343,18 +343,65 @@ class Duelo extends Phaser.Scene {
     }
     const podeRolar = !this.ocupado && dadosDoAtaque(ea) > 0 && ed > 0;
     const fim=!dadosDoAtaque(ea)||ed<=0;
-    document.getElementById('rolar').hidden=fim;
-    document.getElementById('magias').hidden=fim||!this.temCartas;
-    for(const lado of ['ataque','defesa']){
-      const mao=document.getElementById('mao-'+lado);
-      for(const carta of mao.querySelectorAll('button')){
-        carta.classList.toggle('escolhida',this.escolhas[lado]===carta.dataset.virar);
-        carta.hidden=this.usadas[lado] && (estado.modo==='rapida'||this.usadas[lado]===carta.dataset.virar);
-      }
-      mao.querySelector('small').textContent=this.usadas[lado]?'Já invocou':this.retorno[lado]||'';
-    }
-    document.getElementById('rolar').disabled = !podeRolar;
+    const rolar=document.getElementById('rolar');
+    rolar.hidden=fim||!!this.vezPrivada;
+    rolar.disabled=!podeRolar||!!this.vezPrivada;
     for (const b of document.querySelectorAll('#tela-batalha button:not(#rolar)')) b.disabled = this.ocupado;
+    this.exibirEscolha(fim);
+  }
+
+  iniciarEscolhas(){
+    this.escolhas={};
+    this.aberta=false;
+    // A passagem é igual com ou sem cartas, sem indicar se o jogador escolheu uma.
+    this.vezPrivada=['ataque','defesa'].find(l=>!this.usadas[l])||null;
+  }
+
+  exibirEscolha(fim){
+    const painel=document.getElementById('magias');
+    const lado=this.vezPrivada;
+    painel.hidden=fim||!lado||this.ocupado;
+    document.getElementById('recuar').hidden=(!fim&&lado==='defesa')||this.exercitos.defesa<=0;
+    for(const l of ['ataque','defesa']){
+      const mao=document.getElementById('mao-'+l);
+      mao.hidden=painel.hidden||l!==lado||!this.aberta;
+      if(mao.hidden)mao.replaceChildren();
+    }
+    if(painel.hidden)return;
+    const nome=estado.modo==='partida'?estado.nomes[lado]:(lado==='ataque'?'Atacante':'Defensor');
+    const vez=document.getElementById('vez-privada');
+    vez.textContent=nome+' · '+(lado==='ataque'?'Ataque':'Defesa');
+    const ver=document.getElementById('ver-mao'),confirmar=document.getElementById('confirmar-mao');
+    ver.hidden=this.aberta;
+    ver.onclick=()=>{this.aberta=true;this.exibirEscolha(false)};
+    confirmar.textContent=!this.aberta?'Passar':this.escolhas[lado]?'Confirmar escolha':'Sem invocação';
+    confirmar.onclick=()=>{
+      if(!this.aberta)delete this.escolhas[lado];
+      this.aberta=false;
+      this.vezPrivada=lado==='ataque'&&!this.usadas.defesa?'defesa':null;
+      this.atualizarPaineis();
+      confirmar.blur();
+    };
+    if(!this.aberta)return;
+    const mao=document.getElementById('mao-'+lado);
+    const ids=estado.modo==='rapida'?Object.keys(PODERES):estado.maos[lado];
+    if(!mao.childElementCount){
+      mao.innerHTML='<div class="fila">'+ids.map(id=>`<div class="opcao-duelo">${cartaInvocacaoHTML({id})}<button data-usar="${id}"></button></div>`).join('')+'</div><small></small>';
+    }
+    mao.querySelector('small').textContent=ids.length?(this.retorno[lado]||''):'Você não tem invocações.';
+    for(const btn of mao.querySelectorAll('[data-usar]')){
+      const marcada=this.escolhas[lado]===btn.dataset.usar;
+      btn.parentElement.classList.toggle('escolhida',marcada);
+      btn.textContent=marcada?'✓ Desmarcar':'Selecionar';
+      btn.setAttribute('aria-pressed',String(marcada));
+      btn.setAttribute('aria-label',btn.textContent+' '+PODERES[btn.dataset.usar].nome);
+    }
+  }
+
+  cobrirMao(){
+    if(!this.aberta)return;
+    this.aberta=false;
+    this.atualizarPaineis();
   }
 
   velocidade(v) {
@@ -373,35 +420,18 @@ class Duelo extends Phaser.Scene {
     this.usadas={};
     this.escolhas={};
     this.retorno={};
-    this.temCartas=false;
+    this.iniciarEscolhas();
     document.getElementById('regra').open=false;
     for(const lado of ['ataque','defesa']){
       const mao=document.getElementById('mao-'+lado);
-      const ids=estado.modo==='rapida'?Object.keys(PODERES):estado.maos[lado];
-      this.temCartas ||= ids.length>0;
-      mao.innerHTML='<b>'+(lado==='ataque'?'Ataque':'Defesa')+'</b><div class="fila">'+
-        ids.map(id=>cartaInvocacaoHTML({id})).join('')+'</div><small role="status"></small>';
-      mao.hidden=!ids.length;
       mao.onclick=e=>{
-        const carta=e.target.closest('[data-virar]');
-        if(!carta||this.ocupado)return;
-        const id=carta.dataset.virar;
-        const dlg=document.getElementById('consulta'),usar=document.getElementById('escolher-poder');
-        const area=document.getElementById('carta-duelo');
-        area.innerHTML=cartaInvocacaoHTML({id});
-        area.onclick=virarCarta;
-        const marcada=this.escolhas[lado]===id;
-        usar.hidden=!!this.usadas[lado];
-        usar.textContent=marcada?'Desmarcar':'Selecionar para '+lado;
-        usar.onclick=()=>{
-          this.escolhas[lado]=marcada?'':id;
-          this.retorno[lado]='';
-          this.atualizarPaineis();
-          dlg.close();
-        };
-        document.getElementById('fechar-poder').onclick=()=>dlg.close();
-        dlg.showModal();
-        requestAnimationFrame(()=>area.querySelector('button').click());
+        if(this.ocupado||this.vezPrivada!==lado||!this.aberta)return;
+        if(e.target.closest('[data-virar]'))return virarCarta(e);
+        const id=e.target.closest('[data-usar]')?.dataset.usar;
+        if(!id)return;
+        this.escolhas[lado]=this.escolhas[lado]===id?'':id;
+        this.retorno[lado]='';
+        this.exibirEscolha(false);
       };
     }
     this.atacanteId = estado.atacanteId;
@@ -422,7 +452,7 @@ class Duelo extends Phaser.Scene {
 
   // ---------- o ataque ----------
   async atacar() {
-    if (this.ocupado) return;
+    if (this.ocupado||this.vezPrivada) return;
     const nAtaque = dadosDoAtaque(this.exercitos.ataque);
     const nDefesa = dadosDaDefesa(this.exercitos.defesa);
     if (!nAtaque || !nDefesa) return;
@@ -536,6 +566,7 @@ class Duelo extends Phaser.Scene {
     }
 
     this.ocupado = false;
+    this.iniciarEscolhas();
     this.atualizarPaineis();
     if (this.exercitos.defesa <= 0 || dadosDoAtaque(this.exercitos.ataque) === 0) {
       estado.aoAcabar?.({ conquistou: this.exercitos.defesa <= 0 });
@@ -1038,6 +1069,9 @@ function ligarOpcoes() {
 
 // ---------- batalha ----------
 function ligarBatalha() {
+  document.addEventListener('visibilitychange',()=>{
+    if(document.hidden&&!document.getElementById('tela-batalha').hidden)cena?.cobrirMao();
+  });
   document.getElementById('rolar').addEventListener('click', () => cena?.atacar());
   document.getElementById('nova').addEventListener('click', () => cena?.novo());
   window.addEventListener('keydown', (e) => {

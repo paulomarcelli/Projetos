@@ -11,63 +11,64 @@ export const FACCOES = {
 };
 
 export const REGIOES = {
-  norte: { nome: 'Terras do Norte', bonus: 4 },
-  narnia: { nome: 'Reino de Nárnia', bonus: 5 },
-  telmar: { nome: 'Terras de Telmar', bonus: 4 },
-  arquelandia: { nome: 'Arquelândia', bonus: 3 },
-  calormania: { nome: 'Calormânia', bonus: 5 },
-  ilhas: { nome: 'Ilhas Orientais', bonus: 3 },
+  norte: { nome: 'Norte Gelado', bonus: 4 },
+  oeste: { nome: 'Oeste Selvagem', bonus: 3 },
+  narnia: { nome: 'Nárnia Central', bonus: 5 },
+  sul: { nome: 'Sul Dourado', bonus: 7 },
+  leste: { nome: 'Leste Marítimo', bonus: 4 },
+  sub: { nome: 'Subterrâneo', bonus: 3 },
 };
 
-// [id, nome, região, x, y (em % do mapa), símbolo da carta]
+// Mapa v3 (docs/referencias/mapa-war-narnia-v3.webp, 1600×900).
+// [id, nome, região, x, y (a bolinha do território, em px do mapa), símbolo da carta]
 const LINHAS = [
-  ['ettinsmoor', 'Ettinsmoor', 'norte', 620, 128, 'escudo'],
-  ['harfang', 'Harfang', 'norte', 800, 118, 'lampiao'],
-  ['terras-dos-gigantes', 'Terras dos Gigantes', 'norte', 970, 136, 'espada'],
-  ['pico-gelado', 'Pico Gelado', 'norte', 1112, 150, 'lampiao'],
-  ['passagem-do-norte', 'Passagem do Norte', 'norte', 685, 200, 'escudo'],
-  ['desfiladeiro-branco', 'Desfiladeiro Branco', 'norte', 885, 200, 'espada'],
-  ['lago-congelado', 'Lago Congelado', 'norte', 1028, 218, 'escudo'],
+  ['ermo-do-norte', 'Ermo do Norte', 'norte', 343, 167, 'espada'],
+  ['castelo-da-feiticeira', 'Castelo da Feiticeira Branca', 'norte', 557, 169, 'escudo'],
+  ['campos-de-gelo', 'Campos de Gelo', 'norte', 760, 166, 'lampiao'],
+  ['penhascos-do-norte', 'Penhascos do Norte', 'norte', 930, 177, 'espada'],
+  ['passagem-do-norte', 'Passagem do Norte', 'norte', 1082, 193, 'escudo'],
+  ['ettinsmoor', 'Ettinsmoor', 'norte', 777, 252, 'lampiao'],
+  ['ruinas-de-harfang', 'Ruínas de Harfang', 'norte', 1039, 266, 'espada'],
 
-  ['lantern-waste', 'Lantern Waste', 'narnia', 604, 322, 'lampiao'],
-  ['vaus-de-beruna', 'Vaus de Beruna', 'narnia', 832, 326, 'escudo'],
-  ['grande-rio', 'Grande Rio', 'narnia', 946, 322, 'espada'],
-  ['cair-paravel', 'Cair Paravel', 'narnia', 1043, 356, 'espada'],
-  ['bosques-de-narnia', 'Bosques de Nárnia', 'narnia', 693, 388, 'lampiao'],
-  ['mesa-de-pedra', 'Mesa de Pedra', 'narnia', 815, 432, 'escudo'],
-  ['how-de-aslan', 'How de Aslan', 'narnia', 950, 436, 'espada'],
+  ['ermo-do-lampiao', 'Ermo do Lampião', 'oeste', 245, 216, 'escudo'],
+  ['grandes-bosques', 'Grandes Bosques', 'oeste', 358, 275, 'lampiao'],
+  ['charneca-ocidental', 'Charneca Ocidental', 'oeste', 186, 348, 'espada'],
+  ['passagem-do-oeste', 'Passagem do Oeste', 'oeste', 419, 376, 'escudo'],
+  ['terras-do-oeste', 'Terras do Oeste', 'oeste', 289, 410, 'lampiao'],
+  ['montanhas-ocidentais', 'Montanhas Ocidentais', 'oeste', 231, 525, 'espada'],
+  ['campina-ocidental', 'Campina Ocidental', 'oeste', 380, 515, 'escudo'],
 
-  ['castelo-de-telmar', 'Castelo de Telmar', 'telmar', 220, 358, 'escudo'],
-  ['ruinas-de-telmar', 'Ruínas de Telmar', 'telmar', 435, 350, 'espada'],
-  ['floresta-ocidental', 'Floresta Ocidental', 'telmar', 340, 414, 'escudo'],
-  ['vale-telmarino', 'Vale Telmarino', 'telmar', 453, 462, 'espada'],
-  ['porto-ocidental', 'Porto Ocidental', 'telmar', 220, 490, 'lampiao'],
-  ['fortaleza-do-mar', 'Fortaleza do Mar', 'telmar', 345, 560, 'lampiao'],
-  ['montanhas-ocidentais', 'Montanhas Ocidentais', 'telmar', 500, 545, 'escudo'],
+  ['lantern-waste', 'Lantern Waste', 'narnia', 562, 323, 'lampiao'],
+  ['bosque-entre-os-mundos', 'Bosque entre os Mundos', 'narnia', 708, 356, 'espada'],
+  ['rio-shribble', 'Rio Shribble', 'narnia', 937, 391, 'escudo'],
+  ['colinas-de-arquelandia', 'Colinas de Arquelândia', 'narnia', 553, 421, 'lampiao'],
+  ['cair-paravel', 'Cair Paravel', 'narnia', 820, 446, 'espada'],
+  ['planicies-de-narnia', 'Planícies de Nárnia', 'narnia', 697, 498, 'escudo'],
+  ['ponte-de-beruna', 'Ponte de Beruna', 'narnia', 941, 500, 'lampiao'],
 
-  ['anvard', 'Anvard', 'arquelandia', 633, 520, 'lampiao'],
-  ['vale-verde', 'Vale Verde', 'arquelandia', 787, 538, 'espada'],
-  ['rio-das-colinas', 'Rio das Colinas', 'arquelandia', 928, 540, 'escudo'],
-  ['fortaleza-da-fronteira', 'Fortaleza da Fronteira', 'arquelandia', 1050, 536, 'lampiao'],
-  ['passagem-sul', 'Passagem Sul', 'arquelandia', 640, 590, 'espada'],
-  ['colinas-de-arquelandia', 'Colinas de Arquelândia', 'arquelandia', 803, 596, 'escudo'],
-  ['campo-real', 'Campo Real', 'arquelandia', 997, 614, 'lampiao'],
+  ['calormania', 'Calormânia', 'sul', 440, 593, 'espada'],
+  ['tashbaan', 'Tashbaan', 'sul', 603, 598, 'escudo'],
+  ['deserto-do-sul', 'Deserto do Sul', 'sul', 755, 607, 'lampiao'],
+  ['costa-dourada', 'Costa Dourada', 'sul', 897, 609, 'espada'],
+  ['terras-do-sul', 'Terras do Sul', 'sul', 469, 723, 'escudo'],
+  ['floresta-selvagem', 'Floresta Selvagem', 'sul', 681, 741, 'lampiao'],
+  ['montanhas-do-sul', 'Montanhas do Sul', 'sul', 853, 735, 'espada'],
 
-  ['deserto-de-calormania', 'Deserto de Calormânia', 'calormania', 573, 688, 'escudo'],
-  ['estrada-das-caravanas', 'Estrada das Caravanas', 'calormania', 800, 698, 'espada'],
-  ['rio-calormeno', 'Rio Calormeno', 'calormania', 978, 698, 'espada'],
-  ['cidade-murada', 'Cidade Murada', 'calormania', 1118, 702, 'escudo'],
-  ['oasis-dourado', 'Oásis Dourado', 'calormania', 686, 772, 'lampiao'],
-  ['tashbaan', 'Tashbaan', 'calormania', 903, 782, 'espada'],
-  ['costa-sul', 'Costa Sul', 'calormania', 1056, 776, 'lampiao'],
+  ['galma', 'Galma', 'leste', 1218, 252, 'escudo'],
+  ['terebintia', 'Terebintia', 'leste', 1343, 264, 'lampiao'],
+  ['ilhas-solitarias', 'Ilhas Solitárias', 'leste', 1093, 403, 'espada'],
+  ['mar-oriental', 'Mar Oriental', 'leste', 1283, 357, 'escudo'],
+  ['ilha-de-ramandu', 'Ilha de Ramandu', 'leste', 1372, 416, 'lampiao'],
+  ['arquipelago-da-manha', 'Arquipélago da Manhã', 'leste', 1234, 503, 'espada'],
+  ['fim-do-mundo', 'Fim do Mundo', 'leste', 1477, 533, 'escudo'],
 
-  ['ilhas-solitarias', 'Ilhas Solitárias', 'ilhas', 1236, 298, 'lampiao'],
-  ['felimath', 'Felimath', 'ilhas', 1382, 336, 'espada'],
-  ['avra', 'Avra', 'ilhas', 1190, 438, 'escudo'],
-  ['doorn', 'Doorn', 'ilhas', 1333, 462, 'lampiao'],
-  ['terebintia', 'Terebintia', 'ilhas', 1440, 550, 'escudo'],
-  ['galma', 'Galma', 'ilhas', 1253, 580, 'espada'],
-  ['ilha-oriental', 'Ilha Oriental', 'ilhas', 1397, 700, 'lampiao'],
+  ['sob-a-terra', 'Sob a Terra', 'sub', 1058, 651, 'lampiao'],
+  ['bismo', 'Bismo', 'sub', 1242, 644, 'espada'],
+  ['cavernas-profundas', 'Cavernas Profundas', 'sub', 1343, 660, 'escudo'],
+  ['reino-de-harfang', 'Reino de Harfang', 'sub', 1044, 768, 'lampiao'],
+  ['vale-dos-gigantes', 'Vale dos Gigantes', 'sub', 1194, 764, 'espada'],
+  ['poco-das-sombras', 'Poço das Sombras', 'sub', 1352, 771, 'escudo'],
+  ['porta-subterranea', 'Porta Subterrânea', 'sub', 1450, 803, 'lampiao'],
 ];
 
 export const LARGURA_MAPA = 1600;
@@ -76,50 +77,54 @@ export const TERRITORIOS = Object.fromEntries(
   LINHAS.map(([id, nome, regiao, x, y, simbolo]) => [id, { id, nome, regiao, x, y, simbolo }]),
 );
 
-// Fronteiras desenhadas no mapa novo (terra) e as rotas tracejadas dos barcos (mar).
+// Fronteiras de terra (bordas desenhadas no mapa v3) e rotas dos barcos (os tracejados com porto nas pontas).
 const TERRA = [
-  // Terras do Norte
-  'ettinsmoor harfang', 'ettinsmoor passagem-do-norte', 'harfang passagem-do-norte', 'harfang desfiladeiro-branco',
-  'harfang terras-dos-gigantes', 'terras-dos-gigantes desfiladeiro-branco', 'terras-dos-gigantes pico-gelado',
-  'terras-dos-gigantes lago-congelado', 'pico-gelado lago-congelado', 'desfiladeiro-branco lago-congelado',
-  'passagem-do-norte desfiladeiro-branco',
-  // Norte ↔ Nárnia e Telmar
-  'passagem-do-norte lantern-waste', 'passagem-do-norte vaus-de-beruna', 'desfiladeiro-branco vaus-de-beruna',
-  'desfiladeiro-branco grande-rio', 'lago-congelado grande-rio', 'lago-congelado cair-paravel',
-  'ettinsmoor ruinas-de-telmar',
-  // Reino de Nárnia
-  'lantern-waste vaus-de-beruna', 'lantern-waste bosques-de-narnia', 'vaus-de-beruna grande-rio',
-  'vaus-de-beruna bosques-de-narnia', 'vaus-de-beruna mesa-de-pedra', 'grande-rio cair-paravel',
-  'grande-rio how-de-aslan', 'cair-paravel how-de-aslan', 'bosques-de-narnia mesa-de-pedra', 'mesa-de-pedra how-de-aslan',
-  // Terras de Telmar
-  'castelo-de-telmar ruinas-de-telmar', 'castelo-de-telmar floresta-ocidental', 'castelo-de-telmar porto-ocidental',
-  'ruinas-de-telmar floresta-ocidental', 'ruinas-de-telmar vale-telmarino', 'floresta-ocidental vale-telmarino',
-  'floresta-ocidental porto-ocidental', 'floresta-ocidental fortaleza-do-mar', 'porto-ocidental fortaleza-do-mar',
-  'fortaleza-do-mar montanhas-ocidentais', 'vale-telmarino montanhas-ocidentais', 'fortaleza-do-mar vale-telmarino',
-  // Telmar ↔ Nárnia, Arquelândia e Calormânia
-  'ruinas-de-telmar lantern-waste', 'vale-telmarino bosques-de-narnia', 'montanhas-ocidentais anvard',
-  'montanhas-ocidentais passagem-sul', 'montanhas-ocidentais deserto-de-calormania',
-  // Nárnia ↔ Arquelândia
-  'bosques-de-narnia anvard', 'mesa-de-pedra vale-verde', 'how-de-aslan rio-das-colinas', 'how-de-aslan fortaleza-da-fronteira',
-  // Arquelândia
-  'anvard vale-verde', 'anvard passagem-sul', 'vale-verde rio-das-colinas', 'vale-verde colinas-de-arquelandia',
-  'vale-verde passagem-sul', 'passagem-sul colinas-de-arquelandia', 'rio-das-colinas fortaleza-da-fronteira',
-  'rio-das-colinas campo-real', 'rio-das-colinas colinas-de-arquelandia', 'colinas-de-arquelandia campo-real',
-  'fortaleza-da-fronteira campo-real',
-  // Arquelândia ↔ Calormânia
-  'passagem-sul deserto-de-calormania', 'colinas-de-arquelandia estrada-das-caravanas',
-  'colinas-de-arquelandia rio-calormeno', 'campo-real rio-calormeno', 'campo-real cidade-murada',
-  // Calormânia
-  'deserto-de-calormania estrada-das-caravanas', 'deserto-de-calormania oasis-dourado', 'estrada-das-caravanas oasis-dourado',
-  'estrada-das-caravanas rio-calormeno', 'estrada-das-caravanas tashbaan', 'oasis-dourado tashbaan',
-  'rio-calormeno cidade-murada', 'rio-calormeno costa-sul', 'rio-calormeno tashbaan', 'cidade-murada costa-sul',
-  'tashbaan costa-sul',
+  // Norte Gelado
+  'ermo-do-norte castelo-da-feiticeira', 'castelo-da-feiticeira campos-de-gelo', 'castelo-da-feiticeira ettinsmoor',
+  'campos-de-gelo penhascos-do-norte', 'campos-de-gelo ettinsmoor', 'penhascos-do-norte passagem-do-norte',
+  'penhascos-do-norte ettinsmoor', 'penhascos-do-norte ruinas-de-harfang', 'passagem-do-norte ruinas-de-harfang',
+  'ettinsmoor ruinas-de-harfang',
+  // Norte ↔ Oeste, Nárnia e Leste
+  'ermo-do-norte ermo-do-lampiao', 'ermo-do-norte grandes-bosques', 'ermo-do-norte lantern-waste',
+  'castelo-da-feiticeira lantern-waste', 'castelo-da-feiticeira bosque-entre-os-mundos',
+  'ettinsmoor bosque-entre-os-mundos', 'ettinsmoor rio-shribble',
+  'passagem-do-norte galma', 'ruinas-de-harfang galma', 'ruinas-de-harfang ilhas-solitarias',
+  // Oeste Selvagem
+  'ermo-do-lampiao grandes-bosques', 'ermo-do-lampiao charneca-ocidental', 'grandes-bosques charneca-ocidental',
+  'grandes-bosques passagem-do-oeste', 'charneca-ocidental terras-do-oeste', 'charneca-ocidental montanhas-ocidentais',
+  'passagem-do-oeste terras-do-oeste', 'passagem-do-oeste campina-ocidental', 'terras-do-oeste montanhas-ocidentais',
+  'terras-do-oeste campina-ocidental', 'montanhas-ocidentais campina-ocidental',
+  // Oeste ↔ Nárnia e Sul
+  'passagem-do-oeste lantern-waste', 'passagem-do-oeste colinas-de-arquelandia',
+  'campina-ocidental colinas-de-arquelandia', 'campina-ocidental calormania',
+  // Nárnia Central
+  'lantern-waste bosque-entre-os-mundos', 'lantern-waste colinas-de-arquelandia', 'bosque-entre-os-mundos rio-shribble',
+  'bosque-entre-os-mundos colinas-de-arquelandia', 'bosque-entre-os-mundos planicies-de-narnia',
+  'rio-shribble cair-paravel', 'rio-shribble ponte-de-beruna', 'colinas-de-arquelandia planicies-de-narnia',
+  'cair-paravel planicies-de-narnia', 'cair-paravel ponte-de-beruna', 'planicies-de-narnia ponte-de-beruna',
+  // Nárnia ↔ Sul e Leste
+  'colinas-de-arquelandia calormania', 'planicies-de-narnia calormania', 'planicies-de-narnia tashbaan',
+  'planicies-de-narnia deserto-do-sul', 'planicies-de-narnia costa-dourada', 'ponte-de-beruna costa-dourada',
+  'ponte-de-beruna ilhas-solitarias',
+  // Sul Dourado
+  'calormania tashbaan', 'calormania terras-do-sul', 'tashbaan deserto-do-sul', 'tashbaan terras-do-sul',
+  'tashbaan floresta-selvagem', 'deserto-do-sul costa-dourada', 'deserto-do-sul floresta-selvagem',
+  'deserto-do-sul montanhas-do-sul', 'costa-dourada montanhas-do-sul', 'terras-do-sul floresta-selvagem',
+  'floresta-selvagem montanhas-do-sul',
+  // Leste Marítimo
+  'galma terebintia', 'galma mar-oriental', 'galma ilhas-solitarias', 'terebintia mar-oriental',
+  'ilhas-solitarias mar-oriental', 'mar-oriental ilha-de-ramandu', 'mar-oriental arquipelago-da-manha',
+  'ilha-de-ramandu arquipelago-da-manha',
+  // Subterrâneo
+  'sob-a-terra bismo', 'sob-a-terra reino-de-harfang', 'sob-a-terra vale-dos-gigantes', 'bismo cavernas-profundas',
+  'bismo vale-dos-gigantes', 'cavernas-profundas vale-dos-gigantes', 'cavernas-profundas poco-das-sombras',
+  'cavernas-profundas porta-subterranea', 'reino-de-harfang vale-dos-gigantes', 'vale-dos-gigantes poco-das-sombras',
+  'poco-das-sombras porta-subterranea',
 ];
 const MAR = [
-  'fortaleza-do-mar tashbaan', 'cair-paravel ilhas-solitarias', 'cair-paravel avra', 'fortaleza-da-fronteira avra',
-  'fortaleza-da-fronteira galma', 'cidade-murada galma', 'cidade-murada ilha-oriental',
-  'ilhas-solitarias felimath', 'ilhas-solitarias avra', 'felimath doorn', 'avra doorn', 'avra galma', 'doorn galma',
-  'doorn terebintia', 'galma ilha-oriental', 'terebintia ilha-oriental', 'felimath terebintia',
+  'passagem-do-norte terebintia', 'terebintia ilha-de-ramandu', 'ilhas-solitarias arquipelago-da-manha',
+  'arquipelago-da-manha fim-do-mundo', 'ilha-de-ramandu fim-do-mundo', 'costa-dourada sob-a-terra',
+  'montanhas-do-sul reino-de-harfang',
 ];
 
 export const VIZINHOS = Object.fromEntries(Object.keys(TERRITORIOS).map((id) => [id, new Set()]));

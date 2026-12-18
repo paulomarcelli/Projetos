@@ -433,7 +433,10 @@ function salvar() {
 function carregar() {
   try {
     const s = localStorage.getItem(CHAVE);
-    return s ? JSON.parse(s) : null;
+    const p = s ? JSON.parse(s) : null;
+    // partida salva num mapa antigo: territórios que não existem mais, então não dá para continuar
+    if (p && !Object.keys(p.dono ?? {}).every((id) => TERRITORIOS[id])) return null;
+    return p;
   } catch {
     return null;
   }

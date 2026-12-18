@@ -35,9 +35,9 @@ m.proximaFase(p); // passa a vez: ganha carta
 assert.equal(p.jogadores[j].cartas.length, 1);
 
 // troca: 3 iguais e 3 diferentes valem; 2+1 não
-assert.ok(m.trocaValida(['cair-paravel', 'grande-rio', 'how-de-aslan'])); // espada x3
-assert.ok(m.trocaValida(['cair-paravel', 'mesa-de-pedra', 'lantern-waste'])); // espada, escudo, lampião
-assert.ok(!m.trocaValida(['cair-paravel', 'grande-rio', 'mesa-de-pedra']));
-assert.ok(m.trocaValida(['coringa-1', 'grande-rio', 'mesa-de-pedra']));
+assert.ok(m.trocaValida(['cair-paravel', 'bosque-entre-os-mundos', 'ermo-do-norte'])); // espada x3
+assert.ok(m.trocaValida(['cair-paravel', 'rio-shribble', 'lantern-waste'])); // espada, escudo, lampião
+assert.ok(!m.trocaValida(['cair-paravel', 'bosque-entre-os-mundos', 'rio-shribble']));
+assert.ok(m.trocaValida(['coringa-1', 'bosque-entre-os-mundos', 'rio-shribble']));
 assert.deepEqual([0, 1, 5, 6, 7].map(m.valorDaTroca), [4, 6, 15, 20, 25]);
 console.log('partida: ok');

@@ -384,6 +384,30 @@ faixa_sob = arr[y0:y1, 1019:1049].copy()
 arr[y0:y1, 1019:1046] = faixa_sob[:, 3:30]
 arr[y0:y1, 1046:1049] = arr[y0:y1, 1049:1050]  # a coluna limpa entre o "b" e o "a"
 
+# ---------- 7. áreas sem nome juntadas ao vizinho ----------
+# o deserto no alto do Sul Dourado não tem nome: some a borda dele com Calormânia e ele vira Calormânia
+BORDAS_APAGAR = [
+    [(447, 536), (460, 544), (472, 550), (484, 556), (500, 560), (512, 568), (522, 571)],
+]
+Lb = color.rgb2lab(arr)[..., 0]
+Lb_local = filters.gaussian(Lb, 4)
+deserto = arr[478:500, 505:545].copy()
+for caminho in BORDAS_APAGAR:
+    perto = np.full((H, W), np.inf)
+    for (xa, ya), (xb, yb) in zip(caminho, caminho[1:]):
+        for t in np.linspace(0, 1, int(np.hypot(xb - xa, yb - ya)) + 1):
+            cx, cy = xa + (xb - xa) * t, ya + (yb - ya) * t
+            perto = np.minimum(perto, np.hypot(xx - cx, yy - cy))
+    # a borda tem miolo escuro e brilho claro dos lados: sai a faixa de 4 px e, até 9 px, o que destoa do chão
+    linha_b = (perto <= 4) | ((perto <= 9) & (np.abs(Lb - Lb_local) > 5))
+    linha_b = morphology.closing(linha_b, morphology.disk(1)) & (perto <= 9)
+    # cobre com o chão do próprio deserto, um pouco acima e à direita, com a beirada esfumada
+    # (o inpainting alongava a borda em vez de apagar)
+    dy, dx = -18, 10
+    alfa = np.clip(filters.gaussian(linha_b.astype(float), 1.5) * 1.6, 0, 1)
+    ys, xs = np.nonzero(alfa > 0.01)
+    arr[ys, xs] = arr[ys, xs] * (1 - alfa[ys, xs, None]) + arr[ys + dy, xs + dx] * alfa[ys, xs, None]
+
 Image.fromarray((np.clip(arr, 0, 1) * 255).astype(np.uint8)).save(SAIDA, quality=92)
 json.dump(
     {'territorios': [dict(id=t[0], nome=t[1], regiao=t[2], x=t[3], y=t[4]) for t in TERRITORIOS],

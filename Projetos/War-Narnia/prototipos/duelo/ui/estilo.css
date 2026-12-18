@@ -241,3 +241,33 @@ dialog::backdrop{background:#180c09bf}
  #suporte #mao li:not(.vazio){width:132px;margin:0}
  #suporte .mao-cartas li:not(.vazio):is(:hover,:focus-within,:has(.marcada)){transform:translateY(-20px)}
 }
+
+/* Ações sob o pergaminho e montes alinhados ao centro do mapa. */
+#acoes-cartas{
+  order:3;padding:12px;border:3px double #c7995b;
+  background:linear-gradient(#32180cc9,#190c06de),url(wood.webp) center/cover;
+  box-shadow:0 3px 8px #160a06;color:#f6ddb1;
+}
+#acoes-cartas .recursos,#linha-troca{display:flex;align-items:center;justify-content:space-between;gap:6px}
+#acoes-cartas .recursos{font-size:clamp(.8rem,.98vw,1rem);flex-wrap:wrap;margin-bottom:10px}
+#acoes-cartas b{color:#ffda82;font-size:1.13em}
+#linha-troca button{flex:1;padding:8px 2px;font-size:clamp(.79rem,1vw,1rem)}
+#acoes-cartas .aviso-cartas{font-size:.85rem;line-height:1.3;margin:10px 0 0}
+#registro{order:4}
+#suporte .suporte-placa,#suporte .montes{justify-content:center}
+#suporte .montes{flex-wrap:nowrap}
+#suporte .monte{flex:1;min-width:0}
+#suporte .mao-cartas{padding-bottom:.35rem}
+#suporte .ver{min-height:26px;padding:3px 15px}
+@media(min-width:1001px){
+ #tela-mapa{min-height:100dvh;padding-bottom:4px}
+ #tela-mapa .mesa{margin-top:auto}
+ #suporte{width:calc(100% - clamp(300px,24vw,415px) - 12px);align-self:flex-start;padding:4px 10px}
+ #suporte .prateleira{right:0}
+ #suporte .monte{min-width:158px;padding:5px 14px}
+}
+@media(max-width:1000px){
+ #acoes-cartas{padding:8px 12px}
+ #suporte .montes{max-width:100%}
+ #suporte .monte{padding:6px;gap:4px}
+}

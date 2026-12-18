@@ -576,6 +576,36 @@ dialog::backdrop{background:#180c09bf}
  #suporte #mao li:not(.vazio){width:132px;margin:0}
  #suporte .mao-cartas li:not(.vazio):is(:hover,:focus-within,:has(.marcada)){transform:translateY(-20px)}
 }
+
+/* Ações sob o pergaminho e montes alinhados ao centro do mapa. */
+#acoes-cartas{
+  order:3;padding:12px;border:3px double #c7995b;
+  background:linear-gradient(#32180cc9,#190c06de),url(data:image/webp;base64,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) center/cover;
+  box-shadow:0 3px 8px #160a06;color:#f6ddb1;
+}
+#acoes-cartas .recursos,#linha-troca{display:flex;align-items:center;justify-content:space-between;gap:6px}
+#acoes-cartas .recursos{font-size:clamp(.8rem,.98vw,1rem);flex-wrap:wrap;margin-bottom:10px}
+#acoes-cartas b{color:#ffda82;font-size:1.13em}
+#linha-troca button{flex:1;padding:8px 2px;font-size:clamp(.79rem,1vw,1rem)}
+#acoes-cartas .aviso-cartas{font-size:.85rem;line-height:1.3;margin:10px 0 0}
+#registro{order:4}
+#suporte .suporte-placa,#suporte .montes{justify-content:center}
+#suporte .montes{flex-wrap:nowrap}
+#suporte .monte{flex:1;min-width:0}
+#suporte .mao-cartas{padding-bottom:.35rem}
+#suporte .ver{min-height:26px;padding:3px 15px}
+@media(min-width:1001px){
+ #tela-mapa{min-height:100dvh;padding-bottom:4px}
+ #tela-mapa .mesa{margin-top:auto}
+ #suporte{width:calc(100% - clamp(300px,24vw,415px) - 12px);align-self:flex-start;padding:4px 10px}
+ #suporte .prateleira{right:0}
+ #suporte .monte{min-width:158px;padding:5px 14px}
+}
+@media(max-width:1000px){
+ #acoes-cartas{padding:8px 12px}
+ #suporte .montes{max-width:100%}
+ #suporte .monte{padding:6px;gap:4px}
+}
 </style></head>
 <body>
   <section class="tela" id="tela-inicio">
@@ -691,14 +721,25 @@ dialog::backdrop{background:#180c09bf}
           <button class="primario" id="proxima">PRÓXIMA FASE ▶</button>
         </div>
         <details class="placar" open><summary>Exércitos dos jogadores</summary><ul class="jogadores" id="jogadores" aria-label="Jogadores"></ul></details>
+        <section id="acoes-cartas" aria-label="Recursos e ações de cartas">
+          <div class="recursos">
+            <span>Baralho <b id="baralho-n">44</b></span>
+            <span>Almas <b id="almas-n">0</b>/6</span>
+            <span>Próxima troca <b id="troca-valor">+4</b></span>
+          </div>
+          <div id="linha-troca">
+            <button id="trocar-cartas" disabled>TROCAR 3</button>
+            <button id="abrir-compras">COMPRAS</button>
+          </div>
+          <p class="aviso-cartas" id="aviso-cartas" role="status" hidden></p>
+        </section>
         <p class="nota" id="registro" aria-live="polite"></p>
       </aside>
     </div>
 
     <!-- a mão do jogador: uma tábua de madeira com dois montes; clicar num monte abre as cartas -->
-    <div class="suporte" id="suporte" aria-labelledby="cartas-de">
+    <div class="suporte" id="suporte" role="region" aria-label="Cartas">
       <div class="suporte-placa">
-        <h3 id="cartas-de">Mão</h3>
         <div class="montes" role="group" aria-label="Montes de cartas">
           <button class="monte" id="monte-territorio" aria-expanded="true" aria-controls="mao">
             <span class="carta verso mini" aria-hidden="true"><span>WAR</span><span>NÁRNIA</span></span>
@@ -709,17 +750,7 @@ dialog::backdrop{background:#180c09bf}
             <span>INVOCAÇÕES<br /><b id="n-invocacao">0</b> <small>cartas</small></span>
           </button>
         </div>
-        <div class="suporte-info">
-          <span class="troca" id="linha-troca">
-            <span class="info">PRÓXIMA TROCA<br /><b id="troca-valor">+4</b></span>
-            <button id="trocar-cartas" disabled>TROCAR 3</button>
-          </span>
-          <span class="info">BARALHO<br /><b id="baralho-n">44</b></span>
-          <span class="info">ALMAS<br /><b id="almas-n">0</b><small>/6</small></span>
-          <button id="abrir-compras">COMPRAS</button>
-        </div>
       </div>
-      <p class="aviso-cartas" id="aviso-cartas" role="status"></p>
       <div class="prateleira">
         <ul class="mao-cartas" id="mao" aria-label="Cartas de território na mão"></ul>
         <ul class="mao-cartas" id="invocacoes" aria-label="Cartas de invocação" hidden></ul>
@@ -2020,7 +2051,7 @@ function desenharMao() {
   $('n-territorio').textContent = jog.cartas.length;
   $('n-invocacao').textContent = jog.invocacoes?.length ?? 0;
   $('suporte').classList.toggle('chama', trocaObrigatoria(p) || (p.fase === 'reforcar' && temTroca(jog.cartas)));
-  $('cartas-de').textContent = `Mão de ${jog.nome}`;
+  $('aviso-cartas').hidden = monteAberto !== 'territorio';
   $('baralho-n').textContent = p.baralho.length;
   $('troca-valor').textContent = `+${valorDaTroca(p.trocasFeitas)}`;
   $('almas-n').textContent = jog.almas;
@@ -2292,7 +2323,7 @@ lupa.onclick=e=>{
   else lupa.close();
 };
 document.addEventListener('click',e=>{
-  if(!monteAberto || e.composedPath().some(el=>el===lupa||el===$('suporte')))return;
+  if(!monteAberto || e.composedPath().some(el=>el===lupa||el===$('suporte')||el===$('acoes-cartas')))return;
   abrirMonte(monteAberto);
 });
 $('suporte').addEventListener('click',e=>{

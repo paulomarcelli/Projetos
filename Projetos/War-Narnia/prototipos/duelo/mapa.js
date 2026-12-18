@@ -334,7 +334,7 @@ function desenharMao() {
   $('n-territorio').textContent = jog.cartas.length;
   $('n-invocacao').textContent = jog.invocacoes?.length ?? 0;
   $('suporte').classList.toggle('chama', trocaObrigatoria(p) || (p.fase === 'reforcar' && temTroca(jog.cartas)));
-  $('cartas-de').textContent = `Mão de ${jog.nome}`;
+  $('aviso-cartas').hidden = monteAberto !== 'territorio';
   $('baralho-n').textContent = p.baralho.length;
   $('troca-valor').textContent = `+${valorDaTroca(p.trocasFeitas)}`;
   $('almas-n').textContent = jog.almas;
@@ -606,7 +606,7 @@ lupa.onclick=e=>{
   else lupa.close();
 };
 document.addEventListener('click',e=>{
-  if(!monteAberto || e.composedPath().some(el=>el===lupa||el===$('suporte')))return;
+  if(!monteAberto || e.composedPath().some(el=>el===lupa||el===$('suporte')||el===$('acoes-cartas')))return;
   abrirMonte(monteAberto);
 });
 $('suporte').addEventListener('click',e=>{

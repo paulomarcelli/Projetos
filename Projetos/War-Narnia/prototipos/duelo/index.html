@@ -448,14 +448,25 @@
           <button class="primario" id="proxima">PRÓXIMA FASE ▶</button>
         </div>
         <details class="placar" open><summary>Exércitos dos jogadores</summary><ul class="jogadores" id="jogadores" aria-label="Jogadores"></ul></details>
+        <section id="acoes-cartas" aria-label="Recursos e ações de cartas">
+          <div class="recursos">
+            <span>Baralho <b id="baralho-n">44</b></span>
+            <span>Almas <b id="almas-n">0</b>/6</span>
+            <span>Próxima troca <b id="troca-valor">+4</b></span>
+          </div>
+          <div id="linha-troca">
+            <button id="trocar-cartas" disabled>TROCAR 3</button>
+            <button id="abrir-compras">COMPRAS</button>
+          </div>
+          <p class="aviso-cartas" id="aviso-cartas" role="status" hidden></p>
+        </section>
         <p class="nota" id="registro" aria-live="polite"></p>
       </aside>
     </div>
 
     <!-- a mão do jogador: uma tábua de madeira com dois montes; clicar num monte abre as cartas -->
-    <div class="suporte" id="suporte" aria-labelledby="cartas-de">
+    <div class="suporte" id="suporte" role="region" aria-label="Cartas">
       <div class="suporte-placa">
-        <h3 id="cartas-de">Mão</h3>
         <div class="montes" role="group" aria-label="Montes de cartas">
           <button class="monte" id="monte-territorio" aria-expanded="true" aria-controls="mao">
             <span class="carta verso mini" aria-hidden="true"><span>WAR</span><span>NÁRNIA</span></span>
@@ -466,17 +477,7 @@
             <span>INVOCAÇÕES<br /><b id="n-invocacao">0</b> <small>cartas</small></span>
           </button>
         </div>
-        <div class="suporte-info">
-          <span class="troca" id="linha-troca">
-            <span class="info">PRÓXIMA TROCA<br /><b id="troca-valor">+4</b></span>
-            <button id="trocar-cartas" disabled>TROCAR 3</button>
-          </span>
-          <span class="info">BARALHO<br /><b id="baralho-n">44</b></span>
-          <span class="info">ALMAS<br /><b id="almas-n">0</b><small>/6</small></span>
-          <button id="abrir-compras">COMPRAS</button>
-        </div>
       </div>
-      <p class="aviso-cartas" id="aviso-cartas" role="status"></p>
       <div class="prateleira">
         <ul class="mao-cartas" id="mao" aria-label="Cartas de território na mão"></ul>
         <ul class="mao-cartas" id="invocacoes" aria-label="Cartas de invocação" hidden></ul>

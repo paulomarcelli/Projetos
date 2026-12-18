@@ -1,7 +1,8 @@
+import { arena, nau } from './naval.js';
 import { PODERES, comprarInvocacao } from './regras.js';
 // Telas da partida offline: montar os jogadores, sorteio das cartas, o mapa e a ponte com o duelo.
 import {
-  FACCOES, REGIOES, TERRITORIOS, VIZINHOS, ROTAS, LARGURA_MAPA, ALTURA_MAPA,
+  NAVAL, PORTOS, porto, reserva, ativarNavios, ordemNaval, estaleiro, transportar, desafiar, bloqueado, FACCOES, REGIOES, TERRITORIOS, VIZINHOS, ROTAS, LARGURA_MAPA, ALTURA_MAPA,
   sortearFaccoes, novaPartida, jogadorDaVez, territoriosDe, regioesDominadas, colocar, podeAtacarDe, alvosDe,
   proximaFase, remanejar, registrarRolada, maxOcupar, ocupar, trocaValida, valorDaTroca, trocar, trocaObrigatoria, simboloDe,
 } from './partida.js';
@@ -88,6 +89,7 @@ function comecarPartida() {
   const faccoes = sortearFaccoes(escolhas);
   const jogadores = linhas.map((_, i) => ({ nome: $(`nome-${i}`).value.trim() || `Jogador ${i + 1}`, faccao: faccoes[i] }));
   p = novaPartida(jogadores);
+  if($('navios').checked) ativarNavios(p);
   salvar();
   ctx.mostrar('sorteio');
 }
@@ -196,7 +198,7 @@ function desenharMapa(mudou=null) {
     })
     .join('');
 
-  if(!mudou) desenharMao();
+  if(!mudou){desenharMao();mapearPortos();}
   const proxima = $('proxima');
   proxima.textContent = p.fase === 'reforcar' && p.rodada > 1 ? 'IR PARA O ATAQUE ›' : p.fase === 'atacar' ? 'IR PARA O REMANEJAMENTO ›' : 'PASSAR A VEZ ›';
   proxima.disabled = p.vencedor !== null || (p.fase === 'reforcar' && (p.reforco > 0 || trocaObrigatoria(p)));
@@ -217,9 +219,11 @@ function clicarTerritorio(id) {
   if (p.fase === 'reforcar') {
     colocar(p, id, 1);
   } else if (p.fase === 'atacar') {
+    if(alvos.includes(id)&&bloqueado(p,selecionado,id)) return frota(porto(selecionado,id));
     if (alvos.includes(id)) return abrirDuelo(selecionado, id);
     selecionado = selecionado === id ? null : id;
   } else if (alvos.includes(id)) {
+    if(p.frota&&porto(selecionado,id)>=0)return frota(porto(selecionado,id));
     remanejar(p, selecionado, id);
     if ((p.podeMover[selecionado] ?? 0) < 1) selecionado = null;
   } else {
@@ -575,7 +579,72 @@ document.addEventListener('click',e=>{
 });
 $('suporte').addEventListener('click',e=>{
   if(!e.target.closest('.ver'))return;
-  lupa.replaceChildren(e.target.closest('li').querySelector('.carta').cloneNode(true));
+  lupa.replaceChildren(e.target.closest('li').querySelector('.carta,.grimorio').cloneNode(true));
   lupa.insertAdjacentHTML('beforeend','<p><button>FECHAR</button></p>');
   lupa.showModal();
 });
+
+const faccaoDoPorto=i=>p.jogadores[p.dono[PORTOS[i].territorio]].faccao;
+function mapearPortos(){
+  $('frota').hidden=!p.frota;
+  if(!p.frota)return;
+  $('frota').textContent='⚓ FROTA · '+reserva(p,jogadorDaVez(p))+' na reserva';
+  PORTOS.forEach(({x,y,territorio},i)=>{
+    const el=document.createElement('button'),ocupado=p.frota.navios[i]!=null;
+    el.className='porto';
+    el.style.left=x/16+'%';el.style.top=y/9+'%';
+    el.title=TERRITORIOS[territorio].nome+(ocupado?' • entrada bloqueada':' • porto livre');
+    if(ocupado){
+      const img=new Image();img.src=nau(faccaoDoPorto(i)).toDataURL();img.alt=el.title;el.append(img);
+    }else el.textContent='⚓';
+    el.onclick=()=>frota(p.dono[territorio]===jogadorDaVez(p)?i:i^1);
+    $('marcadores').append(el);
+  });
+}
+$('frota').onclick=()=>frota();
+function frota(foco){
+  const j=jogadorDaVez(p),f=p.frota,d=document.createElement('dialog');
+  d.id='rotas';document.body.append(d);d.onclose=()=>d.remove();
+  const dica={
+    reforcar:trocaObrigatoria(p)?'Troque as cartas primeiro.':'Recolha antes de construir. Cada navio custa '+NAVAL.custo+' reforços livres. Disponíveis agora — '+(p.reforco-f.bonus),
+    atacar:'Desafie o bloqueio com um navio livre na outra ponta. Sem bloqueio, ataque pelo mapa.',
+    remanejar:'Um navio livre leva até '+NAVAL.carga+' tropas entre portos aliados uma vez por turno.'
+  };
+  d.innerHTML='<h2>Frota</h2><p>Reserva '+reserva(p,j)+' • Perdidos '+f.perdas[j]+'</p><p>'+dica[p.fase]+'</p>';
+  const meus=PORTOS.map((_,i)=>i).filter(i=>p.dono[PORTOS[i].territorio]===j);
+  if(!meus.length)d.insertAdjacentHTML('beforeend','<p>Conquiste um território com porto para operar sua frota.</p>');
+  for(const i of meus.sort((a,b)=>Number(b===foco)-Number(a===foco))){
+    const a=PORTOS[i].territorio,b=PORTOS[i^1].territorio,cmd=ordemNaval(p,i);
+    const linha=document.createElement('div');
+    linha.innerHTML='<span>'+TERRITORIOS[a].nome+' → '+TERRITORIOS[b].nome+'<br><small>'+
+      (f.navios[i]==null?'Sem navio':f.usados.includes(i)?'Navio usado':'Navio pronto')+' • '+
+      (p.dono[b]===j?'Aliado':f.navios[i^1]!=null?'Bloqueio inimigo':'Entrada livre')+'</small></span>';
+    d.append(linha);
+    if(!cmd)continue;
+    const n=cmd==='Transportar'?Math.min(NAVAL.carga,p.podeMover[a],p.exercitos[a]-1):1;
+    for(let k=1;k<=n;k++){
+      const btn=document.createElement('button');
+      btn.textContent=cmd==='Transportar'?'Levar '+k:cmd;
+      linha.append(btn);
+      btn.onclick=()=>{
+        d.close();
+        const atualizar=()=>{selecionado=null;salvar();desenharMapa()};
+        if(['Desafiar','Romper'].includes(cmd)){
+          arena(faccaoDoPorto(i),faccaoDoPorto(i^1),()=>{
+            const r=desafiar(p,i);atualizar();return r;
+          },cmd==='Romper');
+        }else{
+          if(cmd==='Transportar')transportar(p,i,k);
+          else estaleiro(p,i);
+          atualizar();
+        }
+      };
+    }
+  }
+  d.insertAdjacentHTML('beforeend','<button>VOLTAR</button>');
+  d.lastChild.onclick=()=>d.close();d.showModal();
+}
+$('treino-mar').onclick=()=>{
+  const lado=l=>Object.keys(FACCOES).find(id=>FACCOES[id].soldado===$('quem-'+l).value)||'narnia';
+  arena(lado('ataque'),lado('defesa'));
+};

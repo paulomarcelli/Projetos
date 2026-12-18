@@ -397,6 +397,7 @@
         <button type="button" data-n-jogadores="4" aria-pressed="false">4</button>
       </div>
       <div id="lista-jogadores"></div>
+      <label><input type="checkbox" id="navios"> Navios e bloqueios marítimos</label>
       <p class="aviso-erro" id="aviso-nova" role="alert"></p>
       <div class="linha"><button class="primario" id="comecar-partida">SORTEAR OS TERRITÓRIOS</button></div>
       <div class="linha"><button class="voltar" data-ir="menu">← MENU</button></div>
@@ -440,6 +441,7 @@
             <li data-fase="remanejar"><b>3</b> REMANEJAR</li>
           </ol>
           <p id="dica" role="status" aria-live="polite"></p>
+          <button id="frota" hidden>FROTA</button>
           <button class="primario" id="proxima">PRÓXIMA FASE ▶</button>
         </div>
         <details class="placar" open><summary>Exércitos dos jogadores</summary><ul class="jogadores" id="jogadores" aria-label="Jogadores"></ul></details>
@@ -512,6 +514,7 @@
       <div class="linha">
         <button id="trocar">⇄ TROCAR OS LADOS</button>
         <button class="primario" id="comecar">COMEÇAR BATALHA</button>
+        <button id="treino-mar">BATALHA NAVAL</button>
       </div>
       <div class="linha"><button class="voltar" data-ir="menu">← MENU</button></div>
     </div>
@@ -558,8 +561,6 @@
     <h2 id="compras-titulo">COMPRAS</h2>
     <p id="compras-almas"></p>
     <p class="dados-auto">Cada exército perdido em batalha vira uma alma (até 6). As almas pagam as compras. Guarde até duas invocações diferentes. Use uma por duelo antes de rolar os dados.</p>
-    <h3>Barcos</h3>
-    <ul class="loja-itens"><li class="item-barco"><span class="barco" aria-hidden="true">⛵</span><span>Barco · <b>1 alma</b><br /><small>leva exércitos pelas rotas do mar</small></span><button disabled>EM BREVE</button></li></ul>
     <h3>Invocações</h3>
     <ul class="cartas loja-cartas" id="loja-invocacoes"></ul>
     <div class="linha"><button class="primario" id="fechar-compras">FECHAR</button></div>

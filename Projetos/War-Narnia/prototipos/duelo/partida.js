@@ -202,6 +202,7 @@ export function novaPartida(jogadores, aleatorio = Math.random) {
     registro: [],
   };
   p.reforco = calcularReforco(p, jogadorDaVez(p));
+  if(p.frota) turnoNaval(p);
   return p;
 }
 
@@ -228,13 +229,14 @@ export function colocar(p, id, n = 1) {
   const j = jogadorDaVez(p);
   if (p.fase !== 'reforcar' || p.dono[id] !== j || p.reforco < n) return false;
   p.exercitos[id] += n;
+  if(p.frota) p.frota.bonus=Math.max(0,p.frota.bonus-n);
   p.reforco -= n;
   return true;
 }
 
 export const podeAtacarDe = (p, id) => p.fase === 'atacar' && p.dono[id] === jogadorDaVez(p) && p.exercitos[id] >= 2;
 export const alvosDe = (p, id) => [...VIZINHOS[id]].filter((v) => p.dono[v] !== p.dono[id]);
-export const podeAtacar = (p, de, para) => podeAtacarDe(p, de) && VIZINHOS[de].has(para) && p.dono[para] !== p.dono[de];
+export const podeAtacar = (p, de, para) => podeAtacarDe(p, de) && VIZINHOS[de].has(para) && p.dono[para] !== p.dono[de] && !bloqueado(p,de,para);
 
 /** Passa para a próxima fase; devolve false se ainda falta colocar reforço. */
 export function proximaFase(p) {
@@ -277,6 +279,7 @@ function passarVez(p) {
   } while (!p.jogadores[jogadorDaVez(p)].vivo);
   p.fase = 'reforcar';
   p.reforco = calcularReforco(p, jogadorDaVez(p));
+  if(p.frota) turnoNaval(p);
   return true;
 }
 
@@ -284,6 +287,7 @@ export function remanejar(p, de, para) {
   const j = jogadorDaVez(p);
   if (p.fase !== 'remanejar' || p.dono[de] !== j || p.dono[para] !== j || !VIZINHOS[de].has(para)) return false;
   if ((p.podeMover[de] ?? 0) < 1 || p.exercitos[de] < 2) return false;
+  if(p.frota && porto(de,para)>=0) return transportar(p,porto(de,para),1);
   p.exercitos[de]--;
   p.exercitos[para]++;
   p.podeMover[de]--;
@@ -307,6 +311,14 @@ export function ocupar(p, de, para, n) {
   const a = p.dono[de];
   const d = p.dono[para];
   if (p.exercitos[para] > 0 || n < 1 || n > maxOcupar(p, de)) return false;
+  if(p.frota) PORTOS.forEach(({territorio},i)=>{
+    if(territorio!==para || p.frota.navios[i]==null)return;
+    delete p.frota.navios[i];
+    if(NAVAL.converter && reserva(p,a)>0){
+      p.frota.navios[i]=a;
+      p.frota.usados.push(i);
+    }
+  });
   p.dono[para] = a;
   p.exercitos[de] -= n;
   p.exercitos[para] = n;
@@ -356,3 +368,142 @@ export function trocar(p, cartas) {
 }
 
 export const trocaObrigatoria = (p) => p.fase === 'reforcar' && p.jogadores[jogadorDaVez(p)].cartas.length >= REGRAS.trocaObrigatoriaCom;
+
+export const PORTOS = [
+  {
+    "territorio": "passagem-do-norte",
+    "x": 1195,
+    "y": 150
+  },
+  {
+    "territorio": "terebintia",
+    "x": 1290,
+    "y": 187
+  },
+  {
+    "territorio": "terebintia",
+    "x": 1350,
+    "y": 302
+  },
+  {
+    "territorio": "ilha-de-ramandu",
+    "x": 1364,
+    "y": 345
+  },
+  {
+    "territorio": "ilhas-solitarias",
+    "x": 1174,
+    "y": 407
+  },
+  {
+    "territorio": "arquipelago-da-manha",
+    "x": 1274,
+    "y": 451
+  },
+  {
+    "territorio": "arquipelago-da-manha",
+    "x": 1318,
+    "y": 506
+  },
+  {
+    "territorio": "fim-do-mundo",
+    "x": 1427,
+    "y": 517
+  },
+  {
+    "territorio": "ilha-de-ramandu",
+    "x": 1427,
+    "y": 421
+  },
+  {
+    "territorio": "fim-do-mundo",
+    "x": 1470,
+    "y": 470
+  },
+  {
+    "territorio": "costa-dourada",
+    "x": 972,
+    "y": 572
+  },
+  {
+    "territorio": "sob-a-terra",
+    "x": 1030,
+    "y": 593
+  },
+  {
+    "territorio": "montanhas-do-sul",
+    "x": 928,
+    "y": 750
+  },
+  {
+    "territorio": "reino-de-harfang",
+    "x": 978,
+    "y": 772
+  }
+];
+export const NAVAL={limite:5,custo:2,carga:3,converter:true};
+export const porto=(a,b)=>PORTOS.findIndex((v,i)=>v.territorio===a && PORTOS[i^1].territorio===b);
+export const bloqueado=(p,a,b)=>!!p.frota && p.frota.navios[porto(b,a)]!=null;
+export function ativarNavios(p){
+  p.frota={navios:{},perdas:p.jogadores.map(()=>0)};
+  turnoNaval(p);
+}
+function turnoNaval(p){
+  Object.assign(p.frota,{usados:[],tentativas:[],construiu:false,
+    bonus:regioesDominadas(p,jogadorDaVez(p)).reduce((n,r)=>n+REGIOES[r].bonus,0)});
+}
+export const reserva=(p,j)=>NAVAL.limite-p.frota.perdas[j]-Object.values(p.frota.navios).filter(x=>x===j).length;
+
+// A mesma consulta habilita os comandos do painel e valida as ações do motor.
+export function ordemNaval(p,i){
+  const f=p.frota,j=jogadorDaVez(p),a=PORTOS[i]?.territorio,b=PORTOS[i^1]?.territorio;
+  if(!f||!Number.isInteger(i)||!a||p.vencedor!=null||p.dono[a]!==j)return '';
+  if(p.fase==='reforcar'&&!trocaObrigatoria(p)){
+    if(f.navios[i]===j)return f.construiu?'':'Recolher';
+    if(reserva(p,j)>0 && p.reforco-f.bonus>=NAVAL.custo)return 'Construir';
+  }
+  if(f.usados.includes(i))return '';
+  if(p.fase==='atacar'&&p.rodada>=2&&p.dono[b]!==j&&f.navios[i^1]!=null){
+    if(f.navios[i]===j)return 'Desafiar';
+    if(f.perdas[j]===NAVAL.limite && p.exercitos[a]>1 && !f.tentativas.includes(i))return 'Romper';
+  }
+  if(p.fase==='remanejar'&&p.dono[b]===j&&f.navios[i]===j&&p.podeMover[a]>0&&p.exercitos[a]>1)return 'Transportar';
+  return '';
+}
+export function estaleiro(p,i){
+  const cmd=ordemNaval(p,i);
+  if(cmd==='Recolher')delete p.frota.navios[i];
+  else if(cmd==='Construir'){
+    p.reforco-=NAVAL.custo;
+    p.frota.navios[i]=jogadorDaVez(p);
+    p.frota.construiu=true;
+  }else return false;
+  return true;
+}
+export function transportar(p,i,n){
+  if(ordemNaval(p,i)!=='Transportar')return false;
+  const a=PORTOS[i].territorio,b=PORTOS[i^1].territorio;
+  if(!Number.isInteger(n)||n<1||n>Math.min(NAVAL.carga,p.podeMover[a],p.exercitos[a]-1))return false;
+  p.exercitos[a]-=n;p.exercitos[b]+=n;p.podeMover[a]-=n;
+  p.frota.usados.push(i);
+  return true;
+}
+export function combateNaval(romper=false,rng=Math.random){
+  const dados=()=>Array.from({length:romper?1:3},()=>1+Math.floor(rng()*6)).sort((a,b)=>b-a);
+  const a=dados(),d=dados(),v=a.filter((x,k)=>x>d[k]).length;
+  return {a,d,venceu:v>a.length/2,afunda:!romper&&(v===0||v===3),romper};
+}
+export function desafiar(p,i,rng=Math.random){
+  const cmd=ordemNaval(p,i);
+  if(!['Romper','Desafiar'].includes(cmd))return null;
+  const f=p.frota,r=combateNaval(cmd==='Romper',rng);
+  (r.romper?f.tentativas:f.usados).push(i);
+  const k=r.venceu?i^1:i;
+  if(r.romper&&!r.venceu)p.exercitos[PORTOS[i].territorio]--;
+  else{
+    if(r.afunda)f.perdas[f.navios[k]]++;
+    delete f.navios[k];
+  }
+  anotar(p,'Mar • '+TERRITORIOS[PORTOS[k].territorio].nome+' perdeu '+(r.afunda?'um navio definitivamente':r.romper&&!r.venceu?'uma tropa':'a posição no porto'));
+  return r;
+}

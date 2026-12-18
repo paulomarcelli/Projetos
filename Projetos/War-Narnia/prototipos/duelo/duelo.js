@@ -366,6 +366,14 @@ class Duelo extends Phaser.Scene {
     const a = this.almas[lado];
     const antes = a.almas;
     a.almas = Math.min(MAX_ALMAS, a.almas + perdas);
+    const alvo=this.lutadores[lado==='ataque'?this.atacanteId:this.defensorId].s;
+    if(!opcoes.movimento){
+      this.fumaca(alvo.x,CHAO-20);
+      for(let i=antes;i<a.almas;i++){
+        const luz=this.add.circle(alvo.x,CHAO-45,6,0xffe983,.9).setDepth(48).setStrokeStyle(3,0xffaf37,.45);
+        this.tweens.add({targets:luz,x:p.xAlmas+i*11+4,y:p.yAlmas+5,scale:.55,duration:380,delay:(i-antes)*45,ease:'Sine.easeInOut',onComplete:()=>luz.destroy()});
+      }
+    }
     this.desenharTropas();
     this.desenharAlmas();
     // as almas novas dão um pulinho
@@ -571,7 +579,10 @@ class Duelo extends Phaser.Scene {
     if (this.exercitos.defesa <= 0) {
       await this.cair(defensor);
       this.aviso.setText('TERRITÓRIO\nCONQUISTADO!').setColor('#ffd95e');
-      this.pulsar(this.aviso);
+      const cor=COR_FACCAO[HEROIS[this.atacanteId].faccao];
+      const faixa=this.add.rectangle(320,172,250,60,cor,.93).setDepth(49).setStrokeStyle(3,0xffdc72);
+      this.dadosNaTela.push(faixa);
+      if(!opcoes.movimento)this.pulsar(this.aviso);
     } else if (dadosDoAtaque(this.exercitos.ataque) === 0) {
       this.aviso.setText('O ATAQUE PAROU:\nSÓ RESTA 1 EXÉRCITO').setColor('#ff7a70');
     }
@@ -627,6 +638,11 @@ class Duelo extends Phaser.Scene {
         this.tweens.add({targets:cruz,y:y-130,alpha:0,delay:i*75,duration:550});
       }
     }else if(id==='jadis'){
+      if(!opcoes.movimento)for(let i=1;i<=8;i++){
+        const cristal=add(this.add.star(x+(rival.s.x-x)*i/9,y-5,6,3,10,0xcdfbff));
+        cristal.setScale(0);
+        this.tweens.add({targets:cristal,scale:1,delay:i*26,duration:120});
+      }
       const gelo=add(this.add.star(x+dir*53,y-72,8,6,18,0xb5faff));
       await animar(this,{targets:gelo,x:rival.s.x,angle:180,duration:220});
       gelo.setVisible(false);rival.s.setTint(0x7cdbff);
@@ -696,6 +712,8 @@ class Duelo extends Phaser.Scene {
         await esperar(this,220);continue;
       }
       perdedor.setTint(0x8c8c8c);
+      const halo=this.add.rectangle(vencedor.x,vencedor.y,35,35).setStrokeStyle(3,p.venceAtaque?0xff432c:0xffda46).setDepth(44);
+      this.dadosNaTela.push(halo);
       // o X fica no canto, para o número do dado continuar visível
       const x = this.add.image(perdedor.x + 13, perdedor.y - 13, 'marca-perdeu').setDepth(46);
       this.dadosNaTela.push(x);
@@ -708,6 +726,7 @@ class Duelo extends Phaser.Scene {
     this.placar.setText(
       `ATAQUE PERDE ${r.perdasAtaque+r.baixas.ataque} · DEFESA PERDE ${r.perdasDefesa+r.baixas.defesa}` + (r.pares.some((p) => p.ataque === p.defesa) ? '\nEMPATE É DA DEFESA' : ''),
     );
+    if(!opcoes.movimento)this.tweens.add({targets:this.placar,scale:1.25,yoyo:true,duration:155});
     await esperar(this, 350);
   }
 
@@ -776,6 +795,12 @@ class Duelo extends Phaser.Scene {
       await this.ferir(defensor, r.perdasDefesa);
       return;
     }
+    if(!opcoes.movimento){
+      const a=this.lutadores[this.atacanteId].s;
+      const guarda=this.add.arc(defensor.s.x,CHAO-58,43,106,256,false,0xf6cc55,.18).setStrokeStyle(3,0xffee99).setDepth(20);
+      this.tweens.add({targets:guarda,y:CHAO-74,alpha:0,duration:330,onComplete:()=>guarda.destroy()});
+      this.tweens.add({targets:a,x:a.x-13,duration:110,yoyo:true});
+    }
     // defendeu tudo
     if (this.metas[this.defensorId].acoes.defesa) {
       const s=defensor.s;
@@ -819,6 +844,13 @@ class Duelo extends Phaser.Scene {
     await animar(this, { targets: s, x: s.x + recuo, duration: 90, yoyo: true, ease: 'Stepped', easeParams: [3] });
   }
 
+  fumaca(x,y){
+    if(opcoes.movimento)return;
+    for(let i=0;i<9;i++){
+      const poeira=this.add.circle(x+(i-4)*6,y,5, i%2?0xb29781:0xe8dcc8,.58).setDepth(17);
+      this.tweens.add({targets:poeira,y:y-19-i%3*11,alpha:0,scale:2,duration:400+i*19,onComplete:()=>poeira.destroy()});
+    }
+  }
   async cair(lutador) {
     const { s, sombra, id } = lutador;
     if (this.metas[id].acoes.morte) {
@@ -827,7 +859,8 @@ class Duelo extends Phaser.Scene {
         s.once('animationcomplete', ok);
         s.play(`${id}-morte`);
       });
-      await animar(this, { targets: s, alpha: 0.55, duration: 400, ease: 'Stepped', easeParams: [3] });
+      this.fumaca(s.x,CHAO-5);
+      await animar(this, { targets: s, alpha: 0, duration: 400, ease: 'Stepped', easeParams: [3] });
       sombra.setVisible(false);
       return;
     }
@@ -864,6 +897,7 @@ let cenaPronta = null;
 
 function mostrar(nome) {
   for (const t of TELAS) document.getElementById(`tela-${t}`).hidden = t !== nome;
+  if(nome==='mapa'&&!opcoes.movimento)document.getElementById('tela-mapa').animate([{opacity:.5},{opacity:1}],220);
   window.scrollTo(0, 0);
   document.dispatchEvent(new CustomEvent('tela', { detail: nome })); // mapa.js ouve
   if (nome === 'preparar') atualizarPreparo();

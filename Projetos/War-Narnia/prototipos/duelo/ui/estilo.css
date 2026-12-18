@@ -213,3 +213,5 @@ dialog::backdrop{background:#180c09bf}
 #mar strong,.dupla{font-size:clamp(.95rem,2vw,1.65rem)}
 #mar strong{display:block;margin:.5em}
 #ampliada .grimorio{width:min(64vw,36vh);font-size:1.3rem}
+#ampliada .grimorio{container-type:inline-size;padding:0;text-transform:none}#ampliada .poder{font-size:7.6cqw}
+@media(prefers-reduced-motion:reduce){#suporte *,#tela-mapa{transition:none!important;animation:none!important}}

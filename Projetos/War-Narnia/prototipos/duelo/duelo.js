@@ -1,15 +1,16 @@
 /* global Phaser */
 // Protótipo do duelo: os heróis e soldados de Nárnia, com os sprites tirados dos GIFs
 // (ferramentas/gif_para_sprites.py). Resolução interna 640×360, pixel art escalado sem borrar.
-import { dadosDaDefesa, dadosDoAtaque, resolver, rolar } from './regras.js';
+import { PODERES, rodadaMagica, dadosDaDefesa, dadosDoAtaque, resolver, rolar } from './regras.js';
 import { ligarMapa } from './mapa.js';
 
+const FUNDOS = ["cair", "bosque", "beruna", "lampiao", "tashbaan", "ilhas", "cavernas", "planicies", "neve"];
 const L = 640;
 const A = 360;
 const CHAO = 292; // linha dos pés
 const POS = { esquerda: 168, direita: 472 };
-const FONTE = '"Tiny5", monospace'; // legível pequena e com os acentos maiúsculos (Á, É, Ó)
-const COR = { ataque: 0xd8403a, defesa: 0xf2c230, texto: '#f1e6cf', sombra: '#000000' };
+const FONTE = 'Georgia, serif'; // legível pequena e com os acentos maiúsculos (Á, É, Ó)
+const COR = { ataque: 0xb7552b, defesa: 0xe1b563, texto: '#f1e6cf', sombra: '#000000' };
 
 /**
  * Quem é quem.
@@ -20,17 +21,17 @@ const COR = { ataque: 0xd8403a, defesa: 0xf2c230, texto: '#f1e6cf', sombra: '#00
  */
 const FPS_PADRAO = { parado: 8, ataque: 12, defesa: 12, ferido: 12, morte: 10 };
 const HEROIS = {
-  pedro: { nome: 'REI PEDRO', tipo: 'heroi', faccao: 'Nárnia', alcance: 'perto', impacto: 7 },
-  susana: { nome: 'RAINHA SUSANA', tipo: 'heroi', faccao: 'Nárnia', alcance: 'longe', impacto: 8, tiro: { textura: 'flecha', altura: 82 }, fps: { ataque: 14 } },
+  pedro: { nome: 'REI PEDRO', tipo: 'heroi', faccao: 'Nárnia', alcance: 'perto', impacto: 3 },
+  susana: { nome: 'RAINHA SUSANA', tipo: 'heroi', faccao: 'Nárnia', alcance: 'longe', impacto: 3, tiro: { textura: 'flecha', altura: 82 }, fps: { ataque: 14 } },
   edmundo: { nome: 'REI EDMUNDO', tipo: 'heroi', faccao: 'Nárnia', alcance: 'perto', impacto: 3 },
-  lucia: { nome: 'RAINHA LÚCIA', tipo: 'heroi', faccao: 'Nárnia', alcance: 'perto', impacto: 3 },
-  aslan: { nome: 'ASLAN', tipo: 'heroi', faccao: 'Nárnia', alcance: 'perto', impacto: 6 },
-  cavaleiro: { nome: 'CAVALEIRO DE NÁRNIA', tipo: 'exercito', faccao: 'Nárnia', alcance: 'perto', impacto: 4 },
-  fauno: { nome: 'FAUNO LANCEIRO', tipo: 'exercito', faccao: 'Nárnia', alcance: 'perto', impacto: 4 },
+  lucia: { nome: 'RAINHA LÚCIA', tipo: 'heroi', faccao: 'Nárnia', alcance: 'longe', tiro: { textura:'gelo', altura:76 }, impacto: 3 },
+  aslan: { nome: 'ASLAM', tipo: 'heroi', faccao: 'Nárnia', alcance: 'perto', impacto: 3 },
+  cavaleiro: { nome: 'CAVALEIRO DE NÁRNIA', tipo: 'exercito', faccao: 'Nárnia', alcance: 'perto', impacto: 3 },
+  fauno: { nome: 'FAUNO LANCEIRO', tipo: 'exercito', faccao: 'Nárnia', alcance: 'perto', impacto: 3 },
   jadis: { nome: 'FEITICEIRA BRANCA', tipo: 'heroi', faccao: 'Feiticeira Branca', alcance: 'longe', impacto: 3, tiro: { textura: 'gelo', altura: 92 } },
-  boggle: { nome: 'BOGGLE DA FEITICEIRA', tipo: 'exercito', faccao: 'Feiticeira Branca', alcance: 'perto', impacto: 7 },
+  boggle: { nome: 'BOGGLE DA FEITICEIRA', tipo: 'exercito', faccao: 'Feiticeira Branca', alcance: 'perto', impacto: 3 },
   telmarino: { nome: 'BESTEIRO TELMARINO', tipo: 'exercito', faccao: 'Telmarinos', alcance: 'longe', impacto: 3, tiro: { textura: 'virote', altura: 86 } },
-  calormano: { nome: 'GUERREIRO CALORMANO', tipo: 'exercito', faccao: 'Calormanos', alcance: 'perto', impacto: 6 },
+  calormano: { nome: 'GUERREIRO CALORMANO', tipo: 'exercito', faccao: 'Calormanos', alcance: 'perto', impacto: 3 },
 };
 
 /** Cor de cada facção: os ícones de exército na batalha (e, no mapa, as peças e os barcos). */
@@ -89,6 +90,8 @@ class Duelo extends Phaser.Scene {
   }
 
   preload() {
+    this.load.spritesheet('trompa','sprites/trompa.png',{frameWidth:288,frameHeight:168});
+    for(const id of FUNDOS) this.load.image(id, `cenarios/${id}.webp`);
     for (const [id, meta] of Object.entries(this.metas)) {
       this.load.spritesheet(id, `sprites/${meta.imagem}`, {
         frameWidth: meta.quadro.largura,
@@ -98,7 +101,7 @@ class Duelo extends Phaser.Scene {
   }
 
   create() {
-    this.desenharCenario();
+    this.paisagem=this.add.image(320,180,'cair').setDisplaySize(640,360);
     this.criarTexturasDosDados();
     this.criarAnimacoes();
 
@@ -157,8 +160,8 @@ class Duelo extends Phaser.Scene {
     g.fillStyle(0x2b2140);
     g.fillRect(520, 176, 70, 60).fillRect(512, 160, 14, 76).fillRect(584, 160, 14, 76).fillRect(546, 144, 18, 92);
     g.fillRect(509, 154, 20, 6).fillRect(581, 154, 20, 6).fillRect(543, 138, 24, 6);
-    g.fillStyle(0xf2c230).fillRect(553, 160, 4, 6).fillRect(530, 190, 4, 6).fillRect(574, 190, 4, 6);
-    g.fillStyle(0xd8403a).fillRect(554, 124, 2, 14).fillRect(556, 124, 8, 5);
+    g.fillStyle(0xe1b563).fillRect(553, 160, 4, 6).fillRect(530, 190, 4, 6).fillRect(574, 190, 4, 6);
+    g.fillStyle(0xb7552b).fillRect(554, 124, 2, 14).fillRect(556, 124, 8, 5);
     // floresta escura no horizonte
     for (let x = 0; x < L; x += 10) {
       const h = 10 + ((x * 7) % 13);
@@ -259,7 +262,7 @@ class Duelo extends Phaser.Scene {
         this.anims.create({
           key: `${id}-${acao}`,
           frames: this.anims.generateFrameNumbers(id, { frames: dados.quadros }),
-          frameRate: HEROIS[id].fps?.[acao] ?? FPS_PADRAO[acao] ?? 10,
+          frameRate: acao === "ataque" ? 15 : 13,
           repeat: acao === 'parado' ? -1 : 0,
         });
       }
@@ -281,7 +284,7 @@ class Duelo extends Phaser.Scene {
     const alt = yAlmas + Math.max(14, Math.round(11 * opcoes.escala) + 6) - 10;
     const g = this.add.graphics().setDepth(40);
     g.fillStyle(0x000000).fillRect(x - 2, 8, larg + 4, alt + 4);
-    g.fillStyle(0x221d2b).fillRect(x, 10, larg, alt);
+    g.fillStyle(0x372016).fillRect(x, 10, larg, alt);
     g.fillStyle(cor).fillRect(x, 10, larg, 3).fillRect(x, 10, 3, alt).fillRect(x + larg - 3, 10, 3, alt).fillRect(x, 10 + alt - 3, larg, 3);
     const estilo = (c, px = 12) => ({ fontFamily: FONTE, resolution: 3, fontSize: this.fs(px), color: c });
     const titulo = this.add.text(x + 10, 14, lado === 'ataque' ? 'ATAQUE' : 'DEFESA', estilo(lado === 'ataque' ? '#ff7a70' : '#ffd95e')).setDepth(41);
@@ -403,6 +406,11 @@ class Duelo extends Phaser.Scene {
     p.ataque.tropas.setText(`${plural(ea, 'EXÉRCITO')} · ${plural(dadosDoAtaque(ea), 'DADO')}`);
     p.defesa.tropas.setText(`${plural(ed, 'EXÉRCITO')} · ${plural(dadosDaDefesa(ed), 'DADO')}`);
     const podeRolar = !this.ocupado && dadosDoAtaque(ea) > 0 && ed > 0;
+    for(const l of ['ataque','defesa']){
+      const el=document.getElementById('inv-'+l);
+      el.disabled=!podeRolar||!!this.usadas?.[l]||el.options.length<2;
+      if(this.usadas?.[l])document.getElementById('efeito-'+l).textContent='Invocação usada neste duelo.';
+    }
     document.getElementById('rolar').disabled = !podeRolar;
     for (const b of document.querySelectorAll('#tela-batalha button:not(#rolar)')) b.disabled = this.ocupado;
   }
@@ -416,6 +424,17 @@ class Duelo extends Phaser.Scene {
   /** Começa de novo com o que foi montado na tela "Batalha rápida". */
   novo() {
     if (this.ocupado) return;
+    const escolhido=estado.modo==='partida'?estado.cenario:document.getElementById('cenario').value;
+    const outros=FUNDOS.filter(k=>k!==this.paisagem.texture.key);
+    this.paisagem.setTexture(escolhido || Phaser.Utils.Array.GetRandom(outros)).setDisplaySize(640,360);
+    this.usadas={};
+    for(const lado of ['ataque','defesa']){
+      const el=document.getElementById('inv-'+lado);
+      const ids=estado.modo==='rapida'?Object.keys(PODERES):estado.maos[lado];
+      el.innerHTML='<option value="">'+(ids.length?'Sem invocação':'Sem cartas')+'</option>'+ids.map(id=>`<option value="${id}">${PODERES[id].nome} · ${PODERES[id].titulo}</option>`).join('');
+      el.onchange=()=>document.getElementById('efeito-'+lado).textContent=PODERES[el.value]?.texto??'';
+      el.onchange();
+    }
     this.atacanteId = estado.atacanteId;
     this.defensorId = estado.defensorId;
     this.exercitos = { ...estado.exercitos };
@@ -445,9 +464,29 @@ class Duelo extends Phaser.Scene {
     this.aviso.setText('');
     this.placar.setText('');
 
-    const r = resolver(rolar(nAtaque), rolar(nDefesa));
+    const escolhas={};
+    this.limparDados();
+    for(const l of ['ataque','defesa']) if(!this.usadas[l]) escolhas[l]=document.getElementById('inv-'+l).value;
+    const r=rodadaMagica(this.exercitos,escolhas);
+    Object.assign(this.usadas,r.gastas);
+    for(const efeito of r.efeitos.filter(e=>e.id!=='lucia')){
+      await this.invocar(efeito);
+      const l=efeito.lado;
+      const rival=l==='ataque'?'defesa':'ataque';
+      if(efeito.id==='susana')this.exercitos[l]+=3;
+      if(efeito.id==='aslan'){
+        this.exercitos[rival]-=r.baixas[rival];
+        this.almas[rival].almas=Math.min(6,this.almas[rival].almas+r.baixas[rival]);
+      }
+      this.desenharTropas();this.desenharAlmas();this.atualizarPaineis();
+    }
+    for(const l of ['ataque','defesa'])if(escolhas[l]&&!r.gastas[l]){
+      document.getElementById('inv-'+l).value='';
+      document.getElementById('efeito-'+l).textContent='Sem efeito nesta rolagem. Carta preservada.';
+    }
     this.ultimoResultado = r;
     await this.rolarDados(r);
+    for(const efeito of r.efeitos.filter(e=>e.id==='lucia')) await this.invocar(efeito);
 
     const atacante = this.lutadores[this.atacanteId];
     const defensor = this.lutadores[this.defensorId];
@@ -457,28 +496,49 @@ class Duelo extends Phaser.Scene {
     const origemX = atacante.s.x;
     if (heroi.alcance === 'perto') {
       // para na frente do alvo: metade "útil" de cada quadro (o quadro inclui a arma e os efeitos)
-      const folga = (this.metas[this.atacanteId].quadro.largura + this.metas[this.defensorId].quadro.largura) * 0.22;
+      const folga = ({fauno:132, pedro:116, cavaleiro:112, aslan:101, boggle:88, calormano:103, edmundo:110})[atacante.id] ?? 106;
       await this.correr(atacante, defensor.s.x - folga);
     }
 
-    await new Promise((ok) => {
-      let acertou = false;
-      const aoAtualizar = (_anim, quadro) => {
-        if (!acertou && quadro.index - 1 >= heroi.impacto) {
-          acertou = true;
-          if (heroi.alcance === 'longe') this.atirar(atacante, defensor, heroi.tiro).then(() => this.reagir(r));
-          else this.reagir(r);
+    // O impacto segue o quadro da arma. A recuperação espera a chegada do disparo.
+    const perto = heroi.alcance === 'perto';
+    const base = atacante.s.x;
+    const efeito = !opcoes.movimento;
+    const guarda = () => defensor.s.stop().setFrame(4);
+    if (perto) guarda();
+    let resposta;
+    const golpe = () => {
+      if (resposta) return;
+      resposta = (async () => {
+        if (!perto) {
+          guarda();
+          await this.atirar(atacante, defensor, heroi.tiro);
         }
-      };
-      atacante.s.on('animationupdate', aoAtualizar);
-      atacante.s.once('animationcomplete', () => {
-        atacante.s.off('animationupdate', aoAtualizar);
-        atacante.s.play(`${this.atacanteId}-parado`);
+        this.faiscas(defensor.s.x - 27, CHAO - 63, !r.perdasDefesa);
+        await this.reagir(r);
+      })();
+    };
+    const arco = async () => {
+      if (!efeito) return;
+      const dx = perto ? 16 : 4;
+      await animar(this,{targets:atacante.s,x:base-8,duration:perto?62:118,ease:'Sine.easeOut'});
+      if(perto && !['aslan','fauno'].includes(atacante.id)) this.rastro(base,atacante.id);
+      await animar(this,{targets:atacante.s,x:base+dx,duration:perto?73:86,ease:'Cubic.easeIn'});
+      await animar(this,{targets:atacante.s,x:base,duration:288,ease:'Sine.easeInOut'});
+    };
+    const curso = arco();
+    await new Promise(ok => {
+      const quadro = (_,f) => { if(f.index-1 >= heroi.impacto) golpe(); };
+      atacante.s.on('animationupdate',quadro);
+      atacante.s.once('animationcomplete',()=>{
+        atacante.s.off('animationupdate',quadro);
+        golpe();
+        atacante.s.play(atacante.id+'-parado');
         ok();
       });
-      atacante.s.play(`${this.atacanteId}-ataque`);
+      atacante.s.play(atacante.id+'-ataque');
     });
-    await esperar(this, 500);
+    await Promise.all([curso,resposta]);
 
     if (heroi.alcance === 'perto') await this.correr(atacante, origemX);
 
@@ -510,6 +570,79 @@ class Duelo extends Phaser.Scene {
     }
   }
 
+  async invocar({id,lado,detalhe}){
+    const esquerda=lado==='ataque',dir=esquerda?1:-1;
+    const aliado=this.lutadores[esquerda?this.atacanteId:this.defensorId];
+    const rival=this.lutadores[esquerda?this.defensorId:this.atacanteId];
+    const x=aliado.s.x+dir*82,y=CHAO;
+    const grupo=this.add.container(0,0).setDepth(55);
+    const add=o=>{grupo.add(o);return o};
+    const cor=({jadis:0x89dcff,lucia:0x93f3ba,edmundo:0x87e3ad})[id]??0xffd677;
+    const placa=add(this.add.rectangle(320,115,358,51,0x27160d,.94).setStrokeStyle(2,cor));
+    const palavra=(texto,h,tamanho)=>add(this.add.text(320,h,texto,{fontFamily:FONTE,fontSize:tamanho+'px',resolution:3,color:'#ffedbd',fontStyle:'bold'}).setOrigin(.5));
+    palavra(PODERES[id].nome+' · '+PODERES[id].titulo,106,15);
+    palavra(detalhe,125,13);
+    const heroi=add(this.add.sprite(x,y,id==='susana'?'trompa':id,0).setFlipX(!esquerda).setOrigin(.5,160/168).setAlpha(0));
+    const aro=(cx,cy,raio,delay=0)=>{
+      const o=add(this.add.circle(cx,cy,raio).setStrokeStyle(2,cor).setScale(.12));
+      this.tweens.add({targets:o,scale:1,alpha:0,duration:480,delay,ease:'Quad.easeOut'});
+    };
+    const feixe=(cx,cy)=>{
+      for(let i=0;i<20;i++){
+        const p=add(this.add.star(cx+(i*29%69)-34,cy,4,1,3,cor));
+        this.tweens.add({targets:p,y:cy-55-i*3,alpha:0,duration:450,delay:i*10,ease:'Sine.easeOut'});
+      }
+    };
+    if(!opcoes.movimento)feixe(x,y);
+    await animar(this,{targets:heroi,alpha:1,duration:150});
+    const frames=id==='susana'?[1,2,3,4]:[1,2];
+    for(const f of frames){heroi.setFrame(f);await esperar(this,95);}
+    if(id==='susana'){
+      for(let k=0;k<3;k++){
+        aro(x+dir*48,y-117,45+k*9,90*k);
+        const tropa=add(this.add.sprite(esquerda?-55:695,y,aliado.id,0).setOrigin(.5,160/168).setFlipX(!esquerda).setScale(.73));
+        this.tweens.add({targets:tropa,x:aliado.s.x-dir*(35+k*40),duration:480,delay:k*100,ease:'Cubic.easeOut'});
+      }
+    }else if(id==='aslan'){
+      for(let k=0;k<3;k++)aro(x+dir*54,y-69,170,k*90);
+      if(!opcoes.movimento)this.cameras.main.shake(230,.005);
+      this.tweens.add({targets:rival.s,x:rival.s.x+dir*15,yoyo:true,duration:135});
+    }else if(id==='lucia'){
+      feixe(aliado.s.x,y);
+      for(let i=0;i<4;i++){
+        const cruz=add(this.add.text(aliado.s.x-33+i*18,y-48,'✚',{color:'#93ffbe',fontSize:'19px',stroke:'#215137',strokeThickness:2}));
+        this.tweens.add({targets:cruz,y:y-130,alpha:0,delay:i*75,duration:550});
+      }
+    }else if(id==='jadis'){
+      const gelo=add(this.add.star(x+dir*53,y-72,8,6,18,0xb5faff));
+      await animar(this,{targets:gelo,x:rival.s.x,angle:180,duration:220});
+      gelo.setVisible(false);rival.s.setTint(0x7cdbff);
+      for(let k=-2;k<=2;k++){
+        const ponta=add(this.add.triangle(rival.s.x+k*16,y,0,0,11,-55+(k*k*7),22,0,0x8edfff,.83).setOrigin(.5,0).setScale(1,.1));
+        this.tweens.add({targets:ponta,scaleY:1,duration:160,delay:40*Math.abs(k)});
+      }
+    }else{
+      const dado=add(this.add.image(x+dir*68,y-91,'dado-'+(esquerda?'vermelho':'amarelo')+'-6').setScale(2));
+      const foco=dado.x;
+      if(id==='edmundo'){
+        for(const v of [2,4,6]){
+          dado.setTexture('dado-'+(esquerda?'vermelho':'amarelo')+'-'+v);
+          await animar(this,{targets:dado,angle:dado.angle+120,duration:85});
+        }
+        aro(foco,y-91,48);
+      }else{
+        dado.setTexture('dado-'+(esquerda?'vermelho':'amarelo')+'-'+detalhe.slice(-1));
+        palavra('+1 dado',157,14);
+        this.tweens.add({targets:dado,y:y-45,angle:180,alpha:0,duration:630});
+        feixe(foco,y-40);
+      }
+    }
+    await esperar(this,760);
+    rival.s.clearTint();heroi.setFrame(id==='susana'?5:3);
+    await animar(this,{targets:grupo,alpha:0,duration:210});
+    grupo.destroy();
+  }
+
   async rolarDados(r) {
     this.limparDados();
     const criar = (tipo, valores, cx) =>
@@ -539,10 +672,16 @@ class Duelo extends Phaser.Scene {
     dD.forEach((d, i) => d.setTexture(`dado-amarelo-${r.defesa[i]}`).setAngle(0).setY(this.yDados));
     await esperar(this, 250);
 
-    // compara par a par: quem perde ganha um X
+    const curas={...r.salvos};
     for (const [i, p] of r.pares.entries()) {
       const perdedor = p.venceAtaque ? dD[i] : dA[i];
       const vencedor = p.venceAtaque ? dA[i] : dD[i];
+      const perdente=p.venceAtaque?'defesa':'ataque';
+      if(curas[perdente]>0){
+        curas[perdente]--;perdedor.setTint(0x8dfbc1);
+        this.flutuar(perdedor.x,this.yDados+25,'+1','#91ffb1');
+        await esperar(this,220);continue;
+      }
       perdedor.setTint(0x8c8c8c);
       // o X fica no canto, para o número do dado continuar visível
       const x = this.add.image(perdedor.x + 13, perdedor.y - 13, 'marca-perdeu').setDepth(46);
@@ -554,41 +693,82 @@ class Duelo extends Phaser.Scene {
     for (const d of [...dA.slice(r.pares.length), ...dD.slice(r.pares.length)]) d.setAlpha(0.4);
 
     this.placar.setText(
-      `ATAQUE PERDE ${r.perdasAtaque} · DEFESA PERDE ${r.perdasDefesa}` + (r.pares.some((p) => p.ataque === p.defesa) ? '\nEMPATE É DA DEFESA' : ''),
+      `ATAQUE PERDE ${r.perdasAtaque+r.baixas.ataque} · DEFESA PERDE ${r.perdasDefesa+r.baixas.defesa}` + (r.pares.some((p) => p.ataque === p.defesa) ? '\nEMPATE É DA DEFESA' : ''),
     );
     await esperar(this, 350);
   }
 
-  async correr(lutador, x) {
-    const { s, sombra } = lutador;
-    const dist = Math.abs(s.x - x);
-    const tempo = Math.max(160, dist * 1.6);
-    // passos curtos: o sprite não tem corrida, então o corpo "quica" enquanto desliza
-    this.tweens.add({ targets: s, y: CHAO - 3, duration: tempo / 6, yoyo: true, repeat: 2, ease: 'Stepped', easeParams: [2] });
+  update(time) {
+    if (!this.lutadores) return;
+    for (const { s } of Object.values(this.lutadores)) {
+      if (!s.visible || !s.anims.isPlaying || !s.anims.currentAnim?.key.endsWith('-parado')) continue;
+      const resp = opcoes.movimento ? 0 : (1+Math.sin(time*.0038+(s.flipX?2:0)))*.008;
+      s.scaleY = 1+resp;
+    }
+  }
+
+  rastro(x,id) {
+    const g = this.add.graphics().setDepth(12);
+    const t = {p:0};
+    const gelo=id==='boggle';
+    const cor=gelo?0x9ae9ff:0xffe6a2;
+    this.tweens.add({targets:t,p:1,duration:195,onUpdate:()=>{
+      g.clear();
+      const fim=Math.min(1,t.p*1.65);
+      for(let i=0;i<16;i++){
+        const u=Math.max(0,fim-(15-i)*.033);
+        const a=-1.84+u*(gelo?2.52:1.85);
+        const raio=gelo?74:89;
+        g.fillStyle(cor,(1-t.p)*i/18);
+        g.fillRect(Math.round(x+10+Math.cos(a)*raio),Math.round(CHAO-70+Math.sin(a)*raio),4,4);
+      }
+    },onComplete:()=>g.destroy()});
+  }
+
+  faiscas(x,y,bloqueio) {
+    if (opcoes.movimento) return;
+    for(let i=0;i<10;i++) {
+      const a = i*2.4, r = 16+3*i;
+      const p=this.add.rectangle(x,y,6,2,bloqueio?0xffdc62:0xfff6d3).setDepth(24).setRotation(a);
+      this.tweens.add({targets:p,x:x+r*Math.cos(a),y:y+r*Math.sin(a),alpha:0,
+        duration:170+i*11,ease:'Quad.easeOut',onComplete:()=>p.destroy()});
+    }
+  }
+
+  async correr({s,sombra,id},x) {
+    const volta=x<s.x;
+    const duracao=opcoes.movimento?100:(volta?300:265);
+    const salto=opcoes.movimento?0:(id==='aslan'?22:9);
+    s.stop().setFrame(volta?3:0);
+    this.time.delayedCall(duracao*.42,()=>s.setFrame(volta?6:1));
     await Promise.all([
-      animar(this, { targets: s, x, duration: tempo, ease: 'Quad.easeInOut' }),
-      animar(this, { targets: sombra, x, duration: tempo, ease: 'Quad.easeInOut' }),
+      animar(this,{targets:[s,sombra],x,duration:duracao,ease:'Sine.easeInOut'}),
+      animar(this,{targets:s,y:CHAO-salto,duration:duracao/2,yoyo:true,ease:'Sine.easeOut'})
     ]);
-    s.y = CHAO;
+    s.y=CHAO;
+    if (volta) s.play(id+'-parado');
   }
 
   async atirar(atacante, defensor, tiro) {
     const dir = atacante.s.flipX ? -1 : 1;
-    const f = this.add.image(atacante.s.x + dir * 70, CHAO - tiro.altura, tiro.textura).setScale(2).setDepth(20).setFlipX(dir < 0);
-    await animar(this, { targets: f, x: defensor.s.x - dir * 18, duration: 180, ease: 'Linear' });
+    const f = this.add.image(atacante.s.x + dir * 72, CHAO - ({jadis:65,lucia:68,telmarino:69,susana:80}[atacante.id] ?? tiro.altura), tiro.textura).setScale(2).setDepth(20).setFlipX(dir < 0);
+    if(atacante.id==='lucia') f.setTintFill(0xffc23a);
+    await animar(this, { targets: f, x: defensor.s.x - dir * 27, y:CHAO-63, duration: 185, ease: 'Linear' });
     f.destroy();
   }
 
-  reagir(r) {
+  async reagir(r) {
     const defensor = this.lutadores[this.defensorId];
     if (r.perdasDefesa > 0) {
-      this.ferir(defensor, r.perdasDefesa);
+      await this.ferir(defensor, r.perdasDefesa);
       return;
     }
     // defendeu tudo
     if (this.metas[this.defensorId].acoes.defesa) {
-      defensor.s.play(`${this.defensorId}-defesa`);
-      defensor.s.once('animationcomplete', () => defensor.s.play(`${this.defensorId}-parado`));
+      const s=defensor.s;
+      if (!opcoes.movimento) this.tweens.add({targets:s,x:s.x+9,duration:110,yoyo:true,ease:'Sine.easeOut'});
+      await new Promise(ok=>{s.once('animationcomplete',ok);s.play(defensor.id+'-defesa');});
+      s.play(defensor.id+'-parado');
     } else {
       // sem animação de defesa no GIF: recua, clarão branco e volta
       const dir = defensor.s.flipX ? 1 : -1;
@@ -602,7 +782,7 @@ class Duelo extends Phaser.Scene {
   async ferir(lutador, perdas) {
     const { s, id } = lutador;
     if (this.metas[id].acoes.ferido) {
-      // o GIF tem a reação: toca a animação com o tremor e o número
+      if(!opcoes.movimento) this.tweens.add({targets:s,x:s.x+(s.flipX?13:-13),duration:90,yoyo:true,ease:'Quad.easeOut'});
       if (!opcoes.movimento) this.cameras.main.shake(140, 0.006);
       this.flutuar(s.x, CHAO - 134, `-${perdas}`, '#ff7a70');
       s.setTintFill(0xffffff);
@@ -644,7 +824,7 @@ class Duelo extends Phaser.Scene {
     s.setTint(0x8a6a6a);
     // afunda e some em degraus (sem rotação, que estraga o pixel art)
     await Promise.all([
-      animar(this, { targets: s, alpha: 0, y: CHAO + 10, duration: 700, ease: 'Stepped', easeParams: [6] }),
+      animar(this, { targets: s, alpha: 0, y: CHAO + 10, duration: 700, ease: 'Sine.easeOut' }),
       animar(this, { targets: sombra, alpha: 0, duration: 700 }),
     ]);
   }
@@ -663,7 +843,7 @@ class Duelo extends Phaser.Scene {
 }
 
 // ---------- telas: menu, online, opções, preparar e batalha ----------
-const TELAS = ['menu', 'online', 'opcoes', 'nova', 'sorteio', 'mapa', 'preparar', 'batalha'];
+const TELAS = ['inicio','menu', 'online', 'opcoes', 'nova', 'sorteio', 'mapa', 'preparar', 'batalha'];
 let metas = null;
 let jogo = null;
 let cena = null;
@@ -711,7 +891,7 @@ function preencherSeletores() {
     const el = document.getElementById(sel);
     const grupos = {};
     // primeiro os exércitos (as tropas do War comum), depois os heróis
-    for (const tipo of ['exercito', 'heroi']) {
+    for (const tipo of ['exercito']) {
       for (const [id, h] of Object.entries(HEROIS)) {
         if (h.tipo !== tipo) continue;
         const grupo = tipo === 'exercito' ? 'Exércitos' : `Heróis · ${h.faccao}`;
@@ -739,6 +919,7 @@ function escolher(lado, id) {
 
 function atualizarPreparo() {
   const { ataque, defesa } = estado.exercitos;
+  retratos();
   document.getElementById('quem-ataque').value = estado.atacanteId;
   document.getElementById('quem-defesa').value = estado.defensorId;
   document.getElementById('n-ataque').textContent = ataque;
@@ -831,4 +1012,38 @@ async function iniciar() {
   window.__jogo = { mostrar, estado, opcoes, cena: () => cena }; // para os testes no navegador
 }
 
+const placarUI=document.querySelector(".placar");
+const estreito=matchMedia("(max-width:1000px)");
+placarUI.open=!estreito.matches;
+estreito.addEventListener("change",()=>placarUI.open=!estreito.matches);
+const folhasUI = {};
+function retratos(){
+  for (const el of document.querySelectorAll('.lado,.jogador-linha')){
+    let c=el.querySelector('canvas');
+    if(!c){c=document.createElement('canvas');c.width=288;c.height=168;c.className='retrato';el.querySelector('h3').after(c);}
+    const id=el.classList.contains('lado')?(el.classList.contains('amarelo')?estado.defensorId:estado.atacanteId):({narnia:'fauno',feiticeira:'boggle',telmarinos:'telmarino',calormanos:'calormano'})[el.querySelector('select').value];
+    const ctx=c.getContext('2d');ctx.clearRect(0,0,288,168);
+    c.dataset.heroi=id||'';
+    if(!id){ctx.font='bold 95px Georgia';ctx.fillStyle='#855327';ctx.textAlign='center';ctx.fillText('?',144,122);continue;}
+    const img=folhasUI[id]??=new Image();
+    const pintar=()=>{if(c.dataset.heroi===id)ctx.drawImage(img,0,0,288,168,0,0,288,168)};
+    if(!img.src) img.src='sprites/'+id+'.png';
+    if(img.complete)pintar();else img.addEventListener('load',pintar,{once:true});
+  }
+}
+new MutationObserver(retratos).observe(document.getElementById('lista-jogadores'),{childList:true});
+document.getElementById('lista-jogadores').addEventListener('change',retratos);
+const caixa=document.querySelector('.mapa-caixa'),tabuleiro=caixa.querySelector('.mapa');
+function zoom(k){
+ const centro=(caixa.scrollLeft+caixa.clientWidth/2)/tabuleiro.clientWidth;
+ const meio=(caixa.scrollTop+caixa.clientHeight/2)/tabuleiro.clientHeight;
+ tabuleiro.style.width=k?Math.min(Math.max(caixa.clientWidth,tabuleiro.offsetWidth*k),Math.max(1800,caixa.clientWidth*2))+'px':'100%';
+ caixa.scrollLeft=centro*tabuleiro.offsetWidth-caixa.clientWidth/2;
+ caixa.scrollTop=meio*tabuleiro.offsetHeight-caixa.clientHeight/2;
+}
+document.getElementById('ampliar').onclick=()=>zoom(1.45);
+document.getElementById('reduzir').onclick=()=>zoom(.7);
+document.getElementById('ajustar').onclick=()=>zoom(0);
+document.addEventListener('tela',e=>{if(e.detail==='mapa')requestAnimationFrame(()=>{if(!tabuleiro.style.width&&caixa.clientWidth<660)zoom(1.8);});});
+document.addEventListener('keydown',e=>{if(!document.getElementById('tela-inicio').hidden&&['Enter',' '].includes(e.key)){e.preventDefault();mostrar('menu')}});
 iniciar();

@@ -186,7 +186,7 @@ export function novaPartida(jogadores, aleatorio = Math.random) {
   });
   const baralho = embaralhar([...Object.keys(TERRITORIOS), ...Array.from({ length: REGRAS.coringas }, (_, i) => `coringa-${i + 1}`)], aleatorio);
   const p = {
-    jogadores: jogadores.map((j, i) => ({ ...j, cartas: [], almas: 0, vivo: true, distribuicao: distribuicao[i] })),
+    jogadores: jogadores.map((j, i) => ({ ...j, cartas: [], invocacoes: [], almas: 0, vivo: true, distribuicao: distribuicao[i] })),
     ordem,
     vez: 0, // índice em `ordem`
     rodada: 1,

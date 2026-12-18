@@ -4,9 +4,6 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>War Nárnia</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Tiny5&display=swap" rel="stylesheet" />
   <style>
     :root {
       color-scheme: dark;
@@ -327,18 +324,27 @@
       .mao .cartas > li, .marcador.alvo, #anuncio.mostra { animation-duration: 0s; animation-iteration-count: 1; }
       #anuncio.mostra { opacity: 1; animation: none; }
     }
+    .carta:not(.verso) {padding:0;aspect-ratio:5/7;gap:0;border:0;overflow:hidden;border-radius:4px;align-self:start}
+    .carta:not(.verso) > :not(.carta-img) {display:none}
+    .carta .carta-img {width:100%;height:100%;aspect-ratio:5/7;border:0}
+    .carta.verso {background:center / 100% 100% url(artes/verso.webp)!important;color:transparent!important}
+    .carta.verso > span {visibility:hidden}
+    .carta.marcada {box-shadow:0 0 18px #f3bd47}
+    #revelar-carta .carta {width:min(40vh,82vw)}
   </style>
-</head>
+<link rel="stylesheet" href="ui/estilo.css"></head>
 <body>
-  <!-- MENU -->
-  <section id="tela-menu" class="tela" aria-labelledby="titulo-jogo">
-    <h1 class="titulo" id="titulo-jogo"><span class="war">WAR</span><span class="narnia">NÁRNIA</span></h1>
+  <section class="tela" id="tela-inicio">
+<h1><img class="marca" src="ui/logo.webp" alt="WAR · Crônicas de Nárnia"></h1>
+<button class="abrir" data-ir="menu">TOCAR PARA COMEÇAR</button></section>
+  <section id="tela-menu" hidden class="tela" aria-labelledby="titulo-jogo">
+    <h1 class="titulo" id="titulo-jogo"><img class="marca" src="ui/logo.webp" alt="WAR · Crônicas de Nárnia"></h1>
     <nav class="menu" aria-label="Menu do jogo">
       <button class="primario" id="continuar" hidden>▶ CONTINUAR PARTIDA</button>
-      <button class="primario" data-ir="nova">⚔ JOGAR OFFLINE</button>
-      <button data-ir="preparar">🎲 BATALHA RÁPIDA</button>
-      <button data-ir="online">🌐 JOGAR ONLINE <span class="selo">EM BREVE</span></button>
-      <button data-ir="opcoes">⚙ OPÇÕES</button>
+      <button class="primario" data-ir="nova">JOGAR OFFLINE</button>
+      <button data-ir="preparar">BATALHA RÁPIDA</button>
+      <button data-ir="online">JOGAR ONLINE <span class="selo">EM BREVE</span></button>
+      <button data-ir="opcoes">OPÇÕES</button>
     </nav>
     <p class="nota">Jogar offline: até 4 jogadores no mesmo aparelho, cada um com um exército. Batalha rápida: só o duelo, para treinar.</p>
   </section>
@@ -347,7 +353,7 @@
   <section id="tela-online" class="tela" hidden aria-labelledby="t-online">
     <div class="cartao">
       <h2 id="t-online">JOGAR ONLINE</h2>
-      <p>Em breve. As partidas online vão ser em salas com código de convite, cada jogador no seu navegador. O servidor das salas já existe no projeto; esta tela abre quando o mapa estiver ligado a ele.</p>
+      <p>Em breve. As partidas online vão ser em salas com código de convite, cada jogador no seu navegador.</p>
       <div class="linha"><button class="voltar" data-ir="menu">← MENU</button></div>
     </div>
   </section>
@@ -392,7 +398,7 @@
       </div>
       <div id="lista-jogadores"></div>
       <p class="aviso-erro" id="aviso-nova" role="alert"></p>
-      <div class="linha"><button class="primario" id="comecar-partida">🎲 SORTEAR OS TERRITÓRIOS</button></div>
+      <div class="linha"><button class="primario" id="comecar-partida">SORTEAR OS TERRITÓRIOS</button></div>
       <div class="linha"><button class="voltar" data-ir="menu">← MENU</button></div>
     </div>
   </section>
@@ -404,7 +410,7 @@
       <p>As 42 cartas de território foram embaralhadas e distribuídas. Cada carta é um território seu no mapa, com 1 exército. Depois do sorteio as cartas voltam para o baralho: nas trocas, você ganha cartas conquistando territórios.</p>
       <p class="dados-auto" id="sorteio-ordem"></p>
       <div id="sorteio-maos" style="display:flex;flex-direction:column;gap:.9rem"></div>
-      <div class="linha"><button class="primario" id="ir-mapa">🗺 IR PARA O MAPA</button></div>
+      <div class="linha"><button class="primario" id="ir-mapa">IR PARA O MAPA</button></div>
     </div>
   </section>
 
@@ -413,7 +419,7 @@
     <div class="mesa">
       <div class="principal">
         <div id="aba-mapa">
-          <div class="mapa-caixa" tabindex="0" aria-label="Mapa (no celular, arraste para o lado)">
+          <div class="zoom"><button id="reduzir" aria-label="Reduzir mapa">−</button><button id="ajustar">Ajustar mapa</button><button id="ampliar" aria-label="Ampliar mapa">+</button></div><div class="mapa-caixa" tabindex="0" aria-label="Mapa (no celular, arraste para o lado)">
             <div class="mapa">
               <img src="mapa/mapa.webp" alt="Mapa de War Nárnia: Norte Gelado, Oeste Selvagem, Nárnia Central, Sul Dourado, Leste Marítimo e Subterrâneo, com 42 territórios" />
               <svg id="rotas" viewBox="0 0 1600 900" aria-hidden="true"></svg>
@@ -436,7 +442,7 @@
           <p id="dica" role="status" aria-live="polite"></p>
           <button class="primario" id="proxima">PRÓXIMA FASE ▶</button>
         </div>
-        <ul class="jogadores" id="jogadores" aria-label="Jogadores"></ul>
+        <details class="placar" open><summary>Exércitos dos jogadores</summary><ul class="jogadores" id="jogadores" aria-label="Jogadores"></ul></details>
         <p class="nota" id="registro" aria-live="polite"></p>
       </aside>
     </div>
@@ -462,7 +468,7 @@
           </span>
           <span class="info">BARALHO<br /><b id="baralho-n">44</b></span>
           <span class="info">ALMAS<br /><b id="almas-n">0</b><small>/6</small></span>
-          <button id="abrir-compras">🛒 COMPRAS</button>
+          <button id="abrir-compras">COMPRAS</button>
         </div>
       </div>
       <p class="aviso-cartas" id="aviso-cartas" role="status"></p>
@@ -478,10 +484,10 @@
   <section id="tela-preparar" class="tela" hidden aria-labelledby="t-preparar">
     <div class="cartao">
       <h2 id="t-preparar">BATALHA RÁPIDA</h2>
-      <p class="dados-auto">Escolha quem luta e quantos exércitos cada território tem. No mapa, isso vai vir do próprio jogo.</p>
-      <div class="lados">
+      <p class="dados-auto">Escolha os soldados. No duelo, cada lado pode testar uma invocação grátis.</p>
+      <div class="linha"><label for="cenario">Cenário</label><select id="cenario" style="max-width:95%"><option value="cair">Cair Paravel</option><option value="bosque">Bosque entre os Mundos</option><option value="beruna">Ponte de Beruna</option><option value="lampiao">Ermo do Lampião</option><option value="tashbaan">Tashbaan</option><option value="ilhas">Ilhas Solitárias</option><option value="cavernas">Sob a Terra</option><option value="planicies">Planícies de Nárnia</option><option value="neve">Castelo da Feiticeira Branca</option><option value="">Aleatório</option></select></div><div class="lados">
         <div class="lado vermelho">
-          <h3>⚔ ATACANTE</h3>
+          <h3>ATACANTE</h3>
           <label class="contador" for="quem-ataque">Quem ataca</label>
           <select id="quem-ataque"></select>
           <div class="contador">Exércitos
@@ -492,7 +498,7 @@
           <span class="dados-auto" id="d-ataque"></span>
         </div>
         <div class="lado amarelo">
-          <h3>🛡 DEFENSOR</h3>
+          <h3>DEFENSOR</h3>
           <label class="contador" for="quem-defesa">Quem defende</label>
           <select id="quem-defesa"></select>
           <div class="contador">Exércitos
@@ -505,7 +511,7 @@
       </div>
       <div class="linha">
         <button id="trocar">⇄ TROCAR OS LADOS</button>
-        <button class="primario" id="comecar">⚔ COMEÇAR BATALHA</button>
+        <button class="primario" id="comecar">COMEÇAR BATALHA</button>
       </div>
       <div class="linha"><button class="voltar" data-ir="menu">← MENU</button></div>
     </div>
@@ -515,7 +521,11 @@
   <section id="tela-batalha" class="tela" hidden aria-label="Batalha">
     <h2 id="titulo-batalha" class="so-partida"></h2>
     <div id="palco" aria-label="Cena da batalha"></div>
-    <button class="primario" id="rolar">🎲 ROLAR DADOS (ESPAÇO)</button>
+    <div id="magias">
+      <label>Ataque · Invocação<select id="inv-ataque"></select><small id="efeito-ataque"></small></label>
+      <label>Defesa · Invocação<select id="inv-defesa"></select><small id="efeito-defesa"></small></label>
+    </div>
+    <button class="primario" id="rolar">ROLAR DADOS (ESPAÇO)</button>
     <div id="ocupar" class="so-partida" hidden>
       <p><b>Território conquistado!</b> <span id="ocupar-onde"></span></p>
       <div class="contador">Exércitos
@@ -534,15 +544,15 @@
     </p>
     <div class="linha">
       <button id="nova" class="voltar so-rapida">↺ RECOMEÇAR (R)</button>
-      <button class="voltar so-rapida" data-ir="preparar">⚔ OUTRA BATALHA</button>
+      <button class="voltar so-rapida" data-ir="preparar">OUTRA BATALHA</button>
       <button class="voltar so-rapida" data-ir="menu">☰ MENU</button>
     </div>
   </section>
 
   <dialog id="dlg-compras" aria-labelledby="compras-titulo">
-    <h2 id="compras-titulo">🛒 COMPRAS</h2>
+    <h2 id="compras-titulo">COMPRAS</h2>
     <p id="compras-almas"></p>
-    <p class="dados-auto">Cada exército perdido em batalha vira uma alma (até 6). As almas pagam as compras. Os custos ainda vão ser definidos.</p>
+    <p class="dados-auto">Cada exército perdido em batalha vira uma alma (até 6). As almas pagam as compras. Guarde até duas invocações diferentes. Use uma por duelo antes de rolar os dados.</p>
     <h3>Barcos</h3>
     <ul class="loja-itens"><li class="item-barco"><span class="barco" aria-hidden="true">⛵</span><span>Barco · <b>1 alma</b><br /><small>leva exércitos pelas rotas do mar</small></span><button disabled>EM BREVE</button></li></ul>
     <h3>Invocações</h3>
@@ -557,7 +567,7 @@
     <button class="primario" id="revelar-ok">GUARDAR NA MÃO</button>
   </dialog>
 
-  <script src="https://cdn.jsdelivr.net/npm/phaser@3.80.1/dist/phaser.min.js"></script>
+  <script src="./phaser.min.js"></script>
   <script type="module" src="./duelo.js"></script>
 </body>
 </html>

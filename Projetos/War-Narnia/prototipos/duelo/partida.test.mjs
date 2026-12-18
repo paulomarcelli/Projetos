@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import * as m from './partida.js';
 
-const p = m.novaPartida([{ nome: 'A', faccao: 'narnia' }, { nome: 'B', faccao: 'feiticeira' }]);
+const p = m.novaPartida([{ nome: 'A', faccao: 'narnia' }, { nome: 'B', faccao: 'feiticeira' }], () => 0.999);
 assert.equal(Object.keys(p.dono).length, 42);
 assert.deepEqual(p.jogadores.map((j) => j.distribuicao.length), [21, 21]);
 assert.equal(p.reforco, 10); // 21 territórios / 2

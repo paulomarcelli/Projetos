@@ -1,3 +1,4 @@
+import { PODERES, comprarInvocacao } from './regras.js';
 // Telas da partida offline: montar os jogadores, sorteio das cartas, o mapa e a ponte com o duelo.
 import {
   FACCOES, REGIOES, TERRITORIOS, VIZINHOS, ROTAS, LARGURA_MAPA, ALTURA_MAPA,
@@ -43,7 +44,7 @@ export function cartaHTML(carta, { tamanho = '', marcada = false, botao = false 
   const simbolo = simboloDe(carta);
   const nome = coringa ? 'CORINGA' : t.nome.toUpperCase();
   const regiao = coringa ? 'vale qualquer símbolo' : REGIOES[t.regiao].nome;
-  const img = coringa ? recorte(1440, 136) : recorte(t.x, t.y);
+  const img = `background: center / cover url(artes/${coringa?'coringa':carta}.webp)`;
   const tag = botao ? 'button' : 'div';
   const extra = botao ? ` type="button" data-carta="${carta}" aria-pressed="${marcada}"` : '';
   const rotulo = `Carta ${coringa ? 'coringa' : `de ${t.nome}, ${regiao}`}, símbolo ${NOME_SIMBOLO[simbolo]}`;
@@ -57,10 +58,10 @@ export function cartaHTML(carta, { tamanho = '', marcada = false, botao = false 
 
 // ---------- montar a partida ----------
 function linhaJogador(i) {
-  const opcoes = ['<option value="">🎲 Sortear</option>', ...Object.entries(FACCOES).map(([id, f]) => `<option value="${id}">${f.nome}</option>`)].join('');
+  const opcoes = ['<option value="">Sortear</option>', ...Object.entries(FACCOES).map(([id, f]) => `<option value="${id}">${f.nome}</option>`)].join('');
   return `<div class="jogador-linha">
     <label for="nome-${i}">Jogador ${i + 1}</label>
-    <input id="nome-${i}" maxlength="14" value="Jogador ${i + 1}" autocomplete="off" />
+    <canvas class="retrato" width="288" height="168"></canvas><input id="nome-${i}" maxlength="14" value="Jogador ${i + 1}" autocomplete="off" />
     <label class="sr" for="faccao-${i}">Exército do jogador ${i + 1}</label>
     <select id="faccao-${i}">${opcoes}</select>
   </div>`;
@@ -190,7 +191,7 @@ function desenharMapa() {
 
   desenharMao();
   const proxima = $('proxima');
-  proxima.textContent = p.fase === 'reforcar' && p.rodada > 1 ? 'IR PARA O ATAQUE ▶' : p.fase === 'atacar' ? 'IR PARA O REMANEJAMENTO ▶' : 'PASSAR A VEZ ▶';
+  proxima.textContent = p.fase === 'reforcar' && p.rodada > 1 ? 'IR PARA O ATAQUE ›' : p.fase === 'atacar' ? 'IR PARA O REMANEJAMENTO ›' : 'PASSAR A VEZ ›';
   proxima.disabled = p.vencedor !== null || (p.fase === 'reforcar' && (p.reforco > 0 || trocaObrigatoria(p)));
   $('registro').textContent = p.registro.slice(0, 3).join(' ');
 }
@@ -256,11 +257,11 @@ function anunciar(texto) {
 }
 
 // ---------- a tábua de madeira: dois montes (território e invocações); clicar abre o leque ----------
-let monteAberto = 'territorio'; // 'territorio' | 'invocacao' | null
+let monteAberto = null; // 'territorio' | 'invocacao' | null
 
-// heróis que viram cartas de invocação (o custo em almas ainda vai ser definido)
+// Cartas de invocação
 const INVOCACOES = [
-  { id: 'aslan', nome: 'Aslan', faccao: 'narnia' },
+  { id: 'aslan', nome: 'Aslam', faccao: 'narnia' },
   { id: 'pedro', nome: 'Rei Pedro', faccao: 'narnia' },
   { id: 'susana', nome: 'Rainha Susana', faccao: 'narnia' },
   { id: 'edmundo', nome: 'Rei Edmundo', faccao: 'narnia' },
@@ -268,38 +269,27 @@ const INVOCACOES = [
   { id: 'jadis', nome: 'Jadis, a Feiticeira Branca', faccao: 'feiticeira' },
 ];
 
-export function cartaInvocacaoHTML(inv, { tamanho = '' } = {}) {
-  const f = FACCOES[inv.faccao];
-  return `<div class="carta invocacao ${tamanho}" style="--moldura:${f.cor}" aria-label="${esc(`Carta de invocação: ${inv.nome}, ${f.nome}`)}">
-    <span class="carta-topo">INVOCAÇÃO</span>
-    <span class="carta-nome">${esc(inv.nome.toUpperCase())}</span>
-    <span class="carta-img heroi"><canvas data-sprite="${inv.id}"></canvas></span>
-    <span class="carta-pe"><span class="carta-regiao">${esc(f.nome)}</span><span class="custo" title="Custo em almas">? <i></i></span></span>
-  </div>`;
+export function cartaInvocacaoHTML(inv) {
+  const {nome,titulo,texto,custo}=PODERES[inv.id];
+  return `<button type="button" class="grimorio" data-virar="${inv.id}" aria-pressed="false" aria-label="${nome}, ${custo} almas. Ver habilidade">
+    <span class="folha">
+      <span class="face retrato-carta" style="background:center / cover url(artes/${inv.id}.webp)"></span>
+      <span class="face poder"><b>${nome}</b><strong>${titulo}</strong><span>${texto}</span><em>${custo} almas</em></span>
+    </span>
+    <span class="virar-texto">↻ Ver habilidade</span>
+  </button>`;
 }
 
-// o 1º quadro do sprite do herói vira a imagem da carta
-const folhas = {};
-function pintarSprites(raiz) {
-  for (const c of raiz.querySelectorAll('canvas[data-sprite]')) {
-    const id = c.dataset.sprite;
-    folhas[id] ??= fetch(`sprites/${id}.json`)
-      .then((r) => r.json())
-      .then((meta) => new Promise((ok, falha) => {
-        const img = new Image();
-        img.onload = () => ok({ img, meta });
-        img.onerror = falha;
-        img.src = `sprites/${meta.imagem}`;
-      }));
-    folhas[id]
-      .then(({ img, meta }) => {
-        const { largura, altura } = meta.quadro;
-        c.width = largura;
-        c.height = altura;
-        c.getContext('2d').drawImage(img, 0, 0, largura, altura, 0, 0, largura, altura);
-      })
-      .catch(() => {});
-  }
+function virarCarta(event){
+  const carta=event.target.closest('button[data-virar]');
+  if(!carta)return;
+  const {nome,titulo,texto,custo}=PODERES[carta.dataset.virar];
+  const verso=carta.getAttribute('aria-pressed')!=='true';
+  carta.setAttribute('aria-pressed',String(verso));
+  carta.setAttribute('aria-label',verso?
+    `${nome}. ${titulo}. ${texto} ${custo} almas. Ver frente`:
+    `${nome}, ${custo} almas. Ver habilidade`);
+  carta.querySelector('.virar-texto').textContent=verso?'↻ Ver frente':'↻ Ver habilidade';
 }
 
 function abrirMonte(nome) {
@@ -312,7 +302,7 @@ function desenharMao() {
   const jog = p.jogadores[j];
   if (trocaObrigatoria(p)) monteAberto = 'territorio';
   $('n-territorio').textContent = jog.cartas.length;
-  $('n-invocacao').textContent = 0;
+  $('n-invocacao').textContent = jog.invocacoes?.length ?? 0;
   $('suporte').classList.toggle('chama', trocaObrigatoria(p) || (p.fase === 'reforcar' && temTroca(jog.cartas)));
   $('cartas-de').textContent = `Mão de ${jog.nome}`;
   $('baralho-n').textContent = p.baralho.length;
@@ -323,11 +313,12 @@ function desenharMao() {
   }
   $('suporte').dataset.aberto = monteAberto ?? '';
   $('mao').hidden = monteAberto !== 'territorio';
-  $('linha-troca').hidden = monteAberto !== 'territorio';
+  $('linha-troca').hidden = false;
   $('invocacoes').hidden = monteAberto !== 'invocacao';
   if (monteAberto === 'invocacao') {
-    $('invocacoes').innerHTML = `<li class="vazio"><span class="carta verso grande" aria-hidden="true"><span>WAR</span><span>NÁRNIA</span></span>
-      <span>Nenhuma invocação ainda. Heróis como Aslan e Jadis vão ser comprados com <b>almas</b> na aba de compras.</span></li>`;
+    $('invocacoes').innerHTML = jog.invocacoes?.length ? jog.invocacoes.map(id=>
+      `<li>${cartaInvocacaoHTML(INVOCACOES.find(i=>i.id===id),{tamanho:'grande'})}</li>`).join('') :
+      '<li class="vazio">Compre uma invocação com almas e escolha a carta antes de rolar os dados do duelo.</li>';
   }
   desenharCartas();
 }
@@ -364,9 +355,14 @@ function desenharCartas() {
 function abrirCompras() {
   const jog = p.jogadores[jogadorDaVez(p)];
   $('compras-almas').textContent = `${jog.nome} tem ${jog.almas} ${jog.almas === 1 ? 'alma' : 'almas'} (máximo 6).`;
-  $('loja-invocacoes').innerHTML = INVOCACOES.map((inv) => `<li>${cartaInvocacaoHTML(inv, { tamanho: 'grande' })}<button disabled>EM BREVE</button></li>`).join('');
-  pintarSprites($('loja-invocacoes'));
-  $('dlg-compras').showModal();
+  const mao=jog.invocacoes??=[];
+  $('loja-invocacoes').innerHTML=INVOCACOES.map(inv=>{
+    const {custo}=PODERES[inv.id];
+    const motivo=mao.includes(inv.id)?'Na mão':mao.length>=2?'Mão cheia':jog.almas<custo?'Faltam almas':'';
+    return `<li>${cartaInvocacaoHTML(inv,{tamanho:'grande'})}
+      <button data-comprar="${inv.id}" ${motivo?'disabled':''}>${motivo||'Comprar · '+custo+' almas'}</button></li>`;
+  }).join('');
+  if(!$('dlg-compras').open){$('dlg-compras').showModal();$('dlg-compras').scrollTop=0;}
 }
 
 // ---------- a ponte com o duelo ----------
@@ -376,12 +372,22 @@ function abrirDuelo(de, para) {
   batalha = { de, para };
   const e = ctx.estado;
   e.modo = 'partida';
+  const locais={'cair-paravel':'cair','ponte-de-beruna':'beruna','rio-shribble':'beruna',
+    'bosque-entre-os-mundos':'bosque','grandes-bosques':'bosque','floresta-selvagem':'bosque',
+    'lantern-waste':'lampiao','costa-dourada':'ilhas'};
+  e.cenario=locais[para] || ({norte:'neve',oeste:'lampiao',narnia:'planicies',sul:'tashbaan',leste:'ilhas',sub:'cavernas'})[TERRITORIOS[para].regiao];
   e.atacanteId = FACCOES[a.faccao].soldado;
   e.defensorId = FACCOES[d.faccao].soldado;
   e.exercitos = { ataque: p.exercitos[de], defesa: p.exercitos[para] };
   e.almas = { ataque: a.almas, defesa: d.almas };
   e.lugares = { ataque: TERRITORIOS[de].nome.toUpperCase(), defesa: TERRITORIOS[para].nome.toUpperCase() };
+  e.maos={ataque:a.invocacoes??[],defesa:d.invocacoes??[]};
   e.aoRolar = (r) => {
+    for(const [l,j,t] of [['ataque',a,de],['defesa',d,para]]){
+      if(r.gastas[l]) j.invocacoes=(j.invocacoes??[]).filter(id=>id!==r.gastas[l]);
+      p.exercitos[t]+=r.extras[l]-r.baixas[l];
+      j.almas=Math.min(6,j.almas+r.baixas[l]);
+    }
     registrarRolada(p, de, para, r.perdasAtaque, r.perdasDefesa);
     salvar();
   };
@@ -469,6 +475,13 @@ export function ligarMapa(contexto) {
   $('proxima').addEventListener('click', avancar);
   $('monte-territorio').addEventListener('click', () => abrirMonte('territorio'));
   $('monte-invocacao').addEventListener('click', () => abrirMonte('invocacao'));
+  for(const id of ['loja-invocacoes','invocacoes']) $(id).addEventListener('click',virarCarta);
+  $('loja-invocacoes').addEventListener('click',event=>{
+    const id=event.target.closest('[data-comprar]')?.dataset.comprar;
+    if(id && comprarInvocacao(p.jogadores[jogadorDaVez(p)],id)){
+      salvar();desenharMapa();abrirCompras();
+    }
+  });
   $('abrir-compras').addEventListener('click', abrirCompras);
   $('fechar-compras').addEventListener('click', () => $('dlg-compras').close());
   $('revelar-ok').addEventListener('click', () => $('dlg-revelar').close());

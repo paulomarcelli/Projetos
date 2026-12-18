@@ -1,0 +1,400 @@
+{
+ "territorios": [
+  {
+   "id": "ermo-do-norte",
+   "nome": "Ermo do Norte",
+   "regiao": "norte",
+   "x": 343,
+   "y": 167
+  },
+  {
+   "id": "castelo-da-feiticeira",
+   "nome": "Castelo da Feiticeira Branca",
+   "regiao": "norte",
+   "x": 557,
+   "y": 169
+  },
+  {
+   "id": "campos-de-gelo",
+   "nome": "Campos de Gelo",
+   "regiao": "norte",
+   "x": 760,
+   "y": 166
+  },
+  {
+   "id": "penhascos-do-norte",
+   "nome": "Penhascos do Norte",
+   "regiao": "norte",
+   "x": 930,
+   "y": 177
+  },
+  {
+   "id": "passagem-do-norte",
+   "nome": "Passagem do Norte",
+   "regiao": "norte",
+   "x": 1082,
+   "y": 193
+  },
+  {
+   "id": "ettinsmoor",
+   "nome": "Ettinsmoor",
+   "regiao": "norte",
+   "x": 777,
+   "y": 252
+  },
+  {
+   "id": "ruinas-de-harfang",
+   "nome": "Ruínas de Harfang",
+   "regiao": "norte",
+   "x": 1039,
+   "y": 266
+  },
+  {
+   "id": "ermo-do-lampiao",
+   "nome": "Ermo do Lampião",
+   "regiao": "oeste",
+   "x": 245,
+   "y": 216
+  },
+  {
+   "id": "grandes-bosques",
+   "nome": "Grandes Bosques",
+   "regiao": "oeste",
+   "x": 358,
+   "y": 275
+  },
+  {
+   "id": "charneca-ocidental",
+   "nome": "Charneca Ocidental",
+   "regiao": "oeste",
+   "x": 186,
+   "y": 348
+  },
+  {
+   "id": "passagem-do-oeste",
+   "nome": "Passagem do Oeste",
+   "regiao": "oeste",
+   "x": 419,
+   "y": 376
+  },
+  {
+   "id": "terras-do-oeste",
+   "nome": "Terras do Oeste",
+   "regiao": "oeste",
+   "x": 289,
+   "y": 410
+  },
+  {
+   "id": "montanhas-ocidentais",
+   "nome": "Montanhas Ocidentais",
+   "regiao": "oeste",
+   "x": 231,
+   "y": 525
+  },
+  {
+   "id": "campina-ocidental",
+   "nome": "Campina Ocidental",
+   "regiao": "oeste",
+   "x": 380,
+   "y": 515
+  },
+  {
+   "id": "lantern-waste",
+   "nome": "Lantern Waste",
+   "regiao": "narnia",
+   "x": 562,
+   "y": 323
+  },
+  {
+   "id": "bosque-entre-os-mundos",
+   "nome": "Bosque entre os Mundos",
+   "regiao": "narnia",
+   "x": 708,
+   "y": 356
+  },
+  {
+   "id": "rio-shribble",
+   "nome": "Rio Shribble",
+   "regiao": "narnia",
+   "x": 937,
+   "y": 391
+  },
+  {
+   "id": "colinas-de-arquelandia",
+   "nome": "Colinas de Arquelândia",
+   "regiao": "narnia",
+   "x": 553,
+   "y": 421
+  },
+  {
+   "id": "cair-paravel",
+   "nome": "Cair Paravel",
+   "regiao": "narnia",
+   "x": 820,
+   "y": 446
+  },
+  {
+   "id": "planicies-de-narnia",
+   "nome": "Planícies de Nárnia",
+   "regiao": "narnia",
+   "x": 697,
+   "y": 498
+  },
+  {
+   "id": "ponte-de-beruna",
+   "nome": "Ponte de Beruna",
+   "regiao": "narnia",
+   "x": 941,
+   "y": 500
+  },
+  {
+   "id": "calormania",
+   "nome": "Calormânia",
+   "regiao": "sul",
+   "x": 440,
+   "y": 593
+  },
+  {
+   "id": "tashbaan",
+   "nome": "Tashbaan",
+   "regiao": "sul",
+   "x": 603,
+   "y": 598
+  },
+  {
+   "id": "deserto-do-sul",
+   "nome": "Deserto do Sul",
+   "regiao": "sul",
+   "x": 755,
+   "y": 607
+  },
+  {
+   "id": "costa-dourada",
+   "nome": "Costa Dourada",
+   "regiao": "sul",
+   "x": 897,
+   "y": 609
+  },
+  {
+   "id": "terras-do-sul",
+   "nome": "Terras do Sul",
+   "regiao": "sul",
+   "x": 469,
+   "y": 723
+  },
+  {
+   "id": "floresta-selvagem",
+   "nome": "Floresta Selvagem",
+   "regiao": "sul",
+   "x": 681,
+   "y": 741
+  },
+  {
+   "id": "montanhas-do-sul",
+   "nome": "Montanhas do Sul",
+   "regiao": "sul",
+   "x": 853,
+   "y": 735
+  },
+  {
+   "id": "galma",
+   "nome": "Galma",
+   "regiao": "leste",
+   "x": 1218,
+   "y": 252
+  },
+  {
+   "id": "terebintia",
+   "nome": "Terebintia",
+   "regiao": "leste",
+   "x": 1343,
+   "y": 264
+  },
+  {
+   "id": "ilhas-solitarias",
+   "nome": "Ilhas Solitárias",
+   "regiao": "leste",
+   "x": 1093,
+   "y": 403
+  },
+  {
+   "id": "mar-oriental",
+   "nome": "Mar Oriental",
+   "regiao": "leste",
+   "x": 1283,
+   "y": 357
+  },
+  {
+   "id": "ilha-de-ramandu",
+   "nome": "Ilha de Ramandu",
+   "regiao": "leste",
+   "x": 1372,
+   "y": 416
+  },
+  {
+   "id": "arquipelago-da-manha",
+   "nome": "Arquipélago da Manhã",
+   "regiao": "leste",
+   "x": 1234,
+   "y": 503
+  },
+  {
+   "id": "fim-do-mundo",
+   "nome": "Fim do Mundo",
+   "regiao": "leste",
+   "x": 1477,
+   "y": 533
+  },
+  {
+   "id": "sob-a-terra",
+   "nome": "Sob a Terra",
+   "regiao": "sub",
+   "x": 1058,
+   "y": 651
+  },
+  {
+   "id": "bismo",
+   "nome": "Bismo",
+   "regiao": "sub",
+   "x": 1242,
+   "y": 644
+  },
+  {
+   "id": "cavernas-profundas",
+   "nome": "Cavernas Profundas",
+   "regiao": "sub",
+   "x": 1343,
+   "y": 660
+  },
+  {
+   "id": "reino-de-harfang",
+   "nome": "Reino de Harfang",
+   "regiao": "sub",
+   "x": 1044,
+   "y": 768
+  },
+  {
+   "id": "vale-dos-gigantes",
+   "nome": "Vale dos Gigantes",
+   "regiao": "sub",
+   "x": 1194,
+   "y": 764
+  },
+  {
+   "id": "poco-das-sombras",
+   "nome": "Poço das Sombras",
+   "regiao": "sub",
+   "x": 1352,
+   "y": 771
+  },
+  {
+   "id": "porta-subterranea",
+   "nome": "Porta Subterrânea",
+   "regiao": "sub",
+   "x": 1450,
+   "y": 803
+  }
+ ],
+ "rotas": [
+  {
+   "a": "passagem-do-norte",
+   "b": "terebintia"
+  },
+  {
+   "a": "terebintia",
+   "b": "ilha-de-ramandu"
+  },
+  {
+   "a": "ilhas-solitarias",
+   "b": "arquipelago-da-manha"
+  },
+  {
+   "a": "arquipelago-da-manha",
+   "b": "fim-do-mundo"
+  },
+  {
+   "a": "ilha-de-ramandu",
+   "b": "fim-do-mundo"
+  },
+  {
+   "a": "costa-dourada",
+   "b": "sob-a-terra"
+  },
+  {
+   "a": "montanhas-do-sul",
+   "b": "reino-de-harfang"
+  }
+ ],
+ "portos": [
+  {
+   "territorio": "passagem-do-norte",
+   "x": 1195,
+   "y": 150
+  },
+  {
+   "territorio": "terebintia",
+   "x": 1290,
+   "y": 187
+  },
+  {
+   "territorio": "terebintia",
+   "x": 1350,
+   "y": 302
+  },
+  {
+   "territorio": "ilha-de-ramandu",
+   "x": 1364,
+   "y": 345
+  },
+  {
+   "territorio": "ilhas-solitarias",
+   "x": 1174,
+   "y": 407
+  },
+  {
+   "territorio": "arquipelago-da-manha",
+   "x": 1274,
+   "y": 451
+  },
+  {
+   "territorio": "arquipelago-da-manha",
+   "x": 1318,
+   "y": 506
+  },
+  {
+   "territorio": "fim-do-mundo",
+   "x": 1427,
+   "y": 517
+  },
+  {
+   "territorio": "ilha-de-ramandu",
+   "x": 1427,
+   "y": 421
+  },
+  {
+   "territorio": "fim-do-mundo",
+   "x": 1470,
+   "y": 470
+  },
+  {
+   "territorio": "costa-dourada",
+   "x": 972,
+   "y": 572
+  },
+  {
+   "territorio": "sob-a-terra",
+   "x": 1030,
+   "y": 593
+  },
+  {
+   "territorio": "montanhas-do-sul",
+   "x": 928,
+   "y": 750
+  },
+  {
+   "territorio": "reino-de-harfang",
+   "x": 978,
+   "y": 772
+  }
+ ]
+}

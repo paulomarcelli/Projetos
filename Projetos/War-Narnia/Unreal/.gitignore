@@ -1,0 +1,12 @@
+Binaries/
+Build/
+DerivedDataCache/
+Intermediate/
+Saved/
+.vs/
+*.sln
+*.pdb
+# Copiadas de packages/client/public/assets pelo importador.
+Import/*.png
+Config/DefaultInput.ini
+

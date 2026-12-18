@@ -2,9 +2,10 @@ import { it } from 'vitest';
 import { applyAction, createGame, createSeededRng, currentPlayer } from '../src/engine';
 import { makePlayers } from './helpers';
 import { botAction } from './bots';
-it('debug', () => {
+it('debug', async () => {
   const stalls: number[] = []; let maxA = 0, tot = 0;
   for (let i = 0; i < 220; i++) {
+    if (i % 4 === 0) await new Promise(resolve => setTimeout(resolve, 0));
     const rng = createSeededRng(1000 + i);
     let s = createGame(makePlayers(2 + (i % 5)), rng, 0).state;
     let a = 0;

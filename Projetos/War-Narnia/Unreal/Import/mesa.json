@@ -1,0 +1,829 @@
+{
+  "mapa": [
+    {
+      "id": "cair-paravel",
+      "name": "Cair Paravel",
+      "region": "narnia",
+      "x": 957,
+      "y": 371,
+      "armies": 1,
+      "color": "vermelho"
+    },
+    {
+      "id": "beruna",
+      "name": "Beruna",
+      "region": "narnia",
+      "x": 805,
+      "y": 256,
+      "armies": 1,
+      "color": "azul"
+    },
+    {
+      "id": "lantern-waste",
+      "name": "Lantern Waste",
+      "region": "narnia",
+      "x": 919,
+      "y": 477,
+      "armies": 1,
+      "color": "vermelho"
+    },
+    {
+      "id": "grande-rio",
+      "name": "Grande Rio",
+      "region": "narnia",
+      "x": 803,
+      "y": 423,
+      "armies": 1,
+      "color": "verde"
+    },
+    {
+      "id": "mesa-de-pedra",
+      "name": "Mesa de Pedra",
+      "region": "narnia",
+      "x": 625,
+      "y": 447,
+      "armies": 1,
+      "color": "vermelho"
+    },
+    {
+      "id": "bosques-de-narnia",
+      "name": "Bosques de Nárnia",
+      "region": "narnia",
+      "x": 583,
+      "y": 291,
+      "armies": 1,
+      "color": "amarelo"
+    },
+    {
+      "id": "how-de-aslan",
+      "name": "How de Aslan",
+      "region": "narnia",
+      "x": 740,
+      "y": 343,
+      "armies": 1,
+      "color": "verde"
+    },
+    {
+      "id": "ettinsmoor",
+      "name": "Ettinsmoor",
+      "region": "norte",
+      "x": 449,
+      "y": 166,
+      "armies": 1,
+      "color": "azul"
+    },
+    {
+      "id": "harfang",
+      "name": "Harfang",
+      "region": "norte",
+      "x": 558,
+      "y": 173,
+      "armies": 1,
+      "color": "amarelo"
+    },
+    {
+      "id": "terras-dos-gigantes",
+      "name": "Terras dos Gigantes",
+      "region": "norte",
+      "x": 673,
+      "y": 155,
+      "armies": 1,
+      "color": "verde"
+    },
+    {
+      "id": "passagem-do-norte",
+      "name": "Passagem do Norte",
+      "region": "norte",
+      "x": 793,
+      "y": 158,
+      "armies": 1,
+      "color": "azul"
+    },
+    {
+      "id": "pico-gelado",
+      "name": "Pico Gelado",
+      "region": "norte",
+      "x": 910,
+      "y": 151,
+      "armies": 1,
+      "color": "vermelho"
+    },
+    {
+      "id": "desfiladeiro-branco",
+      "name": "Desfiladeiro Branco",
+      "region": "norte",
+      "x": 1029,
+      "y": 144,
+      "armies": 1,
+      "color": "verde"
+    },
+    {
+      "id": "lago-congelado",
+      "name": "Lago Congelado",
+      "region": "norte",
+      "x": 1143,
+      "y": 166,
+      "armies": 1,
+      "color": "amarelo"
+    },
+    {
+      "id": "anvard",
+      "name": "Anvard",
+      "region": "arquelandia",
+      "x": 982,
+      "y": 258,
+      "armies": 1,
+      "color": "verde"
+    },
+    {
+      "id": "vale-verde",
+      "name": "Vale Verde",
+      "region": "arquelandia",
+      "x": 1106,
+      "y": 261,
+      "armies": 1,
+      "color": "azul"
+    },
+    {
+      "id": "colinas-de-arquelandia",
+      "name": "Colinas de Arquelândia",
+      "region": "arquelandia",
+      "x": 1140,
+      "y": 331,
+      "armies": 1,
+      "color": "azul"
+    },
+    {
+      "id": "fortaleza-da-fronteira",
+      "name": "Fortaleza da Fronteira",
+      "region": "arquelandia",
+      "x": 1207,
+      "y": 403,
+      "armies": 1,
+      "color": "verde"
+    },
+    {
+      "id": "passagem-sul",
+      "name": "Passagem Sul",
+      "region": "arquelandia",
+      "x": 1051,
+      "y": 396,
+      "armies": 1,
+      "color": "amarelo"
+    },
+    {
+      "id": "rio-das-colinas",
+      "name": "Rio das Colinas",
+      "region": "arquelandia",
+      "x": 1078,
+      "y": 478,
+      "armies": 1,
+      "color": "verde"
+    },
+    {
+      "id": "campo-real",
+      "name": "Campo Real",
+      "region": "arquelandia",
+      "x": 1215,
+      "y": 481,
+      "armies": 1,
+      "color": "azul"
+    },
+    {
+      "id": "tashbaan",
+      "name": "Tashbaan",
+      "region": "calormania",
+      "x": 1076,
+      "y": 586,
+      "armies": 1,
+      "color": "azul"
+    },
+    {
+      "id": "deserto-de-calormania",
+      "name": "Deserto de Calormânia",
+      "region": "calormania",
+      "x": 710,
+      "y": 554,
+      "armies": 1,
+      "color": "verde"
+    },
+    {
+      "id": "oasis-dourado",
+      "name": "Oásis Dourado",
+      "region": "calormania",
+      "x": 846,
+      "y": 591,
+      "armies": 1,
+      "color": "amarelo"
+    },
+    {
+      "id": "rio-calormeno",
+      "name": "Rio Calormeno",
+      "region": "calormania",
+      "x": 949,
+      "y": 657,
+      "armies": 1,
+      "color": "azul"
+    },
+    {
+      "id": "cidade-murada",
+      "name": "Cidade Murada",
+      "region": "calormania",
+      "x": 1150,
+      "y": 633,
+      "armies": 1,
+      "color": "amarelo"
+    },
+    {
+      "id": "costa-sul",
+      "name": "Costa Sul",
+      "region": "calormania",
+      "x": 720,
+      "y": 673,
+      "armies": 1,
+      "color": "azul"
+    },
+    {
+      "id": "estrada-das-caravanas",
+      "name": "Estrada das Caravanas",
+      "region": "calormania",
+      "x": 547,
+      "y": 629,
+      "armies": 1,
+      "color": "azul"
+    },
+    {
+      "id": "castelo-de-telmar",
+      "name": "Castelo de Telmar",
+      "region": "telmar",
+      "x": 310,
+      "y": 211,
+      "armies": 1,
+      "color": "verde"
+    },
+    {
+      "id": "porto-ocidental",
+      "name": "Porto Ocidental",
+      "region": "telmar",
+      "x": 222,
+      "y": 306,
+      "armies": 1,
+      "color": "amarelo"
+    },
+    {
+      "id": "ruinas-de-telmar",
+      "name": "Ruínas de Telmar",
+      "region": "telmar",
+      "x": 398,
+      "y": 286,
+      "armies": 1,
+      "color": "amarelo"
+    },
+    {
+      "id": "floresta-ocidental",
+      "name": "Floresta Ocidental",
+      "region": "telmar",
+      "x": 392,
+      "y": 378,
+      "armies": 1,
+      "color": "amarelo"
+    },
+    {
+      "id": "fortaleza-do-mar",
+      "name": "Fortaleza do Mar",
+      "region": "telmar",
+      "x": 213,
+      "y": 421,
+      "armies": 1,
+      "color": "vermelho"
+    },
+    {
+      "id": "vale-telmarino",
+      "name": "Vale Telmarino",
+      "region": "telmar",
+      "x": 439,
+      "y": 493,
+      "armies": 1,
+      "color": "verde"
+    },
+    {
+      "id": "baia-dos-exilados",
+      "name": "Baía dos Exilados",
+      "region": "telmar",
+      "x": 301,
+      "y": 525,
+      "armies": 1,
+      "color": "azul"
+    },
+    {
+      "id": "ilhas-solitarias",
+      "name": "Ilhas Solitárias",
+      "region": "ilhas",
+      "x": 1334,
+      "y": 166,
+      "armies": 1,
+      "color": "vermelho"
+    },
+    {
+      "id": "felimath",
+      "name": "Felimath",
+      "region": "ilhas",
+      "x": 1420,
+      "y": 238,
+      "armies": 1,
+      "color": "vermelho"
+    },
+    {
+      "id": "avra",
+      "name": "Avra",
+      "region": "ilhas",
+      "x": 1323,
+      "y": 310,
+      "armies": 1,
+      "color": "vermelho"
+    },
+    {
+      "id": "doorn",
+      "name": "Doorn",
+      "region": "ilhas",
+      "x": 1468,
+      "y": 361,
+      "armies": 1,
+      "color": "vermelho"
+    },
+    {
+      "id": "galma",
+      "name": "Galma",
+      "region": "ilhas",
+      "x": 1363,
+      "y": 420,
+      "armies": 1,
+      "color": "amarelo"
+    },
+    {
+      "id": "terebintia",
+      "name": "Terebintia",
+      "region": "ilhas",
+      "x": 1456,
+      "y": 479,
+      "armies": 1,
+      "color": "vermelho"
+    },
+    {
+      "id": "ilha-oriental",
+      "name": "Ilha Oriental",
+      "region": "ilhas",
+      "x": 1473,
+      "y": 589,
+      "armies": 1,
+      "color": "verde"
+    }
+  ],
+  "rotas": [
+    {
+      "a": "bosques-de-narnia",
+      "b": "how-de-aslan",
+      "kind": "land"
+    },
+    {
+      "a": "bosques-de-narnia",
+      "b": "mesa-de-pedra",
+      "kind": "land"
+    },
+    {
+      "a": "how-de-aslan",
+      "b": "beruna",
+      "kind": "land"
+    },
+    {
+      "a": "how-de-aslan",
+      "b": "cair-paravel",
+      "kind": "land"
+    },
+    {
+      "a": "how-de-aslan",
+      "b": "grande-rio",
+      "kind": "land"
+    },
+    {
+      "a": "how-de-aslan",
+      "b": "lantern-waste",
+      "kind": "land"
+    },
+    {
+      "a": "how-de-aslan",
+      "b": "mesa-de-pedra",
+      "kind": "land"
+    },
+    {
+      "a": "beruna",
+      "b": "cair-paravel",
+      "kind": "land"
+    },
+    {
+      "a": "cair-paravel",
+      "b": "lantern-waste",
+      "kind": "land"
+    },
+    {
+      "a": "grande-rio",
+      "b": "mesa-de-pedra",
+      "kind": "land"
+    },
+    {
+      "a": "grande-rio",
+      "b": "lantern-waste",
+      "kind": "land"
+    },
+    {
+      "a": "ettinsmoor",
+      "b": "harfang",
+      "kind": "land"
+    },
+    {
+      "a": "harfang",
+      "b": "terras-dos-gigantes",
+      "kind": "land"
+    },
+    {
+      "a": "terras-dos-gigantes",
+      "b": "passagem-do-norte",
+      "kind": "land"
+    },
+    {
+      "a": "passagem-do-norte",
+      "b": "pico-gelado",
+      "kind": "land"
+    },
+    {
+      "a": "pico-gelado",
+      "b": "desfiladeiro-branco",
+      "kind": "land"
+    },
+    {
+      "a": "pico-gelado",
+      "b": "lago-congelado",
+      "kind": "land"
+    },
+    {
+      "a": "desfiladeiro-branco",
+      "b": "lago-congelado",
+      "kind": "land"
+    },
+    {
+      "a": "anvard",
+      "b": "vale-verde",
+      "kind": "land"
+    },
+    {
+      "a": "anvard",
+      "b": "colinas-de-arquelandia",
+      "kind": "land"
+    },
+    {
+      "a": "anvard",
+      "b": "passagem-sul",
+      "kind": "land"
+    },
+    {
+      "a": "anvard",
+      "b": "rio-das-colinas",
+      "kind": "land"
+    },
+    {
+      "a": "vale-verde",
+      "b": "colinas-de-arquelandia",
+      "kind": "land"
+    },
+    {
+      "a": "colinas-de-arquelandia",
+      "b": "fortaleza-da-fronteira",
+      "kind": "land"
+    },
+    {
+      "a": "colinas-de-arquelandia",
+      "b": "rio-das-colinas",
+      "kind": "land"
+    },
+    {
+      "a": "passagem-sul",
+      "b": "rio-das-colinas",
+      "kind": "land"
+    },
+    {
+      "a": "rio-das-colinas",
+      "b": "fortaleza-da-fronteira",
+      "kind": "land"
+    },
+    {
+      "a": "rio-das-colinas",
+      "b": "campo-real",
+      "kind": "land"
+    },
+    {
+      "a": "fortaleza-da-fronteira",
+      "b": "campo-real",
+      "kind": "land"
+    },
+    {
+      "a": "tashbaan",
+      "b": "deserto-de-calormania",
+      "kind": "land"
+    },
+    {
+      "a": "tashbaan",
+      "b": "estrada-das-caravanas",
+      "kind": "land"
+    },
+    {
+      "a": "deserto-de-calormania",
+      "b": "estrada-das-caravanas",
+      "kind": "land"
+    },
+    {
+      "a": "deserto-de-calormania",
+      "b": "oasis-dourado",
+      "kind": "land"
+    },
+    {
+      "a": "deserto-de-calormania",
+      "b": "costa-sul",
+      "kind": "land"
+    },
+    {
+      "a": "deserto-de-calormania",
+      "b": "rio-calormeno",
+      "kind": "land"
+    },
+    {
+      "a": "oasis-dourado",
+      "b": "rio-calormeno",
+      "kind": "land"
+    },
+    {
+      "a": "oasis-dourado",
+      "b": "costa-sul",
+      "kind": "land"
+    },
+    {
+      "a": "estrada-das-caravanas",
+      "b": "costa-sul",
+      "kind": "land"
+    },
+    {
+      "a": "costa-sul",
+      "b": "cidade-murada",
+      "kind": "land"
+    },
+    {
+      "a": "rio-calormeno",
+      "b": "cidade-murada",
+      "kind": "land"
+    },
+    {
+      "a": "castelo-de-telmar",
+      "b": "porto-ocidental",
+      "kind": "land"
+    },
+    {
+      "a": "castelo-de-telmar",
+      "b": "ruinas-de-telmar",
+      "kind": "land"
+    },
+    {
+      "a": "porto-ocidental",
+      "b": "ruinas-de-telmar",
+      "kind": "land"
+    },
+    {
+      "a": "porto-ocidental",
+      "b": "fortaleza-do-mar",
+      "kind": "land"
+    },
+    {
+      "a": "ruinas-de-telmar",
+      "b": "fortaleza-do-mar",
+      "kind": "land"
+    },
+    {
+      "a": "ruinas-de-telmar",
+      "b": "floresta-ocidental",
+      "kind": "land"
+    },
+    {
+      "a": "fortaleza-do-mar",
+      "b": "floresta-ocidental",
+      "kind": "land"
+    },
+    {
+      "a": "fortaleza-do-mar",
+      "b": "baia-dos-exilados",
+      "kind": "land"
+    },
+    {
+      "a": "floresta-ocidental",
+      "b": "baia-dos-exilados",
+      "kind": "land"
+    },
+    {
+      "a": "floresta-ocidental",
+      "b": "vale-telmarino",
+      "kind": "land"
+    },
+    {
+      "a": "baia-dos-exilados",
+      "b": "vale-telmarino",
+      "kind": "land"
+    },
+    {
+      "a": "ilhas-solitarias",
+      "b": "felimath",
+      "kind": "sea"
+    },
+    {
+      "a": "ilhas-solitarias",
+      "b": "avra",
+      "kind": "sea"
+    },
+    {
+      "a": "felimath",
+      "b": "doorn",
+      "kind": "sea"
+    },
+    {
+      "a": "avra",
+      "b": "galma",
+      "kind": "sea"
+    },
+    {
+      "a": "doorn",
+      "b": "galma",
+      "kind": "sea"
+    },
+    {
+      "a": "doorn",
+      "b": "terebintia",
+      "kind": "sea"
+    },
+    {
+      "a": "galma",
+      "b": "terebintia",
+      "kind": "sea"
+    },
+    {
+      "a": "galma",
+      "b": "ilha-oriental",
+      "kind": "sea"
+    },
+    {
+      "a": "terebintia",
+      "b": "ilha-oriental",
+      "kind": "sea"
+    },
+    {
+      "a": "ettinsmoor",
+      "b": "castelo-de-telmar",
+      "kind": "land"
+    },
+    {
+      "a": "ettinsmoor",
+      "b": "ruinas-de-telmar",
+      "kind": "land"
+    },
+    {
+      "a": "ettinsmoor",
+      "b": "bosques-de-narnia",
+      "kind": "land"
+    },
+    {
+      "a": "harfang",
+      "b": "bosques-de-narnia",
+      "kind": "land"
+    },
+    {
+      "a": "harfang",
+      "b": "how-de-aslan",
+      "kind": "land"
+    },
+    {
+      "a": "terras-dos-gigantes",
+      "b": "how-de-aslan",
+      "kind": "land"
+    },
+    {
+      "a": "passagem-do-norte",
+      "b": "beruna",
+      "kind": "land"
+    },
+    {
+      "a": "pico-gelado",
+      "b": "anvard",
+      "kind": "land"
+    },
+    {
+      "a": "desfiladeiro-branco",
+      "b": "anvard",
+      "kind": "land"
+    },
+    {
+      "a": "lago-congelado",
+      "b": "vale-verde",
+      "kind": "land"
+    },
+    {
+      "a": "ruinas-de-telmar",
+      "b": "bosques-de-narnia",
+      "kind": "land"
+    },
+    {
+      "a": "floresta-ocidental",
+      "b": "bosques-de-narnia",
+      "kind": "land"
+    },
+    {
+      "a": "floresta-ocidental",
+      "b": "mesa-de-pedra",
+      "kind": "land"
+    },
+    {
+      "a": "vale-telmarino",
+      "b": "mesa-de-pedra",
+      "kind": "land"
+    },
+    {
+      "a": "beruna",
+      "b": "anvard",
+      "kind": "land"
+    },
+    {
+      "a": "cair-paravel",
+      "b": "anvard",
+      "kind": "land"
+    },
+    {
+      "a": "cair-paravel",
+      "b": "passagem-sul",
+      "kind": "land"
+    },
+    {
+      "a": "lantern-waste",
+      "b": "passagem-sul",
+      "kind": "land"
+    },
+    {
+      "a": "mesa-de-pedra",
+      "b": "tashbaan",
+      "kind": "land"
+    },
+    {
+      "a": "mesa-de-pedra",
+      "b": "deserto-de-calormania",
+      "kind": "land"
+    },
+    {
+      "a": "grande-rio",
+      "b": "deserto-de-calormania",
+      "kind": "land"
+    },
+    {
+      "a": "lantern-waste",
+      "b": "deserto-de-calormania",
+      "kind": "land"
+    },
+    {
+      "a": "lantern-waste",
+      "b": "rio-calormeno",
+      "kind": "land"
+    },
+    {
+      "a": "passagem-sul",
+      "b": "rio-calormeno",
+      "kind": "land"
+    },
+    {
+      "a": "rio-das-colinas",
+      "b": "rio-calormeno",
+      "kind": "land"
+    },
+    {
+      "a": "baia-dos-exilados",
+      "b": "tashbaan",
+      "kind": "sea"
+    },
+    {
+      "a": "fortaleza-da-fronteira",
+      "b": "avra",
+      "kind": "sea"
+    },
+    {
+      "a": "campo-real",
+      "b": "galma",
+      "kind": "sea"
+    },
+    {
+      "a": "cidade-murada",
+      "b": "ilha-oriental",
+      "kind": "sea"
+    }
+  ]
+}

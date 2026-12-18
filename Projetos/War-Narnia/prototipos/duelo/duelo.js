@@ -5,6 +5,9 @@ import { PODERES, rodadaMagica, dadosDaDefesa, dadosDoAtaque, resolver, rolar } 
 import { ligarMapa } from './mapa.js';
 
 const FUNDOS = ["cair", "bosque", "beruna", "lampiao", "tashbaan", "ilhas", "cavernas", "planicies", "neve"];
+const densidade=()=>Math.min(2,window.devicePixelRatio||1);
+const larguraAlvo=()=>Math.min(innerWidth,Math.max(752,(innerHeight-318)*1.778))*densidade();
+const fator=larguraAlvo()>900?2:larguraAlvo()<570?.75:1;
 const L = 640;
 const A = 360;
 const CHAO = 292; // linha dos pés
@@ -93,14 +96,24 @@ class Duelo extends Phaser.Scene {
     try {
       for(const [id,img] of Object.entries(this.imagens)){
         const q=this.metas[id]?.quadro;
-        if(q || id==='trompa') this.textures.addSpriteSheet(id,img,{frameWidth:q?.largura??288,frameHeight:q?.altura??168});
+        if(q || id==='trompa') this.textures.addSpriteSheet(id,img,{frameWidth:q?q.largura*fator:288,frameHeight:q?q.altura*fator:168});
         else this.textures.addImage(id,img);
       }
       this.montar();
     } catch(e){this.falha(e);}
   }
 
+  ajustarTela(){
+    const w=Math.max(320,Math.round(document.getElementById('palco').clientWidth*densidade()));
+    const h=Math.round(w*A/L);
+    this.scale.resize(w,h);
+    this.cameras.main.setSize(w,h).setZoom(w/L).centerOn(L/2,A/2);
+  }
   montar(){
+    this.ajustarTela();
+    const tamanho=new ResizeObserver(()=>{if(!espera.hidden||document.getElementById('tela-batalha').hidden)return;this.ajustarTela()});
+    tamanho.observe(document.getElementById('palco'));
+    this.events.once('destroy',()=>tamanho.disconnect());
     this.paisagem=this.add.image(320,180,'cair').setDisplaySize(640,360);
     this.criarTexturasDosDados();
     this.criarAnimacoes();
@@ -386,7 +399,7 @@ class Duelo extends Phaser.Scene {
       const meta = this.metas[id];
       // a âncora é o centro do corpo; virado, ela espelha
       s.setFlipX(virado).setOrigin(virado ? 1 - meta.ancora.x : meta.ancora.x, meta.ancora.y);
-      s.setPosition(x, CHAO).setAlpha(1).clearTint().setVisible(true).setScale(1);
+      s.setPosition(x, CHAO).setAlpha(1).clearTint().setVisible(true).setScale(1/fator);
       sombra.setPosition(x, CHAO + 1).setVisible(true).setAlpha(0.45);
       s.setDepth(virado ? 10 : 11); // quem ataca passa na frente
       s.play(`${id}-parado`);
@@ -582,7 +595,7 @@ class Duelo extends Phaser.Scene {
     const palavra=(texto,h,tamanho)=>add(this.add.text(320,h,texto,{fontFamily:FONTE,fontSize:tamanho+'px',resolution:3,color:'#ffedbd',fontStyle:'bold'}).setOrigin(.5));
     palavra(PODERES[id].nome+' · '+PODERES[id].titulo,106,15);
     palavra(detalhe,125,13);
-    const heroi=add(this.add.sprite(x,y,id==='susana'?'trompa':id,0).setFlipX(!esquerda).setOrigin(.5,160/168).setAlpha(0));
+    const heroi=add(this.add.sprite(x,y,id==='susana'?'trompa':id,0).setFlipX(!esquerda).setOrigin(.5,160/168).setScale(id==="susana"?1:1/fator).setAlpha(0));
     const aro=(cx,cy,raio,delay=0)=>{
       const o=add(this.add.circle(cx,cy,raio).setStrokeStyle(2,cor).setScale(.12));
       this.tweens.add({targets:o,scale:1,alpha:0,duration:480,delay,ease:'Quad.easeOut'});
@@ -600,7 +613,7 @@ class Duelo extends Phaser.Scene {
     if(id==='susana'){
       for(let k=0;k<3;k++){
         aro(x+dir*48,y-117,45+k*9,90*k);
-        const tropa=add(this.add.sprite(esquerda?-55:695,y,aliado.id,0).setOrigin(.5,160/168).setFlipX(!esquerda).setScale(.73));
+        const tropa=add(this.add.sprite(esquerda?-55:695,y,aliado.id,0).setOrigin(.5,160/168).setFlipX(!esquerda).setScale(.73/fator));
         this.tweens.add({targets:tropa,x:aliado.s.x-dir*(35+k*40),duration:480,delay:k*100,ease:'Cubic.easeOut'});
       }
     }else if(id==='aslan'){
@@ -703,7 +716,7 @@ class Duelo extends Phaser.Scene {
     for (const { s } of Object.values(this.lutadores)) {
       if (!s.visible || !s.anims.isPlaying || !s.anims.currentAnim?.key.endsWith('-parado')) continue;
       const resp = opcoes.movimento ? 0 : (1+Math.sin(time*.0038+(s.flipX?2:0)))*.008;
-      s.scaleY = 1+resp;
+      s.scaleY = (1+resp)/fator;
     }
   }
 
@@ -874,17 +887,18 @@ async function decodificar(src){
   if(!imagem.naturalWidth)throw Error('Imagem vazia');
   return imagem;
 }
+const variante=nome=>nome+'.webp';
 async function prepararArte(){
   const ids=Object.keys(HEROIS);
   const lidos=await Promise.all(ids.map((n) => fetch(`sprites/${n}.json`).then((r) => r.json())));
   metas=Object.fromEntries(ids.map((id,i)=>[id,lidos[i]]));
   const fontes={trompa:'sprites/trompa.png'};
-  for(const id of FUNDOS) fontes[id]=`cenarios/${id}.webp`;
-  for(const [id,meta] of Object.entries(metas)) fontes[id]=`sprites/${meta.imagem}`;
+  for(const id of FUNDOS) fontes[id]=fator===2?`cenarios/${id}.webp`:variante(fator===1?'hd/base-'+id:'movel/'+id);
+  for(const [id,meta] of Object.entries(metas)) fontes[id]=fator===1?`sprites/${meta.imagem}`:variante((fator===2?'hd/':'movel/')+id);
   return Object.fromEntries(await Promise.all(Object.entries(fontes).map(async ([id,url])=>{
     const img=await decodificar(url);
     const m=metas[id];
-    if(m && (img.width!==m.total*m.quadro.largura || img.height!==m.quadro.altura)) throw Error('Folha incompleta: '+id);
+    if(m && (img.width!==m.total*m.quadro.largura*fator || img.height!==m.quadro.altura*fator)) throw Error('Folha incompleta: '+id);
     return [id,img];
   })));
 }
@@ -903,10 +917,10 @@ async function abrirBatalha(){
         cena=new Duelo(metas,ok);cena.imagens=imagens;cena.falha=erro;
       });
       jogo=new Phaser.Game({type:Phaser.CANVAS,parent:'palco',width:L,height:A,
-        pixelArt:true,roundPixels:true,scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH},scene:cena});
+        pixelArt:false,antialias:true,roundPixels:false,scale:{mode:Phaser.Scale.NONE},scene:cena});
       await Promise.race([cenaPronta,prazo]);
     }else{
-      jogo.loop.wake();jogo.scale.refresh();cena.novo();
+      jogo.loop.wake();cena.ajustarTela();cena.novo();
     }
     await quadro();await quadro();
     espera.hidden=true;

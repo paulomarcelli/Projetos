@@ -180,3 +180,4 @@ dialog::backdrop{background:#180c09bf}
 #espera>*{background:var(--papel) center/100% 100%;color:#522813;padding:3rem}
 #falhou .linha{margin-top:1rem}
 #tela-batalha:has(#espera:not([hidden]))>*:not(#espera){visibility:hidden}
+#palco canvas{width:100%!important;height:100%!important;image-rendering:auto;display:block}#palco{overflow:hidden;position:relative}

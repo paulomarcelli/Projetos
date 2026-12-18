@@ -520,6 +520,11 @@
   <!-- BATALHA -->
   <section id="tela-batalha" class="tela" hidden aria-label="Batalha">
     <h2 id="titulo-batalha" class="so-partida"></h2>
+    <div id="espera" hidden role="status">
+      <strong id="preparando">Preparando a batalha…</strong>
+      <div id="falhou" hidden>Não foi possível abrir a batalha.
+      <div class="linha"><button id="repetir-carga">Tentar de novo</button><button id="cancelar-carga">Voltar ao mapa</button></div></div>
+    </div>
     <div id="palco" aria-label="Cena da batalha"></div>
     <div id="magias">
       <label>Ataque · Invocação<select id="inv-ataque"></select><small id="efeito-ataque"></small></label>

@@ -89,18 +89,18 @@ class Duelo extends Phaser.Scene {
     this.aoFicarPronta = aoFicarPronta;
   }
 
-  preload() {
-    this.load.spritesheet('trompa','sprites/trompa.png',{frameWidth:288,frameHeight:168});
-    for(const id of FUNDOS) this.load.image(id, `cenarios/${id}.webp`);
-    for (const [id, meta] of Object.entries(this.metas)) {
-      this.load.spritesheet(id, `sprites/${meta.imagem}`, {
-        frameWidth: meta.quadro.largura,
-        frameHeight: meta.quadro.altura,
-      });
-    }
+  create() {
+    try {
+      for(const [id,img] of Object.entries(this.imagens)){
+        const q=this.metas[id]?.quadro;
+        if(q || id==='trompa') this.textures.addSpriteSheet(id,img,{frameWidth:q?.largura??288,frameHeight:q?.altura??168});
+        else this.textures.addImage(id,img);
+      }
+      this.montar();
+    } catch(e){this.falha(e);}
   }
 
-  create() {
+  montar(){
     this.paisagem=this.add.image(320,180,'cair').setDisplaySize(640,360);
     this.criarTexturasDosDados();
     this.criarAnimacoes();
@@ -127,7 +127,7 @@ class Duelo extends Phaser.Scene {
     this.aplicarOpcoes();
     this.novo();
     window.__duelo = this; // para os testes no navegador
-    this.aoFicarPronta?.();
+    this.events.once('postupdate',()=>this.aoFicarPronta?.());
   }
 
   // ---------- cenário em pixel art, feito em código ----------
@@ -861,29 +861,61 @@ function mostrar(nome) {
 }
 
 /** O Phaser só nasce quando a batalha aparece pela primeira vez (escondido, o palco não tem tamanho). */
-async function abrirBatalha() {
-  if (!jogo) {
-    cenaPronta = new Promise((ok) => {
-      cena = new Duelo(metas, ok);
-    });
-    jogo = new Phaser.Game({
-      type: Phaser.AUTO,
-      parent: 'palco',
-      width: L,
-      height: A,
-      pixelArt: true,
-      roundPixels: true,
-      backgroundColor: '#14121a',
-      scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
-      scene: cena,
-    });
-    await cenaPronta;
-    return;
-  }
-  await cenaPronta;
-  jogo.scale.refresh();
-  cena.novo();
+const espera=document.getElementById('espera');
+let recursos;
+async function decodificar(src){
+  const imagem=new Image();
+  imagem.src=src;
+  await imagem.decode();
+  if(!imagem.naturalWidth)throw Error('Imagem vazia');
+  return imagem;
 }
+async function prepararArte(){
+  const ids=Object.keys(HEROIS);
+  const lidos=await Promise.all(ids.map((n) => fetch(`sprites/${n}.json`).then((r) => r.json())));
+  metas=Object.fromEntries(ids.map((id,i)=>[id,lidos[i]]));
+  const fontes={trompa:'sprites/trompa.png'};
+  for(const id of FUNDOS) fontes[id]=`cenarios/${id}.webp`;
+  for(const [id,meta] of Object.entries(metas)) fontes[id]=`sprites/${meta.imagem}`;
+  return Object.fromEntries(await Promise.all(Object.entries(fontes).map(async ([id,url])=>{
+    const img=await decodificar(url);
+    const m=metas[id];
+    if(m && (img.width!==m.total*m.quadro.largura || img.height!==m.quadro.altura)) throw Error('Folha incompleta: '+id);
+    return [id,img];
+  })));
+}
+function carregarArte(){return recursos??=prepararArte();}
+const quadro=()=>new Promise(ok=>requestAnimationFrame(ok));
+async function abrirBatalha(){
+  const falha=document.getElementById('falhou'),texto=document.getElementById('preparando');
+  espera.hidden=false;falha.hidden=true;texto.hidden=false;
+  let limite;
+  const prazo=new Promise((_,erro)=>{limite=setTimeout(()=>erro(Error('Tempo de carga excedido')),15000)});
+  try{
+    await quadro();
+    const imagens=await Promise.race([carregarArte(),prazo]);
+    if(!jogo){
+      cenaPronta=new Promise((ok,erro)=>{
+        cena=new Duelo(metas,ok);cena.imagens=imagens;cena.falha=erro;
+      });
+      jogo=new Phaser.Game({type:Phaser.CANVAS,parent:'palco',width:L,height:A,
+        pixelArt:true,roundPixels:true,scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH},scene:cena});
+      await Promise.race([cenaPronta,prazo]);
+    }else{
+      jogo.scale.refresh();cena.novo();
+    }
+    await quadro();await quadro();
+    espera.hidden=true;
+  }catch(e){
+    console.warn('Falha ao abrir duelo',e);
+    jogo?.destroy(true);jogo=cena=recursos=window.__duelo=null;
+    document.getElementById('palco').replaceChildren();
+    texto.hidden=true;falha.hidden=false;
+    for(const btn of falha.querySelectorAll('button'))btn.disabled=false;
+  }finally{clearTimeout(limite);}
+}
+document.getElementById('repetir-carga').onclick=abrirBatalha;
+document.getElementById('cancelar-carga').onclick=()=>mostrar(estado.modo==='partida'?'mapa':'preparar');
 
 // ---------- preparar a batalha ----------
 function preencherSeletores() {
@@ -987,7 +1019,7 @@ function ligarBatalha() {
   document.getElementById('rolar').addEventListener('click', () => cena?.atacar());
   document.getElementById('nova').addEventListener('click', () => cena?.novo());
   window.addEventListener('keydown', (e) => {
-    if (document.getElementById('tela-batalha').hidden) return;
+    if (!espera.hidden||document.getElementById('tela-batalha').hidden) return;
     if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return;
     if (e.code === 'Space') {
       e.preventDefault();
@@ -998,11 +1030,6 @@ function ligarBatalha() {
 }
 
 async function iniciar() {
-  const ids = Object.keys(HEROIS);
-  const lidos = await Promise.all(ids.map((n) => fetch(`sprites/${n}.json`).then((r) => r.json())));
-  metas = Object.fromEntries(ids.map((id, i) => [id, lidos[i]]));
-  // espera a fonte de pixel (até 2 s); sem ela, cai no monospace
-  await Promise.race([document.fonts.load('12px "Tiny5"'), new Promise((ok) => setTimeout(ok, 2000))]);
   for (const b of document.querySelectorAll('[data-ir]')) b.addEventListener('click', () => mostrar(b.dataset.ir));
   ligarPreparo();
   ligarOpcoes();
@@ -1028,7 +1055,7 @@ function retratos(){
     const img=folhasUI[id]??=new Image();
     const pintar=()=>{if(c.dataset.heroi===id)ctx.drawImage(img,0,0,288,168,0,0,288,168)};
     if(!img.src) img.src='sprites/'+id+'.png';
-    if(img.complete)pintar();else img.addEventListener('load',pintar,{once:true});
+    if(img.complete&&img.naturalWidth)pintar();else img.addEventListener('load',pintar,{once:true});
   }
 }
 new MutationObserver(retratos).observe(document.getElementById('lista-jogadores'),{childList:true});

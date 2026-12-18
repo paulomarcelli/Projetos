@@ -176,3 +176,7 @@ dialog::backdrop{background:#180c09bf}
 .grimorio:focus-visible .folha{outline:3px solid #cc8225;outline-offset:3px}
 @media(prefers-reduced-motion:reduce){.grimorio .folha{transition:none}}
 @media(max-width:380px){#dlg-compras{padding-inline:1rem}}
+#espera{position:fixed;inset:0;z-index:80;background:linear-gradient(#190c17a8,#241108c9),url(sky0.webp) center/cover;display:grid;place-items:center;text-align:center;font-size:1.35rem}
+#espera>*{background:var(--papel) center/100% 100%;color:#522813;padding:3rem}
+#falhou .linha{margin-top:1rem}
+#tela-batalha:has(#espera:not([hidden]))>*:not(#espera){visibility:hidden}

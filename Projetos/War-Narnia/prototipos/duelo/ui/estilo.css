@@ -215,3 +215,29 @@ dialog::backdrop{background:#180c09bf}
 #ampliada .grimorio{width:min(64vw,36vh);font-size:1.3rem}
 #ampliada .grimorio{container-type:inline-size;padding:0;text-transform:none}#ampliada .poder{font-size:7.6cqw}
 @media(prefers-reduced-motion:reduce){#suporte *,#tela-mapa{transition:none!important;animation:none!important}}
+
+/* Mão em arco e distribuição escalonada */
+#suporte .prateleira{background:radial-gradient(ellipse 65% 70% at 50% 100%,#140a06ef,transparent)}
+#suporte .mao-cartas{padding:5rem 2rem 1.35rem}
+#suporte .mao-cartas li:not(.vazio){
+  transform-origin:50% 93%;transform:translateY(var(--altura)) rotate(var(--giro));
+  transition:transform .23s cubic-bezier(.17,.7,.25,1);
+}
+#suporte #mao li:not(.vazio){width:clamp(112px,10.1vw,166px);margin-inline:-3px}
+#suporte #mao .carta{width:100%;padding:5px;border:2px ridge #f7d88f;border-radius:9px;box-shadow:0 6px 16px #170a05a8,inset 0 0 0 1px #774b24}
+#suporte #mao .carta-nome{font-size:clamp(.66rem,.9vw,.9rem);font-variant:small-caps;font-weight:bold;min-height:2.45em}
+#suporte #mao .carta-img{aspect-ratio:1.17;border:1px solid #8a5d2b}
+#suporte #mao .carta-regiao{font-size:.69rem}
+#suporte #mao .carta-pe{min-height:2.15rem}
+#suporte #mao .na-carta{background:#193e33;color:#fff0b8;border:1px solid #d0ad61;padding:2px 6px;border-radius:6px;font-size:11px}
+#suporte .ver{background:#321d13;border-radius:14px;border:1px solid #cc994c;color:#ffecb4;padding:4px 17px;box-shadow:0 2px 4px #170900aa}
+#suporte .mao-cartas li:not(.vazio):is(:hover,:focus-within,:has(.marcada)){transform:translateY(-37px) scale(1.055);z-index:5}
+#suporte #mao .marcada{outline:2px solid #ffdf77;box-shadow:0 0 20px #ffbc37,0 6px 10px #160c04}
+#suporte #mao .marcada .carta-topo{color:#ffefac;background:#714114}
+#suporte #mao .marcada .carta-topo:before{content:'✓  '}
+@media(max-width:1000px){
+ #suporte .mao-cartas{padding:4.8rem 1rem 1rem}
+ #suporte .mao-cartas li:not(.vazio){--altura:0px!important}
+ #suporte #mao li:not(.vazio){width:132px;margin:0}
+ #suporte .mao-cartas li:not(.vazio):is(:hover,:focus-within,:has(.marcada)){transform:translateY(-20px)}
+}

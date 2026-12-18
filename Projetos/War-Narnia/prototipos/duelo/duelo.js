@@ -1,3 +1,4 @@
+import { painel, ambiente } from './atmosfera.js';
 import { som, trilha } from './som.js';
 /* global Phaser */
 // Protótipo do duelo: os heróis e soldados de Nárnia, com os sprites tirados dos GIFs
@@ -8,7 +9,7 @@ import { ligarMapa } from './mapa.js';
 const FUNDOS = ["cair", "bosque", "beruna", "lampiao", "tashbaan", "ilhas", "cavernas", "planicies", "neve"];
 const densidade=()=>Math.min(2,window.devicePixelRatio||1);
 const larguraAlvo=()=>Math.min(innerWidth,Math.max(752,(innerHeight-318)*1.778))*densidade();
-const fator=larguraAlvo()>900?2:larguraAlvo()<570?.75:1;
+const fator=larguraAlvo()>680?2:larguraAlvo()<470?.75:1;
 const L = 640;
 const A = 360;
 const CHAO = 292; // linha dos pés
@@ -46,7 +47,7 @@ const COR_FACCAO = {
   Calormanos: 0xe07b39,
 };
 const MAX_ALMAS = 6; // cada exército perdido vira uma alma; com 6 cheias, as próximas não contam (gastou, zera e volta a juntar)
-const ICONES_POR_LINHA = 20;
+
 
 /** Opções do jogador (tela Opções), salvas no navegador. */
 const OPCOES_PADRAO = {
@@ -108,6 +109,7 @@ class Duelo extends Phaser.Scene {
     const w=Math.max(320,Math.round(document.getElementById('palco').clientWidth*densidade()));
     const h=Math.round(w*A/L);
     this.scale.resize(w,h);
+    this.game.context.imageSmoothingQuality="high";
     this.cameras.main.setSize(w,h).setZoom(w/L).centerOn(L/2,A/2);
   }
   montar(){
@@ -116,6 +118,7 @@ class Duelo extends Phaser.Scene {
     tamanho.observe(document.getElementById('palco'));
     this.events.once('destroy',()=>tamanho.disconnect());
     this.paisagem=this.add.image(320,180,'cair').setDisplaySize(640,360);
+    this.clima=this.add.graphics().setDepth(2);
     this.criarTexturasDosDados();
     this.criarAnimacoes();
 
@@ -249,25 +252,6 @@ class Duelo extends Phaser.Scene {
     gz.fillStyle(0xffffff).fillRect(18, 4, 8, 2).fillRect(28, 4, 2, 2);
     gz.generateTexture('gelo', 30, 10);
     gz.destroy();
-    // ícone de exército: soldadinho de elmo e escudo, branco com contorno (o tint pinta na cor da facção)
-    const t = this.make.graphics({ add: false });
-    t.fillStyle(0x000000).fillRect(2, 0, 5, 1).fillRect(1, 1, 7, 4).fillRect(0, 5, 9, 5).fillRect(1, 10, 3, 2).fillRect(5, 10, 3, 2);
-    t.fillStyle(0xffffff).fillRect(2, 1, 5, 3).fillRect(1, 6, 7, 3).fillRect(2, 10, 1, 1).fillRect(6, 10, 1, 1);
-    t.fillStyle(0x000000).fillRect(3, 2, 3, 1); // viseira
-    t.fillStyle(0xbfbfbf).fillRect(1, 8, 7, 1); // sombra do escudo
-    t.generateTexture('tropa', 9, 12);
-    t.destroy();
-    // alma: chama azul-clara
-    const a = this.make.graphics({ add: false });
-    a.fillStyle(0x0d2a3d).fillRect(3, 0, 3, 1).fillRect(2, 1, 5, 2).fillRect(1, 3, 7, 6).fillRect(2, 9, 5, 2);
-    a.fillStyle(0x9fd8ff).fillRect(3, 1, 3, 2).fillRect(2, 3, 5, 6).fillRect(3, 9, 3, 1);
-    a.fillStyle(0xffffff).fillRect(3, 4, 1, 2).fillRect(5, 4, 1, 2); // olhinhos
-    a.generateTexture('alma', 9, 11);
-    a.destroy();
-    const vz = this.make.graphics({ add: false }); // espaço vazio de alma
-    vz.fillStyle(0x3a3346).fillRect(2, 1, 5, 2).fillRect(1, 3, 7, 6).fillRect(2, 9, 5, 2);
-    vz.generateTexture('alma-vazia', 9, 11);
-    vz.destroy();
   }
 
   criarAnimacoes() {
@@ -289,82 +273,16 @@ class Duelo extends Phaser.Scene {
   }
 
   /** Painel de um lado: título, nome, exércitos e dados, ícones dos exércitos e as almas. */
-  criarPainel(x, lado) {
-    const cor = lado === 'ataque' ? COR.ataque : COR.defesa;
-    const lh = Math.round(13 * opcoes.escala); // altura da linha de texto
-    const larg = 236;
-    const yIcones = 14 + lh * 3 + 3;
-    const yAlmas = yIcones + Math.max(15, Math.round(12 * opcoes.escala) + 4);
-    const alt = yAlmas + Math.max(14, Math.round(11 * opcoes.escala) + 6) - 10;
-    const g = this.add.graphics().setDepth(40);
-    g.fillStyle(0x000000).fillRect(x - 2, 8, larg + 4, alt + 4);
-    g.fillStyle(0x372016).fillRect(x, 10, larg, alt);
-    g.fillStyle(cor).fillRect(x, 10, larg, 3).fillRect(x, 10, 3, alt).fillRect(x + larg - 3, 10, 3, alt).fillRect(x, 10 + alt - 3, larg, 3);
-    const estilo = (c, px = 12) => ({ fontFamily: FONTE, resolution: 3, fontSize: this.fs(px), color: c });
-    const titulo = this.add.text(x + 10, 14, lado === 'ataque' ? 'ATAQUE' : 'DEFESA', estilo(lado === 'ataque' ? '#ff7a70' : '#ffd95e')).setDepth(41);
-    const nome = this.add.text(x + 10, 14 + lh, '', estilo(COR.texto)).setDepth(41);
-    const tropas = this.add.text(x + 10, 14 + lh * 2, '', estilo('#b9a98c')).setDepth(41);
-    const rotuloAlmas = this.add.text(x + 10, yAlmas - 1, 'ALMAS', estilo('#9fd8ff', 10)).setDepth(41);
-    const xAlmas = x + 14 + rotuloAlmas.width;
-    return { x, larg, fundo: 10 + alt, yIcones, yAlmas, xAlmas, objs: [g, titulo, nome, tropas, rotuloAlmas], titulo, nome, tropas, icones: [], almas: [] };
+  construirPaineis(){
+    this.paineis??={ataque:painel(this,'ataque'),defesa:painel(this,'defesa')};
+    this.yDados=101;
+    this.placar.setY(133).setFontSize(this.fs(12));
+    this.aviso.setY(185).setFontSize(this.fs(16));
   }
 
-  construirPaineis() {
-    for (const p of Object.values(this.paineis ?? {})) {
-      for (const o of [...p.objs, ...p.icones, ...p.almas]) o.destroy();
-    }
-    this.paineis = {
-      ataque: this.criarPainel(12, 'ataque'),
-      defesa: this.criarPainel(L - 12 - 236, 'defesa'),
-    };
-    // dados, placar e aviso descem junto quando a letra cresce
-    this.yDados = this.paineis.ataque.fundo + 26;
-    this.placar.setY(this.yDados + 32).setFontSize(this.fs(12));
-    this.aviso.setY(this.yDados + 84).setFontSize(this.fs(16));
-  }
-
-  /** Desenha os soldadinhos de cada lado: um por exército, na cor da facção. */
-  desenharTropas() {
-    for (const lado of ['ataque', 'defesa']) {
-      const p = this.paineis[lado];
-      for (const o of p.icones) o.destroy();
-      p.icones = [];
-      const id = lado === 'ataque' ? this.atacanteId : this.defensorId;
-      const cor = COR_FACCAO[HEROIS[id].faccao];
-      const n = this.exercitos[lado];
-      const cabem = n > ICONES_POR_LINHA ? ICONES_POR_LINHA - 1 : n;
-      for (let i = 0; i < cabem; i++) {
-        p.icones.push(this.add.image(p.x + 10 + i * 11, p.yIcones, 'tropa').setOrigin(0, 0).setTint(cor).setDepth(42));
-      }
-      if (n > cabem) {
-        p.icones.push(
-          this.add.text(p.x + 10 + cabem * 11, p.yIcones - 1, `+${n - cabem}`, { fontFamily: FONTE, resolution: 3, fontSize: this.fs(10), color: COR.texto }).setDepth(42),
-        );
-      }
-    }
-  }
-
-  /** As 6 almas de cada lado, cheias e vazias. */
-  desenharAlmas() {
-    for (const lado of ['ataque', 'defesa']) {
-      const p = this.paineis[lado];
-      for (const o of p.almas) o.destroy();
-      p.almas = [];
-      const { almas } = this.almas[lado];
-      for (let i = 0; i < MAX_ALMAS; i++) {
-        p.almas.push(this.add.image(p.xAlmas + i * 11, p.yAlmas, i < almas ? 'alma' : 'alma-vazia').setOrigin(0, 0).setDepth(42));
-      }
-    }
-  }
-
-  /** Os exércitos perdidos saem da fila piscando e viram almas. */
   async perderTropas(lado, perdas) {
     som('queda');
     const p = this.paineis[lado];
-    const somem = p.icones.filter((o) => o.type === 'Image').slice(-perdas);
-    for (const o of somem) o.setTintFill(0xffffff);
-    await esperar(this, 80);
-    await Promise.all(somem.map((o) => animar(this, { targets: o, alpha: 0, y: o.y - 6, duration: 260, ease: 'Stepped', easeParams: [3] })));
     const a = this.almas[lado];
     const antes = a.almas;
     a.almas = Math.min(MAX_ALMAS, a.almas + perdas);
@@ -376,18 +294,14 @@ class Duelo extends Phaser.Scene {
         this.tweens.add({targets:luz,x:p.xAlmas+i*11+4,y:p.yAlmas+5,scale:.55,duration:380,delay:(i-antes)*45,ease:'Sine.easeInOut',onComplete:()=>luz.destroy()});
       }
     }
-    this.desenharTropas();
-    this.desenharAlmas();
-    // as almas novas dão um pulinho
-    for (const o of p.almas.slice(antes, a.almas)) this.tweens.add({ targets: o, y: o.y - 4, duration: 120, yoyo: true, repeat: 1 });
+    this.atualizarPaineis();
+    await esperar(this,opcoes.movimento?70:320);
   }
 
   /** Aplica as Opções: tamanho da letra, velocidade e movimento. */
   aplicarOpcoes() {
     this.construirPaineis();
     if (this.exercitos) {
-      this.desenharTropas();
-      this.desenharAlmas();
       this.atualizarPaineis();
     }
     this.velocidade(opcoes.rapido ? 3 : 1);
@@ -420,14 +334,13 @@ class Duelo extends Phaser.Scene {
   atualizarPaineis() {
     const p = this.paineis;
     const lugares = estado.modo === 'partida' ? estado.lugares : null;
-    p.ataque.titulo.setText(lugares ? `ATAQUE · ${HEROIS[this.atacanteId].faccao.toUpperCase()}` : 'ATAQUE');
-    p.defesa.titulo.setText(lugares ? `DEFESA · ${HEROIS[this.defensorId].faccao.toUpperCase()}` : 'DEFESA');
-    p.ataque.nome.setText(lugares?.ataque ?? HEROIS[this.atacanteId].nome);
-    p.defesa.nome.setText(lugares?.defesa ?? HEROIS[this.defensorId].nome);
-    const ea = this.exercitos.ataque;
-    const ed = this.exercitos.defesa;
-    p.ataque.tropas.setText(`${plural(ea, 'EXÉRCITO')} · ${plural(dadosDoAtaque(ea), 'DADO')}`);
-    p.defesa.tropas.setText(`${plural(ed, 'EXÉRCITO')} · ${plural(dadosDaDefesa(ed), 'DADO')}`);
+    const ea=this.exercitos.ataque, ed=this.exercitos.defesa;
+    for(const lado of ['ataque','defesa']){
+      const ataque=lado==='ataque',h=HEROIS[ataque?this.atacanteId:this.defensorId];
+      const cor='#'+COR_FACCAO[h.faccao].toString(16).padStart(6,'0');
+      p[lado].desenhar(lugares?.[lado]??h.nome,(ataque?'ATAQUE':'DEFESA')+'   ·   '+h.faccao,
+        this.exercitos[lado],ataque?dadosDoAtaque(ea):dadosDaDefesa(ed),this.almas[lado].almas,cor,opcoes.escala);
+    }
     const podeRolar = !this.ocupado && dadosDoAtaque(ea) > 0 && ed > 0;
     for(const l of ['ataque','defesa']){
       const el=document.getElementById('inv-'+l);
@@ -466,8 +379,6 @@ class Duelo extends Phaser.Scene {
     this.aviso.setText('');
     this.placar.setText('');
     this.posicionar();
-    this.desenharTropas();
-    this.desenharAlmas();
     this.atualizarPaineis();
   }
 
@@ -501,7 +412,7 @@ class Duelo extends Phaser.Scene {
         this.exercitos[rival]-=r.baixas[rival];
         this.almas[rival].almas=Math.min(6,this.almas[rival].almas+r.baixas[rival]);
       }
-      this.desenharTropas();this.desenharAlmas();this.atualizarPaineis();
+      this.atualizarPaineis();
     }
     for(const l of ['ataque','defesa'])if(escolhas[l]&&!r.gastas[l]){
       document.getElementById('inv-'+l).value='';
@@ -739,6 +650,11 @@ class Duelo extends Phaser.Scene {
 
   update(time) {
     if (!this.lutadores) return;
+    if(opcoes.movimento)this.clima.clear();
+    else if(!this.instante||time-this.instante>=33){
+      ambiente(this.clima,this.paisagem.texture.key,time/1000);
+      this.instante=time;
+    }
     for (const { s } of Object.values(this.lutadores)) {
       if (!s.visible || !s.anims.isPlaying || !s.anims.currentAnim?.key.endsWith('-parado')) continue;
       const resp = opcoes.movimento ? 0 : (1+Math.sin(time*.0038+(s.flipX?2:0)))*.008;
@@ -766,6 +682,8 @@ class Duelo extends Phaser.Scene {
 
   faiscas(x,y,bloqueio) {
     if (opcoes.movimento) return;
+    const onda=this.add.circle(x,y,8,0xffe09e,.25).setStrokeStyle(1.2,bloqueio?0xaef1ff:0xffd787).setDepth(22);
+    this.tweens.add({targets:onda,scale:4,alpha:0,duration:235,ease:'Quad.easeOut',onComplete:()=>onda.destroy()});
     for(let i=0;i<10;i++) {
       const a = i*2.4, r = 16+3*i;
       const p=this.add.rectangle(x,y,6,2,bloqueio?0xffdc62:0xfff6d3).setDepth(24).setRotation(a);
@@ -780,6 +698,13 @@ class Duelo extends Phaser.Scene {
     const duracao=opcoes.movimento?100:(volta?300:265);
     const salto=opcoes.movimento?0:(id==='aslan'?22:9);
     s.stop().setFrame(volta?3:0);
+    if(!opcoes.movimento){
+      const gelo=['neve','lampiao'].includes(this.paisagem.texture.key);
+      for(let i=0;i<6;i++){
+        const po=this.add.ellipse(s.x,CHAO-2,6+i,3+i*.5,gelo?0xe3f4ff:0xf5d9a4,.55).setDepth(8);
+        this.tweens.add({targets:po,x:s.x+(volta?1:-1)*(10+6*i),y:CHAO-5-i*2,alpha:0,scale:1.55,duration:220+i*30,onComplete:()=>po.destroy()});
+      }
+    }
     this.time.delayedCall(duracao*.42,()=>s.setFrame(volta?6:1));
     await Promise.all([
       animar(this,{targets:[s,sombra],x,duration:duracao,ease:'Sine.easeInOut'}),
@@ -793,6 +718,10 @@ class Duelo extends Phaser.Scene {
     const dir = atacante.s.flipX ? -1 : 1;
     const f = this.add.image(atacante.s.x + dir * 72, CHAO - ({jadis:65,lucia:68,telmarino:69,susana:80}[atacante.id] ?? tiro.altura), tiro.textura).setScale(2).setDepth(20).setFlipX(dir < 0);
     if(atacante.id==='lucia') f.setTintFill(0xffc23a);
+    if(!opcoes.movimento){
+      const rastro=this.add.triangle(f.x,f.y,0,2,64,0,64,4,tiro.textura==='gelo'?0x92efff:0xffd784,.75).setDepth(19).setOrigin(1,.5);
+      this.tweens.add({targets:rastro,x:defensor.s.x-dir*27,y:CHAO-63,duration:185,onComplete:()=>rastro.destroy()});
+    }
     await animar(this, { targets: f, x: defensor.s.x - dir * 27, y:CHAO-63, duration: 185, ease: 'Linear' });
     f.destroy();
   }

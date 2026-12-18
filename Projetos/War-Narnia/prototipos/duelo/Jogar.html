@@ -550,6 +550,32 @@ dialog::backdrop{background:#180c09bf}
 #ampliada .grimorio{width:min(64vw,36vh);font-size:1.3rem}
 #ampliada .grimorio{container-type:inline-size;padding:0;text-transform:none}#ampliada .poder{font-size:7.6cqw}
 @media(prefers-reduced-motion:reduce){#suporte *,#tela-mapa{transition:none!important;animation:none!important}}
+
+/* Mão em arco e distribuição escalonada */
+#suporte .prateleira{background:radial-gradient(ellipse 65% 70% at 50% 100%,#140a06ef,transparent)}
+#suporte .mao-cartas{padding:5rem 2rem 1.35rem}
+#suporte .mao-cartas li:not(.vazio){
+  transform-origin:50% 93%;transform:translateY(var(--altura)) rotate(var(--giro));
+  transition:transform .23s cubic-bezier(.17,.7,.25,1);
+}
+#suporte #mao li:not(.vazio){width:clamp(112px,10.1vw,166px);margin-inline:-3px}
+#suporte #mao .carta{width:100%;padding:5px;border:2px ridge #f7d88f;border-radius:9px;box-shadow:0 6px 16px #170a05a8,inset 0 0 0 1px #774b24}
+#suporte #mao .carta-nome{font-size:clamp(.66rem,.9vw,.9rem);font-variant:small-caps;font-weight:bold;min-height:2.45em}
+#suporte #mao .carta-img{aspect-ratio:1.17;border:1px solid #8a5d2b}
+#suporte #mao .carta-regiao{font-size:.69rem}
+#suporte #mao .carta-pe{min-height:2.15rem}
+#suporte #mao .na-carta{background:#193e33;color:#fff0b8;border:1px solid #d0ad61;padding:2px 6px;border-radius:6px;font-size:11px}
+#suporte .ver{background:#321d13;border-radius:14px;border:1px solid #cc994c;color:#ffecb4;padding:4px 17px;box-shadow:0 2px 4px #170900aa}
+#suporte .mao-cartas li:not(.vazio):is(:hover,:focus-within,:has(.marcada)){transform:translateY(-37px) scale(1.055);z-index:5}
+#suporte #mao .marcada{outline:2px solid #ffdf77;box-shadow:0 0 20px #ffbc37,0 6px 10px #160c04}
+#suporte #mao .marcada .carta-topo{color:#ffefac;background:#714114}
+#suporte #mao .marcada .carta-topo:before{content:'✓  '}
+@media(max-width:1000px){
+ #suporte .mao-cartas{padding:4.8rem 1rem 1rem}
+ #suporte .mao-cartas li:not(.vazio){--altura:0px!important}
+ #suporte #mao li:not(.vazio){width:132px;margin:0}
+ #suporte .mao-cartas li:not(.vazio):is(:hover,:focus-within,:has(.marcada)){transform:translateY(-20px)}
+}
 </style></head>
 <body>
   <section class="tela" id="tela-inicio">
@@ -2020,14 +2046,35 @@ function temTroca(mao) {
   return false;
 }
 
-function desenharCartas() {
+function distribuirLeque(lista){
+  const cartas=lista.querySelectorAll('li:not(.vazio)');
+  cartas.forEach((li,i)=>{
+    const eixo=(i-(cartas.length-1)/2)/Math.max(2,(cartas.length-1)/2);
+    const giro=eixo*11+(cartas.length>1?[.8,-.7,.4,-.3][i%4]:0);
+    li.style.setProperty('--giro',giro+'deg');
+    li.style.setProperty('--altura',Math.round(22*eixo*eixo)-21+'px');
+    if(!matchMedia('(prefers-reduced-motion:reduce)').matches){
+      li.animate([{opacity:0,translate:(-eixo*105)+'px 35px',rotate:'-6deg'},{opacity:1,translate:'0 0',rotate:'0deg'}],
+        {duration:260,delay:Math.min(i,8)*36,easing:'ease-out',fill:'backwards'});
+    }
+  });
+}
+
+function desenharCartas(selecao=false) {
   const j = jogadorDaVez(p);
   const mao = p.jogadores[j].cartas;
   for (const c of [...escolhidas]) if (!mao.includes(c)) escolhidas.delete(c);
-  $('mao').innerHTML = mao.length
-    ? mao.map((c, k) => `<li style="--giro:${((k - (mao.length - 1) / 2) * 3).toFixed(1)}deg">${cartaHTML(c, { tamanho: 'grande', botao: true, marcada: escolhidas.has(c) })}${p.dono[c] === j ? '<span class="na-carta seu">território seu: +2 na troca</span>' : ''}</li>`).join('')
+  if(!selecao) $('mao').innerHTML = mao.length
+    ? mao.map((c, k) => `<li style="--giro:${((k - (mao.length - 1) / 2) * 3).toFixed(1)}deg">${cartaHTML(c, { tamanho: 'grande', botao: true, marcada: escolhidas.has(c) })}${p.dono[c] === j ? '<span class="na-carta seu">Seu território · +2</span>' : ''}</li>`).join('')
     : `<li class="vazio"><span class="carta verso grande" aria-hidden="true"><span>WAR</span><span>NÁRNIA</span></span>
         <span>Nenhuma carta ainda. <b>Conquiste pelo menos um território no seu turno</b> e, quando passar a vez, você ganha 1 carta do baralho.</span></li>`;
+  if(selecao){
+    for(const carta of $('mao').querySelectorAll('[data-carta]')){
+      const marcada=escolhidas.has(carta.dataset.carta);
+      carta.classList.toggle('marcada',marcada);
+      carta.setAttribute('aria-pressed',String(marcada));
+    }
+  }else if(monteAberto)distribuirLeque($(monteAberto==='territorio'?'mao':'invocacoes'));
   const sel = [...escolhidas];
   $('mao').style.setProperty('--total',mao.length||1);
   for(const li of document.querySelectorAll('#suporte li:not(.vazio)')){
@@ -2036,7 +2083,7 @@ function desenharCartas() {
   const ok = p.fase === 'reforcar' && trocaValida(sel);
   const b = $('trocar-cartas');
   b.disabled = !ok;
-  b.textContent = 'TROCAR 3';
+  b.textContent = sel.length&&sel.length<3?'TROCAR 3 · '+sel.length+'/3':'TROCAR 3';
   $('aviso-cartas').textContent =
     p.fase !== 'reforcar'
       ? 'A troca só pode ser feita na fase de reforço.'
@@ -2191,7 +2238,7 @@ function ligarMapa(contexto) {
     som('marcar');
     if (escolhidas.has(c)) escolhidas.delete(c);
     else if (escolhidas.size < 3) escolhidas.add(c);
-    desenharCartas();
+    desenharCartas(true);
   });
   $('trocar-cartas').addEventListener('click', () => {
     if (trocar(p, [...escolhidas])) {
@@ -2321,7 +2368,120 @@ $('treino-mar').onclick=()=>{
 };
 
 return {cartaHTML,cartaInvocacaoHTML,ligarMapa};})();
+const lib_atmosfera=(()=>{
+// Camadas no espaço lógico de 640 × 360. O painel é rasterizado só quando os valores mudam.
+function painel(cena,lado){
+  const chave='brasao-'+lado;
+  const textura=cena.textures.createCanvas(chave,768,234);
+  const x=lado==='ataque'?9:375;
+  cena.add.image(x,6,chave).setOrigin(0).setScale(1/3).setDepth(40);
+  const c=textura.getContext();
+  c.scale(3,3);
+  const ouro='#f5d493',claro='#fff4d9';
+  function forma(d,fill,stroke,w=.8){
+    const p=new Path2D(d);
+    if(fill){c.fillStyle=fill;c.fill(p)}
+    if(stroke){c.strokeStyle=stroke;c.lineWidth=w;c.stroke(p)}
+  }
+  function texto(s,x,y,tam,cor,max,alinhamento='left'){
+    c.font='bold '+tam+'px Georgia,serif';c.textAlign=alinhamento;c.fillStyle=cor;
+    c.fillText(s,x,y,max);
+  }
+  return {xAlmas:x+181,yAlmas:54,desenhar(nome,titulo,n,dados,almas,cor,escala){
+    c.clearRect(0,0,256,78);
+    const grad=c.createLinearGradient(0,0,0,75);
+    grad.addColorStop(0,'#28303a');grad.addColorStop(.6,'#181a23');grad.addColorStop(1,'#10141c');
+    const base='M9 4H244L253 13V60L244 69H13L3 59V12Z';
+    c.shadowColor='#170f0b';c.shadowBlur=9;c.shadowOffsetY=6;
+    forma(base,grad,ouro,1);c.shadowBlur=c.shadowOffsetY=0;
+    forma('M9 7H243L250 14V59L243 66H14L6 58V13Z',null,'#987953',.45);
+    forma('M53 40H242M115 45V62',null,'#a78a61',.5);
+    const ataque=lado==='ataque';
+    forma('M12 11Q29 15 46 11V35Q46 51 29 61Q12 51 12 35Z',ataque?'#933328':'#214f65',ouro,1);
+    forma('M15 15Q29 18 43 15V35Q43 48 29 57Q15 48 15 35Z',null,cor,.9);
+    c.save();c.translate(0,-3);
+    if(ataque){
+      for(const dir of [-1,1]){
+        c.save();c.translate(29,34);c.scale(dir,1);
+        forma('M-10 11L6 -10L11 -13L9 -7L-9 12Z',claro,'#55301d');
+        forma('M-11 3L-3 10M-8 7L-12 13',null,ouro,2);c.restore();
+      }
+    }else{
+      forma('M19 24L29 20L39 24V32Q39 41 29 47Q19 41 19 32Z',null,ouro,1.6);
+      forma('M29 24L31 31L36 33L31 35L29 42L27 35L22 33L27 31Z',claro);
+    }
+    c.restore();
+    texto(titulo,54,19,9*escala,ouro,186);
+    texto(nome,53,35,13.2*escala,claro,187);
+    forma('M12 45H46L49 53L46 62H12L9 53Z',ataque?'#75251d':'#133f55',ouro);
+    texto(String(n),29,58,14*escala,claro,29,'center');
+    texto(n===1?'exército':'exércitos',51,57,10*escala,claro,35);
+    forma('M88 47H100V59H88Z',ouro);
+    for(const [dx,dy] of [[91,50],[97,56],[94,53]]){c.fillStyle='#37251d';c.fillRect(dx-1,dy-1,2,2)}
+    texto(String(dados),103,58,12*escala,ouro,10);
+    texto('Almas '+almas+'/6',122,57,10*escala,'#c4eafb',54);
+    for(let i=0;i<6;i++){
+      c.save();c.translate(185+i*11,53);
+      forma('M0 -6L4 0L0 6L-4 0Z',i<almas?'#66d6ec':'#2b3948',i<almas?'#defbff':'#8097a5');
+      if(i<almas)forma('M0 -5V2L-3 0Z','#efffff');
+      c.restore();
+    }
+    textura.refresh();
+  }};
+}
+
+function ambiente(g,id,t){
+  g.clear();
+  const sin=Math.sin,cos=Math.cos;
+  const neve=id==='neve'||id==='lampiao',sub=id==='cavernas',mar=id==='cair'||id==='ilhas';
+  // Halo do lampião, sol do deserto e fornalhas subterrâneas.
+  function halo(x,y,r,cor){
+    const luz=.84+.12*sin(t*4)+.04*sin(t*10);
+    for(let i=1;i<=7;i++)g.fillStyle(cor,.065*luz).fillCircle(x,y,i*r*luz/7);
+  }
+  if(id==='lampiao')halo(63,95,39,0xffb23e);
+  if(id==='tashbaan')halo(540,136,54,0xffcd70);
+  if(sub){halo(70,185,60,0xff801b);halo(608,197,48,0xffb02e)}
+  if(id==='bosque'){
+    for(let i=0;i<4;i++){
+      const x=330+i*41+8*sin(t*.6+i);
+      g.fillStyle(0xfff3b3,.055+.03*sin(t+i)).fillTriangle(x,30,x-154,260,x-90,260);
+    }
+  }
+  if(!neve&&!sub&&id!=='bosque'){
+    for(let i=0;i<5;i++){
+      const x=(t*23+343-i*17)%720-32,y=96+9*sin(t*.8+i*.3)+Math.abs(i-2)*7;
+      const asa=4*sin(t*6-i);
+      g.lineStyle(1.25,0x293646,.86).beginPath().moveTo(x-5,y-asa).lineTo(x-2,y-1).lineTo(x,y+1).lineTo(x+3,y-1).lineTo(x+6,y-asa).strokePath();
+    }
+  }
+  if(mar||id==='beruna'){
+    for(let i=0;i<28;i++){
+      const brilho=Math.max(0,sin(t*2+i*31));
+      const x=15+(i*173%(id==='beruna'?470:id==='cair'?214:585));
+      g.fillStyle(0xfff4cd,.72*brilho).fillRect(x+sin(t+i)*5,(mar?205:241)+i*7%17,brilho*9,.9);
+    }
+  }
+  const folhas=['bosque','planicies','beruna'].includes(id);
+  const areia=id==='tashbaan';
+  for(let i=0;i<(neve?72:folhas?21:32);i++){
+    const k=1+i%3*.32;
+    const x=(i*137+t*(areia?46:folhas?17:6)*k+20+12*sin(i+t))%680-20;
+    const y=sub?305-(i*83+t*12*k)%223:areia?190+i*53%118+sin(i+t)*9:
+      (i*67+t*(neve?22:folhas?11:4)*k)%340+7*sin(t*1.8+i);
+    if(folhas&&i%2===0){
+      g.fillStyle(i%4?0xc39432:0x737f30,.85).fillTriangle(x-3,y,x+2,y-2*cos(i+t*4),x+3,y+1);
+    }else{
+      const brilho=.45+.35*sin(t*2+i);
+      if(sub||folhas)g.fillStyle(0xffbd47,.21*brilho).fillCircle(x,y,4*k);
+      g.fillStyle(neve?0xffffff:0xffea98,neve?.84:brilho).fillCircle(x,y,k*(mar?.58:1));
+    }
+  }
+}
+
+return {painel,ambiente};})();
 const lib_duelo=(()=>{
+const { painel, ambiente } = lib_atmosfera;
 const { som, trilha } = lib_som;
 /* global Phaser */
 // Protótipo do duelo: os heróis e soldados de Nárnia, com os sprites tirados dos GIFs
@@ -2332,7 +2492,7 @@ const { ligarMapa } = lib_mapa;
 const FUNDOS = ["cair", "bosque", "beruna", "lampiao", "tashbaan", "ilhas", "cavernas", "planicies", "neve"];
 const densidade=()=>Math.min(2,window.devicePixelRatio||1);
 const larguraAlvo=()=>Math.min(innerWidth,Math.max(752,(innerHeight-318)*1.778))*densidade();
-const fator=larguraAlvo()>900?2:larguraAlvo()<570?.75:1;
+const fator=larguraAlvo()>680?2:larguraAlvo()<470?.75:1;
 const L = 640;
 const A = 360;
 const CHAO = 292; // linha dos pés
@@ -2370,7 +2530,7 @@ const COR_FACCAO = {
   Calormanos: 0xe07b39,
 };
 const MAX_ALMAS = 6; // cada exército perdido vira uma alma; com 6 cheias, as próximas não contam (gastou, zera e volta a juntar)
-const ICONES_POR_LINHA = 20;
+
 
 /** Opções do jogador (tela Opções), salvas no navegador. */
 const OPCOES_PADRAO = {
@@ -2432,6 +2592,7 @@ class Duelo extends Phaser.Scene {
     const w=Math.max(320,Math.round(document.getElementById('palco').clientWidth*densidade()));
     const h=Math.round(w*A/L);
     this.scale.resize(w,h);
+    this.game.context.imageSmoothingQuality="high";
     this.cameras.main.setSize(w,h).setZoom(w/L).centerOn(L/2,A/2);
   }
   montar(){
@@ -2440,6 +2601,7 @@ class Duelo extends Phaser.Scene {
     tamanho.observe(document.getElementById('palco'));
     this.events.once('destroy',()=>tamanho.disconnect());
     this.paisagem=this.add.image(320,180,'cair').setDisplaySize(640,360);
+    this.clima=this.add.graphics().setDepth(2);
     this.criarTexturasDosDados();
     this.criarAnimacoes();
 
@@ -2573,25 +2735,6 @@ class Duelo extends Phaser.Scene {
     gz.fillStyle(0xffffff).fillRect(18, 4, 8, 2).fillRect(28, 4, 2, 2);
     gz.generateTexture('gelo', 30, 10);
     gz.destroy();
-    // ícone de exército: soldadinho de elmo e escudo, branco com contorno (o tint pinta na cor da facção)
-    const t = this.make.graphics({ add: false });
-    t.fillStyle(0x000000).fillRect(2, 0, 5, 1).fillRect(1, 1, 7, 4).fillRect(0, 5, 9, 5).fillRect(1, 10, 3, 2).fillRect(5, 10, 3, 2);
-    t.fillStyle(0xffffff).fillRect(2, 1, 5, 3).fillRect(1, 6, 7, 3).fillRect(2, 10, 1, 1).fillRect(6, 10, 1, 1);
-    t.fillStyle(0x000000).fillRect(3, 2, 3, 1); // viseira
-    t.fillStyle(0xbfbfbf).fillRect(1, 8, 7, 1); // sombra do escudo
-    t.generateTexture('tropa', 9, 12);
-    t.destroy();
-    // alma: chama azul-clara
-    const a = this.make.graphics({ add: false });
-    a.fillStyle(0x0d2a3d).fillRect(3, 0, 3, 1).fillRect(2, 1, 5, 2).fillRect(1, 3, 7, 6).fillRect(2, 9, 5, 2);
-    a.fillStyle(0x9fd8ff).fillRect(3, 1, 3, 2).fillRect(2, 3, 5, 6).fillRect(3, 9, 3, 1);
-    a.fillStyle(0xffffff).fillRect(3, 4, 1, 2).fillRect(5, 4, 1, 2); // olhinhos
-    a.generateTexture('alma', 9, 11);
-    a.destroy();
-    const vz = this.make.graphics({ add: false }); // espaço vazio de alma
-    vz.fillStyle(0x3a3346).fillRect(2, 1, 5, 2).fillRect(1, 3, 7, 6).fillRect(2, 9, 5, 2);
-    vz.generateTexture('alma-vazia', 9, 11);
-    vz.destroy();
   }
 
   criarAnimacoes() {
@@ -2613,82 +2756,16 @@ class Duelo extends Phaser.Scene {
   }
 
   /** Painel de um lado: título, nome, exércitos e dados, ícones dos exércitos e as almas. */
-  criarPainel(x, lado) {
-    const cor = lado === 'ataque' ? COR.ataque : COR.defesa;
-    const lh = Math.round(13 * opcoes.escala); // altura da linha de texto
-    const larg = 236;
-    const yIcones = 14 + lh * 3 + 3;
-    const yAlmas = yIcones + Math.max(15, Math.round(12 * opcoes.escala) + 4);
-    const alt = yAlmas + Math.max(14, Math.round(11 * opcoes.escala) + 6) - 10;
-    const g = this.add.graphics().setDepth(40);
-    g.fillStyle(0x000000).fillRect(x - 2, 8, larg + 4, alt + 4);
-    g.fillStyle(0x372016).fillRect(x, 10, larg, alt);
-    g.fillStyle(cor).fillRect(x, 10, larg, 3).fillRect(x, 10, 3, alt).fillRect(x + larg - 3, 10, 3, alt).fillRect(x, 10 + alt - 3, larg, 3);
-    const estilo = (c, px = 12) => ({ fontFamily: FONTE, resolution: 3, fontSize: this.fs(px), color: c });
-    const titulo = this.add.text(x + 10, 14, lado === 'ataque' ? 'ATAQUE' : 'DEFESA', estilo(lado === 'ataque' ? '#ff7a70' : '#ffd95e')).setDepth(41);
-    const nome = this.add.text(x + 10, 14 + lh, '', estilo(COR.texto)).setDepth(41);
-    const tropas = this.add.text(x + 10, 14 + lh * 2, '', estilo('#b9a98c')).setDepth(41);
-    const rotuloAlmas = this.add.text(x + 10, yAlmas - 1, 'ALMAS', estilo('#9fd8ff', 10)).setDepth(41);
-    const xAlmas = x + 14 + rotuloAlmas.width;
-    return { x, larg, fundo: 10 + alt, yIcones, yAlmas, xAlmas, objs: [g, titulo, nome, tropas, rotuloAlmas], titulo, nome, tropas, icones: [], almas: [] };
+  construirPaineis(){
+    this.paineis??={ataque:painel(this,'ataque'),defesa:painel(this,'defesa')};
+    this.yDados=101;
+    this.placar.setY(133).setFontSize(this.fs(12));
+    this.aviso.setY(185).setFontSize(this.fs(16));
   }
 
-  construirPaineis() {
-    for (const p of Object.values(this.paineis ?? {})) {
-      for (const o of [...p.objs, ...p.icones, ...p.almas]) o.destroy();
-    }
-    this.paineis = {
-      ataque: this.criarPainel(12, 'ataque'),
-      defesa: this.criarPainel(L - 12 - 236, 'defesa'),
-    };
-    // dados, placar e aviso descem junto quando a letra cresce
-    this.yDados = this.paineis.ataque.fundo + 26;
-    this.placar.setY(this.yDados + 32).setFontSize(this.fs(12));
-    this.aviso.setY(this.yDados + 84).setFontSize(this.fs(16));
-  }
-
-  /** Desenha os soldadinhos de cada lado: um por exército, na cor da facção. */
-  desenharTropas() {
-    for (const lado of ['ataque', 'defesa']) {
-      const p = this.paineis[lado];
-      for (const o of p.icones) o.destroy();
-      p.icones = [];
-      const id = lado === 'ataque' ? this.atacanteId : this.defensorId;
-      const cor = COR_FACCAO[HEROIS[id].faccao];
-      const n = this.exercitos[lado];
-      const cabem = n > ICONES_POR_LINHA ? ICONES_POR_LINHA - 1 : n;
-      for (let i = 0; i < cabem; i++) {
-        p.icones.push(this.add.image(p.x + 10 + i * 11, p.yIcones, 'tropa').setOrigin(0, 0).setTint(cor).setDepth(42));
-      }
-      if (n > cabem) {
-        p.icones.push(
-          this.add.text(p.x + 10 + cabem * 11, p.yIcones - 1, `+${n - cabem}`, { fontFamily: FONTE, resolution: 3, fontSize: this.fs(10), color: COR.texto }).setDepth(42),
-        );
-      }
-    }
-  }
-
-  /** As 6 almas de cada lado, cheias e vazias. */
-  desenharAlmas() {
-    for (const lado of ['ataque', 'defesa']) {
-      const p = this.paineis[lado];
-      for (const o of p.almas) o.destroy();
-      p.almas = [];
-      const { almas } = this.almas[lado];
-      for (let i = 0; i < MAX_ALMAS; i++) {
-        p.almas.push(this.add.image(p.xAlmas + i * 11, p.yAlmas, i < almas ? 'alma' : 'alma-vazia').setOrigin(0, 0).setDepth(42));
-      }
-    }
-  }
-
-  /** Os exércitos perdidos saem da fila piscando e viram almas. */
   async perderTropas(lado, perdas) {
     som('queda');
     const p = this.paineis[lado];
-    const somem = p.icones.filter((o) => o.type === 'Image').slice(-perdas);
-    for (const o of somem) o.setTintFill(0xffffff);
-    await esperar(this, 80);
-    await Promise.all(somem.map((o) => animar(this, { targets: o, alpha: 0, y: o.y - 6, duration: 260, ease: 'Stepped', easeParams: [3] })));
     const a = this.almas[lado];
     const antes = a.almas;
     a.almas = Math.min(MAX_ALMAS, a.almas + perdas);
@@ -2700,18 +2777,14 @@ class Duelo extends Phaser.Scene {
         this.tweens.add({targets:luz,x:p.xAlmas+i*11+4,y:p.yAlmas+5,scale:.55,duration:380,delay:(i-antes)*45,ease:'Sine.easeInOut',onComplete:()=>luz.destroy()});
       }
     }
-    this.desenharTropas();
-    this.desenharAlmas();
-    // as almas novas dão um pulinho
-    for (const o of p.almas.slice(antes, a.almas)) this.tweens.add({ targets: o, y: o.y - 4, duration: 120, yoyo: true, repeat: 1 });
+    this.atualizarPaineis();
+    await esperar(this,opcoes.movimento?70:320);
   }
 
   /** Aplica as Opções: tamanho da letra, velocidade e movimento. */
   aplicarOpcoes() {
     this.construirPaineis();
     if (this.exercitos) {
-      this.desenharTropas();
-      this.desenharAlmas();
       this.atualizarPaineis();
     }
     this.velocidade(opcoes.rapido ? 3 : 1);
@@ -2744,14 +2817,13 @@ class Duelo extends Phaser.Scene {
   atualizarPaineis() {
     const p = this.paineis;
     const lugares = estado.modo === 'partida' ? estado.lugares : null;
-    p.ataque.titulo.setText(lugares ? `ATAQUE · ${HEROIS[this.atacanteId].faccao.toUpperCase()}` : 'ATAQUE');
-    p.defesa.titulo.setText(lugares ? `DEFESA · ${HEROIS[this.defensorId].faccao.toUpperCase()}` : 'DEFESA');
-    p.ataque.nome.setText(lugares?.ataque ?? HEROIS[this.atacanteId].nome);
-    p.defesa.nome.setText(lugares?.defesa ?? HEROIS[this.defensorId].nome);
-    const ea = this.exercitos.ataque;
-    const ed = this.exercitos.defesa;
-    p.ataque.tropas.setText(`${plural(ea, 'EXÉRCITO')} · ${plural(dadosDoAtaque(ea), 'DADO')}`);
-    p.defesa.tropas.setText(`${plural(ed, 'EXÉRCITO')} · ${plural(dadosDaDefesa(ed), 'DADO')}`);
+    const ea=this.exercitos.ataque, ed=this.exercitos.defesa;
+    for(const lado of ['ataque','defesa']){
+      const ataque=lado==='ataque',h=HEROIS[ataque?this.atacanteId:this.defensorId];
+      const cor='#'+COR_FACCAO[h.faccao].toString(16).padStart(6,'0');
+      p[lado].desenhar(lugares?.[lado]??h.nome,(ataque?'ATAQUE':'DEFESA')+'   ·   '+h.faccao,
+        this.exercitos[lado],ataque?dadosDoAtaque(ea):dadosDaDefesa(ed),this.almas[lado].almas,cor,opcoes.escala);
+    }
     const podeRolar = !this.ocupado && dadosDoAtaque(ea) > 0 && ed > 0;
     for(const l of ['ataque','defesa']){
       const el=document.getElementById('inv-'+l);
@@ -2790,8 +2862,6 @@ class Duelo extends Phaser.Scene {
     this.aviso.setText('');
     this.placar.setText('');
     this.posicionar();
-    this.desenharTropas();
-    this.desenharAlmas();
     this.atualizarPaineis();
   }
 
@@ -2825,7 +2895,7 @@ class Duelo extends Phaser.Scene {
         this.exercitos[rival]-=r.baixas[rival];
         this.almas[rival].almas=Math.min(6,this.almas[rival].almas+r.baixas[rival]);
       }
-      this.desenharTropas();this.desenharAlmas();this.atualizarPaineis();
+      this.atualizarPaineis();
     }
     for(const l of ['ataque','defesa'])if(escolhas[l]&&!r.gastas[l]){
       document.getElementById('inv-'+l).value='';
@@ -3063,6 +3133,11 @@ class Duelo extends Phaser.Scene {
 
   update(time) {
     if (!this.lutadores) return;
+    if(opcoes.movimento)this.clima.clear();
+    else if(!this.instante||time-this.instante>=33){
+      ambiente(this.clima,this.paisagem.texture.key,time/1000);
+      this.instante=time;
+    }
     for (const { s } of Object.values(this.lutadores)) {
       if (!s.visible || !s.anims.isPlaying || !s.anims.currentAnim?.key.endsWith('-parado')) continue;
       const resp = opcoes.movimento ? 0 : (1+Math.sin(time*.0038+(s.flipX?2:0)))*.008;
@@ -3090,6 +3165,8 @@ class Duelo extends Phaser.Scene {
 
   faiscas(x,y,bloqueio) {
     if (opcoes.movimento) return;
+    const onda=this.add.circle(x,y,8,0xffe09e,.25).setStrokeStyle(1.2,bloqueio?0xaef1ff:0xffd787).setDepth(22);
+    this.tweens.add({targets:onda,scale:4,alpha:0,duration:235,ease:'Quad.easeOut',onComplete:()=>onda.destroy()});
     for(let i=0;i<10;i++) {
       const a = i*2.4, r = 16+3*i;
       const p=this.add.rectangle(x,y,6,2,bloqueio?0xffdc62:0xfff6d3).setDepth(24).setRotation(a);
@@ -3104,6 +3181,13 @@ class Duelo extends Phaser.Scene {
     const duracao=opcoes.movimento?100:(volta?300:265);
     const salto=opcoes.movimento?0:(id==='aslan'?22:9);
     s.stop().setFrame(volta?3:0);
+    if(!opcoes.movimento){
+      const gelo=['neve','lampiao'].includes(this.paisagem.texture.key);
+      for(let i=0;i<6;i++){
+        const po=this.add.ellipse(s.x,CHAO-2,6+i,3+i*.5,gelo?0xe3f4ff:0xf5d9a4,.55).setDepth(8);
+        this.tweens.add({targets:po,x:s.x+(volta?1:-1)*(10+6*i),y:CHAO-5-i*2,alpha:0,scale:1.55,duration:220+i*30,onComplete:()=>po.destroy()});
+      }
+    }
     this.time.delayedCall(duracao*.42,()=>s.setFrame(volta?6:1));
     await Promise.all([
       animar(this,{targets:[s,sombra],x,duration:duracao,ease:'Sine.easeInOut'}),
@@ -3117,6 +3201,10 @@ class Duelo extends Phaser.Scene {
     const dir = atacante.s.flipX ? -1 : 1;
     const f = this.add.image(atacante.s.x + dir * 72, CHAO - ({jadis:65,lucia:68,telmarino:69,susana:80}[atacante.id] ?? tiro.altura), tiro.textura).setScale(2).setDepth(20).setFlipX(dir < 0);
     if(atacante.id==='lucia') f.setTintFill(0xffc23a);
+    if(!opcoes.movimento){
+      const rastro=this.add.triangle(f.x,f.y,0,2,64,0,64,4,tiro.textura==='gelo'?0x92efff:0xffd784,.75).setDepth(19).setOrigin(1,.5);
+      this.tweens.add({targets:rastro,x:defensor.s.x-dir*27,y:CHAO-63,duration:185,onComplete:()=>rastro.destroy()});
+    }
     await animar(this, { targets: f, x: defensor.s.x - dir * 27, y:CHAO-63, duration: 185, ease: 'Linear' });
     f.destroy();
   }

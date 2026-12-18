@@ -360,14 +360,35 @@ function temTroca(mao) {
   return false;
 }
 
-function desenharCartas() {
+function distribuirLeque(lista){
+  const cartas=lista.querySelectorAll('li:not(.vazio)');
+  cartas.forEach((li,i)=>{
+    const eixo=(i-(cartas.length-1)/2)/Math.max(2,(cartas.length-1)/2);
+    const giro=eixo*11+(cartas.length>1?[.8,-.7,.4,-.3][i%4]:0);
+    li.style.setProperty('--giro',giro+'deg');
+    li.style.setProperty('--altura',Math.round(22*eixo*eixo)-21+'px');
+    if(!matchMedia('(prefers-reduced-motion:reduce)').matches){
+      li.animate([{opacity:0,translate:(-eixo*105)+'px 35px',rotate:'-6deg'},{opacity:1,translate:'0 0',rotate:'0deg'}],
+        {duration:260,delay:Math.min(i,8)*36,easing:'ease-out',fill:'backwards'});
+    }
+  });
+}
+
+function desenharCartas(selecao=false) {
   const j = jogadorDaVez(p);
   const mao = p.jogadores[j].cartas;
   for (const c of [...escolhidas]) if (!mao.includes(c)) escolhidas.delete(c);
-  $('mao').innerHTML = mao.length
-    ? mao.map((c, k) => `<li style="--giro:${((k - (mao.length - 1) / 2) * 3).toFixed(1)}deg">${cartaHTML(c, { tamanho: 'grande', botao: true, marcada: escolhidas.has(c) })}${p.dono[c] === j ? '<span class="na-carta seu">território seu: +2 na troca</span>' : ''}</li>`).join('')
+  if(!selecao) $('mao').innerHTML = mao.length
+    ? mao.map((c, k) => `<li style="--giro:${((k - (mao.length - 1) / 2) * 3).toFixed(1)}deg">${cartaHTML(c, { tamanho: 'grande', botao: true, marcada: escolhidas.has(c) })}${p.dono[c] === j ? '<span class="na-carta seu">Seu território · +2</span>' : ''}</li>`).join('')
     : `<li class="vazio"><span class="carta verso grande" aria-hidden="true"><span>WAR</span><span>NÁRNIA</span></span>
         <span>Nenhuma carta ainda. <b>Conquiste pelo menos um território no seu turno</b> e, quando passar a vez, você ganha 1 carta do baralho.</span></li>`;
+  if(selecao){
+    for(const carta of $('mao').querySelectorAll('[data-carta]')){
+      const marcada=escolhidas.has(carta.dataset.carta);
+      carta.classList.toggle('marcada',marcada);
+      carta.setAttribute('aria-pressed',String(marcada));
+    }
+  }else if(monteAberto)distribuirLeque($(monteAberto==='territorio'?'mao':'invocacoes'));
   const sel = [...escolhidas];
   $('mao').style.setProperty('--total',mao.length||1);
   for(const li of document.querySelectorAll('#suporte li:not(.vazio)')){
@@ -376,7 +397,7 @@ function desenharCartas() {
   const ok = p.fase === 'reforcar' && trocaValida(sel);
   const b = $('trocar-cartas');
   b.disabled = !ok;
-  b.textContent = 'TROCAR 3';
+  b.textContent = sel.length&&sel.length<3?'TROCAR 3 · '+sel.length+'/3':'TROCAR 3';
   $('aviso-cartas').textContent =
     p.fase !== 'reforcar'
       ? 'A troca só pode ser feita na fase de reforço.'
@@ -531,7 +552,7 @@ export function ligarMapa(contexto) {
     som('marcar');
     if (escolhidas.has(c)) escolhidas.delete(c);
     else if (escolhidas.size < 3) escolhidas.add(c);
-    desenharCartas();
+    desenharCartas(true);
   });
   $('trocar-cartas').addEventListener('click', () => {
     if (trocar(p, [...escolhidas])) {

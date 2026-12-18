@@ -303,6 +303,15 @@ function virarCarta(event){
 }
 
 function abrirMonte(nome) {
+  const leque=document.querySelector('.prateleira');
+  if(monteAberto===nome && !matchMedia('(prefers-reduced-motion: reduce)').matches && !leque.dataset.saindo){
+    leque.dataset.saindo='1';
+    leque.animate([{opacity:1},{opacity:0,transform:'scale(.9)'}],130).onfinish=()=>{
+      delete leque.dataset.saindo;
+      if(monteAberto===nome){monteAberto=null;desenharMao();}
+    };
+    return;
+  }
   monteAberto = monteAberto === nome ? null : nome;
   desenharMao();
 }
@@ -310,7 +319,7 @@ function abrirMonte(nome) {
 function desenharMao() {
   const j = jogadorDaVez(p);
   const jog = p.jogadores[j];
-  if (trocaObrigatoria(p)) monteAberto = 'territorio';
+
   $('n-territorio').textContent = jog.cartas.length;
   $('n-invocacao').textContent = jog.invocacoes?.length ?? 0;
   $('suporte').classList.toggle('chama', trocaObrigatoria(p) || (p.fase === 'reforcar' && temTroca(jog.cartas)));
@@ -349,6 +358,10 @@ function desenharCartas() {
     : `<li class="vazio"><span class="carta verso grande" aria-hidden="true"><span>WAR</span><span>NÁRNIA</span></span>
         <span>Nenhuma carta ainda. <b>Conquiste pelo menos um território no seu turno</b> e, quando passar a vez, você ganha 1 carta do baralho.</span></li>`;
   const sel = [...escolhidas];
+  $('mao').style.setProperty('--total',mao.length||1);
+  for(const li of document.querySelectorAll('#suporte li:not(.vazio)')){
+    if(!li.querySelector('.ver')) li.insertAdjacentHTML('beforeend','<button class="ver">Ver</button>');
+  }
   const ok = p.fase === 'reforcar' && trocaValida(sel);
   const b = $('trocar-cartas');
   b.disabled = !ok;
@@ -548,3 +561,21 @@ export function ligarMapa(contexto) {
   atualizarMenu();
   window.__partida = () => p; // para os testes no navegador
 }
+
+const lupa=document.createElement('dialog');
+lupa.id='ampliada';
+document.body.append(lupa);
+lupa.onclick=e=>{
+  if(e.target.closest('.grimorio')) virarCarta(e);
+  else lupa.close();
+};
+document.addEventListener('click',e=>{
+  if(!monteAberto || e.composedPath().some(el=>el===lupa||el===$('suporte')))return;
+  abrirMonte(monteAberto);
+});
+$('suporte').addEventListener('click',e=>{
+  if(!e.target.closest('.ver'))return;
+  lupa.replaceChildren(e.target.closest('li').querySelector('.carta').cloneNode(true));
+  lupa.insertAdjacentHTML('beforeend','<p><button>FECHAR</button></p>');
+  lupa.showModal();
+});

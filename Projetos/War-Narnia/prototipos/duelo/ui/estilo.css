@@ -181,3 +181,24 @@ dialog::backdrop{background:#180c09bf}
 #falhou .linha{margin-top:1rem}
 #tela-batalha:has(#espera:not([hidden]))>*:not(#espera){visibility:hidden}
 #palco canvas{width:100%!important;height:100%!important;image-rendering:auto;display:block}#palco{overflow:hidden;position:relative}
+
+#suporte{position:sticky;bottom:0;z-index:8;margin-top:auto;background:linear-gradient(#351909aa,#170900cc),url(wood.webp) center/cover}
+#suporte .troca button{display:block}
+#suporte .tabua{display:none}
+#suporte .prateleira{position:absolute;bottom:100%;left:0;right:calc(clamp(300px,24vw,415px) + 12px);padding:0;margin:0;overflow:visible;background:linear-gradient(transparent,#210f08c9);transform-origin:bottom;transition:transform .2s,opacity .2s}
+#suporte[data-aberto=""] .prateleira{display:block;opacity:0;transform:translateY(12px) scale(.88);pointer-events:none}
+#suporte .mao-cartas{padding:3rem 1rem 1rem;justify-content:safe center;gap:0;align-items:end}
+#suporte .mao-cartas li:not(.vazio){margin:0;max-width:calc(98% / var(--total,2));transition:transform .18s;transform:rotate(var(--giro,0deg)) translateY(var(--sobe,0))}
+#suporte .mao-cartas li:is(:hover,:focus-within,:has(.marcada)){transform:translateY(-14px) scale(1.06);z-index:4}
+#suporte .marcada,#trocar-cartas:enabled{box-shadow:0 0 0 3px gold,0 0 16px #ffbd29}
+#suporte .ver{padding:3px 12px;font-size:.8rem;margin-top:4px}
+#suporte .na-carta{font-size:.68rem}
+#ampliada{background:#281508;color:wheat;overflow:auto}
+#ampliada .carta{width:min(65vw,38vh);max-width:none}
+#ampliada .carta *{font-size:clamp(.86rem,2vh,1.4rem)}
+@media(max-width:1000px){
+#suporte{position:relative;display:flex;flex-direction:column-reverse}
+#suporte .prateleira{position:relative;inset:auto}
+#suporte .mao-cartas{overflow-x:auto;gap:12px}
+#suporte .mao-cartas li:not(.vazio){max-width:none;--giro:0deg!important}
+}

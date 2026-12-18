@@ -2,6 +2,7 @@
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8" />
+  <link rel="icon" href="data:,">
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>War Nárnia</title>
   <style>
@@ -362,6 +363,8 @@
   <section id="tela-opcoes" class="tela" hidden aria-labelledby="t-opcoes">
     <div class="cartao">
       <h2 id="t-opcoes">OPÇÕES</h2>
+      <label>Música <input id="musica" type="range" min="0" max="1" step=".01" value=".32"></label>
+      <label>Efeitos sonoros <input id="efeitos" type="range" min="0" max="1" step=".01" value=".52"></label>
       <fieldset class="tamanhos">
         <legend>Tamanho da letra</legend>
         <label><input type="radio" name="escala" value="0.9" />PEQUENA</label>

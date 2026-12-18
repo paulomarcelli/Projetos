@@ -1,3 +1,4 @@
+import { som, trilha } from './som.js';
 import { arena, nau } from './naval.js';
 import { PODERES, comprarInvocacao } from './regras.js';
 // Telas da partida offline: montar os jogadores, sorteio das cartas, o mapa e a ponte com o duelo.
@@ -218,6 +219,7 @@ function clicarTerritorio(id) {
   if (!clicavel(id, alvos)) return;
   if (p.fase === 'reforcar') {
     colocar(p, id, 1);
+    som('tropa');
   } else if (p.fase === 'atacar') {
     if(alvos.includes(id)&&bloqueado(p,selecionado,id)) return frota(porto(selecionado,id));
     if (alvos.includes(id)) return abrirDuelo(selecionado, id);
@@ -253,6 +255,7 @@ function avancar() {
 
 /** A carta ganha no fim do turno aparece grande, antes de passar a vez. */
 function revelarCarta({ jogador, carta }, depois) {
+    som('nova');
   const jog = p.jogadores[jogador];
   $('revelar-quem').textContent = `${jog.nome} conquistou território neste turno e ganhou uma carta`;
   $('revelar-carta').innerHTML = cartaHTML(carta, { tamanho: 'grande' });
@@ -263,6 +266,7 @@ function revelarCarta({ jogador, carta }, depois) {
 }
 
 function anunciar(texto) {
+    som('tambor');som('trombeta');
   const el = $('anuncio');
   el.textContent = texto;
   el.classList.remove('mostra');
@@ -295,8 +299,10 @@ export function cartaInvocacaoHTML(inv) {
 }
 
 function virarCarta(event){
+    
   const carta=event.target.closest('button[data-virar]');
   if(!carta)return;
+    som('virar');
   const {nome,titulo,texto,custo}=PODERES[carta.dataset.virar];
   const verso=carta.getAttribute('aria-pressed')!=='true';
   carta.setAttribute('aria-pressed',String(verso));
@@ -307,6 +313,7 @@ function virarCarta(event){
 }
 
 function abrirMonte(nome) {
+    som(monteAberto===nome?'fechar':'abrir');
   const leque=document.querySelector('.prateleira');
   if(monteAberto===nome && !matchMedia('(prefers-reduced-motion: reduce)').matches && !leque.dataset.saindo){
     leque.dataset.saindo='1';
@@ -394,6 +401,7 @@ function abrirCompras() {
 
 // ---------- a ponte com o duelo ----------
 function abrirDuelo(de, para) {
+    som('trombeta');
   const a = p.jogadores[p.dono[de]];
   const d = p.jogadores[p.dono[para]];
   batalha = { de, para };
@@ -509,6 +517,7 @@ export function ligarMapa(contexto) {
   $('loja-invocacoes').addEventListener('click',event=>{
     const id=event.target.closest('[data-comprar]')?.dataset.comprar;
     if(id && comprarInvocacao(p.jogadores[jogadorDaVez(p)],id)){
+    som('nova');
       salvar();desenharMapa();abrirCompras();
     }
   });
@@ -519,12 +528,14 @@ export function ligarMapa(contexto) {
     const b = e.target.closest('[data-carta]');
     if (!b) return;
     const c = b.dataset.carta;
+    som('marcar');
     if (escolhidas.has(c)) escolhidas.delete(c);
     else if (escolhidas.size < 3) escolhidas.add(c);
     desenharCartas();
   });
   $('trocar-cartas').addEventListener('click', () => {
     if (trocar(p, [...escolhidas])) {
+    som('troca');
       escolhidas = new Set();
       salvar();
       desenharMapa();
@@ -604,7 +615,7 @@ function mapearPortos(){
 $('frota').onclick=()=>frota();
 function frota(foco){
   const j=jogadorDaVez(p),f=p.frota,d=document.createElement('dialog');
-  d.id='rotas';document.body.append(d);d.onclose=()=>d.remove();
+  d.id='painel-frota';document.body.append(d);d.onclose=()=>d.remove();
   const dica={
     reforcar:trocaObrigatoria(p)?'Troque as cartas primeiro.':'Recolha antes de construir. Cada navio custa '+NAVAL.custo+' reforços livres. Disponíveis agora — '+(p.reforco-f.bonus),
     atacar:'Desafie o bloqueio com um navio livre na outra ponta. Sem bloqueio, ataque pelo mapa.',

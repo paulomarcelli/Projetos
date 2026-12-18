@@ -1,3 +1,4 @@
+import { som, trilha } from './som.js';
 import { FACCOES, combateNaval } from './partida.js';
 
 const cache={};
@@ -77,6 +78,9 @@ export function arena(a,b,decidir,romper=false){
   dlg.id='mar';document.body.append(dlg);
   dlg.innerHTML='<h2>Mar Oriental</h2><p>Preparando os navios…</p>';
   dlg.showModal();
+    trilha('batalha');som('sino');som('onda');
+  const ondas=setInterval(()=>{som('onda');som(Math.random()<.5?'vento':'madeira')},2100);
+  dlg.addEventListener('close',()=>{clearInterval(ondas);trilha(decidir?'mapa':'menu')});
   dlg.onclose=()=>dlg.remove();
   const fundo=new Image(),id='ilhas';
   fundo.src=`cenarios/${id}.webp`;
@@ -102,7 +106,10 @@ export function arena(a,b,decidir,romper=false){
       if(r)return dlg.close();
       r=decidir?decidir():combateNaval();
       if(!r)return dlg.close();
-      t0=performance.now();btn.disabled=true;dlg.lastChild.hidden=true;
+      t0=performance.now();
+    som('dado');
+      for(const [ms,id] of [[540,'balista'],[670,'flecha'],[810,'parar'],[1160,'agua'],[1480,r.afunda?'afundar':'madeira']])
+        setTimeout(()=>{if(dlg.open)som(id)},reduz?ms*.32:ms);btn.disabled=true;dlg.lastChild.hidden=true;
     };
     const sea=c.createLinearGradient(0,174,0,372);
     sea.addColorStop(0,'#75afa9');sea.addColorStop(.48,'#226479');sea.addColorStop(1,'#122942');

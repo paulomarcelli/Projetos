@@ -50,6 +50,9 @@ with sync_playwright() as w:
    im=Image.open(io.BytesIO(p.locator('#palco').screenshot())).convert('RGB')
    assert max(ImageStat.Stat(im).stddev)>15,'tela uniforme'
    if i<12:im.save(out/('arena%02d.png'%i))
+   if i<12:
+    p.evaluate("__duelo.velocidade(6)")
+    p.click("#rolar");p.wait_for_function("!__duelo.ocupado")
    assert p.evaluate('''()=>{let d=__duelo;return [d.atacanteId,d.defensorId].every(id=>d.lutadores[id].s.visible && d.textures.exists(id))}''')
    p.click('#tela-batalha [data-ir=preparar]')
   except Exception as e:

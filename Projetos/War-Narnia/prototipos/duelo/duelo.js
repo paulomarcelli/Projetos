@@ -1,3 +1,4 @@
+import { som, trilha } from './som.js';
 /* global Phaser */
 // Protótipo do duelo: os heróis e soldados de Nárnia, com os sprites tirados dos GIFs
 // (ferramentas/gif_para_sprites.py). Resolução interna 640×360, pixel art escalado sem borrar.
@@ -358,6 +359,7 @@ class Duelo extends Phaser.Scene {
 
   /** Os exércitos perdidos saem da fila piscando e viram almas. */
   async perderTropas(lado, perdas) {
+    som('queda');
     const p = this.paineis[lado];
     const somem = p.icones.filter((o) => o.type === 'Image').slice(-perdas);
     for (const o of somem) o.setTintFill(0xffffff);
@@ -523,6 +525,7 @@ class Duelo extends Phaser.Scene {
 
     // O impacto segue o quadro da arma. A recuperação espera a chegada do disparo.
     const perto = heroi.alcance === 'perto';
+    som(perto?'grito':heroi.tiro.textura);
     const base = atacante.s.x;
     const efeito = !opcoes.movimento;
     const guarda = () => defensor.s.stop().setFrame(4);
@@ -530,6 +533,7 @@ class Duelo extends Phaser.Scene {
     let resposta;
     const golpe = () => {
       if (resposta) return;
+    som(!r.perdasDefesa?'escudo':atacante.id==='fauno'?'lanca':'aco');
       resposta = (async () => {
         if (!perto) {
           guarda();
@@ -595,6 +599,7 @@ class Duelo extends Phaser.Scene {
   }
 
   async invocar({id,lado,detalhe}){
+    som(id==='susana'?'trombeta':id);
     const esquerda=lado==='ataque',dir=esquerda?1:-1;
     const aliado=this.lutadores[esquerda?this.atacanteId:this.defensorId];
     const rival=this.lutadores[esquerda?this.defensorId:this.atacanteId];
@@ -682,6 +687,7 @@ class Duelo extends Phaser.Scene {
         return d;
       });
     const dA = criar('vermelho', r.ataque, 130);
+    som('dado');
     const dD = criar('amarelo', r.defesa, L - 130);
 
     // rolando: troca de face e pula, depois assenta
@@ -697,6 +703,7 @@ class Duelo extends Phaser.Scene {
     }
     // valores finais, já em ordem decrescente (é assim que o War compara)
     for (const [, d] of todos) this.tweens.killTweensOf(d);
+    som('parar');
     dA.forEach((d, i) => d.setTexture(`dado-vermelho-${r.ataque[i]}`).setAngle(0).setY(this.yDados));
     dD.forEach((d, i) => d.setTexture(`dado-amarelo-${r.defesa[i]}`).setAngle(0).setY(this.yDados));
     await esperar(this, 250);
@@ -768,6 +775,7 @@ class Duelo extends Phaser.Scene {
   }
 
   async correr({s,sombra,id},x) {
+    if(id==='fauno')som('casco');
     const volta=x<s.x;
     const duracao=opcoes.movimento?100:(volta?300:265);
     const salto=opcoes.movimento?0:(id==='aslan'?22:9);

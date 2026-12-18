@@ -62,6 +62,7 @@ export function painel(cena,lado){
 export function ambiente(g,id,t){
   g.clear();
   margens(g,id,t);
+  tempoLocal(g,id,t);
   const sin=Math.sin,cos=Math.cos;
   const neve=id==='neve'||id==='lampiao',sub=id==='cavernas',mar=id==='cair'||id==='ilhas';
   // Halo do lampião, sol do deserto e fornalhas subterrâneas.
@@ -135,28 +136,62 @@ function margens(g,id,t){
       g.lineStyle(1,0xd2f3ff,.32).lineBetween(x+i,y,x+i-2,y+11);
     }
   }
-  if(mata||rio||costa||id==='planicies'){
-    for(const dir of [-1,1]){
-      const borda=dir===1?0:640;
-      for(let i=0;i<65;i++){
-        const x=borda+dir*((i*37)%144),h=(9+i%7*4)*(1-Math.abs(borda-x)/170);
-        const vento=sin(t*2+x*.03)*5+cos(t*3+i)*2;
-        g.fillStyle([0x354821,0x879041,0xbdab58,0x596a29][i%4],.78)
-          .fillTriangle(x-2,360,x+2,360,x+dir*5+vento,360-h);
+}
+
+// Ciclos contínuos, sem trocas bruscas de luminosidade. A camada fica atrás dos lutadores.
+function tempoLocal(g,id,t){
+  const {sin,cos}=Math;
+  const rajada=.5+.5*sin(t*.63);
+  if(id==='beruna'||id==='ilhas'){
+    // Chuva de sol intermitente no rio e pequenas pancadas tropicais.
+    const rio=id==='beruna';
+    const chuva=Math.max(0,sin(t*.32+(rio?.8:-1)));
+    if(chuva>0){
+      g.fillStyle(0x243d68,.16*chuva).fillRect(0,0,640,360);
+      g.lineStyle(.8,0xe0f5ff,.6*chuva);
+      for(let i=0;i<98;i++){
+        const v=(i*.618+t*(.95+i%4*.09))%1;
+        const x=(i*137+v*73+t*8)%700-30;
+        const y=v*(271+i%81);
+        if(v<.96)g.lineBetween(x,y,x+2,y+8+i%5);
+        else g.lineBetween(x-2,y,x+2,y);
       }
-      if(!mata&&dir===-1)continue;
-      for(let k=0;k<3;k++){
-        const y=76+k*16,oscilacao=sin(t*1.45+k)*4;
-        const ponta=borda+dir*(96-k*25);
-        g.lineStyle(2.1,0x49381d,.95).lineBetween(borda,y,ponta,y+18+oscilacao);
-        for(let i=0;i<26;i++){
-          const u=i/26,x=borda+(ponta-borda)*u;
-          const cy=y+(18+oscilacao)*u;
-          const dy=(i%2?1:-1)*(7+i%8)+sin(i+t*2)*3;
-          const dx=dir*(6+sin(t*1.6+i)*4);
-          g.fillStyle([0x435121,0x738335,0x9ba142,0x556824][i%4],.93)
-            .fillTriangle(x,cy,x+dx,cy+dy,x+dx*.5+dir*5,cy+dy*.4);
-        }
+    }
+  }
+  if(id==='neve'||id==='lampiao'){
+    const forte=id==='neve';
+    const vento=(forte?44:14)*(t-1.4*cos(.63*t));
+    g.fillStyle(0xb3d8ef,rajada*(forte?.15:.04)).fillRect(0,0,640,360);
+    for(let i=0;i<(forte?70:18);i++){
+      const x=(720+vento*(1+i%3*.27)+i*149+9*sin(t+i))%700-30;
+      const y=(i*57+t*(29+i%6*5))%364;
+      g.fillStyle(0xfafcff,.75).fillCircle(x,y,.5+i%4*.44);
+      if(forte&&i%2)g.lineStyle(1,0xf7fcff,.38).lineBetween(x,y,x-rajada*6,y-3);
+    }
+  }
+  if(id==='tashbaan'){
+    for(let i=0;i<32;i++){
+      const x=(i*127+t*(55+i%6*13))%710-45;
+      const y=248+i%9*11+sin(t*2+i)*5;
+      g.lineStyle(1,0xffecaa,.46*rajada).lineBetween(x,y,x+8+i%7*3,y-1);
+    }
+  }
+  if(id==='cavernas'){
+    for(let i=0;i<34;i++){
+      const v=(t*.36+i*.47)%1;
+      const x=(i%2?605:50)+sin(t*2+i)*13+cos(i*7)*26;
+      g.fillStyle(0xff862a,.28*(1-v)).fillCircle(x,212-109*v,4);
+      g.fillStyle(0xffdf73,1-v).fillCircle(x,212-109*v,1.4);
+    }
+  }
+  if(id==='planicies'||id==='bosque'){
+    for(let i=0;i<4;i++){
+      const fase=t*.58+i*1.63;
+      const x=320+263*cos(fase)+10*sin(5*fase),y=207+42*sin(fase*2)+8*cos(t*3+i);
+      const asa=1.1+3.8*Math.abs(sin(t*8+i));
+      for(const d of [-1,1]){
+        g.fillStyle(0x38251b,.9).fillTriangle(x,y,x+d*asa,y-5,x+d*asa*.65,y+3);
+        g.fillStyle(i%2?0xffb538:0xfef4db,1).fillTriangle(x,y,x+d*asa*.84,y-4,x+d*asa*.57,y+2);
       }
     }
   }

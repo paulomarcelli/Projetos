@@ -1,3 +1,4 @@
+import { natureza } from './natureza.js';
 import { painel, ambiente } from './atmosfera.js';
 import { som, trilha } from './som.js';
 /* global Phaser */
@@ -118,6 +119,7 @@ class Duelo extends Phaser.Scene {
     tamanho.observe(document.getElementById('palco'));
     this.events.once('destroy',()=>tamanho.disconnect());
     this.paisagem=this.add.image(320,180,'cair').setDisplaySize(640,360);
+    this.natureza=natureza(this);
     this.clima=this.add.graphics().setDepth(2);
     this.criarTexturasDosDados();
     this.criarAnimacoes();
@@ -714,8 +716,9 @@ class Duelo extends Phaser.Scene {
 
   update(time) {
     if (!this.lutadores) return;
-    if(opcoes.movimento)this.clima.clear();
+    if(opcoes.movimento){this.clima.clear();this.natureza(this.paisagem.texture.key,0);}
     else if(!this.instante||time-this.instante>=33){
+      this.natureza(this.paisagem.texture.key,time/1000);
       ambiente(this.clima,this.paisagem.texture.key,time/1000);
       this.instante=time;
     }

@@ -10,7 +10,7 @@ for f in (base/'ui').glob('*.webp'):
  css=css.replace('url('+f.name+')','url('+data(f)+')')
 doc=doc.replace('<link rel="stylesheet" href="ui/estilo.css">','<style>'+css+'</style>').replace('ui/logo.webp',data(base/'ui/logo.webp'))
 code=''
-for n in ['som','partida','naval','regras','mapa','atmosfera','duelo']:
+for n in ['som','partida','naval','regras','mapa','atmosfera','natureza','duelo']:
  s=(base/(n+'.js')).read_text()
  exports=re.findall(r'export (?:const|function|let) (\w+)',s)
  s=re.sub(r"import (\{[^}]*\}) from './(\w+).js';",r'const \1 = lib_\2;',s).replace('export ','')

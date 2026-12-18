@@ -854,6 +854,10 @@ function mostrar(nome) {
   window.scrollTo(0, 0);
   document.dispatchEvent(new CustomEvent('tela', { detail: nome })); // mapa.js ouve
   if (nome === 'preparar') atualizarPreparo();
+  if (['mapa','preparar','sorteio'].includes(nome)) {
+    carregarArte().catch(()=>{recursos=null});
+  }
+  if(jogo && nome!=='batalha') jogo.loop.sleep();
   if (nome === 'batalha') abrirBatalha();
   // o foco vai para o título da tela, para quem navega pelo teclado ou leitor de tela
   document.querySelector(`#tela-${nome} h1, #tela-${nome} h2`)?.setAttribute('tabindex', '-1');
@@ -902,7 +906,7 @@ async function abrirBatalha(){
         pixelArt:true,roundPixels:true,scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH},scene:cena});
       await Promise.race([cenaPronta,prazo]);
     }else{
-      jogo.scale.refresh();cena.novo();
+      jogo.loop.wake();jogo.scale.refresh();cena.novo();
     }
     await quadro();await quadro();
     espera.hidden=true;

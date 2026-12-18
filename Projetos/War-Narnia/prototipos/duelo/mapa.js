@@ -135,7 +135,7 @@ function alvosAtuais() {
   return [];
 }
 
-function desenharMapa() {
+function desenharMapa(mudou=null) {
   const j = jogadorDaVez(p);
   const f = FACCOES[p.jogadores[j].faccao];
   $('vez').innerHTML = `<span class="ficha" style="background:${f.cor}"></span>VEZ DE ${esc(p.jogadores[j].nome.toUpperCase())} <small>${f.nome} · rodada ${p.rodada}</small>`;
@@ -146,6 +146,12 @@ function desenharMapa() {
   $('dica').textContent = dica();
 
   const alvos = alvosAtuais();
+  if(mudou && p.reforco>0){
+    const btn=document.querySelector(`[data-t="${mudou}"]`);
+    btn.textContent=p.exercitos[mudou];
+    btn.title=btn.title.replace(/\d+ exércitos?$/,p.exercitos[mudou]+' exércitos');
+    btn.setAttribute('aria-label',btn.title);
+  } else {
   $('marcadores').innerHTML = Object.values(TERRITORIOS)
     .map((t) => {
       const dono = p.jogadores[p.dono[t.id]];
@@ -161,6 +167,7 @@ function desenharMapa() {
     })
     .join('');
 
+  }
   // as rotas do território escolhido
   $('rotas').innerHTML = alvos
     .map((v) => {
@@ -189,7 +196,7 @@ function desenharMapa() {
     })
     .join('');
 
-  desenharMao();
+  if(!mudou) desenharMao();
   const proxima = $('proxima');
   proxima.textContent = p.fase === 'reforcar' && p.rodada > 1 ? 'IR PARA O ATAQUE ›' : p.fase === 'atacar' ? 'IR PARA O REMANEJAMENTO ›' : 'PASSAR A VEZ ›';
   proxima.disabled = p.vencedor !== null || (p.fase === 'reforcar' && (p.reforco > 0 || trocaObrigatoria(p)));
@@ -218,8 +225,11 @@ function clicarTerritorio(id) {
   } else {
     selecionado = selecionado === id ? null : id;
   }
-  salvar();
-  desenharMapa();
+  if(p.fase==='reforcar') {
+    clearTimeout(pendente);
+    pendente=setTimeout(salvar,100);
+    desenharMapa(id);
+  } else {salvar();desenharMapa();}
   document.querySelector(`.marcador[data-t="${id}"]`)?.focus();
 }
 
@@ -429,7 +439,10 @@ function confirmarOcupar() {
 }
 
 // ---------- guardar a partida neste navegador ----------
+let pendente;
+window.addEventListener('pagehide',()=>{if(pendente)salvar()});
 function salvar() {
+  clearTimeout(pendente);pendente=null;
   try {
     localStorage.setItem(CHAVE, JSON.stringify(p));
   } catch {
@@ -516,7 +529,7 @@ export function ligarMapa(contexto) {
     const nome = e.detail;
     const naPartida = ctx.estado.modo === 'partida';
     document.body.classList.toggle('em-partida', nome === 'batalha' && naPartida);
-    if (nome === 'menu') atualizarMenu();
+    if (nome === 'menu') {if(pendente)salvar();atualizarMenu();}
     if (nome === 'sorteio') desenharSorteio();
     if (nome === 'mapa') {
       ctx.estado.modo = 'rapida';

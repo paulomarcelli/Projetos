@@ -28,3 +28,13 @@ Na pasta do protótipo, use Node, Python com Pillow e Playwright e Chromium em /
 ## Limites
 
 Os sprites usam três variantes. Os cenários usam 640, 960 e 1280 pixels de largura a partir da arte disponível. A resolução de renderização acompanha o DPR até 2, com o limite de detalhe das fontes. Mapa, cartas e ícones reaproveitam a arte disponível. O mar usa o fundo das ilhas e água desenhada por código. Os efeitos de voz e instrumentos são sintéticos. A defesa usa o movimento existente e um arco de luz, a conquista usa uma faixa na cor da facção. A queda completa ocorre na derrota final e as baixas intermediárias usam fumaça e almas. O modo online já era uma tela de espera neste protótipo. Não houve trabalho no servidor ou validação multijogador online.
+
+## Revisão com bots e crônicas
+
+Ponto local com a introdução anterior em b2dae60. O pacote atual usa exclusivamente síntese Web Audio. O jogo online continua em desenvolvimento e não foi avaliado. As viradas das invocações continuam silenciosas conforme o pedido anterior.
+
+- Testes Node aprovados nos cinco arquivos, incluindo os sete casos navais.
+- Chromium abriu 20 batalhas antes e 50 após a troca da abertura, sem tela preta nem erros de console. O roteiro cobre 12 pares ordenados, nove cenários e 12 rolagens. Os ajustes seguintes foram no mar, nos ícones dos portos e no leque do mapa. Os testes de interface e portos passaram de novo após esses ajustes.
+- Passaram abertura, interface, falha, falha-mar, portos, offline, cronicas, mao-duelo, ambiente, artes, retratos e paisagens. O primeiro teste de falha-mar detectou a limitação indevida a 1600 pixels. Corrigido o cálculo, o teste de retorno e nova tentativa passou em DPR 2. Os erros de rede provocados em falha são intencionais.
+- Perfil em 1440 × 900. A amostra inicial teve 57,0 FPS, pico de 50,1 ms e dois intervalos acima de 50 ms. A execução com 50 aberturas mediu 56,2 FPS no percurso inicial e pico de 66,7 ms. Três repetições finais com navegador.py 0 mediram 54,7 / 55,3 / 55,1 FPS, picos de 149,9 / 99,9 / 100 ms e 1 / 2 / 2 intervalos acima de 50 ms. Todos os intervalos passaram de 16 ms. O gráfico usa a execução final de FPS mediano. Não há ganho comprovado nesta revisão. Sem teste em hardware físico.
+- As imagens de referência das arenas, personagens e tábua são as anteriores à rodada naval original. O comparativo do mar parte da primeira versão naval. Os retratos foram capturados em 1920 × 1080, 2560 × 1440 e 390 × 844 em DPR 2 no celular simulado. As arenas foram capturadas no percurso de 1440 × 900.

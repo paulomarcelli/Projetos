@@ -362,6 +362,7 @@ function desenharMao() {
   $('linha-troca').hidden = false;
   $('invocacoes').hidden = monteAberto !== 'invocacao';
   if (monteAberto === 'invocacao') {
+    $('invocacoes').style.setProperty('--total',jog.invocacoes?.length||1);
     $('invocacoes').innerHTML = jog.invocacoes?.length ? jog.invocacoes.map(id=>
       `<li>${cartaInvocacaoHTML(INVOCACOES.find(i=>i.id===id),{tamanho:'grande'})}</li>`).join('') :
       '<li class="vazio">Compre uma invocação com almas e escolha a carta antes de rolar os dados do duelo.</li>';

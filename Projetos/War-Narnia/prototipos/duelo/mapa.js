@@ -428,7 +428,7 @@ function lojaNaval(){
   if(!p.frota)return;
   const j=jogadorDaVez(p),id=p.jogadores[j].faccao;
   const nomes={narnia:'Leão do Oriente',feiticeira:'Coroa de Gelo',telmarinos:'Falcão Escarlate',calormanos:'Sol de Tashbaan'};
-  $('modelo-navio').src=nau(id).toDataURL();
+  $('modelo-navio').src=iconeDeNavio(id);
   $('nome-navio').textContent=nomes[id];
   const livres=PORTOS.map((_,i)=>i).filter(i=>ordemNaval(p,i)==='Construir');
   const motivo=p.fase!=='reforcar'?'Disponível no reforço':trocaObrigatoria(p)?'Troque as cartas primeiro':
@@ -742,6 +742,11 @@ const seloPorto=`<svg viewBox="0 0 48 48" aria-hidden="true" fill="#492716">
   <path d="M23 30V8h2v22zM24 9l-10 2 10 3zM21 14Q14 20 11 27l10-1zM27 13q8 5 10 14l-10-2z"/>
   <path d="M8 28q15 4 32-1l-7 7H15zM12 36q3 2 6 0t6 0 6 0 6 0" stroke="#492716" stroke-width="1.8" stroke-linejoin="round"/>
 </svg>`;
+const iconesDeNavio=new Map();
+function iconeDeNavio(id){
+  if(!iconesDeNavio.has(id))iconesDeNavio.set(id,nau(id).toDataURL());
+  return iconesDeNavio.get(id);
+}
 function mapearPortos(){
   $('frota').hidden=!p.frota;
   if(!p.frota)return;
@@ -752,7 +757,7 @@ function mapearPortos(){
     el.style.left=x/16+'%';el.style.top=y/9+'%';
     el.title=TERRITORIOS[territorio].nome+(ocupado?' • entrada bloqueada':' • porto livre');
     if(ocupado){
-      const img=new Image();img.src=nau(faccaoDoPorto(i)).toDataURL();img.alt=el.title;el.append(img);
+      const img=new Image();img.src=iconeDeNavio(faccaoDoPorto(i));img.alt=el.title;el.append(img);
     }else el.innerHTML=seloPorto;
     el.title+=' → '+TERRITORIOS[PORTOS[i^1].territorio].nome;
     el.setAttribute('aria-label',el.title);

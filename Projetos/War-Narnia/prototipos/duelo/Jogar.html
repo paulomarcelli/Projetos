@@ -1852,7 +1852,7 @@ function arena(a,b,decidir,romper=false){
 
     dlg.innerHTML='<div class="dupla"><b>'+FACCOES[a].nome+'</b> ⚓ <b>'+FACCOES[b].nome+'</b></div><canvas width="800" height="372"></canvas><strong></strong><button>ROLAR DADOS</button> <button>VOLTAR</button>';
     const c=dlg.querySelector('canvas').getContext('2d'),msg=dlg.querySelector('strong'),btn=dlg.querySelector('button');
-    const escala=Math.min(2,(devicePixelRatio||1)*c.canvas.clientWidth/800);
+    const escala=Math.min(2,devicePixelRatio||1)*c.canvas.clientWidth/800;
     c.canvas.width=Math.round(800*escala);
     c.canvas.height=Math.round(372*escala);
     c.scale(c.canvas.width/800,c.canvas.height/372);

@@ -17,13 +17,13 @@ exec(open('testes/navegador.py').read().split(' start();p.click')[0]+"""
   assert not p.locator('.escolhida').count()
   card.click();assert card.get_attribute('aria-pressed')=='false'
   p.click('#mao-'+l+' [data-usar='+id+']')
-  assert p.locator('.escolhida').count()==1 and p.is_hidden('#rolar')
-  p.click('#confirmar-mao')
+  assert p.locator('.escolhida').count()==1 and p.is_visible('#rolar')
+  snap('escolha-'+l);p.evaluate('__duelo.velocidade(4)');p.click('#rolar')
   assert not p.locator('#magias [data-virar]').count()
   if l=='ataque':
    assert p.is_hidden('#rolar');snap('passagem')
  snap('pronto');p.set_viewport_size({'width':1440,'height':900});snap('mesa')
- p.evaluate('__duelo.velocidade(4)');p.click('#rolar');p.wait_for_function('!__duelo.ocupado',timeout=15000)
+ p.wait_for_function('!__duelo.ocupado',timeout=15000)
  snap('depois');assert p.evaluate('__duelo.usadas.ataque')=='susana'
  p.click('#recuar');print(errors);assert not errors
  b.close()

@@ -1,6 +1,6 @@
 # Créditos de áudio
 
-Toda a trilha e os efeitos desta entrega são originais, gerados em tempo real com Web Audio em som.js. Dedicação CC0 1.0 para as composições e os sons gerados nesta entrega, conforme https://creativecommons.org/publicdomain/zero/1.0/deed.pt-br . Nenhum trecho dos filmes ou biblioteca de samples foi usado.
+As músicas e os efeitos são originais, gerados em tempo real com Web Audio em som.js. Dedicação CC0 1.0 para as composições e os sons gerados nesta entrega, conforme https://creativecommons.org/publicdomain/zero/1.0/deed.pt-br .
 
 | Fonte em som.js | Sons | Licença |
 | --- | --- | --- |

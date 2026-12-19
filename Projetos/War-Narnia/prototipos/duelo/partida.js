@@ -200,6 +200,9 @@ export function novaPartida(jogadores, aleatorio = Math.random) {
     podeMover: {},
     vencedor: null,
     registro: [],
+    objetivos:embaralhar(OBJETIVOS.map((_,i)=>i),aleatorio).slice(0,jogadores.length),
+    eventos:embaralhar(EVENTOS.map((_,i)=>i),aleatorio),
+    evento:null,
   };
   p.reforco = calcularReforco(p, jogadorDaVez(p));
   if(p.frota) turnoNaval(p);
@@ -240,6 +243,7 @@ export const podeAtacar = (p, de, para) => podeAtacarDe(p, de) && VIZINHOS[de].h
 
 /** Passa para a próxima fase; devolve false se ainda falta colocar reforço. */
 export function proximaFase(p) {
+  if(p.vencedor!=null)return false;
   if (p.fase === 'reforcar') {
     if (p.reforco > 0) return false;
     if (p.rodada === 1) return passarVez(p); // na 1ª rodada ninguém ataca
@@ -265,6 +269,12 @@ function comprarCarta(p) {
 
 function passarVez(p) {
   const j = jogadorDaVez(p);
+  if(p.objetivos && p.rodada>=2 && progressoObjetivo(p,j).completo){
+    p.vencedor=j;
+    p.vitoriaObjetivo=true;
+    anotar(p,p.jogadores[j].nome+' cumpriu '+OBJETIVOS[p.objetivos[j]][0]+'.');
+    return true;
+  }
   if (p.conquistouNoTurno) {
     const carta = comprarCarta(p);
     if (carta) {
@@ -275,10 +285,10 @@ function passarVez(p) {
   p.conquistouNoTurno = false;
   do {
     p.vez = (p.vez + 1) % p.ordem.length;
-    if (p.vez === 0) p.rodada++;
+    if (p.vez === 0){p.rodada++;if(p.eventos)sortearEvento(p);}
   } while (!p.jogadores[jogadorDaVez(p)].vivo);
   p.fase = 'reforcar';
-  p.reforco = calcularReforco(p, jogadorDaVez(p));
+  p.reforco = calcularReforco(p, jogadorDaVez(p))+bonusEvento(p,jogadorDaVez(p));
   if(p.frota) turnoNaval(p);
   return true;
 }
@@ -322,6 +332,9 @@ export function ocupar(p, de, para, n) {
   p.dono[para] = a;
   p.exercitos[de] -= n;
   p.exercitos[para] = n;
+  if(p.evento===5&&!p.conquistouNoTurno)p.exercitos[para]+=2;
+  if(p.evento===28)p.exercitos[para]++;
+  if(p.evento===38&&!p.conquistouNoTurno)p.jogadores[a].almas=Math.min(6,p.jogadores[a].almas+2);
   p.conquistouNoTurno = true;
   anotar(p, `${p.jogadores[a].nome} conquistou ${TERRITORIOS[para].nome}.`);
   if (!territoriosDe(p, d).length) {
@@ -356,7 +369,7 @@ export function trocar(p, cartas) {
   const j = jogadorDaVez(p);
   const mao = p.jogadores[j].cartas;
   if (p.fase !== 'reforcar' || !trocaValida(cartas) || !cartas.every((c) => mao.includes(c))) return false;
-  p.reforco += valorDaTroca(p.trocasFeitas);
+  p.reforco += valorDaTroca(p.trocasFeitas)+(p.evento===3?3:0);
   p.trocasFeitas++;
   for (const c of cartas) {
     mao.splice(mao.indexOf(c), 1);
@@ -506,4 +519,124 @@ export function desafiar(p,i,rng=Math.random){
   }
   anotar(p,'Mar • '+TERRITORIOS[PORTOS[k].territorio].nome+' perdeu '+(r.afunda?'um navio definitivamente':r.romper&&!r.venceu?'uma tropa':'a posição no porto'));
   return r;
+}
+
+// Crônicas. Apenas os identificadores e a pilha restante entram no salvamento.
+export const OBJETIVOS=[
+  ['A coroa de Cair Paravel',['cair-paravel','tashbaan','reino-de-harfang']],
+  ['O trono de gelo',['castelo-da-feiticeira','campos-de-gelo','passagem-do-norte']],
+  ['Guardiões das passagens',['ponte-de-beruna','passagem-do-oeste','porta-subterranea']],
+  ['Senhores do mar',['galma','ilhas-solitarias','fim-do-mundo']],
+  ['A aliança das florestas',['grandes-bosques','floresta-selvagem','bosque-entre-os-mundos']],
+  ['Os seis horizontes',[]],
+  ['A estrada dos gigantes',['vale-dos-gigantes','ettinsmoor','ruinas-de-harfang']],
+  ['O caminho do lampião',['ermo-do-lampiao','lantern-waste','grandes-bosques']],
+  ['As três montanhas',['montanhas-ocidentais','montanhas-do-sul','penhascos-do-norte']],
+  ['Portos do amanhecer',['terebintia','ilha-de-ramandu','arquipelago-da-manha']],
+  ['O pacto das sombras',['poco-das-sombras','cavernas-profundas','bismo']],
+  ['Rota das especiarias',['calormania','deserto-do-sul','costa-dourada']],
+  ['O rio dos reis',['rio-shribble','ponte-de-beruna','cair-paravel']],
+  ['Caravanas do poente',['terras-do-oeste','campina-ocidental','charneca-ocidental']],
+  ['O mar sem fim',['mar-oriental','ilha-de-ramandu','fim-do-mundo']],
+  ['A chave do abismo',['sob-a-terra','porta-subterranea','costa-dourada']],
+  ['Os vales livres',['planicies-de-narnia','colinas-de-arquelandia','terras-do-sul']],
+  ['Da neve ao mar',['ermo-do-norte','passagem-do-norte','galma']],
+  ...['Soberania do gelo','Reino do crepúsculo','O coração do reino','Império de areia','Almirante do leste','Senhor das profundezas'].map((nome,i)=>
+    [nome,Object.keys(TERRITORIOS).filter(t=>TERRITORIOS[t].regiao===Object.keys(REGIOES)[i]),'regiao']),
+  ['A muralha real',['cair-paravel','ponte-de-beruna'],'forte'],
+  ['A vigília do norte',['penhascos-do-norte','castelo-da-feiticeira'],'forte'],
+  ['As sentinelas do mar',['ilhas-solitarias','terebintia'],'forte'],
+  ['Guarda do deserto',['tashbaan','deserto-do-sul'],'forte'],
+  ['Defensores da mata',['grandes-bosques','ermo-do-lampiao'],'forte'],
+  ['Bastiões de pedra',['reino-de-harfang','poco-das-sombras'],'forte'],
+];
+export const EVENTOS=[
+  ['Colheita dourada','Todos recebem mais 3 reforços livres no início do turno.'],
+  ['Inverno implacável','Cada jogador recebe 2 reforços livres a menos, com um mínimo de 1. Os bônus regionais continuam valendo.'],
+  ['A pena da fênix','Cada jogador ganha 2 almas ao iniciar o turno, até o limite de 6.'],
+  ['Caravana de Tashbaan','Cada troca de cartas rende mais 3 reforços livres.'],
+  ['Cavalaria da alvorada','Quem começar o turno com menos territórios que a média dos jogadores ativos recebe 5 reforços livres extras.'],
+  ['Aurora boreal','A primeira conquista de cada jogador nesta rodada recebe 2 exércitos extras imediatamente.'],
+  ...Object.values(REGIOES).map(r=>['Aliança · '+r.nome,'Quem tiver ao menos 2 territórios em '+r.nome+' recebe 3 reforços extras.']),
+  ...Object.values(REGIOES).map(r=>['Revolta · '+r.nome,'No início do turno, cada território seu em '+r.nome+' perde 1 exército, preservando a última tropa.']),
+  ...Object.values(REGIOES).map(r=>['Milícia · '+r.nome,'No início do turno, cada território seu em '+r.nome+' com apenas 1 exército ganha mais 1.']),
+  ['O chamado do rei','Quem controla Cair Paravel recebe 4 reforços extras.'],
+  ['Conselho dos sábios','Quem tem menos de 2 almas ganha 2 ao iniciar o turno.'],
+  ['Eclipse','Cada jogador perde 1 alma ao iniciar o turno, se tiver alguma.'],
+  ['Arquivos reais','Cada jogador compra uma carta de território ao iniciar seu turno, se houver cartas.'],
+  ['Marcha forçada','Cada conquista recebe 1 exército extra no território ocupado.'],
+  ['A grande dispersão','Cada território seu com 6 ou mais tropas perde 2 no início do turno.'],
+  ['Pacto dos pequenos','Quem não domina nenhuma região inteira recebe 2 reforços extras.'],
+  ['Tributo das coroas','Cada região inteira sob seu domínio dá mais 2 reforços.'],
+  ['Rota dos navegantes','Receba 1 reforço por território com porto, até 4.'],
+  ['Fortuna do viajante','Quem começar a vez sem cartas de território compra 2, se disponíveis.'],
+  ['Recrutas da fronteira','Até 3 territórios seus com 1 tropa e vizinhos inimigos recebem 1 exército cada, por ordem do mapa.'],
+  ['A guarda de Beruna','O dono da Ponte de Beruna recebe 4 exércitos nela ao iniciar seu turno.'],
+  ['Refúgio nas colinas','Quem tiver ao menos 5 territórios com uma só tropa recebe 4 reforços.'],
+  ['Festival das lanternas','Ganhe 1 alma por invocação na mão ao iniciar o turno, até 6 almas.'],
+  ['Mensageiros da vitória','A primeira conquista do turno rende 2 almas, até o limite de 6.'],
+  ['A marcha dos livres','Receba 1 reforço por região em que tenha presença.'],
+];
+export function progressoObjetivo(p,j){
+  const [nome,locais,tipo]=OBJETIVOS[p.objetivos[j]];
+  const meus=territoriosDe(p,j);
+  const minimo=Math.floor(Object.keys(p.dono).length/p.jogadores.length)+5;
+  const requisitos=tipo==='regiao'?[[REGIOES[TERRITORIOS[locais[0]].regiao].nome+' · '+locais.filter(t=>p.dono[t]===j).length+'/'+locais.length,locais.every(t=>p.dono[t]===j)]]:
+    locais.length?locais.map(id=>[TERRITORIOS[id].nome,p.dono[id]===j&&(tipo!=='forte'||p.exercitos[id]>=4)]):
+    Object.entries(REGIOES).map(([id,r])=>[r.nome,meus.filter(t=>TERRITORIOS[t].regiao===id).length>=2]);
+  return {nome,tipo,minimo,total:meus.length,requisitos,completo:meus.length>=minimo&&requisitos.every(r=>r[1])};
+}
+function sortearEvento(p){
+  if(!p.eventos.length){
+    p.eventos=embaralhar(EVENTOS.map((_,i)=>i));
+    const fim=p.eventos.length-1;
+    if(p.eventos[0]===p.evento)[p.eventos[0],p.eventos[fim]]=[p.eventos[fim],p.eventos[0]];
+  }
+  p.evento=p.eventos.shift();
+  anotar(p,'Rodada '+p.rodada+' · '+EVENTOS[p.evento][0]);
+}
+function bonusEvento(p,j){
+  if(p.evento===0)return 3;
+  if(p.evento===1){
+    const base=Math.max(REGRAS.minimoReforco,Math.floor(territoriosDe(p,j).length/REGRAS.territoriosPorExercito));
+    return -Math.min(2,base-1);
+  }
+  if(p.evento===2)p.jogadores[j].almas=Math.min(MAX_ALMAS,p.jogadores[j].almas+2);
+  if(p.evento===4&&territoriosDe(p,j).length*p.jogadores.filter(x=>x.vivo).length<Object.keys(p.dono).length)return 5;
+  const id=p.evento;
+  if(id==null)return 0;
+  const jogador=p.jogadores[j],meus=territoriosDe(p,j);
+  const almas=n=>jogador.almas=Math.min(6,Math.max(0,jogador.almas+n));
+  function comprar(n){
+    for(let i=0;i<n;i++){
+      const c=comprarCarta(p);
+      if(c)jogador.cartas.push(c);
+    }
+  }
+  if(id>=6&&id<24){
+    const regiao=Object.keys(REGIOES)[(id-6)%6];
+    const locais=meus.filter(t=>TERRITORIOS[t].regiao===regiao);
+    if(id<12)return locais.length>=2?3:0;
+    for(const t of locais){
+      if(id<18)p.exercitos[t]=Math.max(1,p.exercitos[t]-1);
+      else if(p.exercitos[t]===1)p.exercitos[t]++;
+    }
+  }
+  switch(id){
+    case 24:return meus.includes('cair-paravel')?4:0;
+    case 25:if(jogador.almas<2)almas(2);break;
+    case 26:almas(-1);break;
+    case 27:comprar(1);break;
+    case 29:for(const t of meus)if(p.exercitos[t]>=6)p.exercitos[t]-=2;break;
+    case 30:return regioesDominadas(p,j).length?0:2;
+    case 31:return regioesDominadas(p,j).length*2;
+    case 32:return Math.min(4,meus.filter(t=>PORTOS.some(a=>a.territorio===t)).length);
+    case 33:if(!jogador.cartas.length)comprar(2);break;
+    case 34:for(const t of Object.keys(TERRITORIOS).filter(t=>p.dono[t]===j&&p.exercitos[t]===1&&alvosDe(p,t).length).slice(0,3))p.exercitos[t]++;break;
+    case 35:if(p.dono['ponte-de-beruna']===j)p.exercitos['ponte-de-beruna']+=4;break;
+    case 36:return meus.filter(t=>p.exercitos[t]===1).length>=5?4:0;
+    case 37:almas(jogador.invocacoes.length);break;
+    case 39:return new Set(meus.map(t=>TERRITORIOS[t].regiao)).size;
+  }
+  return 0;
 }

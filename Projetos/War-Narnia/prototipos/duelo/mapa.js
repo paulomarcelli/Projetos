@@ -1,9 +1,10 @@
+import { passoBot } from './bots.js';
 import { som, trilha } from './som.js';
 import { arena, nau } from './naval.js';
 import { PODERES, comprarInvocacao } from './regras.js';
 // Telas da partida offline: montar os jogadores, sorteio das cartas, o mapa e a ponte com o duelo.
 import {
-  NAVAL, PORTOS, porto, reserva, ativarNavios, ordemNaval, estaleiro, transportar, desafiar, bloqueado, FACCOES, REGIOES, TERRITORIOS, VIZINHOS, ROTAS, LARGURA_MAPA, ALTURA_MAPA,
+  OBJETIVOS, EVENTOS, progressoObjetivo, NAVAL, PORTOS, porto, reserva, ativarNavios, ordemNaval, estaleiro, transportar, desafiar, bloqueado, FACCOES, REGIOES, TERRITORIOS, VIZINHOS, ROTAS, LARGURA_MAPA, ALTURA_MAPA,
   sortearFaccoes, novaPartida, jogadorDaVez, territoriosDe, regioesDominadas, colocar, podeAtacarDe, alvosDe,
   proximaFase, remanejar, registrarRolada, maxOcupar, ocupar, trocaValida, valorDaTroca, trocar, trocaObrigatoria, simboloDe,
 } from './partida.js';
@@ -66,15 +67,16 @@ function linhaJogador(i) {
     <canvas class="retrato" width="288" height="168"></canvas><input id="nome-${i}" maxlength="14" value="Jogador ${i + 1}" autocomplete="off" />
     <label class="sr" for="faccao-${i}">Exército do jogador ${i + 1}</label>
     <select id="faccao-${i}">${opcoes}</select>
+    <select aria-label="Controle do jogador ${i+1}" id="controle-${i}"><option value="humano">Humano</option><option value="bot">Computador</option></select>
   </div>`;
 }
 
 function montarJogadores(n) {
-  const guardados = [...document.querySelectorAll('.jogador-linha')].map((_, i) => ({ nome: $(`nome-${i}`).value, f: $(`faccao-${i}`).value }));
+  const guardados = [...document.querySelectorAll('.jogador-linha')].map((_, i) => ({ nome: $(`nome-${i}`).value, controle: $(`controle-${i}`).value, f: $(`faccao-${i}`).value }));
   $('lista-jogadores').innerHTML = Array.from({ length: n }, (_, i) => linhaJogador(i)).join('');
   guardados.slice(0, n).forEach((g, i) => {
     $(`nome-${i}`).value = g.nome;
-    $(`faccao-${i}`).value = g.f;
+    $(`faccao-${i}`).value = g.f; $(`controle-${i}`).value=g.controle;
   });
   $('aviso-nova').textContent = '';
 }
@@ -88,7 +90,9 @@ function comecarPartida() {
     return;
   }
   const faccoes = sortearFaccoes(escolhas);
-  const jogadores = linhas.map((_, i) => ({ nome: $(`nome-${i}`).value.trim() || `Jogador ${i + 1}`, faccao: faccoes[i] }));
+  const jogadores = linhas.map((_, i) => ({ nome: $(`nome-${i}`).value.trim() || `Jogador ${i + 1}`, bot:$(`controle-${i}`).value==="bot", faccao: faccoes[i] }));
+  if(jogadores.every(j=>j.bot)){$('aviso-nova').textContent='Escolha pelo menos um jogador humano.';return}
+  for(const j of jogadores)if(j.bot)j.nome='CPU · '+j.nome;
   p = novaPartida(jogadores);
   if($('navios').checked) ativarNavios(p);
   salvar();
@@ -117,7 +121,7 @@ const FASES = { reforcar: 'REFORÇAR', atacar: 'ATACAR', remanejar: 'REMANEJAR' 
 function dica() {
   const j = jogadorDaVez(p);
   const nome = p.jogadores[j].nome;
-  if (p.vencedor !== null) return `${p.jogadores[p.vencedor].nome} conquistou Nárnia!`;
+  if (p.vencedor !== null) return `${p.jogadores[p.vencedor].nome} venceu!`;
   if (p.fase === 'reforcar') {
     if (trocaObrigatoria(p)) return `${nome}: você tem 5 cartas. Troque 3 antes de colocar os exércitos.`;
     if (p.reforco > 0) return `${nome}: coloque ${p.reforco} ${p.reforco === 1 ? 'exército' : 'exércitos'}. Clique nos seus territórios.${p.rodada === 1 ? ' Na 1ª rodada ninguém ataca.' : ''}`;
@@ -139,7 +143,16 @@ function alvosAtuais() {
 }
 
 function desenharMapa(mudou=null) {
-  const j = jogadorDaVez(p);
+  const j=jogadorDaVez(p);
+  const cpu=!!p.jogadores[j].bot&&p.vencedor==null;
+  $('tela-mapa').classList.toggle('cpu',cpu);
+  for(const el of [$('marcadores'),$('suporte'),$('acoes-cartas'),$('frota'),$('proxima')])el.inert=cpu;
+  $('cronicas').hidden=!p.objetivos;
+  $('meu-objetivo').disabled=cpu;
+  programarBot();
+  $('ver-evento').disabled=p.evento==null;
+  $('ver-evento').textContent=p.evento==null?'Evento na 2ª rodada':EVENTOS[p.evento][0];
+  $('abrir-compras').disabled=p.vencedor!=null;
   const f = FACCOES[p.jogadores[j].faccao];
   $('vez').innerHTML = `<span class="ficha" style="background:${f.cor}"></span>VEZ DE ${esc(p.jogadores[j].nome.toUpperCase())} <small>${f.nome} · rodada ${p.rodada}</small>`;
   for (const li of document.querySelectorAll('#fases li')) {
@@ -240,16 +253,19 @@ function clicarTerritorio(id) {
 }
 
 function avancar() {
+  const rodada=p.rodada;
   const antes = jogadorDaVez(p);
   if (!proximaFase(p)) return;
   selecionado = null;
+  monteAberto=null;escolhidas.clear();
   const ganhou = p.novaCarta;
   p.novaCarta = null;
   salvar();
   desenharMapa();
+  if(p.vitoriaObjetivo)return abrirCronica('vitoria');
   if (jogadorDaVez(p) === antes) return;
-  const vez = () => anunciar(`Vez de ${p.jogadores[jogadorDaVez(p)].nome}`);
-  if (ganhou) revelarCarta(ganhou, vez);
+  const vez = () => rodada!==p.rodada&&p.evento!=null?abrirCronica('evento'):anunciar(`Vez de ${p.jogadores[jogadorDaVez(p)].nome}`);
+  if (ganhou&&!p.jogadores[antes].bot) revelarCarta(ganhou, vez);
   else vez();
 }
 
@@ -302,7 +318,7 @@ export function virarCarta(event){
     
   const carta=event.target.closest('button[data-virar]');
   if(!carta)return;
-    som('virar');
+
   const {nome,titulo,texto,custo}=PODERES[carta.dataset.virar];
   const verso=carta.getAttribute('aria-pressed')!=='true';
   carta.setAttribute('aria-pressed',String(verso));
@@ -330,13 +346,13 @@ function abrirMonte(nome) {
 function desenharMao() {
   const j = jogadorDaVez(p);
   const jog = p.jogadores[j];
-
+  if(jog.bot)monteAberto=null;
   $('n-territorio').textContent = jog.cartas.length;
   $('n-invocacao').textContent = jog.invocacoes?.length ?? 0;
   $('suporte').classList.toggle('chama', trocaObrigatoria(p) || (p.fase === 'reforcar' && temTroca(jog.cartas)));
   $('aviso-cartas').hidden = monteAberto !== 'territorio';
   $('baralho-n').textContent = p.baralho.length;
-  $('troca-valor').textContent = `+${valorDaTroca(p.trocasFeitas)}`;
+  $('troca-valor').textContent = `+${valorDaTroca(p.trocasFeitas)+(p.evento===3?3:0)}`;
   $('almas-n').textContent = jog.almas;
   for (const [nome, el] of [['territorio', $('monte-territorio')], ['invocacao', $('monte-invocacao')]]) {
     el.setAttribute('aria-expanded', String(monteAberto === nome));
@@ -406,8 +422,100 @@ function desenharCartas(selecao=false) {
         : 'Marque 3 cartas: 3 símbolos iguais ou 3 diferentes. Território seu na carta ganha +2 exércitos nele.';
 }
 
-// ---------- compras: barcos e invocações, pagos com almas ----------
+// O preço é debitado pelo motor apenas ao confirmar um porto válido.
+function lojaNaval(){
+  $('estaleiro').hidden=!p.frota;
+  if(!p.frota)return;
+  const j=jogadorDaVez(p),id=p.jogadores[j].faccao;
+  const nomes={narnia:'Leão do Oriente',feiticeira:'Coroa de Gelo',telmarinos:'Falcão Escarlate',calormanos:'Sol de Tashbaan'};
+  $('modelo-navio').src=nau(id).toDataURL();
+  $('nome-navio').textContent=nomes[id];
+  const livres=PORTOS.map((_,i)=>i).filter(i=>ordemNaval(p,i)==='Construir');
+  const motivo=p.fase!=='reforcar'?'Disponível no reforço':trocaObrigatoria(p)?'Troque as cartas primeiro':
+    !reserva(p,j)?'Reserva vazia':p.reforco-p.frota.bonus<NAVAL.custo?'Reforços insuficientes':
+    !livres.length?'Nenhum porto livre':'';
+  $('preco-navio').textContent=NAVAL.custo+' reforços livres · '+reserva(p,j)+' na reserva';
+  const comprar=$('comprar-navio');
+  comprar.disabled=!!motivo;
+  comprar.textContent=motivo||'Comprar navio';
+  comprar.onclick=()=>escolherNoMapa(livres,nomes[id]);
+}
+
+// Contornos traçados sobre o mapa v3 em 1200 × 675, com origem deslocada para leste.
+const costas={
+  'passagem-do-norte':'M271 94L303 99 317 96 342 104 372 107 397 131 389 149 378 154 378 167 353 175 330 158 310 155 293 145 284 149 286 133 270 117Z',
+  'terebintia':'M478 174L496 163 505 156 528 154 546 162 560 161 575 182 559 202 557 216 540 221 523 217 510 222 491 211 477 194Z',
+  'ilha-de-ramandu':'M502 282L519 271 515 263 536 254 561 264 588 260 595 279 589 300 576 322 539 331 520 317 503 312Z',
+  'ilhas-solitarias':'M303 274L311 261 332 256 349 246 364 268 380 297 363 309 342 319 324 315 318 304 310 308Z',
+  'arquipelago-da-manha':'M376 320L411 308 432 318 449 311 463 322 461 335 491 342 511 367 525 393 502 403 509 413 476 419 460 428 413 421 394 403 408 385 394 374Z',
+  'fim-do-mundo':'M589 367L603 357 605 346 638 349 659 368 666 405 652 430 613 434 591 415 596 390Z',
+  'costa-dourada':'M124 423L145 404 172 394 191 404 207 418 231 421 259 438 260 454 238 462 225 475 201 474 182 481 149 477 142 452 125 443Z',
+  'sob-a-terra':'M276 458L294 444 321 441 344 438 350 457 339 482 343 498 331 526 309 511 291 499Z',
+  'montanhas-do-sul':'M111 505L132 488 152 479 190 491 208 505 216 532 206 558 188 575 161 582 132 595 102 592 107 563 95 545Z',
+  'reino-de-harfang':'M245 542L276 524 309 528 334 530 347 558 338 598 341 624 306 638 262 619 216 620 203 597 233 580Z'
+};
+let compraNaval=null;
+function escolherNoMapa(livres,nome){
+  $('dlg-compras').close();
+  monteAberto=null;
+  desenharMao();
+  compraNaval={livres,nome};
+  const ids=new Set(livres.map(i=>PORTOS[i].territorio));
+  const paths=[...ids].map(t=>'<path data-costa="'+t+'" d="'+costas[t]+'"/>').join('');
+  $('costas').innerHTML='<defs><mask id="mar-livre"><rect x="-480" width="1200" height="675" fill="white"/><g fill="black">'+paths+'</g></mask></defs><rect x="-480" width="1200" height="675" fill="#160e09" opacity=".48" mask="url(#mar-livre)"/><g class="litoral">'+paths+'</g>';
+  $('tela-mapa').classList.add('atracando');
+  $('destino-navio').hidden=false;
+  for(const b of $('marcadores').children){
+    const ativo=b.dataset.t?ids.has(b.dataset.t):livres.includes(Number(b.dataset.porto));
+    b.disabled=!ativo;
+    b.classList.toggle('disponivel',ativo);
+    if(ativo)b.removeAttribute('aria-disabled');
+  }
+  for(const el of document.querySelectorAll('.lateral,#suporte'))el.inert=true;
+  const caixa=document.querySelector('.mapa-caixa');
+  const mapa=caixa.querySelector('.mapa');
+  compraNaval.vista={largura:mapa.style.width,x:caixa.scrollLeft,y:caixa.scrollTop};
+  if(caixa.clientWidth<660)mapa.style.width='190%';
+  caixa.scrollLeft=caixa.scrollWidth;
+  caixa.scrollTop=0;
+  $('destino-navio').scrollIntoView({block:'nearest'});
+  caixa.scrollIntoView({block:'center'});
+  $('cancelar-navio').focus({preventScroll:true});
+}
+function sairDaCompra(){
+  const vista=compraNaval.vista;
+  compraNaval=null;
+  $('costas').replaceChildren();
+  $('tela-mapa').classList.remove('atracando');
+  const caixa=document.querySelector('.mapa-caixa');
+  caixa.querySelector('.mapa').style.width=vista.largura;
+  caixa.scrollLeft=vista.x;caixa.scrollTop=vista.y;
+  $('destino-navio').hidden=true;
+  for(const el of document.querySelectorAll('.lateral,#suporte'))el.inert=false;
+  desenharMapa();
+}
+function atracarNoMapa(i){
+  if(!compraNaval?.livres.includes(i)||ordemNaval(p,i)!=='Construir'||!estaleiro(p,i))return;
+  const nome=compraNaval.nome;
+  selecionado=null;salvar();sairDaCompra();
+  som('sino');anunciar(nome+' · '+TERRITORIOS[PORTOS[i].territorio].nome);
+}
+function escolherCosta(t,e){
+  const candidatos=compraNaval.livres.filter(i=>PORTOS[i].territorio===t);
+  if(!candidatos.length)return;
+  // Se há duas saídas, vale a mais próxima do toque. Os selos escolhem a rota exata.
+  const r=$('marcadores').getBoundingClientRect();
+  const distancia=i=>Math.hypot(r.left+PORTOS[i].x*r.width/1600-e.clientX,r.top+PORTOS[i].y*r.height/900-e.clientY);
+  atracarNoMapa(candidatos.sort((a,b)=>distancia(a)-distancia(b))[0]);
+}
+$('costas').onclick=e=>{
+  if(compraNaval&&e.target.dataset.costa)escolherCosta(e.target.dataset.costa,e);
+};
+$('cancelar-navio').onclick=sairDaCompra;
+document.addEventListener('keydown',e=>{if(compraNaval&&e.key==='Escape')sairDaCompra()});
+
 function abrirCompras() {
+  lojaNaval();
   const jog = p.jogadores[jogadorDaVez(p)];
   $('compras-almas').textContent = `${jog.nome} tem ${jog.almas} ${jog.almas === 1 ? 'alma' : 'almas'} (máximo 6).`;
   const mao=jog.invocacoes??=[];
@@ -437,6 +545,7 @@ function abrirDuelo(de, para) {
   e.exercitos = { ataque: p.exercitos[de], defesa: p.exercitos[para] };
   e.almas = { ataque: a.almas, defesa: d.almas };
   e.lugares = { ataque: TERRITORIOS[de].nome.toUpperCase(), defesa: TERRITORIOS[para].nome.toUpperCase() };
+  e.bots={ataque:!!a.bot,defesa:!!d.bot};
   e.nomes={ataque:a.nome,defesa:d.nome};
   e.maos={ataque:a.invocacoes??[],defesa:d.invocacoes??[]};
   e.aoRolar = (r) => {
@@ -449,6 +558,12 @@ function abrirDuelo(de, para) {
     salvar();
   };
   e.aoAcabar = ({ conquistou }) => {
+    if(a.bot){
+      if(conquistou)ocupar(p,de,para,maxOcupar(p,de));
+      batalha=null;salvar();ctx.mostrar('mapa');
+      if(p.vencedor!=null)anunciar(a.nome+' venceu!');
+      return;
+    }
     if (conquistou) mostrarOcupar();
     else atualizarBotoesDaBatalha();
   };
@@ -530,6 +645,7 @@ export function ligarMapa(contexto) {
   });
   $('marcadores').addEventListener('click', (e) => {
     const b = e.target.closest('[data-t]');
+    if(b&&compraNaval)return escolherCosta(b.dataset.t,e);
     if (b) clicarTerritorio(b.dataset.t);
   });
   $('proxima').addEventListener('click', avancar);
@@ -577,6 +693,7 @@ export function ligarMapa(contexto) {
 
   document.addEventListener('tela', (e) => {
     const nome = e.detail;
+    clearTimeout(relogioBot);
     const naPartida = ctx.estado.modo === 'partida';
     document.body.classList.toggle('em-partida', nome === 'batalha' && naPartida);
     if (nome === 'menu') {if(pendente)salvar();atualizarMenu();}
@@ -631,14 +748,15 @@ function mapearPortos(){
   $('frota').textContent='FROTA · '+reserva(p,jogadorDaVez(p))+' na reserva';
   PORTOS.forEach(({x,y,territorio},i)=>{
     const el=document.createElement('button'),ocupado=p.frota.navios[i]!=null;
-    el.className='porto';
+    el.className='porto';el.dataset.porto=i;
     el.style.left=x/16+'%';el.style.top=y/9+'%';
     el.title=TERRITORIOS[territorio].nome+(ocupado?' • entrada bloqueada':' • porto livre');
     if(ocupado){
       const img=new Image();img.src=nau(faccaoDoPorto(i)).toDataURL();img.alt=el.title;el.append(img);
     }else el.innerHTML=seloPorto;
+    el.title+=' → '+TERRITORIOS[PORTOS[i^1].territorio].nome;
     el.setAttribute('aria-label',el.title);
-    el.onclick=()=>frota(p.dono[territorio]===jogadorDaVez(p)?i:i^1);
+    el.onclick=()=>compraNaval?atracarNoMapa(i):frota(p.dono[territorio]===jogadorDaVez(p)?i:i^1);
     $('marcadores').append(el);
   });
 }
@@ -689,3 +807,63 @@ $('treino-mar').onclick=()=>{
   const lado=l=>Object.keys(FACCOES).find(id=>FACCOES[id].soldado===$('quem-'+l).value)||'narnia';
   arena(lado('ataque'),lado('defesa'));
 };
+
+function abrirCronica(tipo){
+  const dlg=$('cronica'),conteudo=$('conteudo-cronica'),ver=$('revelar-meta');
+  const j=jogadorDaVez(p),nome=p.jogadores[j].nome;
+  const evento=tipo==='evento',privado=tipo==='objetivo';
+  dlg.dataset.tipo=tipo;
+  $('tipo-cronica').textContent=evento?'Evento · Rodada '+p.rodada:privado?'Objetivo secreto':'Vitória por objetivo';
+  ver.hidden=!privado;
+  const pintar=(indice,titulo,miolo)=>{
+    const extra=evento?p.evento>=6:indice>=6;
+    const x=indice%3*50,y=Math.floor(indice/3)*100/3;
+    const cenas = [18,15,40,38,5,23,8,22,31,24,4,20,17,7,16,19];
+    const local = p.evento >= 24 ? cenas[p.evento-24] : ((p.evento-6)%6)*7 + Math.floor((p.evento-6)/6);
+    const art=evento?Object.keys(TERRITORIOS)[local]:OBJETIVOS[indice][1][0];
+    const fundo=extra?`background-image:url(artes/${art}.webp);background-size:130% auto;background-position:50% 54%`:`background-position:${x}% ${y}%`;
+    conteudo.innerHTML=`<div class="gravura" style="${fundo}"></div><h2>${titulo}</h2>${miolo}`;
+  };
+  function mostrarMeta(){
+    ver.hidden=true;
+    const m=progressoObjetivo(p,j);
+    const itens=m.requisitos.map(([t,ok])=>`<li class="${ok?'feito':''}">${ok?'✓':'○'} ${t}</li>`).join('');
+    pintar(p.objetivos[j],m.nome,`<p>${esc(nome)} · <b>${m.total} / ${m.minimo} territórios</b></p>
+      <p>${m.tipo==='forte'?'Mantenha 4 ou mais tropas em cada fortaleza.':m.tipo==='regiao'?'Controle toda a região.':m.requisitos.length===6?'Tenha ao menos dois em cada região.':'Inclua estes três no seu domínio.'}</p><ul>${itens}</ul>
+      <footer>${privado?'Cumpra as duas condições ao encerrar seu turno para vencer.':esc(nome)+' venceu!'}</footer>`);
+  }
+  if(evento){
+    const [titulo,efeito]=EVENTOS[p.evento];
+    pintar(6+p.evento,titulo,'<p>'+efeito+'</p><footer>Até o fim da rodada '+p.rodada+'</footer>');
+  }else if(privado){
+    conteudo.innerHTML='<div class="segredo">✦</div><p>Somente '+esc(nome)+' deve olhar.</p>';
+    ver.onclick=mostrarMeta;
+  }else mostrarMeta();
+  dlg.showModal();
+  dlg.scrollTop=0;
+}
+$('meu-objetivo').onclick=()=>abrirCronica('objetivo');
+$('ver-evento').onclick=()=>abrirCronica('evento');
+$('guardar-cronica').onclick=()=>$('cronica').close();
+$('cronica').onclose=()=>{$('conteudo-cronica').replaceChildren();$('revelar-meta').onclick=null};
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden&&$('cronica').open&&$('cronica').dataset.tipo==='objetivo')$('cronica').close();
+});
+
+let relogioBot;
+function programarBot(){
+  clearTimeout(relogioBot);
+  if(!p?.jogadores[jogadorDaVez(p)].bot||p.vencedor!=null||$('tela-mapa').hidden)return;
+  relogioBot=setTimeout(()=>{
+    if($('tela-mapa').hidden||p.vencedor!=null)return;
+    if(document.hidden||document.querySelector('dialog[open]'))return programarBot();
+    if(p.fase==='reforcar'&&!p.reforco){avancar();return}
+    const alvo=passoBot(p);
+    if(alvo){salvar();abrirDuelo(alvo.de,alvo.para);return}
+    if(p.fase==='remanejar'){
+      passoBot(p);avancar();return;
+    }
+    salvar();desenharMapa();
+    if(p.vencedor!=null)anunciar(p.jogadores[p.vencedor].nome+' venceu!');
+  },780);
+}

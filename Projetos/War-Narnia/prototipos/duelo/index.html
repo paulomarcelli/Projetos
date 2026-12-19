@@ -400,7 +400,7 @@
         <button type="button" data-n-jogadores="4" aria-pressed="false">4</button>
       </div>
       <div id="lista-jogadores"></div>
-      <label><input type="checkbox" id="navios"> Navios e bloqueios marítimos</label>
+      <label><input type="checkbox" id="navios" checked> Navios e bloqueios marítimos</label>
       <p class="aviso-erro" id="aviso-nova" role="alert"></p>
       <div class="linha"><button class="primario" id="comecar-partida">SORTEAR OS TERRITÓRIOS</button></div>
       <div class="linha"><button class="voltar" data-ir="menu">← MENU</button></div>
@@ -413,6 +413,7 @@
       <h2 id="t-sorteio">SORTEIO DOS TERRITÓRIOS</h2>
       <p>As 42 cartas de território foram embaralhadas e distribuídas. Cada carta é um território seu no mapa, com 1 exército. Depois do sorteio as cartas voltam para o baralho: nas trocas, você ganha cartas conquistando territórios.</p>
       <p class="dados-auto" id="sorteio-ordem"></p>
+      <p>Objetivos secretos distribuídos. Consulte o seu no mapa. A partir da segunda rodada, um evento afeta todos os jogadores.</p>
       <div id="sorteio-maos" style="display:flex;flex-direction:column;gap:.9rem"></div>
       <div class="linha"><button class="primario" id="ir-mapa">IR PARA O MAPA</button></div>
     </div>
@@ -422,11 +423,13 @@
   <section id="tela-mapa" class="tela" hidden aria-labelledby="vez">
     <div class="mesa">
       <div class="principal">
+        <div id="destino-navio" hidden><span>Toque no território iluminado ou no selo do porto.</span><button id="cancelar-navio">Cancelar</button></div>
         <div id="aba-mapa">
           <div class="zoom"><button id="reduzir" aria-label="Reduzir mapa">−</button><button id="ajustar">Ajustar mapa</button><button id="ampliar" aria-label="Ampliar mapa">+</button></div><div class="mapa-caixa" tabindex="0" aria-label="Mapa (no celular, arraste para o lado)">
             <div class="mapa">
               <img src="mapa/mapa.webp" alt="Mapa de War Nárnia: Norte Gelado, Oeste Selvagem, Nárnia Central, Sul Dourado, Leste Marítimo e Subterrâneo, com 42 territórios" />
               <svg id="rotas" viewBox="0 0 1600 900" aria-hidden="true"></svg>
+              <svg id="costas" viewBox="-480 0 1200 675" aria-hidden="true"></svg>
               <div id="marcadores"></div>
               <div id="anuncio" aria-live="assertive"></div>
             </div>
@@ -449,6 +452,10 @@
         </div>
         <details class="placar" open><summary>Exércitos dos jogadores</summary><ul class="jogadores" id="jogadores" aria-label="Jogadores"></ul></details>
         <section id="acoes-cartas" aria-label="Recursos e ações de cartas">
+          <div id="cronicas" hidden>
+            <button id="meu-objetivo">Meu objetivo</button>
+            <button id="ver-evento">Evento</button>
+          </div>
           <div class="recursos">
             <span>Baralho <b id="baralho-n">44</b></span>
             <span>Almas <b id="almas-n">0</b>/6</span>
@@ -533,6 +540,7 @@
       <div class="linha"><button id="repetir-carga">Tentar de novo</button><button id="cancelar-carga">Voltar ao mapa</button></div></div>
     </div>
     <div id="palco" aria-label="Cena da batalha"></div>
+    <button class="primario" id="rolar" aria-keyshortcuts="Space">⚄  Rolar dados</button>
     <div id="magias">
       <strong id="vez-privada" role="status"></strong>
       <button id="ver-mao">Ver minhas cartas</button>
@@ -540,7 +548,6 @@
       <div id="mao-defesa"></div>
       <button id="confirmar-mao">Passar</button>
     </div>
-    <button class="primario" id="rolar" aria-keyshortcuts="Space">⚄  Rolar dados</button>
     <div id="ocupar" class="so-partida" hidden>
       <p><b>Território conquistado!</b> <span id="ocupar-onde"></span></p>
       <div class="contador">Exércitos
@@ -564,10 +571,22 @@
     </div>
   </section>
 
+  <dialog id="cronica" aria-labelledby="tipo-cronica">
+    <header id="tipo-cronica"></header>
+    <div id="conteudo-cronica"></div>
+    <button id="revelar-meta">Revelar objetivo</button>
+    <button id="guardar-cronica">Fechar</button>
+  </dialog>
   <dialog id="dlg-compras" aria-labelledby="compras-titulo">
     <h2 id="compras-titulo">COMPRAS</h2>
     <p id="compras-almas"></p>
-    <p class="dados-auto">Cada exército perdido em batalha vira uma alma (até 6). As almas pagam as compras. Guarde até duas invocações diferentes. Use uma por duelo antes de rolar os dados.</p>
+    <p class="dados-auto">Cada exército perdido em batalha vira uma alma (até 6). As almas pagam as invocações. Guarde até duas invocações diferentes. Use uma por duelo antes de rolar os dados.</p>
+    <section id="estaleiro" hidden>
+      <div class="vitrine"><img id="modelo-navio" alt=""></div>
+      <div><strong id="nome-navio"></strong><p id="preco-navio"></p>
+        <button id="comprar-navio">Comprar navio</button>
+      </div>
+    </section>
     <h3>Invocações</h3>
     <ul class="cartas loja-cartas" id="loja-invocacoes"></ul>
     <div class="linha"><button class="primario" id="fechar-compras">FECHAR</button></div>

@@ -1,3 +1,4 @@
+import { poderBot } from './bots.js';
 import { natureza } from './natureza.js';
 import { painel, ambiente } from './atmosfera.js';
 import { som, trilha } from './som.js';
@@ -356,39 +357,51 @@ class Duelo extends Phaser.Scene {
     this.escolhas={};
     this.aberta=false;
     // A passagem é igual com ou sem cartas, sem indicar se o jogador escolheu uma.
-    this.vezPrivada=['ataque','defesa'].find(l=>!this.usadas[l])||null;
+    this.bots=estado.modo==='partida'?estado.bots:{};
+    for(const l of ['ataque','defesa'])if(this.bots[l]&&!this.usadas[l]){
+      this.escolhas[l]=poderBot(estado.maos[l],this.exercitos[l==='ataque'?'defesa':'ataque'],l==='ataque');
+    }
+    this.vezPrivada=['ataque','defesa'].find(l=>!this.bots[l]&&!this.usadas[l])||null;
   }
 
   exibirEscolha(fim){
     const painel=document.getElementById('magias');
     const lado=this.vezPrivada;
     painel.hidden=fim||!lado||this.ocupado;
-    document.getElementById('recuar').hidden=(!fim&&lado==='defesa')||this.exercitos.defesa<=0;
+    document.getElementById('recuar').hidden=this.bots.ataque||(!fim&&lado==='defesa')||this.exercitos.defesa<=0;
     for(const l of ['ataque','defesa']){
       const mao=document.getElementById('mao-'+l);
       mao.hidden=painel.hidden||l!==lado||!this.aberta;
       if(mao.hidden)mao.replaceChildren();
     }
     if(painel.hidden)return;
+    const dados=document.getElementById('rolar');
+    dados.hidden=!this.aberta;
+    dados.disabled=false;
     const nome=estado.modo==='partida'?estado.nomes[lado]:(lado==='ataque'?'Atacante':'Defensor');
     const vez=document.getElementById('vez-privada');
     vez.textContent=nome+' · '+(lado==='ataque'?'Ataque':'Defesa');
     const ver=document.getElementById('ver-mao'),confirmar=document.getElementById('confirmar-mao');
-    ver.hidden=this.aberta;
+    ver.hidden=this.aberta;confirmar.hidden=this.aberta;
     ver.onclick=()=>{this.aberta=true;this.exibirEscolha(false)};
-    confirmar.textContent=!this.aberta?'Passar':this.escolhas[lado]?'Confirmar escolha':'Sem invocação';
-    confirmar.onclick=()=>{
-      if(!this.aberta)delete this.escolhas[lado];
-      this.aberta=false;
-      this.vezPrivada=lado==='ataque'&&!this.usadas.defesa?'defesa':null;
-      this.atualizarPaineis();
-      confirmar.blur();
-    };
+    confirmar.textContent='Passar';
+    confirmar.onclick=()=>this.confirmarMao(lado);
     if(!this.aberta)return;
     const mao=document.getElementById('mao-'+lado);
+    this.montarLeque(mao,lado);
+  }
+
+  confirmarMao(lado){
+      if(!this.aberta)delete this.escolhas[lado];
+      this.aberta=false;
+      this.vezPrivada=lado==='ataque'&&!this.bots.defesa&&!this.usadas.defesa?'defesa':null;
+      this.atualizarPaineis();
+  }
+
+  montarLeque(mao,lado){
     const ids=estado.modo==='rapida'?Object.keys(PODERES):estado.maos[lado];
     if(!mao.childElementCount){
-      mao.innerHTML='<div class="fila">'+ids.map(id=>`<div class="opcao-duelo">${cartaInvocacaoHTML({id})}<button data-usar="${id}"></button></div>`).join('')+'</div><small></small>';
+      mao.innerHTML='<div class="fila">'+ids.map((id,i)=>`<div class="opcao-duelo" style="--arco:${(i-(ids.length-1)/2)*(ids.length>2?4:9)}deg;--queda:${Math.abs(i-(ids.length-1)/2)**2*2}px">${cartaInvocacaoHTML({id})}<button data-usar="${id}"></button></div>`).join('')+'</div><small></small>';
     }
     mao.querySelector('small').textContent=ids.length?(this.retorno[lado]||''):'Você não tem invocações.';
     for(const btn of mao.querySelectorAll('[data-usar]')){
@@ -422,7 +435,6 @@ class Duelo extends Phaser.Scene {
     this.usadas={};
     this.escolhas={};
     this.retorno={};
-    this.iniciarEscolhas();
     document.getElementById('regra').open=false;
     for(const lado of ['ataque','defesa']){
       const mao=document.getElementById('mao-'+lado);
@@ -439,6 +451,7 @@ class Duelo extends Phaser.Scene {
     this.atacanteId = estado.atacanteId;
     this.defensorId = estado.defensorId;
     this.exercitos = { ...estado.exercitos };
+    this.iniciarEscolhas();
     this.almas = { ataque: { almas: estado.almas?.ataque ?? 0 }, defesa: { almas: estado.almas?.defesa ?? 0 } };
     this.limparDados();
     this.aviso.setText('');
@@ -454,7 +467,12 @@ class Duelo extends Phaser.Scene {
 
   // ---------- o ataque ----------
   async atacar() {
-    if (this.ocupado||this.vezPrivada) return;
+    if(this.ocupado)return;
+    if(this.vezPrivada){
+      if(!this.aberta)return;
+      this.confirmarMao(this.vezPrivada);
+      if(this.vezPrivada)return;
+    }
     const nAtaque = dadosDoAtaque(this.exercitos.ataque);
     const nDefesa = dadosDaDefesa(this.exercitos.defesa);
     if (!nAtaque || !nDefesa) return;

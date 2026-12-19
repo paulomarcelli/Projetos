@@ -1,0 +1,18 @@
+exec(open('testes/navegador.py').read().split(' start();p.click')[0]+"""
+ url+='Jogar.html';p.set_default_timeout(20000)
+ start();p.click('[data-ir=nova]');p.select_option('#controle-1','bot');snap('bots');p.click('#comecar-partida')
+ p.evaluate('''()=>{const s=__partida();s.ordem=[0,1];s.objetivos=[0,2];s.eventos=[0,3];s.reforco=1;s.frota.bonus=0}''')
+ p.click('#ir-mapa');p.click('#meu-objetivo');assert not p.locator('#conteudo-cronica h2').count()
+ p.click('#revelar-meta');snap('objetivo');p.click('#guardar-cronica')
+ p.locator('.marcador:not([aria-disabled])').first.click();p.click('#proxima')
+ p.wait_for_selector('#cronica[open]');snap('evento');p.click('#guardar-cronica')
+ assert p.evaluate('__partida().rodada===2&&__partida().evento===0')
+ p.evaluate('''()=>{const s=__partida();s.vez=1;s.fase='reforcar';s.reforco=12;s.jogadores[1].invocacoes=['pedro'];s.evento=25;localStorage['war-narnia-partida']=JSON.stringify(s)}''')
+ p.click('.menu-mini');p.click('#continuar')
+ p.wait_for_selector('#ver-mao');assert 'Defesa' in p.inner_text('#vez-privada')
+ assert not p.locator('#mao-ataque button').count()
+ p.evaluate('__duelo.velocidade(6)');p.click('#confirmar-mao');p.click('#rolar')
+ p.wait_for_function('!__duelo.ocupado')
+ print(errors);assert not errors
+ b.close()
+""")

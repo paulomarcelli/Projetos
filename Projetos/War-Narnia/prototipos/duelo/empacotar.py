@@ -10,7 +10,7 @@ for f in (base/'ui').glob('*.webp'):
  css=css.replace('url('+f.name+')','url('+data(f)+')')
 doc=doc.replace('<link rel="stylesheet" href="ui/estilo.css">','<style>'+css+'</style>').replace('ui/logo.webp',data(base/'ui/logo.webp'))
 code=''
-for n in ['som','partida','naval','regras','mapa','atmosfera','natureza','duelo']:
+for n in ['som','partida','naval','regras','bots','mapa','atmosfera','natureza','duelo']:
  s=(base/(n+'.js')).read_text()
  exports=re.findall(r'export (?:const|function|let) (\w+)',s)
  s=re.sub(r"import (\{[^}]*\}) from './(\w+).js';",r'const \1 = lib_\2;',s).replace('export ','')
@@ -19,6 +19,7 @@ meta={p.stem:json.loads(p.read_text()) for p in (base/'sprites').glob('*.json')}
 imgs={p.name:data(p) for p in (base/'sprites').glob('*.png')}
 arts={p.stem:data(p) for p in (base/'artes').glob('*.webp')}
 code=code.replace("'sprites/trompa.png'","IMAGENS['trompa.png']").replace("'sprites/'+id+'.png'","IMAGENS[id+'.png']").replace("`cenarios/${id}.webp`","FUNDOS_IMG[id]").replace("fetch(`sprites/${n}.json`).then((r) => r.json())","METAS[n]").replace('`sprites/${meta.imagem}`','IMAGENS[meta.imagem]').replace("'neve.webp'",repr(data(base/'neve.webp'))).replace("artes/${coringa?'coringa':carta}.webp","${ARTES[coringa?'coringa':carta]}").replace("artes/${inv.id}.webp","${ARTES[inv.id]}")
+code=code.replace('artes/${art}.webp','${ARTES[art]}')
 variantes={p.relative_to(base).with_suffix('').as_posix():data(p) for folder in ['hd','movel'] for p in (base/folder).glob('*.webp')}
 code="const VARIANTES="+json.dumps(variantes)+";"+code.replace("nome=>nome+'.webp'","nome=>VARIANTES[nome]")
 code='const FUNDOS_IMG='+json.dumps({p.stem:data(p) for p in (base/'cenarios').glob('*.webp')})+';const METAS='+json.dumps(meta)+',IMAGENS='+json.dumps(imgs)+',ARTES='+json.dumps(arts)+';\n'+code

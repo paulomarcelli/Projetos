@@ -353,3 +353,59 @@ body.em-partida #tela-batalha>.linha{display:none}
   #tela-batalha #magias{gap:0}
   .opcao-duelo{width:126px}
 }
+
+/* Mesa do duelo */
+#tela-batalha #rolar{
+ min-width:min(70vw,275px);padding:10px 26px;border:2px solid #f4db9b;
+ color:#fff2ce;background:linear-gradient(#323448,#141527);
+ box-shadow:inset 0 0 0 2px #54452f,0 0 13px #efbc5c77;
+ font: bold 1.08rem Georgia,serif;letter-spacing:.045em
+}
+#magias .fila{padding:24px 22px 26px;gap:0}
+#magias .opcao-duelo{
+ transform-origin:center bottom;transform:translateY(var(--queda)) rotate(var(--arco));
+ transition:transform .18s;position:relative;margin-inline:-3px
+}
+#magias .opcao-duelo:is(:hover,:focus-within,.escolhida){z-index:3;transform:translateY(-12px)}
+#magias .fila:has(> :nth-child(3)) .opcao-duelo{width:clamp(114px,14vw,154px);margin-inline:-9px}
+#magias .escolhida .folha{outline:2px solid #eccc77;box-shadow:0 0 14px #ffba41bb}
+#magias .virar-texto{display:none}
+#magias .opcao-duelo [data-usar]{margin-top:7px}
+#magias .fila:has(> :nth-child(3)) [data-usar]{padding:4px 6px;font-size:.78rem}
+#estaleiro{display:grid;grid-template-columns:minmax(100px,32%) 1fr;align-items:center;gap:12px;margin:15px auto;max-width:550px;padding:9px;border-block:1px solid #966630}
+#estaleiro .vitrine{background:linear-gradient(#3e6b8144,#ffe5a833 65%,#194665bc 66%,#16384f),url(a2.webp) center/cover;border-radius:50% 50% 8px 8px;border:2px solid #a67435;overflow:hidden}
+#modelo-navio{display:block;width:100%;filter:drop-shadow(1px 3px 2px #25152277);animation:balanco 4s ease-in-out infinite alternate}
+@keyframes balanco{from{transform:rotate(-3deg) translateY(3%)}to{transform:rotate(3deg) translateY(-1%)}}
+#estaleiro strong{font-size:1.18rem;color:#682e15}
+#estaleiro button{padding:6px 10px;font-size:.9rem}
+@media(prefers-reduced-motion:reduce){#modelo-navio{animation:none}#magias .opcao-duelo{transition:none}}
+
+#costas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
+#costas .litoral path{pointer-events:all;cursor:pointer;fill:#ffdf6722;stroke:#fff2ad;stroke-width:3;stroke-linejoin:round;filter:drop-shadow(0 0 3px #ffae00) drop-shadow(0 0 7px #ffda55)}
+#costas .litoral path:hover{fill:#ffdc6366;stroke:white}
+#destino-navio{display:flex;align-items:center;justify-content:center;gap:12px;color:#ffebbc;background:#301c11;padding:5px 10px;font-size:.96rem;border-block:1px solid #dbb064}
+#cancelar-navio{min-height:34px;padding:5px 12px;font-size:.9rem}
+.atracando #marcadores button:not(.disponivel){opacity:.32;cursor:default;pointer-events:none}
+.atracando #marcadores button.disponivel{cursor:pointer;outline:2px solid #fff5a8;box-shadow:0 0 5px 3px #ffb117,0 0 16px 4px #ffe069}
+.atracando #marcadores .porto.disponivel{transform:translate(-50%,-50%) scale(1.15)}
+.atracando #marcadores .disponivel:is(:hover,:focus-visible){outline:3px solid white}
+.atracando #suporte{visibility:hidden}
+.atracando .mapa-caixa{max-height:calc(100dvh - 165px)}
+@media(max-width:1000px){.atracando .principal{order:0}.atracando .mapa-caixa{max-height:68dvh}}
+#cronicas{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:10px}
+#cronicas button{font-size:.92rem;padding:6px 4px;line-height:1.14}
+#cronicas #meu-objetivo{background:linear-gradient(#264e42,#102e2e)}
+#cronica{width:min(92vw,390px);max-height:92dvh;padding:23px;text-align:center;--selo:#214d40;border:5px double #ae8543;border-radius:12px}
+#cronica[data-tipo=evento]{--selo:#793023}
+#cronica header,#cronica footer{background:var(--selo);color:#fff1ca;padding:9px;margin:6px 0 12px}
+#cronica header{font-weight:bold;letter-spacing:.09em;font-variant:small-caps;font-size:1.2rem}
+#cronica .gravura{background-image:url(cronicas.webp);background-size:300% 400%;aspect-ratio:2;border:2px solid #734824;box-shadow:0 2px 5px #54351855}
+#cronica h2{font-size:1.55rem;line-height:1.05;margin:14px 0;color:var(--selo)}
+#cronica p,#cronica li{font-size:1rem;line-height:1.35;margin:6px 0}
+#cronica ul{text-align:left;list-style:none;padding:0;margin:12px auto;width:fit-content}
+#cronica .feito{color:#195337;font-weight:bold}
+#cronica .segredo{font-size:5rem;background:radial-gradient(#3c6954,#12382d);color:#ffe4a0;border:4px double #d4ac5f;padding:12px}
+#cronica button{padding:6px 13px;font-size:1rem;margin-top:6px}
+#tela-mapa.cpu #suporte,#tela-mapa.cpu #acoes-cartas{visibility:hidden}
+#tela-mapa.cpu #proxima,#tela-mapa.cpu #frota{opacity:.5}
+.jogador-linha select[id^=controle]{background:#244138;color:#fff0c9;text-align:center}

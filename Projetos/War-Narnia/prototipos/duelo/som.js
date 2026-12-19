@@ -80,6 +80,6 @@ document.addEventListener('click',e=>{
     trilha(tema);
   }
   if(ctx?.state==='suspended')ctx.resume().catch(()=>{});
-  if(e.target.closest('button'))som('clique');
+  if(e.target.closest('button:not([data-virar])'))som('clique');
 },true);
 document.addEventListener('tela',e=>trilha(e.detail));

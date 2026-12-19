@@ -1751,11 +1751,13 @@ const { som, trilha } = lib_som;
 const { FACCOES, combateNaval } = lib_partida;
 
 const cache={};
-function nau(id){
-  if(cache[id])return cache[id];
+function nau(id,escala=1){
+  const chave=id+":"+escala;
+  if(cache[chave])return cache[chave];
   const canvas=document.createElement('canvas');
-  canvas.width=192;canvas.height=144;
+  canvas.width=192*escala;canvas.height=144*escala;
   const c=canvas.getContext('2d'),ink='#201526';
+  c.scale(escala,escala);
   const [pano,luz,ouro,casco]=({
     narnia:['#155440','#378559','#ffcf62','#653323'],
     feiticeira:['#86badc','#e6fbff','#fffbe5','#233457'],
@@ -1819,7 +1821,7 @@ function nau(id){
   path(gelo?'M148 103L159 78L161 91L182 62L178 85L189 79L163 110Z':
     torre?'M151 103L177 81L184 83L167 106Z':
     'M150 104Q172 97 161 78L155 68L166 73L174 69L177 76L187 80L184 86L173 83Q181 103 150 104Z',gelo?luz:ouro);
-  return cache[id]=canvas;
+  return cache[chave]=canvas;
 }
 
 function arena(a,b,decidir,romper=false){
@@ -1838,15 +1840,24 @@ function arena(a,b,decidir,romper=false){
     clearTimeout(limite);
     if(!dlg.open)return;
     dlg.innerHTML='<p>Não foi possível abrir a batalha.</p><button>Tentar de novo</button> <button>Voltar ao mapa</button>';
-    dlg.querySelector('button').onclick=()=>{dlg.close();arena(a,b,decidir,romper)};
+    dlg.querySelector('button').onclick=()=>{
+      dlg.addEventListener('close',()=>arena(a,b,decidir,romper),{once:true});
+      dlg.close();
+    };
     dlg.lastChild.onclick=()=>dlg.close();
   }
   fundo.decode().then(()=>{
     clearTimeout(limite);
     if(!dlg.open||!dlg.querySelector('h2'))return;
-    const barcos=[nau(a),nau(b)];
+
     dlg.innerHTML='<div class="dupla"><b>'+FACCOES[a].nome+'</b> ⚓ <b>'+FACCOES[b].nome+'</b></div><canvas width="800" height="372"></canvas><strong></strong><button>ROLAR DADOS</button> <button>VOLTAR</button>';
     const c=dlg.querySelector('canvas').getContext('2d'),msg=dlg.querySelector('strong'),btn=dlg.querySelector('button');
+    const escala=Math.min(2,(devicePixelRatio||1)*c.canvas.clientWidth/800);
+    c.canvas.width=Math.round(800*escala);
+    c.canvas.height=Math.round(372*escala);
+    c.scale(c.canvas.width/800,c.canvas.height/372);
+    const detalhe=Math.max(1,Math.ceil(1.5*escala));
+    const barcos=[nau(a,detalhe),nau(b,detalhe)];
     const reduz=matchMedia('(prefers-reduced-motion: reduce)').matches||document.querySelector('#op-movimento').checked;
     let r,t0;
     msg.textContent=romper?'Romper bloqueio • 1 dado contra 1':'Três pares • empate favorece a defesa';
@@ -1863,11 +1874,23 @@ function arena(a,b,decidir,romper=false){
     const sea=c.createLinearGradient(0,174,0,372);
     sea.addColorStop(0,'#75afa9');sea.addColorStop(.48,'#226479');sea.addColorStop(1,'#122942');
     function onda(y,t){
-      for(let x=-10;x<820;x+=4){
-        const h=y+Math.sin(x*.055+t+y)*5+Math.sin(x*.018-t)*4;
-        c.fillStyle=sea;c.fillRect(x,h,4,380-h);
-        c.fillStyle=Math.sin(x*.055+t+y)<-.6?'#b3e4d9':'#478499';c.fillRect(x,h,4,2);
+      // Uma faixa contínua por onda, com espuma só nas cristas.
+      c.beginPath();
+      const espuma=new Path2D();
+      let crista=false;
+      for(let x=-4;x<=804;x+=4){
+        const pulso=Math.sin(x*.055+t+y);
+        const h=y+pulso*5+Math.sin(x*.018-t)*4;
+        c.lineTo(x,h);
+        if(pulso<-.6){
+          if(crista)espuma.lineTo(x,h);else espuma.moveTo(x,h);
+        }
+        crista=pulso<-.6;
       }
+      c.lineTo(804,380);c.lineTo(-4,380);
+      c.fillStyle=sea;c.fill();
+      c.strokeStyle='#478499';c.lineWidth=1.5;c.stroke();
+      c.strokeStyle='#b3e4d9';c.stroke(espuma);
     }
     function frame(t){
       if(!dlg.open)return;
@@ -1879,7 +1902,7 @@ function arena(a,b,decidir,romper=false){
         const recuo=Math.min(1,Math.max(0,u-1.45-(perde?0:.45)));
         c.save();c.translate(400-dir*(202+(queda?0:recuo*(perde?367:74))),278+5*Math.sin(w*2+k*4)+(queda?recuo*260:0));
         c.scale(dir,1);c.rotate(.045*Math.sin(w*2+k*4)+(queda?recuo*.96:0));
-        c.imageSmoothingEnabled=false;c.drawImage(barcos[k],-144,-199,288,216);c.restore();
+        c.drawImage(barcos[k],-144,-199,288,216);c.restore();
         if(r){
           for(let i=0;i<r.a.length;i++){
             const x=400-dir*(160+45*i),win=(r.a[i]>r.d[i])===!k;

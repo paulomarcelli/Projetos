@@ -344,7 +344,7 @@
       <button class="primario" id="continuar" hidden>▶ CONTINUAR PARTIDA</button>
       <button class="primario" data-ir="nova">JOGAR OFFLINE</button>
       <button data-ir="preparar">BATALHA RÁPIDA</button>
-      <button data-ir="online">JOGAR ONLINE <span class="selo">EM BREVE</span></button>
+      <button data-ir="online">JOGAR ONLINE</button>
       <button data-ir="opcoes">OPÇÕES</button>
     </nav>
     <p class="nota">Jogar offline: até 4 jogadores no mesmo aparelho, cada um com um exército. Batalha rápida: só o duelo, para treinar.</p>
@@ -354,7 +354,10 @@
   <section id="tela-online" class="tela" hidden aria-labelledby="t-online">
     <div class="cartao">
       <h2 id="t-online">JOGAR ONLINE</h2>
-      <p>Em breve. As partidas online vão ser em salas com código de convite, cada jogador no seu navegador.</p>
+      <p>Crie uma sala para 2 a 6 jogadores ou entre pelo convite do anfitrião.</p>
+      <p class="nota">Para jogar em rede, abra o endereço do servidor no navegador. O arquivo HTML sozinho funciona offline.</p>
+      <form id="servidor-online"><label>Endereço do servidor <input type="url" placeholder="https://…" required></label>
+      <button type="submit">Abrir salas</button></form>
       <div class="linha"><button class="voltar" data-ir="menu">← MENU</button></div>
     </div>
   </section>
@@ -435,45 +438,13 @@
             </div>
           </div>
         </div>
-      </div>
-
-      <aside class="lateral" aria-label="Turno e jogadores">
-        <div class="turno">
-          <button class="menu-mini" data-ir="menu" title="Menu (a partida fica salva)" aria-label="Menu (a partida fica salva)">☰</button>
-          <h2 id="vez"></h2>
-          <ol class="fases" id="fases" aria-label="Fases do turno">
-            <li data-fase="reforcar"><b>1</b> REFORÇAR</li>
-            <li data-fase="atacar"><b>2</b> ATACAR</li>
-            <li data-fase="remanejar"><b>3</b> REMANEJAR</li>
-          </ol>
-          <p id="dica" role="status" aria-live="polite"></p>
-          <button id="frota" hidden>FROTA</button>
-          <button class="primario" id="proxima">PRÓXIMA FASE ▶</button>
-        </div>
-        <details class="placar" open><summary>Exércitos dos jogadores</summary><ul class="jogadores" id="jogadores" aria-label="Jogadores"></ul></details>
-        <section id="acoes-cartas" aria-label="Recursos e ações de cartas">
+    <!-- a mão do jogador: uma tábua de madeira com dois montes; clicar num monte abre as cartas -->
+    <div class="suporte" id="suporte" role="region" aria-label="Cartas">
+      <div class="suporte-placa">
           <div id="cronicas" hidden>
             <button id="meu-objetivo">Meu objetivo</button>
             <button id="ver-evento">Evento</button>
           </div>
-          <div class="recursos">
-            <span>Baralho <b id="baralho-n">44</b></span>
-            <span>Almas <b id="almas-n">0</b>/6</span>
-            <span>Próxima troca <b id="troca-valor">+4</b></span>
-          </div>
-          <div id="linha-troca">
-            <button id="trocar-cartas" disabled>TROCAR 3</button>
-            <button id="abrir-compras">COMPRAS</button>
-          </div>
-          <p class="aviso-cartas" id="aviso-cartas" role="status" hidden></p>
-        </section>
-        <p class="nota" id="registro" aria-live="polite"></p>
-      </aside>
-    </div>
-
-    <!-- a mão do jogador: uma tábua de madeira com dois montes; clicar num monte abre as cartas -->
-    <div class="suporte" id="suporte" role="region" aria-label="Cartas">
-      <div class="suporte-placa">
         <div class="montes" role="group" aria-label="Montes de cartas">
           <button class="monte" id="monte-territorio" aria-expanded="true" aria-controls="mao">
             <span class="carta verso mini" aria-hidden="true"><span>WAR</span><span>NÁRNIA</span></span>
@@ -491,6 +462,38 @@
         <div class="tabua" aria-hidden="true"></div>
       </div>
     </div>
+      </div>
+
+      <aside class="lateral" aria-label="Turno e jogadores">
+        <div class="turno">
+          <button class="menu-mini" data-ir="menu" title="Menu (a partida fica salva)" aria-label="Menu (a partida fica salva)">☰</button>
+          <h2 id="vez"></h2>
+          <ol class="fases" id="fases" aria-label="Fases do turno">
+            <li data-fase="reforcar"><b>1</b> REFORÇAR</li>
+            <li data-fase="atacar"><b>2</b> ATACAR</li>
+            <li data-fase="remanejar"><b>3</b> REMANEJAR</li>
+          </ol>
+          <p id="dica" role="status" aria-live="polite"></p>
+          <button id="frota" hidden>FROTA</button>
+          <button class="primario" id="proxima">PRÓXIMA FASE ▶</button>
+        </div>
+        <details class="placar" open><summary>Exércitos dos jogadores</summary><ul class="jogadores" id="jogadores" aria-label="Jogadores"></ul></details>
+        <section id="acoes-cartas" aria-label="Recursos e ações de cartas">
+          <div class="recursos">
+            <span>Baralho <b id="baralho-n">44</b></span>
+            <span>Almas <b id="almas-n">0</b>/6</span>
+            <span>Próxima troca <b id="troca-valor">+4</b></span>
+          </div>
+          <div id="linha-troca">
+            <button id="trocar-cartas" disabled>TROCAR 3</button>
+            <button id="abrir-compras">COMPRAS</button>
+          </div>
+          <p class="aviso-cartas" id="aviso-cartas" role="status" hidden></p>
+        </section>
+        <p class="nota" id="registro" aria-live="polite"></p>
+      </aside>
+    </div>
+
   </section>
 
   <!-- PREPARAR A BATALHA (jogo offline, enquanto o mapa não entra) -->
@@ -540,13 +543,13 @@
       <div class="linha"><button id="repetir-carga">Tentar de novo</button><button id="cancelar-carga">Voltar ao mapa</button></div></div>
     </div>
     <div id="palco" aria-label="Cena da batalha"></div>
-    <button class="primario" id="rolar" aria-keyshortcuts="Space">⚄  Rolar dados</button>
+    <button class="primario" id="rolar" aria-keyshortcuts="Space"><span aria-hidden="true">⚄</span> Rolar dados</button>
     <div id="magias">
       <strong id="vez-privada" role="status"></strong>
-      <button id="ver-mao">Ver minhas cartas</button>
+      <button id="ver-mao">Invocações</button>
       <div id="mao-ataque"></div>
       <div id="mao-defesa"></div>
-      <button id="confirmar-mao">Passar</button>
+      <button id="lado-treino">Alternar lado</button>
     </div>
     <div id="ocupar" class="so-partida" hidden>
       <p><b>Território conquistado!</b> <span id="ocupar-onde"></span></p>
@@ -599,6 +602,7 @@
     <button class="primario" id="revelar-ok">GUARDAR NA MÃO</button>
   </dialog>
 
+  <audio id="trilha-abertura" preload="auto" src="abertura.mp3"></audio>
   <script src="./phaser.min.js"></script>
   <script type="module" src="./duelo.js"></script>
 </body>

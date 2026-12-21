@@ -347,8 +347,8 @@ class Duelo extends Phaser.Scene {
     const podeRolar = !this.ocupado && dadosDoAtaque(ea) > 0 && ed > 0;
     const fim=!dadosDoAtaque(ea)||ed<=0;
     const rolar=document.getElementById('rolar');
-    rolar.hidden=fim||!!this.vezPrivada;
-    rolar.disabled=!podeRolar||!!this.vezPrivada;
+    rolar.hidden=fim;
+    rolar.disabled=!podeRolar;
     for (const b of document.querySelectorAll('#tela-batalha button:not(#rolar)')) b.disabled = this.ocupado;
     this.exibirEscolha(fim);
   }
@@ -356,12 +356,18 @@ class Duelo extends Phaser.Scene {
   iniciarEscolhas(){
     this.escolhas={};
     this.aberta=false;
-    // A passagem é igual com ou sem cartas, sem indicar se o jogador escolheu uma.
+    this.rapida=estado.modo==='rapida';
     this.bots=estado.modo==='partida'?estado.bots:{};
     for(const l of ['ataque','defesa'])if(this.bots[l]&&!this.usadas[l]){
       this.escolhas[l]=poderBot(estado.maos[l],this.exercitos[l==='ataque'?'defesa':'ataque'],l==='ataque');
     }
-    this.vezPrivada=['ataque','defesa'].find(l=>!this.bots[l]&&!this.usadas[l])||null;
+    this.vezPrivada=this.podeInvocar('ataque')?'ataque':this.podeInvocar('defesa')?'defesa':null;
+    if(this.vezPrivada && (this.rapida||this.bots.ataque||this.bots.defesa))this.aberta=true;
+  }
+
+  podeInvocar(lado){
+    return !this.bots[lado]&&!this.usadas[lado]&&(this.rapida||estado.maos[lado]?.length);
+
   }
 
   exibirEscolha(fim){
@@ -375,26 +381,27 @@ class Duelo extends Phaser.Scene {
       if(mao.hidden)mao.replaceChildren();
     }
     if(painel.hidden)return;
-    const dados=document.getElementById('rolar');
-    dados.hidden=!this.aberta;
-    dados.disabled=false;
-    const nome=estado.modo==='partida'?estado.nomes[lado]:(lado==='ataque'?'Atacante':'Defensor');
-    const vez=document.getElementById('vez-privada');
-    vez.textContent=nome+' · '+(lado==='ataque'?'Ataque':'Defesa');
-    const ver=document.getElementById('ver-mao'),confirmar=document.getElementById('confirmar-mao');
-    ver.hidden=this.aberta;confirmar.hidden=this.aberta;
+    const nome=this.rapida?'':estado.nomes[lado]+' · ';
+    document.getElementById('vez-privada').textContent=nome+(lado==='ataque'?'Ataque':'Defesa');
+    const ver=document.getElementById('ver-mao');
+    ver.hidden=this.aberta;
     ver.onclick=()=>{this.aberta=true;this.exibirEscolha(false)};
-    confirmar.textContent='Passar';
-    confirmar.onclick=()=>this.confirmarMao(lado);
+    const trocar=document.getElementById('lado-treino');
+    trocar.hidden=!this.rapida||!this.podeInvocar('ataque')||!this.podeInvocar('defesa');
+    trocar.onclick=()=>{
+      this.vezPrivada=lado==='ataque'?'defesa':'ataque';
+      this.aberta=false;
+      this.exibirEscolha(false);
+    };
     if(!this.aberta)return;
     const mao=document.getElementById('mao-'+lado);
     this.montarLeque(mao,lado);
   }
 
   confirmarMao(lado){
-      if(!this.aberta)delete this.escolhas[lado];
+
       this.aberta=false;
-      this.vezPrivada=lado==='ataque'&&!this.bots.defesa&&!this.usadas.defesa?'defesa':null;
+      this.vezPrivada=!this.rapida&&lado==='ataque'&&this.podeInvocar('defesa')?'defesa':null;
       this.atualizarPaineis();
   }
 
@@ -469,7 +476,6 @@ class Duelo extends Phaser.Scene {
   async atacar() {
     if(this.ocupado)return;
     if(this.vezPrivada){
-      if(!this.aberta)return;
       this.confirmarMao(this.vezPrivada);
       if(this.vezPrivada)return;
     }
@@ -519,7 +525,7 @@ class Duelo extends Phaser.Scene {
 
     // O impacto segue o quadro da arma. A recuperação espera a chegada do disparo.
     const perto = heroi.alcance === 'perto';
-    som(perto?'grito':heroi.tiro.textura);
+    som(perto?(atacante.id==='aslan'?'aslan':'corte'):atacante.id==='lucia'?'lucia':heroi.tiro.textura);
     const base = atacante.s.x;
     const efeito = !opcoes.movimento;
     const guarda = () => defensor.s.stop().setFrame(4);
@@ -527,12 +533,12 @@ class Duelo extends Phaser.Scene {
     let resposta;
     const golpe = () => {
       if (resposta) return;
-    som(!r.perdasDefesa?'escudo':atacante.id==='fauno'?'lanca':'aco');
       resposta = (async () => {
         if (!perto) {
           guarda();
           await this.atirar(atacante, defensor, heroi.tiro);
         }
+        som(!r.perdasDefesa?'escudo':atacante.id==='fauno'?'lanca':perto?'aco':heroi.tiro.textura==='gelo'?'gelo':'queda');
         this.faiscas(defensor.s.x - 27, CHAO - 63, !r.perdasDefesa);
         await this.reagir(r);
       })();
@@ -1108,7 +1114,17 @@ function ligarBatalha() {
 }
 
 async function iniciar() {
-  for (const b of document.querySelectorAll('[data-ir]')) b.addEventListener('click', () => mostrar(b.dataset.ir));
+  const rede=document.getElementById('servidor-online');
+  rede.onsubmit=e=>{
+    e.preventDefault();
+    const url=new URL(rede.querySelector('input').value);
+    if(!['https:','http:'].includes(url.protocol))return;
+    location.assign(url.origin+'/online'+url.search);
+  };
+  for (const b of document.querySelectorAll('[data-ir]')) b.addEventListener('click', () => {
+    if(b.dataset.ir==='online') location.assign(location.pathname==='/jogo'?'/online':'https://narnia-mesa-dos-reinos.oakbirch32.chatgpt.site/online');
+    else mostrar(b.dataset.ir);
+  });
   ligarPreparo();
   ligarOpcoes();
   ligarBatalha();
@@ -1149,6 +1165,6 @@ function zoom(k){
 document.getElementById('ampliar').onclick=()=>zoom(1.45);
 document.getElementById('reduzir').onclick=()=>zoom(.7);
 document.getElementById('ajustar').onclick=()=>zoom(0);
-document.addEventListener('tela',e=>{if(e.detail==='mapa')requestAnimationFrame(()=>{if(!tabuleiro.style.width&&caixa.clientWidth<660)zoom(1.8);});});
+document.addEventListener('tela',e=>{if(e.detail==='mapa')requestAnimationFrame(()=>{if(!tabuleiro.style.width&&caixa.clientWidth<660)zoom(2.45);});});
 document.addEventListener('keydown',e=>{if(!document.getElementById('tela-inicio').hidden&&['Enter',' '].includes(e.key)){e.preventDefault();mostrar('menu')}});
 iniciar();

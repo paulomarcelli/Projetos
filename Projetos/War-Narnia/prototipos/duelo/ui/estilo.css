@@ -331,7 +331,7 @@ body.em-partida #tela-batalha>.linha{display:none}
 #tela-batalha #magias{display:flex;flex-direction:column;align-items:center;gap:6px;width:100%}
 #magias>div{max-width:100%}
 #vez-privada{color:#ffe5aa;font-size:1rem}
-#tela-batalha #magias #ver-mao,#tela-batalha #magias:has(.escolhida) #confirmar-mao{
+#tela-batalha #magias #ver-mao{
  background:#edcc88;color:#321c13;padding:10px 22px;border-radius:22px;font-weight:bold
 }
 @media(max-height:570px) and (orientation:landscape){
@@ -395,21 +395,109 @@ body.em-partida #tela-batalha>.linha{display:none}
 #cronicas{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:10px}
 #cronicas button{font-size:.92rem;padding:6px 4px;line-height:1.14}
 #cronicas #meu-objetivo{background:linear-gradient(#264e42,#102e2e)}
-#cronica{width:min(92vw,390px);max-height:92dvh;padding:23px;text-align:center;--selo:#214d40;border:5px double #ae8543;border-radius:12px}
-#cronica[data-tipo=evento]{--selo:#793023}
-#cronica header,#cronica footer{background:var(--selo);color:#fff1ca;padding:9px;margin:6px 0 12px}
-#cronica header{font-weight:bold;letter-spacing:.09em;font-variant:small-caps;font-size:1.2rem}
-#cronica .gravura{background-image:url(cronicas.webp);background-size:300% 400%;aspect-ratio:2;border:2px solid #734824;box-shadow:0 2px 5px #54351855}
-#cronica h2{font-size:1.55rem;line-height:1.05;margin:14px 0;color:var(--selo)}
-#cronica p,#cronica li{font-size:1rem;line-height:1.35;margin:6px 0}
-#cronica ul{text-align:left;list-style:none;padding:0;margin:12px auto;width:fit-content}
-#cronica .feito{color:#195337;font-weight:bold}
-#cronica .segredo{font-size:5rem;background:radial-gradient(#3c6954,#12382d);color:#ffe4a0;border:4px double #d4ac5f;padding:12px}
-#cronica button{padding:6px 13px;font-size:1rem;margin-top:6px}
+#cronica{
+ --selo:#124c39;--fita:#092a25;--ouro:#efc879;
+ width:min(92vw,408px);max-height:94dvh;overflow:auto;scrollbar-width:thin;
+ background:linear-gradient(#fff2d59e,#ffe9bc92),var(--papel) center/155% 145%;
+ color:#392414;border:2px solid #d8ab5d;border-radius:16px;
+ padding:0 0 15px;box-shadow:0 0 0 4px var(--fita),0 0 0 5px #bd8b43,0 18px 55px #000b;
+ text-align:center;font:16px/1.35 Georgia,serif;overflow-wrap:anywhere
+}
+#cronica::backdrop{background:#100c0ad6;backdrop-filter:blur(4px)}
+#cronica[data-tipo=evento]{--selo:#882d24;--fita:#461321}
+#cronica header,#cronica button{
+ background:linear-gradient(115deg,var(--fita),var(--selo),var(--fita));
+ color:#ffedbe;border:0;border-bottom:2px solid #d6a34c;text-shadow:0 1px 2px #160b04
+}
+#cronica header{padding:13px 4px;font:bold clamp(12px,3.6vw,14px) Georgia;letter-spacing:.12em;text-transform:uppercase}
+#cronica header:before,#cronica header:after{content:" ◆ ";color:var(--ouro);padding:0 5px}
+#cronica .gravura{background-image:url(cronicas.webp);background-size:300% 400%;aspect-ratio:2;border-bottom:2px solid #b98641;box-shadow:inset 0 -5px 16px #3a140c55}
+#cronica .iluminura{background-image:url(eventos.webp);background-size:400% 400%;aspect-ratio:16/9}
+#cronica .segredo{width:min(76%,34dvh);aspect-ratio:4/5;margin:16px auto;background:url(segredo.webp) center/100% 100%;border-radius:10px;box-shadow:0 5px 14px #39200f66}
+#cronica h2{font:bold clamp(22px,5.8vw,28px)/1.08 Georgia;color:var(--selo);margin:17px 18px 5px;text-wrap:balance;outline:none}
+#cronica .arabesco{display:flex;align-items:center;gap:9px;margin:0 auto 8px;color:#975820;width:60%;line-height:1}
+#cronica .arabesco:before,#cronica .arabesco:after{content:"";height:1px;background:linear-gradient(90deg,transparent,#99642d,transparent);flex:1}
+#cronica p{margin:10px 6%;text-wrap:pretty}
+#cronica[data-tipo=evento] p{font-size:1.14rem;line-height:1.45;margin:15px 8% 20px;text-wrap:balance}
+#cronica .meta{display:flex;justify-content:space-between;color:var(--selo);margin:0 7%}
+#cronica .progresso{margin:5px 7% 12px;height:9px;background:#5b37173b;border-radius:10px;overflow:hidden;box-shadow:inset 0 1px 3px #411c1370}
+#cronica .progresso i{display:block;height:100%;background:linear-gradient(#448359,#154734)}
+#cronica ul{list-style:none;margin:0 7% 12px;padding:0;text-align:left}
+#cronica li{border-bottom:1px solid #8647173b;padding:4px 0;display:flex;align-items:center;gap:10px}
+#cronica li span{display:grid;place-items:center;width:19px;height:19px;border-radius:50%;background:#8c632422;color:#753f19}
+#cronica .feito{color:#154b33;font-weight:bold}
+#cronica .feito span{background:#20553d;color:#ffedb2}
+#cronica footer{color:var(--selo);font:italic 16px/1.3 Georgia;margin:12px 6%;text-wrap:balance}
+#cronica button{border:1px solid #e7bc72;box-shadow:0 0 0 1px #6b431e,0 2px 4px #50240d4d;padding:9px 15px;margin:3px 5px;font:bold 16px Georgia;border-radius:7px}
+#cronica button:hover{filter:brightness(1.2)}
+#cronica:has(.segredo) #guardar-cronica{background:none;color:#513314;text-shadow:none;box-shadow:none;border-color:transparent}
+@media(prefers-reduced-motion:no-preference){#cronica[open] #conteudo-cronica>*:first-child{animation:abrirSelo .32s ease-out}@keyframes abrirSelo{from{transform:perspective(650px) rotateY(-75deg);opacity:.25}}}
+@media(max-height:720px){#cronica .gravura{max-height:24dvh;width:100%}#cronica li{padding:2px 0}#cronica h2{margin-top:10px}}
 #tela-mapa.cpu #suporte,#tela-mapa.cpu #acoes-cartas{visibility:hidden}
 #tela-mapa.cpu #proxima,#tela-mapa.cpu #frota{opacity:.5}
 .jogador-linha select[id^=controle]{background:#244138;color:#fff0c9;text-align:center}
 @media(min-width:1001px){
   #suporte #invocacoes:not([hidden]){gap:0;padding-inline:3.4rem}
   #suporte #invocacoes li:not(.vazio){min-width:0;padding-inline:2px}
+}
+
+/* Escudos dos exércitos */
+#marcadores button.marcador[data-reino]{
+ --metal:#ffdf83;--campo:#234d32;--lado:max(26px,2.85cqi);
+ width:var(--lado);height:calc(1.25 * var(--lado));background:none;border:0;border-radius:0;
+ box-shadow:none;outline:none;filter:drop-shadow(0 1px 1px #291605ba);font: bold var(--lado)/1 Georgia,serif;
+}
+#marcadores button.marcador[data-reino=feiticeira]{--metal:#f3ffff;--campo:#225079}
+#marcadores button.marcador[data-reino=telmarinos]{--metal:#ffe3a7;--campo:#28182a}
+#marcadores button.marcador[data-reino=calormanos]{--metal:#fff2ac;--campo:#7b2f13}
+#marcadores .marcador>*{pointer-events:none;position:absolute}
+#marcadores .marcador svg{inset:0;width:100%;height:100%}
+#marcadores .marcador b{top:43%;font-size:.48em;letter-spacing:0;text-shadow:none;color:var(--txt);font-variant-numeric:lining-nums}
+#marcadores .marcador[data-digitos="3"] b{font-size:.35em;top:48%}
+#marcadores button.marcador[data-reino]:not([aria-disabled=true]){
+ --luz:#ffed94;filter:drop-shadow(0 0 1px white) drop-shadow(0 0 3px var(--luz));
+}
+#marcadores button.marcador[data-reino]:is(.alvo,.selecionado,.amigo,:focus-visible,:hover):not([aria-disabled=true]){
+ transform:translate(-50%,-50%) scale(1.19);animation:none;z-index:5;
+ filter:drop-shadow(0 0 1px var(--luz)) drop-shadow(0 0 2px var(--luz)) drop-shadow(0 0 4px var(--luz));
+}
+#marcadores button.marcador[data-reino].alvo:not([aria-disabled=true]){--luz:#f1260b}
+#marcadores button.marcador[data-reino].amigo:not([aria-disabled=true]){--luz:#55ef70}
+#tela-batalha #rolar{
+ display:inline-flex;align-items:center;justify-content:center;gap:.65rem;
+ border-radius:3rem;border:1px solid #ffe3a1;padding:.45rem 1.6rem;
+ background:linear-gradient(#344358,#1b253b 48%,#10182b 52%,#24334b);
+ box-shadow:inset 0 0 0 3px #181627,inset 0 0 0 4px #c59b57,0 3px 6px #130903,0 0 16px #ffcf6466;
+}
+#rolar span{font:1.7rem/1.2 Georgia;color:#ffe09c;transform:rotate(-12deg)}
+#tela-batalha #rolar:disabled{opacity:.6}
+#tela-batalha #magias #ver-mao,#tela-batalha #magias #lado-treino,#tela-batalha #recuar{
+ background:none;border:0;outline:0;box-shadow:none;font:normal .92rem Georgia;color:#ffdc99;
+ padding:.4rem;text-decoration:underline;text-underline-offset:4px;text-transform:none
+}
+#tela-batalha #magias #lado-treino{font-size:.8rem}
+#vez-privada{font-variant:small-caps;letter-spacing:.05em}
+@media(max-height:570px) and (orientation:landscape){#tela-batalha #rolar{min-width:0;padding:.4rem;font-size:.82rem}}
+@media(min-width:1001px){
+ body:not(.em-partida) #tela-batalha #palco{width:min(100%,max(610px,calc((100dvh - 390px)*1.7778)))}
+ #magias .fila:has(> :nth-child(3)) .opcao-duelo{width:clamp(100px,13vh,134px)}
+}
+
+/* O leque cresce para baixo, dentro da coluna do mapa. */
+.mesa .principal{align-self:start}
+.principal #suporte{position:relative;inset:auto;display:flex;flex-direction:column;width:100%;min-width:0;margin:9px 0 0;z-index:auto;padding:7px 10px}
+.principal #suporte .prateleira{position:relative;inset:auto;width:100%;transform-origin:top}
+.principal #suporte[data-aberto=""] .prateleira{display:none}
+#suporte .suporte-placa{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px}
+#suporte #cronicas{margin:0;order:1}
+#suporte .montes,#suporte #cronicas{min-width:0;flex:1 1 310px;max-width:410px}
+#suporte .montes .monte{min-width:0}
+#suporte .monte[aria-expanded=true]{outline:1px solid #f3ce84;outline-offset:1px}
+#suporte .mao-cartas{padding-top:4.6rem;padding-bottom:1rem}
+#suporte .mao-cartas:has(.vazio){padding:1rem;min-height:0}
+#suporte .mao-cartas .vazio{margin:0 auto}
+@media(max-width:700px){
+ .principal #suporte{padding:7px;margin-top:5px}
+ #suporte #cronicas button{font-size:.83rem}
+ #suporte .mao-cartas{padding-top:3.6rem}
 }

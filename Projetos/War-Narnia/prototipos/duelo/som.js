@@ -30,19 +30,90 @@ function gerar([a,b,d,n,v=0]){
   }
   return buf;
 }
+// Impactos por ressonância, transientes de ar e harmônicos das invocações.
+const especiais=new Set(['aco','escudo','lanca','flecha','virote','corte','gelo','jadis','lucia','edmundo','pedro','trombeta','aslan','grito','queda','balista']);
+function efeito(id){
+ const sr=ctx.sampleRate,magico=['gelo','jadis','lucia','edmundo','pedro','trombeta','aslan'].includes(id);
+ const b=ctx.createBuffer(1,Math.ceil(sr*(magico?1.85:.96)),sr),a=b.getChannelData(0);
+ function camada(f,end,ini,d,g,ataque=.002,ar=false){
+  let fase=0,baixo=0,grave=0;
+  for(let j=0,k=Math.round(ini*sr);j<d*sr&&k<a.length;j++,k++){
+   const t=j/sr,u=t/d,hz=end+(f-end)*(1-u)**4;
+   fase+=2*Math.PI*hz/sr;
+   if(ar){baixo+=Math.min(.94,6*hz/sr)*(Math.random()*2-1-baixo);grave+=.039*(baixo-grave)}
+   const env=Math.min(1,t/ataque)*(1-u)**(ar?2:3);
+   a[k]+=env*g*(ar?(baixo-grave)*2:Math.sin(fase));
+  }
+ }
+ const nota=(f,t,d,g,at)=>camada(f,f,t,d,g,at);
+ const ar=(f,end,t,d,g,at)=>camada(f,end,t,d,g,at,true);
+ function metal(freq,ganho,tempo){
+  freq.forEach((f,k)=>nota(f,k*.001,tempo/(1+k*.28),ganho/(1+.48*k)));
+  ar(8400,2000,0,.068,.41);
+ }
+ switch(id){
+  case 'aco':metal([924,1533,2394,3232,4943,6860],.22,.75);camada(330,100,0,.12,.26);ar(6100,1200,.025,.24,.19);break;
+  case 'escudo':metal([331,572,837,1533,2790],.22,.52);camada(188,66,0,.35,.55);ar(2450,390,0,.27,.56);nota(208,.021,.22,.23);break;
+  case 'lanca':case 'balista':case 'queda':camada(209,id==='queda'?36:80,0,.43,.6);ar(4400,360,0,.44,.6);nota(337,.018,.13,.19);if(id==='lanca')metal([724,1713,2600],.14,.26);break;
+  case 'corte':case 'flecha':case 'virote':ar(650,5800,0,.31,.84,.09);ar(4100,410,.075,.24,.52,.033);if(id!=='corte'){camada(id==='flecha'?780:515,168,0,.14,.25);nota(265,0,.18,.25)}break;
+  case 'gelo':case 'jadis':case 'lucia':case 'edmundo':case 'pedro':{
+   const notas={gelo:[1976,1568,1318],jadis:[1175,1760,2217,1397,880],lucia:[659,988,1318,1661,1976],edmundo:[392,587,784,1175],pedro:[294,440,587,880]}[id];
+   ar(750,4700,0,1.28,.23,.27);
+   notas.forEach((f,j)=>{const t=j*(id==='gelo'?.054:.12);nota(f,t,1.07,.16,.014);nota(f*2.006,t,.64,.052);nota(f*.998,t+.16,1,.055,.035)});
+   if(id==='pedro'||id==='edmundo')metal([641,1251,2050],.14,.52);
+   break;
+  }
+  case 'trombeta':for(const [f,t] of [[294,0],[440,.34]])for(let k=1;k<=6;k++)camada(f*k*.95,f*k,t,t?1.43:.56,.32/k,.091);break;
+  case 'grito':case 'aslan':{
+   const d=id==='aslan'?1.6:.46;
+   ar(560,180,0,d,.66,.064);
+   for(let k=1;k<=8;k++)camada(k*(d>1?102:191),k*(d>1?46:99),0,d,.31/k,.04);
+   for(let k=0;k<d*sr;k++)a[k]*=.76+.24*Math.sin(k*174/sr);
+  }
+ }
+ for(let j=a.length-1;j>=0;j--){
+  const eco=(a[j-Math.round(.049*sr)]||0)*.13+(a[j-Math.round(.097*sr)]||0)*.07;
+  a[j]=.79*Math.tanh((a[j]+eco)*1.4);
+ }
+ return b;
+}
 function tocar(buf,dest,delay=0){
-  const src=ctx.createBufferSource();src.buffer=buf;src.connect(dest);src.start(ctx.currentTime+delay);
+  const src=ctx.createBufferSource();src.buffer=buf;if(dest===fx)src.playbackRate.value=.97+.06*Math.random();src.connect(dest);src.start(ctx.currentTime+delay);
 }
 export function som(id){
-  if(!fx||!buffers[id]||ctx.currentTime-ultimo[id]<.07)return;
+  if(!fx||ctx.currentTime-ultimo[id]<.07)return;
+  if(!buffers[id]&&especiais.has(id))buffers[id]=efeito(id);
+  if(!buffers[id])return;
   ultimo[id]=ctx.currentTime;
   tocar(buffers[id],fx);
   if(id==='dado'||id==='casco'||id==='tambor'){
     for(const t of id==='dado'?[.11,.21,.29,.36,.42]:[.17])tocar(buffers[id],fx,t);
   }
 }
+const abertura=document.getElementById('trilha-abertura');
+let tocandoIntro=false;
+function iniciarIntro(){
+  const ganho=ctx.createGain();
+  ganho.gain.value=.56;
+  ctx.createMediaElementSource(abertura).connect(ganho).connect(bgm);
+  tocandoIntro=true;
+  function concluir(){
+    if(!tocandoIntro)return;
+    tocandoIntro=false;
+    ganho.gain.setTargetAtTime(0,ctx.currentTime,.18);
+    setTimeout(()=>abertura.pause(),950);
+    abertura.removeEventListener('ended',concluir);
+    abertura.removeEventListener('error',concluir);
+  }
+  abertura.addEventListener('ended',concluir);
+  abertura.addEventListener('error',concluir);
+  abertura.play().catch(concluir);
+  return concluir;
+}
+let sairDaIntro;
 export function trilha(nome){
   const proxima=['mapa','sorteio'].includes(nome)?'mapa':nome==='batalha'?'batalha':'menu';
+  if(proxima!=='menu')sairDaIntro?.();
   if(tema===proxima&&canal)return;
   tema=proxima;
   if(!bgm)return;
@@ -52,7 +123,7 @@ export function trilha(nome){
   canal=ctx.createGain();canal.connect(bgm);canal.gain.value=0;canal.gain.setTargetAtTime(.35,t,.34);
   let i=0;
   function compasso(){
-    if(ctx.state!=='running'||document.hidden)return;
+    if(tocandoIntro||ctx.state!=='running'||document.hidden)return;
     const notas=partituras[tema];
     tocar(buffers[notas[i]],canal);
     if(i%4===0)tocar(buffers[notas[i]/2],canal);
@@ -75,8 +146,9 @@ document.addEventListener('click',e=>{
     ctx=new AudioContext();fx=ctx.createGain();bgm=ctx.createGain();
     fx.connect(ctx.destination);bgm.connect(ctx.destination);
     for(const id of ['musica','efeitos'])document.getElementById(id).oninput();
-    for(const [id,params] of Object.entries(timbres))buffers[id]=gerar(params);
+    for(const [id,params] of Object.entries(timbres))if(!especiais.has(id))buffers[id]=gerar(params);
     for(const f of new Set(Object.values(partituras).flat().flatMap(f=>[f,f/2])))buffers[f]=gerar([f,f,1.95,0]);
+    if(e.target.closest('.abrir'))sairDaIntro=iniciarIntro();
     trilha(tema);
   }
   if(ctx?.state==='suspended')ctx.resume().catch(()=>{});

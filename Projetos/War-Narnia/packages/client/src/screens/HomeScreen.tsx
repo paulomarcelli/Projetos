@@ -19,6 +19,7 @@ export function HomeScreen() {
           <Button variant="primary" icon="swords" onClick={() => setState({ screen: 'menu' })} className="btn--lg">
             Jogar
           </Button>
+          <a href="/jogo" className="btn btn--lg">Jogar offline</a>
         </div>
         <ul className="home__features" aria-label="Como funciona">
           <li>

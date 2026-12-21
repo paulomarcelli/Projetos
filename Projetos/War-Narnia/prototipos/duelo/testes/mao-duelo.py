@@ -21,7 +21,7 @@ exec(open('testes/navegador.py').read().split(' start();p.click')[0]+"""
   snap('escolha-'+l);p.evaluate('__duelo.velocidade(4)');p.click('#rolar')
   assert not p.locator('#magias [data-virar]').count()
   if l=='ataque':
-   assert p.is_hidden('#rolar');snap('passagem')
+   assert p.is_visible('#rolar');snap('passagem')
  snap('pronto');p.set_viewport_size({'width':1440,'height':900});snap('mesa')
  p.wait_for_function('!__duelo.ocupado',timeout=15000)
  snap('depois');assert p.evaluate('__duelo.usadas.ataque')=='susana'

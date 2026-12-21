@@ -58,6 +58,7 @@ export function MenuScreen() {
         <button type="button" className="link-back" onClick={() => setState({ screen: 'inicio' })}>
           ← Início
         </button>
+        <p className="home__eyebrow">Nárnia · Online · 2 a 6 jogadores</p>
         <h1 className="menu__title">{mode === 'criar' ? 'Criar uma sala' : 'Entrar em uma sala'}</h1>
         <div className="seg seg--wide" role="radiogroup" aria-label="O que você quer fazer?">
           {(['criar', 'entrar'] as const).map((m) => (

@@ -17,6 +17,7 @@ export function App() {
 
   useEffect(() => {
     if (preview) return;
+    if (location.pathname === '/online') setState({screen:'menu'});
     const invite = inviteCodeFromUrl();
     if (invite) setState({ inviteCode: invite, screen: 'menu' });
     const saved = loadSession();

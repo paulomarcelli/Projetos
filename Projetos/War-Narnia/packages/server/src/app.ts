@@ -57,6 +57,10 @@ export async function startServer(opts: StartOptions = {}): Promise<RunningServe
   });
 
   const indexHtml = path.join(config.clientDist, 'index.html');
+  const offline = path.resolve(config.clientDist, '../../../prototipos/duelo/Jogar.html');
+  if (existsSync(offline)) {
+    app.get('/jogo', (_req,res) => res.sendFile(offline));
+  }
   if (existsSync(indexHtml)) {
     app.use(express.static(config.clientDist, { index: false, maxAge: '1h' }));
     // Fallback de SPA: qualquer GET que não seja da API vai para o index.html.

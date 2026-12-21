@@ -1,6 +1,8 @@
 # Créditos de áudio
 
-As músicas e os efeitos são originais, gerados em tempo real com Web Audio em som.js. Dedicação CC0 1.0 para as composições e os sons gerados nesta entrega, conforme https://creativecommons.org/publicdomain/zero/1.0/deed.pt-br .
+A abertura usa “The Battle”, de Harry Gregson-Williams, da trilha de The Chronicles of Narnia: The Lion, the Witch and the Wardrobe. Trecho de 00:36 a 01:39 do MP3 fornecido pelo usuário para uso local. A gravação e a composição mantêm os direitos dos respectivos titulares e estão excluídas da dedicação CC0.
+
+As demais músicas e os efeitos são originais, gerados em tempo real com Web Audio em som.js. Dedicação CC0 1.0 para as composições e os sons gerados nesta entrega, conforme https://creativecommons.org/publicdomain/zero/1.0/deed.pt-br .
 
 | Fonte em som.js | Sons | Licença |
 | --- | --- | --- |

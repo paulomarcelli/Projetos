@@ -9,6 +9,7 @@ css=(base/'ui/estilo.css').read_text()
 for f in (base/'ui').glob('*.webp'):
  css=css.replace('url('+f.name+')','url('+data(f)+')')
 doc=doc.replace('<link rel="stylesheet" href="ui/estilo.css">','<style>'+css+'</style>').replace('ui/logo.webp',data(base/'ui/logo.webp'))
+doc=doc.replace('src="abertura.mp3"','src="data:audio/mpeg;base64,'+base64.b64encode((base/'abertura.mp3').read_bytes()).decode()+'"')
 code=''
 for n in ['som','partida','naval','regras','bots','mapa','atmosfera','natureza','duelo']:
  s=(base/(n+'.js')).read_text()

@@ -142,6 +142,24 @@ function alvosAtuais() {
   return [];
 }
 
+const insignias={
+  narnia:'M-12 -5L-6 0 0 -8 6 0 12 -5 9 5H-9ZM-9 7H9V9H-9Z',
+  feiticeira:'M-1.5 -10H1.5V-3L8 -7 10 -4 3 0 10 4 8 7 1.5 3V10H-1.5V3L-8 7 -10 4 -3 0 -10 -4 -8 -7 -1.5 -3Z',
+  telmarinos:'M-10 -8H-6V-4H-2V-8H2V-4H6V-8H10V-1L7 1 9 9H2V3H-2V9H-9L-7 1 -10 -1Z',
+  calormanos:'M2 -9A9 9 0 1 0 9 5A8 8 0 0 1 2 -9M7 -9L9 -5 13 -4 9 -2 7 2 5 -2 1 -4 5 -5Z'
+};
+function brasao(id){
+  return `<svg aria-hidden="true" viewBox="0 0 48 60">
+    <path fill="#30190c" d="M0 6L24 0 48 6 46 36Q45 50 24 60Q3 50 2 36Z"/>
+    <path fill="var(--metal)" d="M3 8L24 3 45 8 43 36Q42 48 24 56Q6 48 5 36Z"/>
+    <path fill="var(--cor)" stroke="#422615" stroke-width="2" d="M6 11L24 6 42 11 40 36Q39 46 24 53Q9 46 8 36Z"/>
+    <path fill="var(--campo)" d="M6 11L24 6 42 11 41 26H7Z"/>
+    <path fill="var(--metal)" transform="translate(24 16) scale(.83)" d="${insignias[id]}"/>
+    <path fill="#361709" opacity=".11" d="M24 26H41L40 36Q39 46 24 53Z"/>
+    <path stroke="var(--metal)" stroke-width="2" d="M6 25H42"/>
+  </svg>`;
+}
+
 function desenharMapa(mudou=null) {
   const j=jogadorDaVez(p);
   const cpu=!!p.jogadores[j].bot&&p.vencedor==null;
@@ -164,7 +182,8 @@ function desenharMapa(mudou=null) {
   const alvos = alvosAtuais();
   if(mudou && p.reforco>0){
     const btn=document.querySelector(`[data-t="${mudou}"]`);
-    btn.textContent=p.exercitos[mudou];
+    btn.querySelector('b').textContent=p.exercitos[mudou];
+    btn.dataset.digitos=String(p.exercitos[mudou]).length;
     btn.title=btn.title.replace(/\d+ exércitos?$/,p.exercitos[mudou]+' exércitos');
     btn.setAttribute('aria-label',btn.title);
   } else {
@@ -179,7 +198,7 @@ function desenharMapa(mudou=null) {
       const nome = `${t.nome}: ${dono.nome}, ${fc.nome}, ${p.exercitos[t.id]} ${p.exercitos[t.id] === 1 ? 'exército' : 'exércitos'}`;
       return `<button type="button" class="${classes.join(' ')}" data-t="${t.id}" ${ativo ? '' : 'aria-disabled="true"'}
         style="left:${(t.x / LARGURA_MAPA) * 100}%;top:${(t.y / ALTURA_MAPA) * 100}%;--cor:${fc.cor};--txt:${fc.texto}"
-        aria-label="${esc(nome)}" title="${esc(nome)}">${p.exercitos[t.id]}</button>`;
+        aria-label="${esc(nome)}" title="${esc(nome)}" data-reino="${dono.faccao}" data-digitos="${String(p.exercitos[t.id]).length}">${brasao(dono.faccao)}<b>${p.exercitos[t.id]}</b></button>`;
     })
     .join('');
 
@@ -341,6 +360,9 @@ function abrirMonte(nome) {
   }
   monteAberto = monteAberto === nome ? null : nome;
   desenharMao();
+  if(monteAberto) requestAnimationFrame(()=>{
+    if(leque.getBoundingClientRect().bottom>innerHeight)leque.scrollIntoView({block:"nearest",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});
+  });
 }
 
 function desenharMao() {
@@ -745,7 +767,7 @@ const seloPorto=`<svg viewBox="0 0 48 48" aria-hidden="true" fill="#492716">
 </svg>`;
 const iconesDeNavio=new Map();
 function iconeDeNavio(id){
-  if(!iconesDeNavio.has(id))iconesDeNavio.set(id,nau(id).toDataURL());
+  if(!iconesDeNavio.has(id))iconesDeNavio.set(id,nau(id,2).toDataURL());
   return iconesDeNavio.get(id);
 }
 function mapearPortos(){
@@ -822,27 +844,35 @@ function abrirCronica(tipo){
   $('tipo-cronica').textContent=evento?'Evento · Rodada '+p.rodada:privado?'Objetivo secreto':'Vitória por objetivo';
   ver.hidden=!privado;
   const pintar=(indice,titulo,miolo)=>{
-    const extra=evento?p.evento>=6:indice>=6;
-    const x=indice%3*50,y=Math.floor(indice/3)*100/3;
-    const cenas = [18,15,40,38,5,23,8,22,31,24,4,20,17,7,16,19];
-    const local = p.evento >= 24 ? cenas[p.evento-24] : ((p.evento-6)%6)*7 + Math.floor((p.evento-6)/6);
-    const art=evento?Object.keys(TERRITORIOS)[local]:OBJETIVOS[indice][1][0];
-    const fundo=extra?`background-image:url(artes/${art}.webp);background-size:130% auto;background-position:50% 54%`:`background-position:${x}% ${y}%`;
-    conteudo.innerHTML=`<div class="gravura" style="${fundo}"></div><h2>${titulo}</h2>${miolo}`;
+    const especial=evento&&p.evento>=24;
+    const regional=evento&&p.evento>=6&&!especial;
+    const quadro=especial?p.evento-24:indice;
+    const col=especial?4:3;
+    let fundo='background-position:'+quadro%col*100/(col-1)+'% '+Math.floor(quadro/col)*100/3+'%';
+    if(regional||(!evento&&indice>=6)){
+      const art=regional?Object.keys(TERRITORIOS).filter(id=>TERRITORIOS[id].regiao===Object.keys(REGIOES)[p.evento%6])[Math.floor(p.evento/6)-1]:OBJETIVOS[indice][1][0];
+      fundo=`background-image:url(artes/${art}.webp);background-size:cover;background-position:center`;
+    }
+    conteudo.innerHTML=`<div class="gravura${especial?' iluminura':''}" style="${fundo}"></div>
+      <h2 tabindex="-1">${titulo}</h2><div class="arabesco" aria-hidden="true">✦</div>${miolo}`;
+    if(privado)conteudo.querySelector('h2').focus({preventScroll:true});
+    dlg.scrollTop=0;
   };
   function mostrarMeta(){
     ver.hidden=true;
     const m=progressoObjetivo(p,j);
-    const itens=m.requisitos.map(([t,ok])=>`<li class="${ok?'feito':''}">${ok?'✓':'○'} ${t}</li>`).join('');
-    pintar(p.objetivos[j],m.nome,`<p>${esc(nome)} · <b>${m.total} / ${m.minimo} territórios</b></p>
-      <p>${m.tipo==='forte'?'Mantenha 4 ou mais tropas em cada fortaleza.':m.tipo==='regiao'?'Controle toda a região.':m.requisitos.length===6?'Tenha ao menos dois em cada região.':'Inclua estes três no seu domínio.'}</p><ul>${itens}</ul>
-      <footer>${privado?'Cumpra as duas condições ao encerrar seu turno para vencer.':esc(nome)+' venceu!'}</footer>`);
+    const itens=m.requisitos.map(([t,ok])=>`<li class="${ok?'feito':''}"><span aria-label="${ok?'Cumprido':'Pendente'}">${ok?'✓':'◇'}</span>${t}</li>`).join('');
+    const regra=m.tipo==='forte'?'Mantenha ao menos 4 tropas em cada fortaleza.':m.tipo==='regiao'?'Controle toda a região.':m.requisitos.length===6?'Domine ao menos 2 territórios em cada região.':'Controle também estes três territórios.';
+    pintar(p.objetivos[j],m.nome,`<div class="meta"><b>Territórios</b><strong>${m.total} / ${m.minimo}</strong></div>
+      <div class="progresso"><i style="width:${Math.min(100,m.total/m.minimo*100)}%"></i></div>
+      <p>${regra}</p><ul>${itens}</ul>
+      <footer>${privado?'Cumpra as duas metas ao fim do turno, a partir da 2ª rodada.':esc(nome)+' venceu!'}</footer>`);
   }
   if(evento){
     const [titulo,efeito]=EVENTOS[p.evento];
     pintar(6+p.evento,titulo,'<p>'+efeito+'</p><footer>Até o fim da rodada '+p.rodada+'</footer>');
   }else if(privado){
-    conteudo.innerHTML='<div class="segredo">✦</div><p>Somente '+esc(nome)+' deve olhar.</p>';
+    conteudo.innerHTML='<div class="segredo"></div><p>Somente <b>'+esc(nome)+'</b> deve olhar.</p>';
     ver.onclick=mostrarMeta;
   }else mostrarMeta();
   dlg.showModal();

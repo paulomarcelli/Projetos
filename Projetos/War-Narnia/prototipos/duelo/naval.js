@@ -1,78 +1,63 @@
 import { som, trilha } from './som.js';
 import { FACCOES, combateNaval } from './partida.js';
 
-const cache={};
-export function nau(id,escala=1){
-  const chave=id+":"+escala;
-  if(cache[chave])return cache[chave];
+const cache=new Map();
+export function nau(id,escala=1,vento=0){
+  const chave=[id,escala,vento].join(':');
+  if(cache.has(chave))return cache.get(chave);
   const canvas=document.createElement('canvas');
   canvas.width=192*escala;canvas.height=144*escala;
-  const c=canvas.getContext('2d'),ink='#201526';
-  c.scale(escala,escala);
-  const [pano,luz,ouro,casco]=({
-    narnia:['#155440','#378559','#ffcf62','#653323'],
-    feiticeira:['#86badc','#e6fbff','#fffbe5','#233457'],
-    telmarinos:['#781934','#bd303a','#ffbd65','#251c2c'],
-    calormanos:['#d76621','#ffb335','#ffe695','#65253b']
-  })[id];
-  const gelo=id==='feiticeira',sol=id==='calormanos',torre=id==='telmarinos';
-  function path(d,fill,stroke=ink,w=1.6){
+  const c=canvas.getContext('2d'),ink='#100f15';
+  c.scale(escala*3,escala*3);c.translate(31,26);
+  c.lineJoin=c.lineCap='round';
+  const [cor,bandeira,proa]={
+    narnia:['#064932','#eaba48','M16 7L21 -2 26 -5 23 0 27 2 22 3 19 11'],
+    feiticeira:['#d3f4ff','#5cace3','M16 7L23 -1 22 -5 26 -1 27 2 23 3 19 10'],
+    telmarinos:['#bd2032','#251829','M16 7L20 0 26 -2 24 4 19 11'],
+    calormanos:['#ffaf22','#62265a','M16 7L21 0 20 -5 24 -1 26 -5 25 2 19 11']
+  }[id];
+  function path(d,fill,stroke=ink,w=1.9){
     const p=new Path2D(d);
     if(fill){c.fillStyle=fill;c.fill(p)}
     if(stroke){c.lineWidth=w;c.strokeStyle=stroke;c.stroke(p)}
   }
-  function dot(x,y,r,f,b=ink){
-    c.beginPath();c.arc(x,y,r,0,7);c.fillStyle=f;c.fill();
-    c.strokeStyle=b;c.lineWidth=1;c.stroke();
+  c.fillStyle='#06131dbb';c.beginPath();c.ellipse(0,16,24,3.5,0,0,7);c.fill();
+  path('M-24 13q7 4 15 2t13 0 18 -2M-16 19q5 -2 12 0t18 -1',null,'#a7e7ef',1.4);
+  path('M-20 6L-2 -18 21 6',null,'#c09052',1);
+  path('M-2 -24V9M-16 -15H11',null,'#f6cd81',1.35);
+  const brisa=Math.sin(vento*Math.PI/6);c.save();c.transform(1,brisa*.1,0,1,0,brisa*.2);
+  path('M-2 -23Q-8 -27 -18 -23L-13 -21 -17 -18Q-10 -21 -2 -18Z',bandeira,'#100f15',1.2);
+  c.restore();
+  path('M11 -13Q20 -6 19 3L13 2Q15 -5 11 -13Z',cor,'#e5c793',.9);
+  path('M-15 -15Q-1 -17 10 -15Q15 -5 11 6Q-1 3 -16 6Q-11 -3 -15 -15Z',cor,'#0c101a',3);
+  path('M-15 -15Q-1 -17 10 -15Q15 -5 11 6Q-1 3 -16 6Q-11 -3 -15 -15Z',null,'#ffe0a1',1.2);
+  c.save();c.translate(-1,-5.5);
+  if(id==='narnia'){
+    path('M-2 -6L-5 -8 -4 -5 -7 -4 -8 -1 -6 0 -4 -1 -6 2 -3 1 -2 5 0 8 3 4 2 6 6 3 5 1 8 2 6 -2 7 -3 4 -4 5 -7 2 -6 0 -8Z','#ffd465',null);
+    path('M-4 -4L1 -5 3 -3 2 0 0 2 -1 5 -4 0 -2 0 -2 -2 -5 -3Z','#834315',null);
+    path('M-4 -3L-1 -2 -3 -2ZM-5 -1L-2 -1 -3 0 -5 0Z','#fff1a8',null);
+  }else if(id==='feiticeira'){
+    for(let j=0;j<6;j++){c.rotate(Math.PI/3);path('M0 0V-8M-2.4 -6L0 -4 2.4 -6',null,'#164b87',1.35)}
+    path('M-2 0L0 -2 2 0 0 2Z','#fff','#164b87',.7);
+  }else if(id==='telmarinos'){
+    path('M-1 -2L-9 -7 -7 -2 -5 0 -7 0 -4 2 -2 2 -4 6 0 5 4 6 2 2 5 1 8 -1 6 -1 9 -7 2 -2 3 -5 1 -6 -2 -5 -3 -4 -1 -4Z','#181322','#ffd27c',.55);
+  }else{
+    for(let j=0;j<12;j++){c.rotate(Math.PI/6);path('M-1 -4L0 -8.5 1 -4Z','#642045',null)}
+    c.beginPath();c.arc(0,0,3.7,0,7);c.fill();
   }
-  // Cordame e gurupés
-  path('M8 95L48 33L95 13L143 53L184 90M48 33L75 107L95 13L129 108L143 53L157 98',null,ink,1);
-  path('M137 107L188 85',null,ink,4);path('M137 106L188 84',null,ouro,1);
-  function vela(x,y,k){
-    c.save();c.translate(x,y);c.scale(k,k);
-    path('M-2 99V0H2V99Z','#90532c');
-    path('M0 2Q-22 -2 -28 5L-46 3L-34 10L-40 15Q-11 8 0 14Z',pano);
-    path('M-2 5L-21 6L-28 10L-2 8',ouro,null);
-    dot(0,1,2,ouro);
-    path('M-35 21L34 18',null,ink,4);
-    path('M-35 20L34 17',null,ouro,1);
-    path(sol?'M-31 21L30 19Q52 53 26 84L-26 76L-9 63Z':
-      gelo?'M-30 22L30 19Q50 51 27 85L21 74L14 82L6 72L0 81L-9 72L-23 84Q-8 47 -30 22Z':
-      'M-30 22L30 19Q49 52 26 80Q5 72 -25 81Q-10 51 -30 22Z',pano);
-    path('M-26 24L28 21Q40 43 31 63L21 69Q29 39 19 29L-23 31Z',luz,null);
-    path('M-22 27L25 24Q42 48 23 73Q5 66 -18 74',null,ouro,1.4);
-    path('M-14 34Q-6 54 -14 68L-4 64Q1 49 -6 35Z',luz,null);
-    c.translate(6,49);
-    if(gelo){
-      for(let i=0;i<6;i++){c.rotate(Math.PI/3);path('M0 0V-17M-5 -13L0 -9L5 -13',null,'#24446a',2)}
-      dot(0,0,4,ouro);
-    }else if(sol){
-      for(let i=0;i<12;i++){c.rotate(Math.PI/6);path('M-2 -9L0 -17L2 -9Z',ouro,null)}
-      dot(0,0,8,ouro);dot(2,-1,6,pano,pano);
-    }else if(torre){
-      path('M-14 -12L-3 -4L0 -16L3 -4L14 -12L9 2L3 1L0 16L-3 1L-9 2Z',ink,ouro);
-    }else{
-      path('M-10 0L-16 4L-12 -5L-14 -8L-5 -12L-4 -16L4 -13L10 -14L9 -8L16 -3L13 2L6 1L12 5L10 8L4 6L-3 15L-5 9L-14 12Z',ouro);
-      dot(6,-6,1,ink);
-    }
-    c.restore();
-  }
-  vela(47,torre?19:32,.73);vela(142,sol?26:39,.62);vela(95,4,1);
-  path('M11 85L48 89L55 100L130 104L165 91L178 85L164 118L144 132L57 140L25 123Z',casco);
-  path('M13 87L49 92L55 103L130 106L174 89L170 98L130 112L48 108L20 99Z',pano);
-  path('M15 88L48 91L54 101L131 104L173 89M23 109Q104 132 165 109',null,ouro,2.4);
-  path('M28 117Q91 139 159 116L144 131L57 139Z','#211a28',null);
-  for(let x=39;x<146;x+=15){
-    const y=112-((x-99)/23)**2;
-    dot(x,y,5,ouro);dot(x,y,3,pano);dot(x-1,y-1,1,ouro,ouro);
-    path('M'+x+' '+(y+10)+'l-13 16',null,'#bd8751',1.5);
-  }
-  if(torre)path('M11 85L9 64H16V69H23V64H30V69H36V64H43V88Z',casco,ouro);
-  if(sol){path('M9 85Q11 74 26 68Q42 73 43 89Z',ouro);dot(26,66,3,ouro)}
-  path(gelo?'M148 103L159 78L161 91L182 62L178 85L189 79L163 110Z':
-    torre?'M151 103L177 81L184 83L167 106Z':
-    'M150 104Q172 97 161 78L155 68L166 73L174 69L177 76L187 80L184 86L173 83Q181 103 150 104Z',gelo?luz:ouro);
-  return cache[chave]=canvas;
+  c.restore();
+  path('M-14 -14Q-10 -4 -14 5L-10 4Q-8 -4 -11 -14','#ffffff35',null,1.9);
+  path(proa,'#daa04a','#100f15',1.9);
+  path('M-24 1L-15 3 -13 7Q6 10 23 3L17 12 10 16H-13L-21 11Z','#52291f','#100f15',1.9);
+  path('M-22 3L-16 5 -14 8Q4 11 21 5L18 9Q0 15 -19 9Z','#bc7141','#ffdc88',1.2);
+  path('M-14 13Q0 16 14 12',null,'#dd974b',1);
+
+  [-11,-5,1,7,13].forEach((x,j)=>{
+    c.beginPath();c.arc(x,[10,10.7,10.9,10.3,9][j],1.65,0,7);
+    c.fillStyle=cor;c.fill();c.strokeStyle='#ffda86';c.lineWidth=.7;c.stroke();
+  });
+  if(cache.size>=60)cache.delete(cache.keys().next().value);
+  cache.set(chave,canvas);return canvas;
 }
 
 export function arena(a,b,decidir,romper=false){
@@ -108,7 +93,7 @@ export function arena(a,b,decidir,romper=false){
     c.canvas.height=Math.round(372*escala);
     c.scale(c.canvas.width/800,c.canvas.height/372);
     const detalhe=Math.max(1,Math.ceil(1.5*escala));
-    const barcos=[nau(a,detalhe),nau(b,detalhe)];
+    const barcos=[a,b];
     const reduz=matchMedia('(prefers-reduced-motion: reduce)').matches||document.querySelector('#op-movimento').checked;
     let r,t0;
     msg.textContent=romper?'Romper bloqueio • 1 dado contra 1':'Três pares • empate favorece a defesa';
@@ -148,12 +133,17 @@ export function arena(a,b,decidir,romper=false){
       const u=r?(t-t0)/(reduz?320:1000):0,w=reduz?0:t*.002;
       c.drawImage(fundo,0,0,800,450);
       for(let y=181;y<=268;y+=17)onda(y,w);
+      for(let j=0;j<90;j++){
+        const x=(j*137+w*5)%810,y=188+(j*31)%82;
+        c.fillStyle='rgba(234,255,249,'+(.18+.17*Math.sin(j*4+w*2))+')';
+        c.fillRect(x,y+Math.sin(j+w)*2,5+j%12,1.5);
+      }
       for(let k=0;k<2;k++){
         const dir=k?-1:1,perde=r&&r.venceu===!!k,queda=perde&&r.afunda;
         const recuo=Math.min(1,Math.max(0,u-1.45-(perde?0:.45)));
         c.save();c.translate(400-dir*(202+(queda?0:recuo*(perde?367:74))),278+5*Math.sin(w*2+k*4)+(queda?recuo*260:0));
         c.scale(dir,1);c.rotate(.045*Math.sin(w*2+k*4)+(queda?recuo*.96:0));
-        c.drawImage(barcos[k],-144,-199,288,216);c.restore();
+        c.drawImage(nau(barcos[k],detalhe,reduz?0:(Math.floor(t/80)+k*4)%12),-144,-199,288,216);c.restore();
         if(r){
           for(let i=0;i<r.a.length;i++){
             const x=400-dir*(160+45*i),win=(r.a[i]>r.d[i])===!k;

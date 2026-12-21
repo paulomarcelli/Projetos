@@ -52,7 +52,7 @@ with sync_playwright() as w:
    if i<12:im.save(out/('arena%02d.png'%i))
    if i<12:
     p.evaluate("__duelo.velocidade(6)")
-    p.click("#confirmar-mao");p.click("#confirmar-mao");p.click("#rolar");p.wait_for_function("!__duelo.ocupado")
+    p.click("#rolar");p.wait_for_function("!__duelo.ocupado")
    assert p.evaluate('''()=>{let d=__duelo;return [d.atacanteId,d.defensorId].every(id=>d.lutadores[id].s.visible && d.textures.exists(id))}''')
    p.click('#tela-batalha [data-ir=preparar]')
   except Exception as e:

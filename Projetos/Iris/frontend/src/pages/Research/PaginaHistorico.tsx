@@ -30,9 +30,11 @@ export function PaginaHistorico() {
   const [filtro, setFiltro] = useState<Filtro>(() => (FILTROS.some((f) => f.id === params.get("filtro")) ? (params.get("filtro") as Filtro) : "todas"));
   const rascunho = params.get("rascunho");
   if (rascunho) return <Navigate to={ROTAS.rascunho(rascunho)} replace />;
-  const lista = itens.filter((i) =>
-    filtro === "todas" ? true : filtro === "andamento" ? !!i.emAndamento : filtro === "cenarios" ? !!i.futuros?.length : filtro === "conversas" ? i.tipo === "conversa" : i.tipo === "rascunho",
-  );
+  const passa = (i: (typeof itens)[number], f: Filtro) =>
+    f === "todas" ? true : f === "andamento" ? !!i.emAndamento : f === "cenarios" ? !!i.futuros?.length : f === "conversas" ? i.tipo === "conversa" : i.tipo === "rascunho";
+  const lista = itens.filter((i) => passa(i, filtro));
+  // Só os filtros que separam alguma coisa (e o que estiver ligado); com um item só, nenhum.
+  const filtros = FILTROS.map((f) => ({ ...f, n: itens.filter((i) => passa(i, f.id)).length })).filter((f) => f.id === "todas" || f.id === filtro || (f.n > 0 && f.n < itens.length));
   return (
     <div className="flex flex-col gap-8">
       <CabecalhoDePagina
@@ -45,15 +47,17 @@ export function PaginaHistorico() {
       >
         Cada investigação aparece pela pergunta, pelo horizonte e pelos três futuros. Ficam neste navegador enquanto não há contas.
       </CabecalhoDePagina>
-      <div role="group" aria-label="Filtrar investigações" className="flex flex-wrap gap-2">
-        {FILTROS.map((f) => (
-          <button key={f.id} type="button" className="v3-pilula" aria-pressed={filtro === f.id} onClick={() => setFiltro(f.id)}>
-            {f.rotulo}
-          </button>
-        ))}
-      </div>
+      {filtros.length > 1 && (
+        <div role="group" aria-label="Filtrar investigações" className="flex flex-wrap gap-2">
+          {filtros.map((f) => (
+            <button key={f.id} type="button" className="v3-pilula" aria-pressed={filtro === f.id} onClick={() => setFiltro(f.id)}>
+              {f.rotulo} <span className="tabular-nums text-v3-texto-3">{f.n}</span>
+            </button>
+          ))}
+        </div>
+      )}
       {lista.length ? (
-        <ul className="m-0 list-none border-t border-v3-linha p-0" aria-label="Investigações">
+        <ul className="m-0 list-none p-0" aria-label="Investigações">
           {lista.map((i) => (
             <LinhaDeInvestigacao
               key={`${i.tipo}-${i.id}`}

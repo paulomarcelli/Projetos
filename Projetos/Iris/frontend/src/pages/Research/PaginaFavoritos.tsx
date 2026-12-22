@@ -1,9 +1,8 @@
-import { Star } from "lucide-react";
 import { Link } from "react-router";
 import { ListaDeDocumentos } from "../../components/research/base-cientifica/ListaDeDocumentos";
 import { ErroDeCarregamento } from "../../components/common/ErroDeCarregamento";
-import { EstadoVazio } from "../../components/common/EstadoVazio";
 import { CabecalhoDePagina } from "../../components/layout/CabecalhoDePagina";
+import { EstadoV3 } from "../../components/v3/primitivos";
 import { useFavoritos } from "../../hooks/useArmazenamentoLocal";
 import { useDados } from "../../hooks/useDados";
 import { ROTAS } from "../../config/rotas";
@@ -29,16 +28,20 @@ export function PaginaFavoritos() {
   const perdidos = dados.dados?.perdidos ?? [];
   return (
     <div>
-      <CabecalhoDePagina rotulo="Pessoal" titulo="Favoritos">
+      <CabecalhoDePagina titulo="Favoritos">
         Fontes marcadas com a estrela. Os favoritos ficam salvos neste navegador.
       </CabecalhoDePagina>
       {favoritos.length === 0 ? (
-        <EstadoVazio icone={<Star size={22} strokeWidth={1.5} aria-hidden="true" />} titulo="Nenhum favorito ainda">
-          Marque a estrela ao lado de uma fonte para encontrá-la aqui.{" "}
-          <Link to={ROTAS.base} className="text-ciano-texto hover:underline">
-            Ir para a Base científica
-          </Link>
-        </EstadoVazio>
+        <EstadoV3
+          titulo="Nenhum favorito ainda"
+          acao={
+            <Link to={ROTAS.base} className="v3-botao v3-botao-secundario v3-botao-pequeno">
+              Ir para a Base de conhecimento
+            </Link>
+          }
+        >
+          Marque a estrela ao lado de uma fonte para encontrá-la aqui.
+        </EstadoV3>
       ) : dados.tipo === "erro" ? (
         <ErroDeCarregamento erro={dados.erro} aoTentarDeNovo={dados.recarregar} />
       ) : (

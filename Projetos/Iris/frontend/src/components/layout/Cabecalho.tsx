@@ -28,6 +28,7 @@ function trilhaPadrao(caminho: string): ItemDaTrilha[] {
   const rotulo = d?.rotulo ?? (id ? ROTULOS_EXTRAS[id] : undefined);
   // Ajuda e Design system moram sob Configurações no menu; a trilha diz onde a pessoa está de fato (rev7: dizia só
   // "Configurações" na página de Ajuda).
+  if (caminho.startsWith(ROTAS.favoritos)) return [{ rotulo: "Iris", para: ROTAS.inicio }, { rotulo: "Favoritos" }];
   const filha = FILHAS_DE_CONFIGURACOES[caminho.replace(/\/$/, "")];
   if (filha) return [{ rotulo: "Iris", para: ROTAS.inicio }, { rotulo: "Configurações", para: ROTAS.configuracoes }, { rotulo: filha }];
   return rotulo ? [{ rotulo: "Iris", para: ROTAS.inicio }, { rotulo }] : [{ rotulo: "Iris" }];
@@ -108,7 +109,7 @@ export function Cabecalho({ ref, desktop, gavetaAberta, aoAbrirGaveta }: Props) 
             return (
               <li key={`${it.rotulo}-${i}`} className={`flex min-w-0 items-center gap-2 ${fim ? "" : "max-md:hidden"}`}>
                 {it.para && !fim ? (
-                  <Link to={it.para} className="truncate text-v3-texto-3 hover:text-v3-texto hover:underline">
+                  <Link to={it.para} className="truncate py-1 text-v3-texto-3 hover:text-v3-texto hover:underline">
                     {it.rotulo}
                   </Link>
                 ) : (

@@ -92,27 +92,28 @@ function Fonte({ d }: { d: DocumentoResumo }) {
   );
 }
 
-/** Resumo do acervo em uma linha (contagens reais da lista carregada, nunca estimadas). */
+/** Resumo do acervo em uma linha (contagens reais da lista carregada). Zero não é notícia: só "Indexados" aparece sempre. */
 function Resumo({ itens }: { itens: DocumentoResumo[] }) {
   const conta = (f: (d: DocumentoResumo) => boolean) => itens.filter(f).length;
   const partes: [string, number, string][] = [
-    ["Indexados", conta(indexado), "bg-v3-sucesso"],
-    ["Em processamento", conta((d) => d.status === "processing" || d.status === "pending"), "border border-v3-texto-3"],
-    ["Com falha", conta((d) => d.status === "failed"), "bg-v3-erro"],
-    ["Sem texto extraível", conta((d) => d.text_extractable === false), "bg-v3-atencao"],
+    ["indexados", conta(indexado), "bg-v3-sucesso"],
+    ["em processamento", conta((d) => d.status === "processing" || d.status === "pending"), "border border-v3-texto-3"],
+    ["com falha", conta((d) => d.status === "failed"), "bg-v3-erro"],
+    ["sem texto extraível", conta((d) => d.text_extractable === false), "bg-v3-atencao"],
   ];
   return (
-    <dl className="m-0 grid grid-cols-2 gap-px overflow-hidden rounded-[14px] border border-v3-linha bg-v3-linha sm:grid-cols-4">
-      {partes.map(([rotulo, n, ponto]) => (
-        <div key={rotulo} className="flex flex-col gap-1 bg-v3-superficie px-4 py-3">
-          <dt className="flex items-center gap-2 v3-legenda text-v3-texto-2">
+    <ul aria-label="Situação do acervo" className="m-0 -mt-4 flex list-none flex-wrap gap-x-6 gap-y-1.5 p-0 v3-legenda text-v3-texto-2">
+      {partes
+        .filter(([, n], i) => i === 0 || n > 0)
+        .map(([rotulo, n, ponto]) => (
+          <li key={rotulo} className="flex items-center gap-2">
             <span aria-hidden="true" className={`inline-block size-2 rounded-full ${ponto}`} />
-            {rotulo}
-          </dt>
-          <dd className="m-0 text-[1.375rem] font-medium tracking-tight text-v3-texto tabular-nums">{numero(n)}</dd>
-        </div>
-      ))}
-    </dl>
+            <span>
+              <span className="font-semibold text-v3-texto tabular-nums">{numero(n)}</span> {n === 1 ? rotulo.replace("indexados", "indexado") : rotulo}
+            </span>
+          </li>
+        ))}
+    </ul>
   );
 }
 
@@ -162,7 +163,7 @@ export function PaginaExplorar() {
       <CabecalhoDePagina
         titulo="Base de conhecimento"
         acoes={
-          <Link to={ROTAS.acervo} className="v3-botao v3-botao-primario">
+          <Link to={ROTAS.acervo} className="v3-botao v3-botao-secundario">
             <CirclePlus size={18} aria-hidden="true" />
             Enviar documento
           </Link>
@@ -172,14 +173,14 @@ export function PaginaExplorar() {
       </CabecalhoDePagina>
 
       <div className="relative">
-        <Search size={18} aria-hidden="true" className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-v3-texto-3" />
+        <Search size={18} aria-hidden="true" className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-v3-texto-2" />
         <label htmlFor="busca-fontes" className="sr-only">
           Buscar por título, autor ou ano
         </label>
         <input
           id="busca-fontes"
           type="search"
-          className="v3-campo min-h-12 pl-11"
+          className="v3-campo min-h-14 pl-12"
           placeholder="Buscar por título, autor ou ano"
           value={consulta}
           onChange={(e) => setConsulta(e.target.value)}
@@ -214,27 +215,28 @@ export function PaginaExplorar() {
       ) : (
         <div className="flex flex-col gap-8">
         <Resumo itens={itens} />
-        <div className="grid gap-8 md:grid-cols-[12rem_minmax(0,1fr)]">
-          <aside aria-label="Filtros" className="grid grid-cols-2 content-start gap-x-6 gap-y-5 md:flex md:flex-col">
-            {Object.values(marcados).some((x) => x.size > 0) && (
-              <button type="button" className="col-span-2 w-fit v3-link v3-legenda font-medium" onClick={() => setMarcados({})}>
-                Limpar filtros
-              </button>
-            )}
-            {grupos.length === 0 && <p className="col-span-2 m-0 v3-legenda text-v3-texto-3">Sem filtros: os documentos ainda não têm metadados que os separem.</p>}
-            {grupos.map((g) => (
-              <fieldset key={g.chave} className="m-0 flex min-w-0 flex-col gap-1.5 border-0 p-0">
-                <legend className="mb-1.5 v3-rotulo text-v3-texto-3">{g.titulo}</legend>
-                {g.valores.slice(0, 8).map((v) => (
-                  <label key={v.id} className="flex min-h-8 cursor-pointer items-center gap-2 v3-legenda text-v3-texto-2">
-                    <CaixaDeMarcar checked={marcados[g.chave]?.has(v.id) ?? false} onChange={() => alternar(g.chave, v.id)} />
-                    <span className="first-letter:uppercase">{v.rotulo}</span>
-                    <span className="text-v3-texto-3">· {v.n}</span>
-                  </label>
-                ))}
-              </fieldset>
-            ))}
-          </aside>
+        <div className={grupos.length ? "grid gap-8 xl:grid-cols-[11rem_minmax(0,1fr)]" : "grid"}>
+          {grupos.length > 0 && (
+            <aside aria-label="Filtros" className="grid grid-cols-2 content-start gap-x-6 gap-y-5 md:grid-cols-3 xl:flex xl:flex-col">
+              {Object.values(marcados).some((x) => x.size > 0) && (
+                <button type="button" className="col-span-full w-fit v3-link v3-legenda font-medium" onClick={() => setMarcados({})}>
+                  Limpar filtros
+                </button>
+              )}
+              {grupos.map((g) => (
+                <fieldset key={g.chave} className="m-0 flex min-w-0 flex-col gap-1.5 border-0 p-0">
+                  <legend className="mb-1.5 v3-rotulo text-v3-texto-3">{g.titulo}</legend>
+                  {g.valores.slice(0, 8).map((v) => (
+                    <label key={v.id} className="flex min-h-8 cursor-pointer items-center gap-2 v3-legenda text-v3-texto-2">
+                      <CaixaDeMarcar checked={marcados[g.chave]?.has(v.id) ?? false} onChange={() => alternar(g.chave, v.id)} />
+                      <span className="first-letter:uppercase">{v.rotulo}</span>
+                      <span className="text-v3-texto-3">· {v.n}</span>
+                    </label>
+                  ))}
+                </fieldset>
+              ))}
+            </aside>
+          )}
           <section aria-labelledby="titulo-fontes" className="min-w-0">
             <div className="flex items-center justify-between gap-3 border-b border-v3-linha pb-2">
               <h2 id="titulo-fontes" className="m-0 v3-legenda font-medium text-v3-texto" aria-live="polite">

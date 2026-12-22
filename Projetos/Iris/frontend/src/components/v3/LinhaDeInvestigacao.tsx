@@ -7,7 +7,7 @@ import { useState } from "react";
 import { Link } from "react-router";
 import type { ItemInvestigacao } from "../research/historico/hooks/useMinhasInvestigacoes";
 import { quando } from "../../utils/data";
-import { MarcaCenario } from "./primitivos";
+import { LetraCenario } from "./primitivos";
 
 const TIPO = {
   resultado: { rotulo: "Análise", icone: Folder },
@@ -28,16 +28,16 @@ export function LinhaDeInvestigacao({ item, aoRemover }: { item: ItemInvestigaca
   return (
     <li className="hz-cartao-futuro mb-3 flex items-start gap-2">
       {/* rev7: no celular, a pílula do tipo desce para baixo do texto (ao lado, ela espremia a pergunta em 5 linhas) */}
-      <Link to={item.para} className="group grid min-w-0 flex-1 grid-cols-[20px_minmax(0,1fr)] items-start gap-x-4 gap-y-2.5 rounded-[inherit] px-4 py-4 sm:grid-cols-[20px_minmax(0,1fr)_auto] sm:px-5">
+      <Link to={item.para} className="group grid min-w-0 flex-1 grid-cols-[20px_minmax(0,1fr)] items-start gap-x-4 gap-y-2.5 rounded-[inherit] px-4 py-5 sm:grid-cols-[20px_minmax(0,1fr)_auto] sm:px-6">
         <Icone size={20} strokeWidth={1.75} aria-hidden="true" className="mt-0.5 shrink-0 text-v3-texto-2" />
         <span className="flex min-w-0 flex-1 flex-col gap-1">
-          <span className="v3-corpo font-semibold text-v3-texto [overflow-wrap:anywhere] group-hover:underline">{item.titulo}</span>
-          <span className="v3-legenda text-v3-texto-3">{meta.join(" · ")}</span>
+          <span className="v3-subtitulo text-v3-texto [overflow-wrap:anywhere] group-hover:underline">{item.titulo}</span>
+          <span className="v3-legenda text-v3-texto-2">{meta.join(" · ")}</span>
           {item.futuros?.length ? (
-            <span className="flex flex-wrap gap-x-4 gap-y-1 v3-legenda text-v3-texto-2">
+            <span className="mt-2.5 flex flex-col gap-x-6 gap-y-2 border-t border-v3-linha pt-3 v3-legenda font-medium text-v3-texto sm:flex-row sm:flex-wrap">
               {item.futuros.map((f) => (
-                <span key={f.id} className="inline-flex items-center gap-1.5">
-                  <MarcaCenario id={f.id} />
+                <span key={f.id} className="inline-flex items-center gap-2">
+                  <LetraCenario id={f.id} tamanho={24} />
                   {f.nome}
                 </span>
               ))}

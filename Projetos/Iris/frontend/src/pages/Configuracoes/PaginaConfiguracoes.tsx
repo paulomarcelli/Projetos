@@ -61,14 +61,26 @@ function Segmentado<T extends string>({ rotulo, valor, opcoes, aoEscolher }: { r
 
 function Linha({ titulo, descricao, children, id }: { titulo: string; descricao: ReactNode; children: ReactNode; id?: string }) {
   return (
-    <section aria-labelledby={id} className="grid gap-4 border-b border-v3-linha py-6 md:grid-cols-[16rem_minmax(0,1fr)] md:gap-10">
+    <section aria-labelledby={id} className="grid gap-4 border-b border-v3-linha py-5 md:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] md:gap-10 xl:grid-cols-[minmax(0,1fr)_minmax(0,32rem)]">
       <div className="flex flex-col gap-1">
-        <h2 id={id} className="m-0 v3-corpo font-semibold text-v3-texto">
+        <h3 id={id} className="m-0 v3-corpo font-semibold text-v3-texto">
           {titulo}
-        </h2>
-        <p className="m-0 v3-legenda text-v3-texto-2">{descricao}</p>
+        </h3>
+        <p className="m-0 max-w-[46ch] v3-legenda text-v3-texto-2">{descricao}</p>
       </div>
       <div className="flex min-w-0 flex-col items-start gap-4">{children}</div>
+    </section>
+  );
+}
+
+/** Um grupo de ajustes: o nome à esquerda no desktop, os ajustes à direita. */
+function Grupo({ id, titulo, children }: { id: string; titulo: string; children: ReactNode }) {
+  return (
+    <section aria-labelledby={id} className="grid border-t border-v3-linha-forte pt-5 xl:grid-cols-[13rem_minmax(0,1fr)] xl:gap-x-8">
+      <h2 id={id} className="m-0 v3-secao text-v3-texto xl:pt-4">
+        {titulo}
+      </h2>
+      <div className="min-w-0 [&>section:last-child]:border-b-0">{children}</div>
     </section>
   );
 }
@@ -130,12 +142,12 @@ function EstadoDoSistema() {
 export function PaginaConfiguracoes() {
   const { tema, texto, movimento, menu, chatPadrao } = usePreferencias();
   return (
-    <div className="flex max-w-[60rem] flex-col gap-8">
+    <div className="flex flex-col gap-10">
       <CabecalhoDePagina titulo="Configurações">
         Aparência, leitura e preferências. Ficam guardadas neste navegador.
       </CabecalhoDePagina>
 
-      <div className="border-t border-v3-linha">
+      <Grupo id="grupo-leitura" titulo="Aparência e leitura">
         <Linha id="cfg-tema" titulo="Tema" descricao={'Claro e escuro desenhados separadamente. "Sistema" segue o aparelho. A impressão e o PDF saem sempre no claro.'}>
           <Segmentado<PreferenciaTema>
             rotulo="Tema de cor"
@@ -176,6 +188,8 @@ export function PaginaConfiguracoes() {
             ]}
           />
         </Linha>
+      </Grupo>
+      <Grupo id="grupo-trabalho" titulo="Área de trabalho">
         <Linha id="cfg-menu" titulo="Menu lateral" descricao="Começar com o menu aberto ou só com ícones (telas largas).">
           <Segmentado<"expandido" | "recolhido">
             rotulo="Menu lateral"
@@ -203,11 +217,13 @@ export function PaginaConfiguracoes() {
           </div>
         </Linha>
         <Linha id="cfg-acervo" titulo="Acervo" descricao="Documentos da base e envio de arquivos.">
-          <Link to={ROTAS.acervo} className="inline-flex items-center gap-1 v3-link v3-legenda">
+          <Link to={ROTAS.acervo} className="inline-flex min-h-11 items-center gap-1 v3-link v3-legenda md:min-h-6">
             Gerenciar acervo
             <ChevronRight size={16} aria-hidden="true" />
           </Link>
         </Linha>
+      </Grupo>
+      <Grupo id="grupo-conta" titulo="Conta e sistema">
         <Linha id="cfg-conta" titulo="Conta" descricao="Entrar, sair e dados da conta.">
           <ContaAtual />
         </Linha>
@@ -217,17 +233,17 @@ export function PaginaConfiguracoes() {
         <Linha id="cfg-sobre" titulo="Sobre" descricao={MARCA.descritor}>
           <p className="m-0 v3-legenda text-v3-texto-2">{MARCA.conceito}</p>
           <div className="flex flex-wrap gap-x-5 gap-y-2">
-            <Link to={ROTAS.ajuda} className="inline-flex items-center gap-1 v3-link v3-legenda">
+            <Link to={ROTAS.ajuda} className="inline-flex min-h-11 items-center gap-1 v3-link v3-legenda md:min-h-6">
               Ajuda e metodologia
               <ChevronRight size={16} aria-hidden="true" />
             </Link>
-            <Link to={ROTAS.designSystem} className="inline-flex items-center gap-1 v3-link v3-legenda">
+            <Link to={ROTAS.designSystem} className="inline-flex min-h-11 items-center gap-1 v3-link v3-legenda md:min-h-6">
               Design system
               <ChevronRight size={16} aria-hidden="true" />
             </Link>
           </div>
         </Linha>
-      </div>
+      </Grupo>
     </div>
   );
 }

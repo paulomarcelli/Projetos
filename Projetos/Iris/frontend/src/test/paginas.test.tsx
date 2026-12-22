@@ -87,7 +87,7 @@ describe("rotas", () => {
 
   it("opção B: Em andamento virou um filtro de Minhas investigações, aberto por ?filtro=andamento", () => {
     em("/app/investigacoes?filtro=andamento");
-    expect(screen.getByRole("button", { name: "Em andamento" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "Em andamento 0" })).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByText("Nada em andamento")).toBeInTheDocument();
   });
 

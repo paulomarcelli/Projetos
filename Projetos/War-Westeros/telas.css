@@ -1,0 +1,245 @@
+/* Telas de Westeros: menus, mesa, janelas e vitória. Entra por último na montagem (build.mjs). */
+:root{--noite:#0c151e;--aco:#152330;--aco-2:#1d3040;--ouro:#d9b877;--ouro-2:#8f7547;--osso:#f3e6c8;--cinza:#aebcc2;--sangue:#8c3524;--sangue-2:#4c1a14;color-scheme:dark}
+[hidden]{display:none!important}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #ffe08f;outline-offset:2px}
+button:disabled{cursor:default}
+
+/* ---------- menus ---------- */
+#portal .lista{width:min(400px,88vw);gap:9px;justify-items:stretch}
+#portal button,#abrirPortal{font-variant:normal;letter-spacing:.01em;border-radius:3px}
+#portal .lista button,#portal .folha>button{width:100%;padding:12px 16px;font-size:18px}
+#portal button small{letter-spacing:0;text-transform:none;font:14px/1.3 Georgia,serif;color:#c3cdd0;margin-top:3px}
+#portal button:is(.real,:hover,:focus-visible) small{color:#f3d9bd}
+#portal button.real{padding-block:15px;font-size:20px}
+#portal button.volta{background:none;border-color:transparent;box-shadow:none;color:#e2cfa6;font-size:16px;padding:9px;text-decoration:underline;text-decoration-color:#a98d5c;text-underline-offset:5px}
+#portal button.volta:hover{color:#fff;text-decoration-color:currentColor}
+#portal.capa .lista{width:min(310px,84vw)}
+#portal .marca{letter-spacing:-.035em}
+#portal .folha>.lista+.lista{margin-top:0}
+/* conselho das casas: uma ficha por participante */
+#config{width:min(980px,94vw);display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:12px;padding:0;background:none;border:0}
+#config>header{grid-column:1/-1;justify-content:center;gap:12px 30px;font-size:17px}
+#config>header label{display:flex;align-items:center;gap:10px}
+#config>div{display:grid;grid-template-columns:62px minmax(0,1fr);gap:7px 14px;align-items:center;text-align:left;padding:13px;background:#0a141ee0;border:1px solid var(--ouro-2)}
+#config .brasaoVaga{grid-row:1/4;display:grid;place-items:center;height:72px;font:normal 38px Georgia;color:#9d8a63}
+#config .brasaoVaga svg{width:62px}
+#config .slot{color:var(--ouro);font-size:16px;text-shadow:none;grid-column:auto!important}
+#config select{width:100%;border-color:#5c6a70;border-radius:3px;min-height:38px;font-size:16px!important;padding:6px 8px!important}
+#config>header select{width:auto;min-width:62px}
+#alertaSetup:not(:empty){background:#4a1b16ee;border:1px solid #d67c5f;padding:9px 16px;max-width:92vw}
+/* online */
+#portal .salas{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:min(720px,94vw);text-align:left}
+#portal .salas>*{background:#0a141ee0;border:1px solid var(--ouro-2);padding:16px}
+#portal .salas section{display:grid;gap:12px;align-content:space-between}
+#portal .salas h3{border:0;padding:0;margin:0;text-align:left;font:20px Georgia;letter-spacing:0;color:var(--osso)}
+#portal .salas p{font-size:16px;margin:0;color:var(--cinza)}
+#portal .salas label{display:grid;gap:6px;font-size:16px;color:var(--ouro)}
+#portal .salas .nomeSala{grid-column:1/-1}
+#portal .salas input{width:100%;padding:11px}
+#portal .salas button{width:100%;font-size:18px}
+#portal #codigo{text-transform:uppercase;letter-spacing:.16em}
+#netError:empty{display:none}
+#participantes{display:grid;gap:6px;width:min(520px,92vw)}
+#participantes p{margin:0!important;max-width:none!important;background:#0a141ee0;border-left:3px solid var(--ouro);padding:10px 14px;text-align:left;font-size:16px}
+/* opções */
+#portal .folha>label{width:min(400px,88vw);align-items:center;gap:18px;border-color:var(--ouro-2);background:#0a141ee0;padding:14px 16px;cursor:pointer}
+#portal input[type=range]{width:55%;padding:0;border:0;background:none;accent-color:#d99a55}
+#portal .marcar{flex-direction:row-reverse}
+#portal input[type=checkbox]{width:22px;height:22px;padding:0;accent-color:#d99a55}
+
+#portal.ajuste .lista .real:not(:hover){background:linear-gradient(#233243eb,#0c141ff5);border-color:#b09566;font-size:18px;padding-block:12px}
+
+/* ---------- mesa: peças comuns ---------- */
+#painelCasas{min-width:0;padding:14px;background:#101b25;border:1px solid #6d5b3d}
+aside{box-shadow:none;border-color:#6d5b3d}
+h3{border:0;padding:0;margin:0 0 8px;text-align:left;letter-spacing:.02em;font:bold 15px Georgia;color:var(--ouro)}
+#painelCasas h3:not(:first-child),aside .grupo{border-top:1px solid #3c4347;margin-top:14px;padding-top:13px}
+#casas{grid-template-columns:1fr;gap:5px}
+#casas button,#casas button>svg{flex:none}
+#casas button{width:100%;gap:11px;padding:6px 10px 6px 7px;font-size:16px;text-align:left;border-color:#33424c;background:var(--aco)}
+#casas button>svg{width:34px}
+#casas button small{text-align:left;letter-spacing:0;font:13px Georgia;color:var(--cinza);margin-top:1px}
+#casas button strong{font-size:22px;font-variant-numeric:lining-nums}
+#casas .daVez{border-color:var(--ouro);background:linear-gradient(95deg,#4a2a1c,#1a2833 75%)}
+#casas .caiu{opacity:.5}
+#reg{display:grid;grid-template-columns:1fr;gap:0}
+#reg button{font-size:15px;padding:5px 6px}
+.tabelaTroca{margin:0;font-size:15px}
+aside #abrirPortal,aside #nota{font-size:15px!important;padding:8px!important;margin:0 0 8px!important;border-radius:3px!important;border:1px solid #5c6a70;background:var(--aco)!important;box-shadow:none}
+#salaInfo{background:none;padding:0 0 9px;color:var(--cinza);font-size:14px;text-align:left}
+#info h2{margin:2px 0 3px;font-size:22px}
+#info p{margin:0 0 8px}
+#info h3{margin:10px 0 5px}
+#info button{border-color:#3e505b;border-radius:3px;padding:5px 8px}
+.grupo{display:grid;gap:6px}
+.grupo h3{margin-bottom:2px}
+.grupo button,#comando,#evBtn,#chama,#espia,#meta{width:100%;margin:0!important;text-align:left;padding:9px 11px;font-size:15px;background:var(--aco);border:1px solid #44525a;color:var(--osso);border-radius:3px}
+.grupo button:not(:disabled):hover{background:#3b3224;border-color:var(--ouro)}
+.grupo button:disabled{color:#a3b0b5;background:none;border-style:dashed;border-color:#3f4c53}
+#chama:not(:disabled),#acao:not(:disabled){background:linear-gradient(100deg,#7d2f1d,#3f1712);border-color:#d99a55}
+#lei{margin:0;color:var(--cinza);font-size:15px;line-height:1.4}
+#lei:empty,#historico:empty{display:none}
+#historico{margin-top:12px;font-size:14px;color:var(--cinza)}
+
+/* fase do turno */
+#faseAtual{padding:12px 14px;text-align:left;background:linear-gradient(110deg,#4b2018,#17232d 70%);border-color:var(--ouro-2)}
+.vez{display:flex;align-items:center;gap:12px}
+.vez svg{width:46px;flex:none}
+.vez b{display:block;font-size:22px;font-weight:normal;color:#fff0cf}
+.vez small{text-align:left;letter-spacing:0;font:14px Georgia;color:#d6cdb8;margin-top:2px}
+#faseAtual ol{list-style:none;display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:11px 0 0;padding:0}
+#faseAtual li{padding:6px 2px 5px;border-top:3px solid #45535b;text-align:center;font-size:14px;color:#a3b0b5}
+#faseAtual li.feita{border-color:#8b7447;color:#c6b68f}
+#faseAtual li[aria-current]{border-color:#ffcf73;color:#fff3d3;font-weight:bold}
+
+/* cartas */
+#mao{border:1px solid var(--ouro-2)}
+#recursos{display:flex;align-items:center;justify-content:center;gap:7px;font-weight:normal;color:var(--osso);margin:0;font-size:16px}
+#recursos b{font-size:22px;color:#ffd88c}
+.almas{display:inline-flex;gap:3px;margin-left:12px}
+.almas i{clip-path:none;width:10px;height:15px;border-radius:50% 50% 45% 45%;border:1px solid #7c939d;background:none}
+.almas i.cheia{background:#8fd8ee;border-color:#d5f6ff;box-shadow:0 0 6px #62c7e5}
+#mao button{border-radius:3px}
+#mao .acoes #passar:not(:disabled){background:linear-gradient(#8d3a27,#571f16);border-color:#e6b169;color:#fff0d2}
+#mao .mini{display:flex;flex-direction:column;align-items:center;justify-content:space-between;border:0;padding:7px 6px 6px;border-radius:5px}
+#mao .mini em{font:bold 13px/1.05 Georgia;display:grid;place-items:center;min-height:27px;text-wrap:balance}
+#mao .mini .terraArt{margin:0;flex:1;min-height:0;height:auto}
+#mao .mini b{font-size:19px;line-height:1.15}
+#mao .fixa{background:linear-gradient(#8a3b2a,#3d1613);color:#ffe9c5;box-shadow:0 4px 10px #0008,inset 0 0 0 3px #54201a,inset 0 0 0 4px #d0a263}
+#mao #cEvento{background:linear-gradient(#2f5266,#122431);box-shadow:0 4px 10px #0008,inset 0 0 0 3px #1a3443,inset 0 0 0 4px #d0a263}
+#mao .mini.on{outline:3px solid #ffd06f}
+
+/* ---------- mesa no computador: tudo em uma tela ---------- */
+@media(pointer:fine) and (min-width:1101px){
+ body{overflow:hidden}
+ main{--tabua:128px;--alto:calc(100dvh - var(--tabua) - 34px);display:grid;grid-template-columns:minmax(250px,300px) minmax(0,1fr) minmax(250px,300px);grid-template-rows:auto minmax(0,1fr) var(--tabua);gap:10px 12px;max-width:1720px;height:100dvh;padding:12px;align-items:stretch}
+ #tabuleiro{display:contents}
+ #faseAtual{grid-area:1/1;position:static}
+ #painelCasas{grid-area:2/1;overflow:auto;scrollbar-width:thin;scrollbar-color:#6d5b3d transparent;margin-top:-1px}
+ #tabuleiro>article{grid-area:1/2/3/3;width:100%;height:100%;border:1px solid var(--ouro-2);background:#0d202f;box-shadow:none;scrollbar-width:thin;scrollbar-color:#6d5b3d #0d202f}
+ #mapa{width:calc(var(--alto)*.729*var(--z,1))!important;margin:auto;user-select:none}
+ main>aside{grid-area:1/3/3/4;position:static;width:auto;max-height:none;padding:14px;overflow:auto;scrollbar-width:thin;scrollbar-color:#6d5b3d transparent}
+ #atalhos{display:flex;grid-area:1/2/3/3;align-self:end;justify-self:end;z-index:4;margin:0 14px 14px 0;gap:4px}
+ #atalhos button{min-width:40px;height:38px;border-radius:3px;background:#142230f2;border-color:var(--ouro-2)}
+ #atalhos [data-acao=abrirPortal],#atalhos [data-acao=passar]{display:none}
+ #mao{grid-area:3/1/4/4;display:grid;grid-template-columns:minmax(230px,300px) minmax(0,1fr) auto;align-items:center;gap:14px;padding:0 16px;text-align:left}
+ #recursos{justify-content:start}
+ #noticia{margin:7px 0 0;font-size:15px;line-height:1.3}
+ #mao .fan{overflow:visible;padding:0;min-height:0;align-items:center;justify-content:center!important}
+ #mao .mini{width:82px;height:108px;margin:0 -3px}
+ #mao .mini:is(:hover,:focus-visible,.on){transform:translateY(-14px)}
+ #fan:has(>:nth-child(9)) .mini{margin-inline:-13px}
+ #mao .acoes{display:grid;grid-template-columns:repeat(3,auto);gap:7px}
+ #mao .acoes button{margin:0;padding:9px 14px}
+ #mao .acoes #passar{grid-column:1/-1;padding:12px;font-size:17px}
+ main:not(:has(#faseAtual:not(:empty))) #painelCasas{grid-row:1/3}
+ main:has(#mao[hidden]){--tabua:0px}
+}
+@media(pointer:fine) and (min-width:1101px) and (max-width:1300px){
+ main{grid-template-columns:240px minmax(0,1fr) 240px}
+ #mao{grid-template-columns:225px minmax(0,1fr) auto;gap:8px}
+ #mao .acoes button{padding-inline:9px;font-size:15px}
+}
+@media(pointer:fine) and (min-width:1101px) and (max-height:800px){
+ #faseAtual{padding:9px 12px}.vez svg{width:38px}
+ #casas button{padding-block:3px}
+}
+
+/* ---------- celular e tablet ---------- */
+@media(pointer:coarse),(max-width:1100px){
+ #mao{display:flex;flex-direction:column}#mao .fan{order:3}
+ #mao .acoes{margin-top:7px;display:flex;flex-wrap:wrap;justify-content:center;gap:4px}
+ #mao .acoes #passar{display:none}
+ #mao .acoes button{margin:0;padding-inline:16px}
+ #faseAtual{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:12px;padding:8px 10px}
+ #faseAtual ol{margin:0}
+ .vez{gap:8px}.vez svg{width:32px}.vez b{font-size:17px}.vez small{font-size:12px}
+ #painelCasas{grid-column:1}
+ main>aside{grid-area:1/2/3/3}
+ #casas button{font-size:15px;padding:5px 9px}
+ #casas button>svg{width:30px}
+ #mao .mini{height:128px}
+}
+@media(max-width:740px) and (orientation:portrait),(max-width:615px){
+ #painelCasas{margin-top:8px}
+ #faseAtual ol{gap:3px}#faseAtual li{font-size:12px;padding:5px 0 3px}
+ .vez small{display:none}
+ #portal .salas{grid-template-columns:1fr}
+ #config>div{grid-template-columns:54px minmax(0,1fr);gap:5px 10px;padding:9px}
+ #config .brasaoVaga{grid-row:1/4;height:60px}#config .brasaoVaga svg{width:50px}
+ #config .slot{grid-column:2/-1!important;font-size:15px!important}
+ #portal .folha{gap:12px}
+ #mao .mini{height:122px}
+}
+@media (orientation:landscape) and (max-height:560px) and (min-width:616px) and (pointer:coarse){
+ #faseAtual{padding:4px 8px}.vez svg{width:26px}#faseAtual li{padding:3px 0 1px;font-size:12px}
+ #painelCasas{grid-area:5/1}
+ main>aside{grid-area:1/2/6/3}
+}
+
+/* ---------- janelas ---------- */
+dialog::backdrop{background:#04090fd9!important}
+#arena.real,#baia,#compra,#ordemMapa,#conselho,#ordens,#falhaArte{border:1px solid var(--ouro-2);border-radius:4px;background:linear-gradient(#1a2835,#0b131b);box-shadow:0 20px 60px #000b}
+/* quem luta contra quem */
+#batalhaNome,#baia header{gap:0;border-bottom:1px solid var(--ouro-2)}
+#batalhaNome section,#baia header span{padding:11px 16px;justify-items:start;text-align:left;border-top-width:3px;font-size:15px}
+#batalhaNome section+section,#baia header span+span{justify-items:end;text-align:right}
+#batalhaNome section b{font-weight:normal;color:#ecd6b0}
+#batalhaNome section strong{margin:0;justify-self:inherit;font-size:clamp(17px,2.2vw,25px);line-height:1.1}
+#arena.real #batalhaNome small{font-size:14px;letter-spacing:0}
+#arena.real,#baia{padding:0 0 12px}
+#dadosTerra,#dadosMar{background:#0a121a}
+#dadosTerra:empty,#dadosMar:empty{display:grid;grid-template-columns:1fr;place-items:center}
+#dadosTerra:empty::before{content:"Até três dados de cada lado. Empate favorece a defesa.";font-size:15px;color:#a9b6ba}
+#dadosMar:empty::before{content:"Os dados dos dois lados aparecem aqui.";font-size:15px;color:#a9b6ba}
+#arena.real canvas{border-inline:0;border-color:#5a4c33}
+#veredito,#relato{margin:9px 0 5px!important}
+#arena.real #rolarTerra,#baia #salva{padding:11px 30px;font-size:17px;border-radius:3px}
+#arena.real .jogoReal>button:last-child,#baia #cais{background:none;border-color:#5c6a70}
+#arena.real:has(#ocupacao button) :is(#rolarTerra,.jogoReal>button:last-child){display:none}
+#ocupacao:not(:empty){font-size:18px;color:var(--osso)}
+#ocupacao button{background:linear-gradient(#8d3a27,#571f16)!important;border-color:#e6b169!important;font-size:16px}
+.faixas{gap:0}
+.faixas>div{background:linear-gradient(#0d1016b8,#0d1016d9),var(--c);padding:9px 0}
+.motivo{color:#ffe3ac}
+#baia header{display:grid;grid-template-columns:1fr 1fr;padding:0}
+@media(min-width:900px) and (min-height:561px){
+ #arena.real{width:min(96vw,980px,calc(47dvh*2.18))}
+ #baia{width:min(96vw,980px,calc(47dvh*1.78))}
+}
+#arena.real:has(.faixas) canvas{object-fit:cover;object-position:bottom}
+/* comandantes */
+#conselho{border:1px solid var(--ouro-2);padding:20px}
+#conselho>button{padding:7px 14px}
+#oficiais{display:flex;flex-wrap:wrap;justify-content:center;gap:16px}
+#oficiais section{width:min(230px,calc(50% - 8px))}
+#oficiais button.pick:disabled{background:none;border-color:transparent;color:var(--cinza);opacity:1}
+#conselho #oficiais{grid-template-columns:none}
+/* estaleiro */
+#compra{padding:0 0 16px;overflow:hidden}
+#compra h2{margin:0;padding:14px;border-bottom:1px solid var(--ouro-2)}
+#loja svg{width:100%!important;height:170px;margin:0!important;background:linear-gradient(#0000 60%,#0b131b),url(cenarios/mar.webp) center 60%/cover}
+#loja p{margin:10px 18px}
+#compra #loja button{background:linear-gradient(#8d3a27,#571f16);border-color:#e6b169}
+#compra button{padding:10px 18px;border-radius:3px}
+/* objetivo secreto */
+#segredo{border:1px solid var(--ouro-2)!important;background:linear-gradient(#1a2835,#0b131b)!important;color:var(--osso)!important;padding:20px}
+#segredo #donoMeta{color:var(--ouro)!important;text-align:center;font-size:17px}
+#conteudoMeta:empty{height:270px;width:190px;margin:16px auto!important;border-radius:9px;background:radial-gradient(circle,#0000 38px,#d0a26388 39px 40px,#0000 41px),repeating-conic-gradient(from 0deg at 50% 50%,#6f2b20 0 15deg,#5c2119 15deg 30deg);box-shadow:inset 0 0 0 6px #3d1613,inset 0 0 0 8px #d0a263,0 8px 22px #000a;display:grid;place-items:center}
+#conteudoMeta:empty::before{content:"♛";font-size:44px;color:#f3cf8a}
+#segredo button{padding:10px 18px;border-radius:3px}
+#segredo #revelarMeta{background:linear-gradient(#8d3a27,#571f16);border-color:#e6b169}
+/* vitória */
+#vitoria{width:min(92vw,520px);padding:34px 28px 26px;text-align:center;color:var(--osso);border:1px solid var(--ouro);border-radius:4px;background:radial-gradient(ellipse at 50% 0,#7a2f1fcc,#0b131b 66%);box-shadow:0 0 90px #c0612c55,0 20px 60px #000}
+#brasaoVitoria svg{width:128px;margin:auto;filter:drop-shadow(0 8px 14px #000a)}
+#vitoria small{letter-spacing:0;font-size:16px;margin-top:12px}
+#vitoria h2{font-size:clamp(28px,6vw,42px);margin:6px 0 8px;color:#fff0cf}
+#vitoria p{font-size:17px;color:#dcd2bd;margin:0}
+#feitos{list-style:none;display:grid;grid-template-columns:repeat(3,1fr);margin:22px 0;padding:14px 0;border-block:1px solid #6d5b3d;font-size:15px;color:var(--cinza)}
+#feitos b{display:block;font:30px Georgia;color:#ffd88c}
+#vitoria button{padding:12px 24px;border-radius:3px;font-size:17px;margin:3px}
+#vitoria .real{background:linear-gradient(#8d3a27,#571f16);border-color:#e6b169}
+@media(prefers-reduced-motion:no-preference){
+ body:not(.pouco) dialog[open]{animation:surge .2s ease-out}
+ @keyframes surge{from{opacity:0;transform:translateY(10px)}}
+}

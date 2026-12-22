@@ -4,15 +4,18 @@ return {fresh,play,equip,bonusCartas,validSet,spare,route,challenge}})()
 function preparar(){
  portal.className='preparo'
  const opts=(n,start=0)=>Array.from({length:n},(_,i)=>'<option>'+Number(start+i)+'</option>').join('')
- $('pagina').innerHTML='<div class="linha">JOGO OFFLINE</div><h2>Conselho das casas</h2><section id="config"><header><label>Participantes <select id="qtd">'+opts(5,2)+'</select></label><label>Bots <select id="bots"></select></label></header><header>Jogador　·　Casa　·　Comandante</header></section><div id="alertaSetup"></div><button class="real" id="jogarLocal">Começar partida</button><button data-ir="menu">Voltar</button>'
- const campos=(classe,arr)=>'<select class="'+classe+'"><option value="-1">Aleatório</option>'+arr.map((v,i)=>'<option value="'+i+'">'+v+'</option>').join('')+'</select>'
+ $('pagina').innerHTML='<div class="linha">JOGO OFFLINE</div><h2>Conselho das casas</h2><section id="config"><header><label>Participantes <select id="qtd">'+opts(5,2)+'</select></label><label>Bots <select id="bots"></select></label></header></section><div id="alertaSetup" role="alert"></div><div class="lista"><button class="real" id="jogarLocal">Começar partida</button><button class="volta" data-ir="menu">Voltar ao menu</button></div>'
+ const campos=(classe,arr,rotulo)=>'<select aria-label="'+rotulo+'" class="'+classe+'"><option value="-1">'+rotulo+' · sorteio</option>'+arr.map((v,i)=>'<option value="'+i+'">'+v+'</option>').join('')+'</select>'
  const n=()=>+$('qtd').value
  function rotulos(){document.querySelectorAll('#config label.slot').forEach((e,i)=>e.textContent=i<n()-$('bots').value?'Jogador '+(i+1):'Bot '+(i+1-n()+Number($('bots').value)))}
  $('qtd').onchange=()=>{
  $('bots').innerHTML=opts(n());$('bots').value=n()-1
  $('config').querySelectorAll('div').forEach(d=>d.remove())
- for(let i=0;i<n();i++)$('config').insertAdjacentHTML('beforeend','<div><label class="slot"></label>'+campos('hc',casas.map(c=>c[0]))+campos('cc',oficiais.map(c=>c.nome))+'</div>')
- rotulos()}
+ for(let i=0;i<n();i++)$('config').insertAdjacentHTML('beforeend','<div><b class="brasaoVaga"></b><label class="slot"></label>'+campos('hc',casas.map(c=>c[0]),'Casa')+campos('cc',oficiais.map(c=>c.nome),'Comandante')+'</div>')
+ rotulos();brasoes()}
+ function brasoes(){document.querySelectorAll('#config .hc').forEach(el=>{
+ const h=+el.value;el.parentNode.querySelector('.brasaoVaga').innerHTML=h<0?'?':'<svg viewBox="-24 -26 48 55" aria-hidden="true">'+escudo(h)+'</svg>'})}
+ $('config').addEventListener('change',brasoes)
  $('bots').onchange=rotulos;$('qtd').onchange()
  function escolher(cls){
  const ids=Array.from(document.querySelectorAll(cls),el=>+el.value),fixos=ids.filter(i=>i>=0)
@@ -80,20 +83,21 @@ function mao(){
  $('mao').hidden=false
  if(ultimaMao!==turno){marcadas=[];comprando=false;ultimaMao=turno}
  const a=s.hands[h],pode=minhaVez()&&!botVez()&&s.winner==null
- $('faseAtual').textContent=(s.pool?'REFORÇO':s.moved?'REMANEJAMENTO':'ATAQUE')+'　·　'+casas[h][0]+'　·　'+(s.pool?s.pool+' por colocar':s.moved?'Mova para um vizinho aliado':'Escolha uma origem com 2+ tropas')
- $('recursos').textContent=casas[h][0]+'　·　'+s.pool+' reforços　·　'+s.souls[h]+'/6 almas'
+ const fase=s.pool?0:s.moved?2:1
+ $('faseAtual').innerHTML='<div class="vez"><svg viewBox="-22 -23 44 50" aria-hidden="true">'+escudo(h)+'</svg><span><b>Casa '+casas[h][0]+'</b><small>Rodada '+rod()+' · '+escapar(s.players[ownerNet(h)]??'')+'</small></span></div><ol>'+['Reforço','Ataque','Remanejo'].map((n,i)=>'<li'+(i===fase?' aria-current="step"':i<fase?' class="feita"':'')+'>'+n+'</li>').join('')+'</ol>'
+ $('recursos').innerHTML='<span title="Tropas por colocar"><b>'+s.pool+'</b> reforços</span><span class="almas" role="img" aria-label="'+s.souls[h]+' de 6 almas">'+Array.from({length:6},(_,i)=>'<i'+(i<s.souls[h]?' class="cheia"':'')+'></i>').join('')+'</span><span>almas</span>'
  $('manobra').hidden=!pode||!!s.pool||!!s.moved
  if(s.moved&&s.available?.[fonte]===0)fonte=-1;guias()
  $('lojaBtn').disabled=!pode||s.moved
  $('passar').disabled||=!!s.pool
  $('passar').textContent=s.pool?'Distribua os reforços':'Encerrar turno'
- $('noticia').textContent=s.winner!=null?'Vitória da Casa '+casas[s.winner][0]:!pode?'Aguardando '+casas[h][0]:s.pool?'Clique em um território seu para reforçar.':s.moved?'Remanejamento · escolha uma origem e toque em vizinhos aliados.':'Ataque · escolha um território seu com 2 ou mais tropas.'
+ $('noticia').textContent=s.winner!=null?'Vitória da Casa '+casas[s.winner][0]:!pode?'Aguardando '+casas[h][0]:s.pool?'Clique em um território seu para reforçar.':s.moved?'Escolha uma origem e toque em um vizinho aliado para mover tropas.':'Escolha um território seu com 2 ou mais tropas para atacar.'
  $('fan').innerHTML=pode?a.map((id,k)=>{
  const v=(k-(a.length-1)/2)/Math.max(1,(a.length-1)/2)
- return '<button data-card="'+id+'" class="mini '+(marcadas.includes(id)?'on':'')+'" style="--a:'+v*7+'deg;--y:'+v*v*9+'px">'+nome(id)+'<i class="terraArt" style="background-image:url(cenarios/'+Math.floor(id%12/4)+'.webp);background-position:'+id%2*100+'% '+Math.floor(id%4/2)*100+'%"></i><b>'+['♞','⚔','♜'][id%3]+'</b></button>'
+ return '<button data-card="'+id+'" class="mini '+(marcadas.includes(id)?'on':'')+'" style="--a:'+v*7+'deg;--y:'+v*v*9+'px"><em>'+nome(id)+'</em><i class="terraArt" style="background-image:url(cenarios/'+Math.floor(id%12/4)+'.webp);background-position:'+id%2*100+'% '+Math.floor(id%4/2)*100+'%"></i><b>'+['♞','⚔','♜'][id%3]+'</b></button>'
  }).join(''):''
  if(pode){
- $('fan').insertAdjacentHTML('afterbegin','<button class="mini" id="cMeta" style="--a:-9deg;--y:9px">Objetivo<i class="terraArt" style="background-image:url(cenarios/0.webp);background-position:0 100%"></i><b>♛</b></button><button class="mini" id="cEvento" style="--a:-5deg;--y:4px">Evento<i class="terraArt" style="background-image:url(cenarios/2.webp);background-position:0 100%"></i><b>✦</b></button>')
+ $('fan').insertAdjacentHTML('afterbegin','<button class="mini fixa" id="cMeta" style="--a:-9deg;--y:9px"><em>Objetivo</em><i class="terraArt" style="background-image:url(cenarios/0.webp);background-position:0 100%"></i><b>♛</b></button><button class="mini fixa" id="cEvento" style="--a:-5deg;--y:4px"><em>Evento</em><i class="terraArt" style="background-image:url(cenarios/2.webp);background-position:0 100%"></i><b>✦</b></button>')
  $('cMeta').onclick=()=>$('meta').click();$('cEvento').onclick=()=>$('evBtn').click()
  }
  $('fan').hidden=!pode;$('fan').style.display=pode?'flex':'none'
@@ -266,7 +270,7 @@ async function imagensProntas(lista){
 function paineis(i,j,h,d){
  $('batalhaNome').innerHTML=[i,j].map((id,k)=>{
  const e=exercitos[id],n=e.tropas,c=k?d:h
- return '<section style="--c:'+casas[c][1]+'"><b>'+(k?'DEFESA':'ATAQUE')+' · '+casas[c][0]+'</b><strong>'+nome(id)+'</strong><small>'+n+' tropas　·　'+Math.min(3,n-1+k)+' dados</small></section>'
+ return '<section style="--c:'+casas[c][1]+'"><b>'+(k?'DEFESA':'ATAQUE')+' · '+casas[c][0]+'</b><strong>'+nome(id)+'</strong><small>'+n+(n===1?' tropa':' tropas')+'　·　'+Math.min(3,n-1+k)+' dados</small></section>'
  }).join('')
 }
 function somDados(){
@@ -294,3 +298,45 @@ function moverNota(){
 }
 new MutationObserver(moverNota).observe(portal,{attributes:true,attributeFilter:['hidden']})
 moverNota()
+
+// Tela de vitória: espera a janela do combate fechar para não cobrir o resultado.
+let vitoriaVista=false
+function celebrar(){
+ const s=online
+ if(s?.winner==null){vitoriaVista=false;return}
+ if(vitoriaVista)return
+ const aberta=document.querySelector('dialog[open]')
+ if(aberta){aberta.addEventListener('close',celebrar,{once:true});return}
+ vitoriaVista=true
+ const h=s.winner,terras=aliados(h),alvo=s.missoes?.[h]
+ $('brasaoVitoria').innerHTML='<svg viewBox="-24 -26 48 55" aria-hidden="true">'+escudo(h)+'</svg>'
+ $('vencedora').textContent='Casa '+casas[h][0]+' venceu'
+ $('feito').textContent=alvo?.length>1&&alvo.slice(1).every(i=>exercitos[i]?.casa===h)?'Objetivo cumprido: '+alvo[0]+'.':s.order.every(k=>k===h||!aliados(k).length)?'Nenhuma outra casa ficou de pé.':'Objetivo secreto cumprido.'
+ $('feitos').innerHTML=[[terras.length,'territórios'],[terras.reduce((n,i)=>n+exercitos[i].tropas,0),'tropas'],[rod(),'rodadas']].map(([n,t])=>'<li><b>'+n+'</b>'+t+'</li>').join('')
+ $('vitoria').showModal()
+}
+$('verMapa').onclick=()=>$('vitoria').close()
+$('outraPartida').onclick=()=>{const local=online?.local;$('vitoria').close();if(local){portal.hidden=false;preparar()}else telaPortal('menu')}
+
+// No computador: a roda do mouse aproxima no ponto do cursor e arrastar move o mapa.
+{
+ const area=$('mapa').parentElement
+ let pega=null,arrastou=false
+ area.addEventListener('wheel',e=>{
+ if(!matchMedia('(pointer:fine) and (min-width:1101px)').matches)return
+ e.preventDefault()
+ const m=$('mapa'),a=m.getBoundingClientRect(),fx=(e.clientX-a.left)/a.width,fy=(e.clientY-a.top)/a.height
+ zoom(z*(e.deltaY<0?1.18:1/1.18))
+ const b=m.getBoundingClientRect()
+ area.scrollBy(b.left+fx*b.width-e.clientX,b.top+fy*b.height-e.clientY)
+ },{passive:false})
+ area.addEventListener('pointerdown',e=>{arrastou=false;if(e.pointerType==='mouse'&&e.button===0&&z>1)pega=[e.clientX,e.clientY,area.scrollLeft,area.scrollTop]})
+ addEventListener('pointermove',e=>{
+ if(!pega)return
+ const dx=e.clientX-pega[0],dy=e.clientY-pega[1]
+ if(Math.hypot(dx,dy)>5)arrastou=true
+ if(arrastou)area.scrollTo(pega[2]-dx,pega[3]-dy)
+ })
+ addEventListener('pointerup',()=>{pega=null})
+ area.addEventListener('click',e=>{if(arrastou){e.stopPropagation();e.preventDefault();arrastou=false}},true)
+}

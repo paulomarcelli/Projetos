@@ -13,6 +13,10 @@ Abra **dist/Westeros.html** no navegador. O HTML contém imagens e motor local. 
 
 Para servir a interface, use `python3 -m http.server 8080 --directory dist/client` e abra http://localhost:8080. O servidor estático não atende salas. Para salas, o Worker de dist/server/index.js requer a base D1 com binding DB e a migração em drizzle, além dos recursos estáticos de dist/client. Nenhuma credencial é incluída.
 
+## Telas
+
+O visual dos menus, da mesa e das janelas fica em `telas.css`, que a montagem coloca por último na página. No computador a mesa cabe em uma tela: casas à esquerda, mapa ao centro, conselho à direita e cartas na barra de baixo. A roda do mouse aproxima o mapa no ponto do cursor e arrastar move. No celular e no tablet a ordem é fase, mapa, ações, cartas e painéis.
+
 ## Jogar
 
 Escolha Jogar offline e configure os participantes. Toque em território aliado para reforçar. Selecione uma origem e um destino destacado. Use Remanejar para mover uma unidade por clique. Para sair da seleção, toque outra vez na origem. Remanejar encerra os ataques daquele turno.

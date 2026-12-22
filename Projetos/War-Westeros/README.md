@@ -11,7 +11,23 @@ python3 offline.py
 
 Abra **dist/Westeros.html** no navegador. O HTML contém imagens e motor local. O arquivo de origem index.html depende da montagem feita em build.mjs. A trilha original é criada por síntese no navegador.
 
-Para servir a interface, use `python3 -m http.server 8080 --directory dist/client` e abra http://localhost:8080. O servidor estático não atende salas. Para salas, o Worker de dist/server/index.js requer a base D1 com binding DB e a migração em drizzle, além dos recursos estáticos de dist/client. Nenhuma credencial é incluída.
+## Jogar online
+
+```sh
+node build.mjs
+node servidor.mjs
+```
+
+O servidor abre em http://localhost:3000 e usa só o que vem no Node.js 22.13 ou mais novo. As salas ficam em `dados/salas.sqlite` e sobrevivem a um reinício. `PORT` muda a porta e `WAR_DADOS` muda a pasta das salas. Pessoas na mesma rede entram pelo endereço do computador. Para jogar pela internet, o servidor precisa estar hospedado em um endereço público, de preferência com HTTPS.
+
+1. Quem abre a sala digita o nome e recebe um código de 5 caracteres e um link.
+2. Os outros entram pelo link ou digitando o código, até 6 pessoas.
+3. Na sala de espera cada um escolhe a casa e, se quiser, o comandante. Quem abriu a sala inicia, com 2 pessoas ou mais.
+4. Os 36 territórios e a ordem dos turnos são sorteados entre quem entrou.
+
+Recarregar a página volta para a mesma partida, no mesmo navegador. Quem cai perde a vez depois de 60 segundos e sai da partida depois de 10 minutos. Quem sai deixa as terras no mapa. Se todos caírem, a partida espera, e uma sala parada por 24 horas é apagada quando alguém abre outra.
+
+O mesmo motor também roda como Worker: `dist/server/index.js` com uma base D1 no binding `DB`, as migrações de `drizzle` e os arquivos de `dist/client`. O arquivo `dist/Westeros.html` é só para jogar offline.
 
 ## Telas
 
@@ -25,7 +41,7 @@ Cada baixa rende uma alma, até seis. Comprar permite construir por uma alma em 
 
 ## Verificações
 
-Depois de gerar os arquivos, execute os comandos abaixo. Para os testes de navegador, instale o módulo Python playwright e o Chromium em /usr/bin/chromium.
+Depois de gerar os arquivos, execute os comandos abaixo. Para os testes de navegador, instale o módulo Python playwright e o Chromium em /usr/bin/chromium. O teste online usa o playwright do Node.js.
 
 ```sh
 node test.mjs
@@ -33,6 +49,7 @@ python3 testes/interface.py
 python3 testes/repouso.py
 python3 testes/extra.py
 python3 testes/toque.py
+node testes/online.cjs
 ```
 
 [Comparação com Nárnia](docs/COMPARACAO-NARNIA.md) · [Resultados](docs/TESTES.md)

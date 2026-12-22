@@ -10,7 +10,7 @@
 | Opções e recuperação | Passou. Duas entradas de volume, redução de movimento, retomada local, falha provocada no atlas e nova tentativa bem-sucedida. |
 | Tamanhos e toques | Passou. Chromium em 1280×720, 1920×1080 e 390×844. Dez toques no HTML autônomo. Dez requisições em fila com atraso simulado. |
 
-Os testes usam estados controlados, Chromium emulado e persistência simulada para o servidor. Não cobrem aparelhos físicos, uma partida online inteira nem avaliação auditiva. A publicação anterior não foi substituída.
+Os testes usam estados controlados, Chromium emulado e persistência simulada para o servidor. Não cobrem aparelhos físicos nem avaliação auditiva. A publicação anterior não foi substituída.
 
 ## Capturas
 
@@ -25,3 +25,9 @@ Execute `python3 testes/responsivo.py` após o build. O teste usa toque emulado 
 Os cinco testes de navegador e o do motor passaram depois da reforma das telas. Também foram conferidos no HTML autônomo: mesa sem rolagem em 1101×700, 1280×720, 1440×900 e 1920×1080, zoom no cursor, arrasto sem reforçar por engano, tela de vitória depois de uma conquista real e uma rodada completa contra dois bots.
 
 A batalha mostra dados 3D, vermelhos no ataque e amarelos na defesa, que rolam e param no resultado sorteado pelo motor. As esperas de `interface.py` cresceram para acompanhar a animação, e `repouso.py` passou a aceitar os dados parados antes da rolagem. O botão Invocações abre a janela das cartas, ainda vazia: elas entram na lista `invocacoes` de `partida.js`, e o efeito na batalha ainda precisa ser criado.
+
+## Online de 2 a 6 pessoas
+
+`test.mjs` usa um banco SQLite em memória e um relógio simulado: sala, casas repetidas, sétima pessoa recusada, segredo das cartas e dos objetivos, jogadas em série com 2, 3, 4, 5 e 6 pessoas, vez pulada em 60 segundos, saída em 10 minutos e duas jogadas ao mesmo tempo.
+
+`testes/online.cjs` sobe o servidor e abre seis navegadores separados, um deles com tamanho de celular e outro de tablet: convite por link e por código, escolha de casa, reforço e ataque vistos por todos, recarga da página, reinício do servidor, clique durante uma consulta lenta, saída no meio e vitória. Batalha naval e fogo de dragão foram conferidos entre dois navegadores. Tudo rodou no mesmo computador: falta jogar pela internet, com aparelhos reais.

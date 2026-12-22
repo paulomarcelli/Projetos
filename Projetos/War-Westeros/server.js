@@ -1,4 +1,4 @@
-const check=(v,m='Ação indisponível.')=>{if(!v)throw Error(m)}
+const check=(v,m='Ação indisponível.')=>{if(!v)throw Object.assign(Error(m),{jogo:true})}
 function fleet(s){
  if(!s.ships){
  s.ships={}
@@ -46,6 +46,7 @@ function losses(s,before){
  }
  })
 }
+const INICIO={kind:'inicio'}
 function play(s,p,q){
  equip(s)
  const before=s.exercitos.map(e=>({...e})),size=s.order.length
@@ -54,8 +55,13 @@ function play(s,p,q){
  let {turno,ultimo,ordemUsada,exercitos,oficiais,navios,missoes}=s,espionou=-1
  const anotar=()=>{},atual=()=>oficiais.find(c=>c.casa===active()),intacto=i=>navios[i].vida>0
  /*logic*/
+ // Só o servidor chama: sorteia os objetivos no início da partida.
+ if(q===INICIO){
+ do{try{distribuirMetas()}catch{missoes=[]}}while(!s.order.every(k=>missoes[k]))
+ s.missoes=missoes;return
+ }
  const h=s.pick<6?s.pick:active()
- check(s.local||h%s.players.length===p,'Aguarde a sua vez.')
+ check(s.local||s.order.indexOf(h)===p,'Aguarde a sua vez.')
  check(s.winner==null,'Partida encerrada.')
  if(s.pool)check(['deploy','trade','buy','recall'].includes(q.kind),'Distribua os reforços primeiro.')
  if(s.moved)check(['move','pass','transport'].includes(q.kind),'Encerre seu turno.')
@@ -101,7 +107,7 @@ function play(s,p,q){
  }else if(q.kind==='pass'){
  s.moved=false;s.available=null;s.built=false;s.used=[];s.tried=[];s.load={}
  check(!s.pool,'Distribua os reforços primeiro.')
- for(let step=0;step<size;step++){s.turno++;if(aliados(active()).length)break}
+ for(let step=0;step<size;step++){s.turno++;if(aliados(active()).length&&!s.fora?.includes(active()))break}
  supply(s)
  if(Math.floor(s.turno/size)>Math.floor(turno/size)){
  if(!s.deck.length)s.deck=eventos.map((_,i)=>i)
@@ -155,7 +161,7 @@ function play(s,p,q){
  else if(s.ships[k].h!==e.casa){delete s.ships[k];if(spare(s,e.casa)>0){s.ships[k]={h:e.casa,hp:3};s.used.push(+k)}}
  }
  losses(s,before)
- const winner=s.order.find(x=>missoes[x]?.slice(1).every(t=>exercitos[t].casa===x&&exercitos[t].tropas)||aliados(x).length&&s.order.every(k=>k===x||!aliados(k).length))
+ const winner=s.order.find(x=>!s.fora?.includes(x)&&(missoes[x]?.slice(1).every(t=>exercitos[t].casa===x&&exercitos[t].tropas)||aliados(x).length&&s.order.every(k=>k===x||s.fora?.includes(k)||!aliados(k).length)))
  if(winner!=null){s.winner=winner;s.pool=0}
  }
  syncShips(s)
@@ -165,40 +171,136 @@ function fresh(){
  for(let k=35;k;k--){let j=Math.floor(Math.random()*(k+1));[exercitos[k],exercitos[j]]=[exercitos[j],exercitos[k]]}
  return {players:[],started:false,turno:0,pick:0,ultimo:-1,deck:[],fires:[],ordemUsada:-1,missoes:[],exercitos,oficiais:baseOficiais.map(c=>({...c,casa:-1,local:-1,uso:-1})),navios:casas.map(()=>({vida:0,el:{style:{}}}))}
 }
-async function room(db,q){
- const {key,kind}=q
- check(typeof key==='string'&&/^[a-f0-9-]{36}$/.test(key))
- let code=q.code,s,rev=0,create=kind==='create'
- if(create){code=Array.from(crypto.getRandomValues(new Uint8Array(7)),x=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[x%32]).join('');s=fresh()}
+// ---------- salas online ----------
+const TEMPO={ativo:14e3,oculto:80e3,vez:60e3,abandono:600e3,sala:864e5}
+const LETRAS='ABCDEFGHJKMNPQRSTUVWXYZ23456789'
+const temTerras=(s,h)=>s.exercitos.some(e=>e.casa===h&&e.tropas)
+const daVez=s=>s.order[s.turno%s.order.length]
+const livre=(s,campo)=>[0,1,2,3,4,5].find(i=>!s.players.some(u=>u[campo]===i))
+const semLugar=m=>{throw Object.assign(Error(m),{jogo:true,fora:true})}
+function avisar(s,texto){s.aviso={n:(s.aviso?.n||0)+1,texto}}
+function nomeLimpo(v){
+ const n=String(v??'').replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu,'').replace(/\s+/g,' ').trim()
+ check(n,'Digite seu nome.');return [...n].slice(0,20).join('')
+}
+// Cada pessoa comanda uma casa. A ordem dos turnos é sorteada, como em Nárnia.
+function iniciarSala(s,agora){
+ for(let k=s.players.length-1;k;k--){const j=Math.floor(Math.random()*(k+1));[s.players[k],s.players[j]]=[s.players[j],s.players[k]]}
+ const n=s.players.length
+ s.order=s.players.map(u=>u.casa)
+ const cartas=Array.from({length:36},(_,i)=>s.order[i%n])
+ s.exercitos.forEach(e=>{e.casa=cartas.splice(Math.floor(Math.random()*cartas.length),1)[0];e.tropas=1})
+ const vagos=s.oficiais.map((_,i)=>i).filter(i=>!s.players.some(u=>u.cmd===i))
+ s.oficiais.forEach(c=>{c.casa=-2})
+ for(const u of s.players){
+ if(!(u.cmd>=0))u.cmd=vagos.splice(Math.floor(Math.random()*vagos.length),1)[0]
+ Object.assign(s.oficiais[u.cmd],{casa:u.casa,local:s.exercitos.findIndex(e=>e.casa===u.casa)})
+ }
+ equip(s);Object.assign(s,{started:true,pick:6,turno:n,fora:[],n:0,vezDesde:agora})
+ play(s,0,INICIO);supply(s)
+}
+function pular(s,agora){
+ s.pool=0;play(s,s.turno%s.order.length,{kind:'pass'});s.n++;s.vezDesde=agora
+}
+// Quem abandona deixa as terras no mapa, mas não joga mais.
+function abandonar(s,p,agora){
+ const u=s.players[p],vez=daVez(s)===u.casa
+ u.saiu=true;s.fora.push(u.casa);avisar(s,u.name+' deixou a partida.')
+ const vivos=s.order.filter(h=>!s.fora.includes(h)&&temTerras(s,h))
+ if(vivos.length<=1){s.winner=vivos[0]??s.order.find(h=>!s.fora.includes(h))??u.casa;s.pool=0}
+ else if(vez)pular(s,agora)
+}
+// Sem temporizador no servidor: cada consulta confere os prazos de quem caiu.
+function prazos(s,ate,agora){
+ if(!s.started||s.winner!=null)return false
+ const caiu=u=>Math.max(ate[u.key]??0,s.acordou||0)
+ let mudou=false
+ s.players.forEach((u,p)=>{if(s.winner==null&&!u.saiu&&agora-caiu(u)>TEMPO.abandono){abandonar(s,p,agora);mudou=true}})
+ if(s.winner!=null)return mudou
+ const u=s.players[s.turno%s.order.length]
+ if(!u.saiu&&agora-Math.max(caiu(u),s.vezDesde)>TEMPO.vez){avisar(s,u.name+' caiu e perdeu a vez.');pular(s,agora);mudou=true}
+ return mudou
+}
+async function tentar(db,q,agora){
+ const {key,kind}=q,criar=kind==='create'
+ let code=String(q.code??'').trim().toUpperCase(),s,rev=0
+ if(criar){code=Array.from(crypto.getRandomValues(new Uint8Array(5)),x=>LETRAS[x%31]).join('');s=fresh()}
  else{
- check(typeof code==='string'&&/^[A-Z0-9]{7}$/.test(code),'Confira o código de 7 caracteres.')
+ check(/^[A-Z0-9]{5}$/.test(code),'Confira o código de 5 caracteres.')
  const row=await db.prepare('SELECT * FROM rooms WHERE code=?').bind(code).first()
- check(row,'Sala não encontrada.');s=JSON.parse(row.state);rev=row.revision
+ if(!row)semLugar('Sala não encontrada. Confira o código com quem convidou você.')
+ s=JSON.parse(row.state);rev=row.revision
  }
- let p=s.players.findIndex(u=>u.key===key),changed=false
+ const vistos=(await db.prepare('SELECT key,ate FROM presence WHERE code=?').bind(code).all()).results
+ const ate=Object.fromEntries(vistos.map(v=>[v.key,v.ate]))
+ let p=s.players.findIndex(u=>u.key===key&&!u.saiu),mudou=false
+ const marcar=t=>{ate[key]=t;return db.prepare('INSERT INTO presence(code,key,ate) VALUES(?,?,?) ON CONFLICT(code,key) DO UPDATE SET ate=excluded.ate').bind(code,key,t).run()}
+ if(kind==='bye'){if(p>=0)await marcar(agora);return {same:true}}
+ // A mesa inteira saiu e voltou: os prazos recomeçam agora.
+ if(p>=0&&s.started&&s.winner==null&&s.players.every(u=>u.saiu||(ate[u.key]??0)<agora)){s.acordou=agora;mudou=true}
  if(p<0){
- check((create||kind==='join')&&!s.started&&s.players.length<6,'Sala fechada ou lotada.')
- p=s.players.length;s.players.push({key,name:String(q.name||'Jogador').slice(0,20)});changed=true
+ if(!criar&&kind!=='join')semLugar(s.players.some(u=>u.key===key)?'Sua casa já deixou esta partida.':'Você não está nesta sala.')
+ check(!s.started,'A partida desta sala já começou. Peça um novo convite.')
+ check(s.players.length<6,'Esta sala já tem seis jogadores.')
+ const name=nomeLimpo(q.name)
+ p=s.players.length;s.players.push({key,name,casa:livre(s,'casa'),cmd:-1});s.host??=key;mudou=true
+ }else if(kind==='casa'||kind==='cmd'){
+ check(!s.started,'A partida já começou.')
+ const i=q.i,quer=Number.isInteger(i)&&i<6&&i>=(kind==='cmd'?-1:0);check(quer)
+ check(i<0||!s.players.some((u,k)=>k!==p&&u[kind]===i),kind==='casa'?'Essa casa já foi escolhida.':'Esse comandante já foi escolhido.')
+ s.players[p][kind]=i;mudou=true
+ }else if(kind==='leave'){
+ if(!s.started){
+ s.players.splice(p,1)
+ if(!s.players.length){await db.prepare('DELETE FROM rooms WHERE code=?').bind(code).run();return {saiu:true}}
+ if(s.host===key)s.host=s.players[0].key
+ }else if(s.winner==null)abandonar(s,p,agora)
+ else s.players[p].saiu=true
+ mudou=true
+ }else if(kind==='start'){
+ check(s.host===key,'Só quem abriu a sala pode iniciar.');check(!s.started,'A partida já começou.')
+ check(s.players.length>=2,'São necessários pelo menos 2 jogadores.')
+ iniciarSala(s,agora);p=s.players.findIndex(u=>u.key===key);mudou=true
  }else if(!['join','poll'].includes(kind)){
- check(q.rev===rev,'A sala mudou. Tente novamente.')
- if(kind==='start'){check(p===0&&!s.started&&s.players.length>=2);s.started=true}
- else{check(s.started);play(s,p,q)}
- changed=true
+ check(q.rev===rev,'A sala mudou. Tente novamente.');check(s.started)
+ const t=s.turno;play(s,p,q);s.n++;if(s.turno!==t)s.vezDesde=agora
+ mudou=true
  }
- if(changed){
- const r=await (create?db.prepare('INSERT INTO rooms(state,updated,revision,code) VALUES(?,?,?,?)').bind(JSON.stringify(s),Date.now(),rev+1,code):db.prepare('UPDATE rooms SET state=?,updated=?,revision=? WHERE code=? AND revision=?').bind(JSON.stringify(s),Date.now(),rev+1,code,rev)).run()
- check(r.meta.changes,'A sala mudou. Tente novamente.');rev++
+ if(kind!=='leave'){
+ const fim=agora+(q.oculto?TEMPO.oculto:TEMPO.ativo)
+ if(!(ate[key]>agora+7e3)||q.oculto&&ate[key]<agora+65e3)await marcar(fim)
  }
- if(kind==='poll'&&q.rev===rev)return {same:true}
- equip(s);const {deck,players,...safe}=s; safe.hands=s.hands.map((a,i)=>i%players.length===p?a:[])
- safe.missoes=s.missoes.map((m,i)=>i%players.length===p||(eventos[s.ultimo]?.[3]==='espia'&&s.turno%6%players.length===p&&i===(s.turno+1)%6)?m:null)
- return {...safe,p,code,rev,players:players.map(u=>u.name)}
+ if(prazos(s,ate,agora))mudou=true
+ if(mudou){
+ const r=await (criar?db.prepare('INSERT INTO rooms(state,updated,revision,code) VALUES(?,?,?,?)').bind(JSON.stringify(s),agora,rev+1,code):db.prepare('UPDATE rooms SET state=?,updated=?,revision=? WHERE code=? AND revision=?').bind(JSON.stringify(s),agora,rev+1,code,rev)).run()
+ if(!r.meta.changes)return null
+ rev++
+ }
+ if(kind==='leave')return {saiu:true}
+ const on=s.players.map(u=>!u.saiu&&(ate[u.key]??0)>=agora)
+ if(kind==='poll'&&q.rev===rev)return {same:true,on}
+ equip(s)
+ const {deck,players,host,acordou,vezDesde,...visao}=s,minha=players[p].casa
+ const espia=s.started&&eventos[s.ultimo]?.[3]==='espia'&&daVez(s)===minha?s.order[(s.turno+1)%s.order.length]:-1
+ visao.hands=s.hands.map((a,h)=>h===minha?a:[])
+ visao.missoes=s.missoes.map((m,h)=>h===minha||h===espia||h===s.winner?m:null)
+ return {...visao,p,code,rev,on,host:players.findIndex(u=>u.key===host),players:players.map(u=>u.name),gente:players.map(u=>({casa:u.casa,cmd:u.cmd,saiu:!!u.saiu}))}
+}
+async function room(db,q,agora=Date.now()){
+ check(q&&typeof q.key==='string'&&/^[a-f0-9-]{36}$/.test(q.key)&&typeof q.kind==='string')
+ if(q.kind==='create'){
+ await db.prepare('DELETE FROM presence WHERE code IN (SELECT code FROM rooms WHERE updated<?)').bind(agora-TEMPO.sala).run()
+ await db.prepare('DELETE FROM rooms WHERE updated<?').bind(agora-TEMPO.sala).run()
+ }
+ // Duas pessoas ao mesmo tempo: quem perde a corrida lê a sala de novo.
+ for(let k=0;k<5;k++){const r=await tentar(db,q,agora);if(r)return r}
+ check(false,'A sala mudou. Tente novamente.')
 }
 export default {async fetch(req,env){
  const path=new URL(req.url).pathname
  if(path==='/room'&&req.method==='POST'){
  try{let body=await req.text();check(body.length<1000);return Response.json(await room(env.DB,JSON.parse(body)))}
- catch(e){return Response.json({error:e.message.length<64?e.message:'Falha na sala.'},{status:400})}
+ catch(e){if(!e.jogo)console.error(e);return Response.json({error:e.jogo?e.message:'Falha na sala. Tente de novo.',fora:e.fora},{status:400})}
  }
  if(path==='/')return new Response(page,{headers:{'content-type':'text/html;charset=utf-8'}})
  return new Response('404',{status:404})

@@ -280,3 +280,47 @@ dialog::backdrop{background:#04090fd9!important}
  #arena.real .jogoReal>button:last-child{grid-area:7/2}
  #arena.real canvas{grid-row:2/8}
 }
+
+/* Online */
+#portal .salas form{display:grid;gap:12px;align-content:space-between}
+#portal #netError{color:#ffc2a8;min-height:1.4em}
+.saguao{display:grid;gap:12px;width:min(640px,100%);text-shadow:none}
+@media(min-width:1000px){.saguao{width:min(1080px,94vw);grid-template:"a c" auto "b c" auto "b d" 1fr/minmax(0,1fr) minmax(0,1fr);align-items:start}.saguao>:nth-child(1){grid-area:a}.saguao>:nth-child(2){grid-area:b}.saguao>:nth-child(3){grid-area:c}.saguao>:nth-child(4){grid-area:d}}
+#portal.sala small{margin:0;letter-spacing:0;text-align:left}
+#portal.sala .saguao .lista{width:min(400px,100%);justify-self:center}
+#portal.sala .lista p{margin:0 auto}
+#portal.sala section{width:100%;background:#0a141ee0;border:1px solid var(--ouro-2);padding:14px 16px;margin:0;text-align:left;box-sizing:border-box}
+#portal.sala h3{border:0;padding:0;margin:0 0 10px;text-align:left;font:18px Georgia;letter-spacing:0;color:var(--ouro)}
+.convite{display:grid;grid-template-columns:1fr auto;gap:8px 16px;align-items:center}
+.convite small{display:block;color:var(--cinza);font-size:14px}
+#codigoSala{font:bold clamp(34px,7vw,50px)/1.1 Georgia;letter-spacing:.16em;color:#ffe2a6;user-select:all}
+.botoesConvite{display:flex;gap:8px}
+#portal .botoesConvite button{width:auto;min-width:130px;padding:12px 18px;font-size:17px;margin:0}
+#portal #textoLink{grid-column:1/-1;margin:0;max-width:none;font-size:14px;color:var(--cinza);overflow-wrap:anywhere;user-select:all}
+#portal #participantes{list-style:none;margin:0;padding:0;width:auto;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#participantes li{display:flex;align-items:center;gap:10px;min-height:52px;padding:4px 10px;border:1px solid #5a4c33;background:#122230;box-sizing:border-box}
+#participantes svg,.escolhaCasa svg{width:36px;height:40px;flex:none}
+#participantes li span{flex:1;min-width:0}
+#participantes b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:17px;color:var(--osso)}
+#participantes small{color:var(--cinza);font-size:14px}
+#participantes .vaga{justify-content:center;color:var(--cinza);border-style:dashed;background:none}
+.sinal{clip-path:none;background:none;transform:none;flex:none;width:auto;height:auto;font:14px Georgia;white-space:nowrap;color:#9fdca8}
+.sinal::before{content:"●";margin-right:5px}
+.longe .sinal{color:#d8a08c}.longe .sinal::before{content:"○"}
+.escolhaCasa{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+#portal .escolhaCasa button{display:grid;justify-items:center;gap:3px;margin:0;padding:8px 2px;width:auto;font-size:15px;background:#122230;border:1px solid #5a4c33}
+#portal .escolhaCasa button[aria-pressed=true]{border-color:#ffd685;background:#4b2a1c;box-shadow:inset 0 0 0 1px #ffd685}
+#portal .escolhaCasa button:disabled{opacity:.5}
+#portal .escolhaCasa small{text-align:center;font-size:13px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.escolhaCmd{display:flex;align-items:center;gap:12px;margin-top:12px;font-size:16px;color:var(--ouro)}
+.escolhaCmd select{flex:1;max-width:280px;min-height:44px;padding:8px;font:16px Georgia;color:#ffe7bf;background:#162638;border:1px solid #957548}
+#participantes li small{display:block}
+#casas small[data-estado]::after{content:attr(data-estado)}
+#casas .ausente{opacity:.62}
+#avisoRede{position:fixed;z-index:90;left:50%;top:14px;transform:translateX(-50%);max-width:min(92vw,520px);padding:11px 20px;text-align:center;font:17px Georgia;color:#ffe9ba;background:#3b1c14f5;border:1px solid #e6b169;border-radius:4px;box-shadow:0 8px 30px #000a}
+#sairSala{width:min(92vw,440px);padding:20px;text-align:center;color:var(--osso);border:1px solid var(--ouro-2);border-radius:4px;background:linear-gradient(#1a2835,#0b131b)}
+#sairSala::backdrop{background:#030710cb}
+#sairSala h2{margin:0 0 8px}
+#sairSala button{min-height:44px;padding:9px 26px;margin:8px 5px 0;color:#f6dfab;border:1px solid #957548;border-radius:3px;background:#1b2c3b}
+#confirmarSaida{background:linear-gradient(#8d3a27,#571f16)!important}
+@media(max-width:620px){body:has(#portal.sala:not([hidden])) #nota{display:none}#portal #participantes{grid-template-columns:1fr}#participantes .vaga+.vaga{display:none}.escolhaCasa{grid-template-columns:repeat(3,1fr)}.convite{grid-template-columns:1fr}#portal .botoesConvite button{width:auto;min-width:130px;flex:1}}

@@ -11,14 +11,14 @@ for _ in range(10):p.touchscreen.tap(x,y)
 assert E('online.pool===0&&online.exercitos[8].tropas===11')
 print('HTML único, 10 toques no mapa OK')
 E("""()=>{
- online.exercitos[8].tropas=1;online.pool=10;online.local=false;online.p=0;online.players=['A','B'];online.order=[0,1];online.turno=2
+ online.exercitos[8].tropas=1;online.pool=10;online.local=false;online.p=0;online.players=['A','B'];online.on=[true,true];online.gente=[{},{}];online.n=0;online.order=[0,1];online.turno=2
  online.exercitos[8].casa=0
  const room=structuredClone(online)
  window.fetch=async(url,args)=>{
  const q=JSON.parse(args.body)
  await new Promise(f=>setTimeout(f,30))
  if(q.kind==='poll')return {json:()=>({same:true})}
- motor.play(room,0,q);room.rev++
+ motor.play(room,0,q);room.rev++;room.n++
  return {json:()=>structuredClone(room)}
  }
  renderNet()

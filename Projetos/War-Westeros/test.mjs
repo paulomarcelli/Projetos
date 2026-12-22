@@ -1,28 +1,97 @@
 import fs from 'node:fs'
 import assert from 'node:assert/strict'
 const {room,play,fresh,equip,vizinhos,losses,validSet}=await import('data:text/javascript;base64,'+Buffer.from(fs.readFileSync('dist/server/index.js','utf8')+'\nexport {room,play,fresh,equip,vizinhos,losses,validSet}').toString('base64'))
-let row
-const db={prepare(){return {bind(state,updated,revision){return {first:()=>row,run:()=>{row={state,revision};return {meta:{changes:1}}}}}}}}
-let code,rev
-const keys=Array.from({length:6},()=>crypto.randomUUID())
-async function go(h,kind,i,j){let r=await room(db,{code,rev,key:keys[h],kind,i,j});code=r.code;rev=r.rev;return r}
-await go(0,'create')
-for(let i=1;i<6;i++)await go(i,'join')
-await go(0,'start')
-await assert.rejects(go(1,'pick',0,1))
-for(let i=0;i<6;i++)await go(i,'pick',i,i)
-for(let i=0;i<6;i++){let s=await go(i,'join');assert.equal(s.missoes.filter(Boolean).length,1);assert(s.missoes[i])}
-let init=await go(0,'join')
-assert(init.exercitos.every(e=>e.tropas===1))
-assert(init.navios.every(n=>!n.vida))
-assert.equal(init.pool,3)
-await assert.rejects(go(0,'buy',0))
-for(let i=0;i<180;i++){
- const h=i%6
- let s=await go(h,'join')
- if(s.pool)await go(h,'deploy',s.exercitos.findIndex(e=>e.casa===h),s.pool)
- await go(h,'pass')
+const {DatabaseSync}=await import('node:sqlite')
+const base=new DatabaseSync(':memory:')
+for(const f of fs.readdirSync('drizzle').sort())base.exec(fs.readFileSync('drizzle/'+f,'utf8'))
+const db={prepare:sql=>({bind:(...v)=>({first:async()=>base.prepare(sql).get(...v)??null,all:async()=>({results:base.prepare(sql).all(...v)}),run:async()=>({meta:{changes:Number(base.prepare(sql).run(...v).changes)}})})})}
+let agora=1e12
+const novaSala=()=>{
+ const m={code:'',rev:0,keys:Array.from({length:7},()=>crypto.randomUUID())}
+ m.vai=async(k,kind,i,j,mais)=>{const r=await room(db,{code:m.code,rev:m.rev,key:m.keys[k],name:'J'+k,kind,i,j,...mais},agora);if(r.code){m.code=r.code;m.rev=r.rev}return r}
+ // quem está na vez, pelo número da pessoa que entrou
+ m.vez=s=>Number(s.players[s.turno%s.order.length].slice(1))
+ return m
 }
+// sala de espera
+{
+ const m=novaSala();let r=await m.vai(0,'create')
+ assert.match(m.code,/^[A-HJKMNP-Z2-9]{5}$/);assert.equal(r.host,0);assert.equal(r.gente[0].casa,0)
+ await assert.rejects(m.vai(0,'start'),/2 jogadores/)
+ await assert.rejects(m.vai(1,'join',null,null,{name:' \u200b '}),/nome/)
+ await assert.rejects(m.vai(1,'poll'),/não está/)
+ r=await m.vai(1,'join',null,null,{code:m.code.toLowerCase()});assert.deepEqual(r.players,['J0','J1']);assert.equal(r.gente[1].casa,1)
+ await assert.rejects(m.vai(1,'casa',0),/já foi escolhida/);await assert.rejects(m.vai(1,'casa',9))
+ r=await m.vai(1,'casa',4);assert.equal(r.gente[1].casa,4)
+ await m.vai(0,'cmd',3);await assert.rejects(m.vai(1,'cmd',3),/comandante/)
+ await assert.rejects(m.vai(1,'start'),/abriu a sala/)
+ for(let k=2;k<6;k++)await m.vai(k,'join')
+ await assert.rejects(m.vai(6,'join'),/seis/)
+ assert.deepEqual(await m.vai(0,'leave'),{saiu:true})
+ r=await m.vai(1,'poll');assert.equal(r.host,0);assert.equal(r.players[0],'J1');assert.equal(r.players.length,5)
+ // presença
+ assert((await m.vai(2,'join')).on.every(Boolean));agora+=20e3
+ r=await m.vai(1,'join');assert.equal(r.on.filter(Boolean).length,1)
+ r=await m.vai(3,'poll',null,null,{oculto:true});agora+=40e3;r=await m.vai(1,'join');assert.deepEqual(r.on,[true,false,true,false,false])
+ await m.vai(3,'bye');agora++;assert.equal((await m.vai(1,'join')).on[2],false)
+ assert(!JSON.stringify(r).includes(m.keys[2]));assert(!('deck' in r))
+ const antes=m.keys[1];r=await m.vai(1,'start');assert.equal(r.started,true)
+ assert.deepEqual([...r.order].sort(),[1,2,3,4,5].map(x=>x).sort());assert(r.oficiais.filter(c=>c.casa>=0).length===5)
+ await assert.rejects(m.vai(6,'join'),/já começou/)
+ assert.equal(antes,m.keys[1])
+}
+// partidas inteiras de 2 a 6 pessoas, com segredo, vez e prazos
+let jogadas=0,vitorias=0
+for(let n=2;n<=6;n++){
+ const m=novaSala();await m.vai(0,'create');for(let k=1;k<n;k++)await m.vai(k,'join')
+ let s=await m.vai(0,'start')
+ assert.equal(s.exercitos.length,36);assert.equal(new Set(s.exercitos.map(e=>e.casa)).size,n)
+ for(let k=0;k<n;k++){
+ const v=await m.vai(k,'join');assert.equal(v.players[v.p],'J'+k)
+ assert.equal(v.missoes.filter(Boolean).length,1+(0));assert(v.missoes[v.order[v.p]])
+ assert(v.hands.every((a,h)=>h===v.order[v.p]||!a.length))
+ }
+ const outro=(m.vez(s)+1)%n
+ await assert.rejects(m.vai(outro,'pass'),/sua vez/)
+ await assert.rejects(m.vai(m.vez(s),'inicio'));await assert.rejects(m.vai(m.vez(s),'pass'),/reforços/)
+ for(let turno=0;turno<60&&s.winner==null;turno++){
+ const k=m.vez(s),h=s.order[s.turno%n]
+ s=await m.vai(k,'join')
+ const minhas=()=>s.exercitos.map((e,i)=>e.casa===h&&e.tropas?i:-1).filter(i=>i>=0)
+ if(s.pool)s=await m.vai(k,'deploy',minhas()[turno%minhas().length],s.pool)
+ for(let g=0;g<4&&s.winner==null;g++){
+ const par=minhas().filter(i=>s.exercitos[i].tropas>1).flatMap(i=>[...vizinhos[i]].filter(j=>s.exercitos[j].casa!==h&&s.exercitos[j].tropas).map(j=>[i,j]))[0]
+ if(!par)break
+ s=await m.vai(k,'land',...par);jogadas++
+ }
+ if(s.winner==null)s=await m.vai(k,'pass')
+ }
+ if(s.winner!=null){vitorias++;s=await m.vai(n-1,'join');assert(s.missoes[s.winner])}
+}
+// quedas: pula a vez em 60 s, abandona em 10 min, e a mesa que saiu inteira volta sem punição
+{
+ const m=novaSala();await m.vai(0,'create');await m.vai(1,'join');await m.vai(2,'join')
+ let s=await m.vai(0,'start');const caiu=m.vez(s),fica=[0,1,2].filter(k=>k!==caiu),turno=s.turno
+ const anda=async ms=>{for(let x=0;x<ms;x+=5e3){agora+=5e3;for(const k of fica)s=await m.vai(k,'join')}}
+ await anda(70e3);assert.equal(s.turno,turno)
+ await anda(10e3);assert.equal(s.turno,turno+1);assert.match(s.aviso.texto,/perdeu a vez/);assert(s.pool>0)
+ const volta=await m.vai(caiu,'join');assert.equal(volta.on.filter(Boolean).length,3)
+ await anda(20e3)
+ for(let x=0;x<130;x++){await anda(5e3);if(s.fora.length)break}
+ assert.equal(s.fora.length,1);assert.equal(s.winner,undefined);assert.match(s.aviso.texto,/deixou/)
+ await assert.rejects(m.vai(caiu,'poll'),/já deixou/)
+ const terras=s.exercitos.filter(e=>e.casa===s.fora[0]).length;assert(terras>0)
+ agora+=36e5;s=await m.vai(fica[0],'join');assert.equal(s.fora.length,1);assert.equal(s.winner,undefined)
+ await m.vai(fica[1],'join');await m.vai(fica[1],'leave')
+ s=await m.vai(fica[0],'join');assert.equal(s.winner,s.order[s.p])
+}
+// duas ações com a mesma versão: só a primeira vale
+{
+ const m=novaSala();await m.vai(0,'create');await m.vai(1,'join');const s=await m.vai(0,'start'),k=m.vez(s),i=s.exercitos.findIndex(e=>e.casa===s.order[s.turno%2])
+ const q={code:m.code,rev:m.rev,key:m.keys[k],kind:'deploy',i,j:1}
+ const rs=await Promise.allSettled([room(db,q,agora),room(db,q,agora)]);assert.equal(rs.filter(r=>r.status==='fulfilled').length,1)
+}
+const rev=jogadas
 let s=equip(fresh())
 Object.assign(s,{local:true,pick:6,turno:6,players:[],missoes:[]})
 let j=[...vizinhos[0]][0]
@@ -42,7 +111,7 @@ assert.throws(()=>run('trade',[0,1,3]))
 assert(validSet([0,3,6]))
 run('trade',[0,1,2]);assert.equal(s.pool,4)
 run('deploy',0,4);run('maneuver');run('move',0,[j,1]);assert.throws(()=>run('move',j,[0,1]));assert.throws(()=>run('land',0,j))
-console.log('OK',rev)
+console.log('OK',rev,'ataques online,',vitorias,'vitórias')
 function fleetGame(){
  const s=equip(fresh());Object.assign(s,{local:true,pick:6,turno:6,missoes:[]})
  s.exercitos[0]={casa:0,tropas:6};s.exercitos[25]={casa:1,tropas:1}

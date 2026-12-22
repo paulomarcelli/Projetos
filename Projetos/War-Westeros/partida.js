@@ -82,29 +82,29 @@ function mao(){
  if(!s?.started||s.pick<6)return
  $('mao').hidden=false
  if(ultimaMao!==turno){marcadas=[];comprando=false;ultimaMao=turno}
- const a=s.hands[h],pode=minhaVez()&&!botVez()&&s.winner==null
+ const eu=minhaCasa(),a=s.hands[eu],pode=minhaVez()&&!botVez()&&s.winner==null,ver=pode||!s.local&&s.winner==null
  const fase=s.pool?0:s.moved?2:1
  $('faseAtual').innerHTML='<div class="vez"><svg viewBox="-22 -23 44 50" aria-hidden="true">'+escudo(h)+'</svg><span><b>Casa '+casas[h][0]+'</b><small>Rodada '+rod()+' · '+escapar(s.players[ownerNet(h)]??'')+'</small></span></div><ol>'+['Reforço','Ataque','Remanejo'].map((n,i)=>'<li'+(i===fase?' aria-current="step"':i<fase?' class="feita"':'')+'>'+n+'</li>').join('')+'</ol>'
- $('recursos').innerHTML='<span title="Tropas por colocar"><b>'+s.pool+'</b> reforços</span><span class="almas" role="img" aria-label="'+s.souls[h]+' de 6 almas">'+Array.from({length:6},(_,i)=>'<i'+(i<s.souls[h]?' class="cheia"':'')+'></i>').join('')+'</span><span>almas</span>'
+ $('recursos').innerHTML='<span title="Tropas por colocar"><b>'+s.pool+'</b> reforços</span><span class="almas" role="img" aria-label="'+s.souls[eu]+' de 6 almas">'+Array.from({length:6},(_,i)=>'<i'+(i<s.souls[eu]?' class="cheia"':'')+'></i>').join('')+'</span><span>almas</span>'
  $('manobra').hidden=!pode||!!s.pool||!!s.moved
  if(s.moved&&s.available?.[fonte]===0)fonte=-1;guias()
  $('lojaBtn').disabled=!pode||s.moved
  $('passar').disabled||=!!s.pool
  $('passar').textContent=s.pool?'Distribua os reforços':'Encerrar turno'
- $('noticia').textContent=s.winner!=null?'Vitória da Casa '+casas[s.winner][0]:!pode?'Aguardando '+casas[h][0]:s.pool?'Clique em um território seu para reforçar.':s.moved?'Escolha uma origem e toque em um vizinho aliado para mover tropas.':'Escolha um território seu com 2 ou mais tropas para atacar.'
- $('fan').innerHTML=pode?a.map((id,k)=>{
+ $('noticia').textContent=s.winner!=null?'Vitória da Casa '+casas[s.winner][0]:!pode?'Vez de '+(s.local?casas[h][0]:s.players[ownerNet(h)]+' ('+casas[h][0]+')')+'.':s.pool?'Clique em um território seu para reforçar.':s.moved?'Escolha uma origem e toque em um vizinho aliado para mover tropas.':'Escolha um território seu com 2 ou mais tropas para atacar.'
+ $('fan').innerHTML=ver?a.map((id,k)=>{
  const v=(k-(a.length-1)/2)/Math.max(1,(a.length-1)/2)
  return '<button data-card="'+id+'" class="mini '+(marcadas.includes(id)?'on':'')+'" style="--a:'+v*7+'deg;--y:'+v*v*9+'px"><em>'+nome(id)+'</em><i class="terraArt" style="background-image:url(cenarios/'+Math.floor(id%12/4)+'.webp);background-position:'+id%2*100+'% '+Math.floor(id%4/2)*100+'%"></i><b>'+['♞','⚔','♜'][id%3]+'</b></button>'
  }).join(''):''
- if(pode){
+ if(ver){
  $('fan').insertAdjacentHTML('afterbegin','<button class="mini fixa" id="cMeta" style="--a:-9deg;--y:9px"><em>Objetivo</em><i class="terraArt" style="background-image:url(cenarios/0.webp);background-position:0 100%"></i><b>♛</b></button><button class="mini fixa" id="cEvento" style="--a:-5deg;--y:4px"><em>Evento</em><i class="terraArt" style="background-image:url(cenarios/2.webp);background-position:0 100%"></i><b>✦</b></button>')
  $('cMeta').onclick=()=>$('meta').click();$('cEvento').onclick=()=>$('evBtn').click()
  }
- $('fan').hidden=!pode;$('fan').style.display=pode?'flex':'none'
+ $('fan').hidden=!ver;$('fan').style.display=ver?'flex':'none'
  $('fan').style.justifyContent=(a.length+2)*81>$('mao').clientWidth?'start':'center'
  $('trocaBtn').disabled=!pode||s.moved||!motor.validSet(marcadas)
  $('trocaBtn').textContent='Trocar '+marcadas.length+'/3 · +'+motor.bonusCartas(s.trades)
- $('fan').querySelectorAll('[data-card]').forEach(b=>b.onclick=()=>{let i=+b.dataset.card;if(marcadas.includes(i))marcadas=marcadas.filter(x=>x!==i);else if(marcadas.length<3)marcadas.push(i);mao()})
+ $('fan').querySelectorAll('[data-card]').forEach(b=>b.onclick=()=>{if(!pode)return;let i=+b.dataset.card;if(marcadas.includes(i))marcadas=marcadas.filter(x=>x!==i);else if(marcadas.length<3)marcadas.push(i);mao()})
  $('trocaBtn').onclick=()=>{const trio=marcadas;marcadas=[];sendNet('trade',trio)}
  $('lojaBtn').onclick=()=>{
  const ports=aliados(h).filter(i=>i in portas&&!s.ships[i])
@@ -352,12 +352,12 @@ function celebrar(){
  const h=s.winner,terras=aliados(h),alvo=s.missoes?.[h]
  $('brasaoVitoria').innerHTML='<svg viewBox="-24 -26 48 55" aria-hidden="true">'+escudo(h)+'</svg>'
  $('vencedora').textContent='Casa '+casas[h][0]+' venceu'
- $('feito').textContent=alvo?.length>1&&alvo.slice(1).every(i=>exercitos[i]?.casa===h)?'Objetivo cumprido: '+alvo[0]+'.':s.order.every(k=>k===h||!aliados(k).length)?'Nenhuma outra casa ficou de pé.':'Objetivo secreto cumprido.'
+ $('feito').textContent=alvo?.length>1&&alvo.slice(1).every(i=>exercitos[i]?.casa===h)?'Objetivo cumprido: '+alvo[0]+'.':s.order.every(k=>k===h||s.fora?.includes(k)||!aliados(k).length)?s.fora?.length?'As outras casas deixaram a disputa.':'Nenhuma outra casa ficou de pé.':'Objetivo secreto cumprido.'
  $('feitos').innerHTML=[[terras.length,'territórios'],[terras.reduce((n,i)=>n+exercitos[i].tropas,0),'tropas'],[rod(),'rodadas']].map(([n,t])=>'<li><b>'+n+'</b>'+t+'</li>').join('')
  $('vitoria').showModal()
 }
 $('verMapa').onclick=()=>$('vitoria').close()
-$('outraPartida').onclick=()=>{const local=online?.local;$('vitoria').close();if(local){portal.hidden=false;preparar()}else telaPortal('menu')}
+$('outraPartida').onclick=()=>{const local=online?.local;$('vitoria').close();if(!local){location.assign(location.pathname);return}if(local){portal.hidden=false;preparar()}else telaPortal('menu')}
 
 // No computador: a roda do mouse aproxima no ponto do cursor e arrastar move o mapa.
 {

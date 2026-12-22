@@ -801,7 +801,7 @@ $('reset').onclick=()=>{zoom(1);mostrar();$('mapa').parentElement.scrollTo(0,0)}
 $('mar').onclick=()=>mostrar(-1,-1,!naval)
 mostrar()
 let mirando=false,pendente=null,queimando=false
-const aviso=$('avisoFogo'),proxima=()=>online?.local?6:oficiais.filter(c=>c.casa>=0).length
+const aviso=$('avisoFogo'),proxima=()=>online?.pick===6?6:oficiais.filter(c=>c.casa>=0).length
 const atual=()=>oficiais.find(c=>c.casa===active()),rod=()=>1+Math.floor(turno/numCasas())
 function statusCarta(c){
  if(impedeVoo())return 'Voos suspensos nesta rodada'
@@ -820,7 +820,7 @@ function painel(){
  }
  $('oficiais').innerHTML=oficiais.map((c,i)=>`<section style="--tom:${['#772215','#384f32','#4b597b','#502039','#996526','#791622'][i]}"><button class="flip" aria-pressed="false"><span><small>COMANDANTE</small><i style="background-position:${i%2*100}% ${Math.floor(i/2)*50}%"></i><b>${c.nome}</b><em>◆　${dragoes[c.montaria][0]}　◆</em></span><span><small>${c.nome}</small><b>Fogo de dragão</b>Elimine até ${danoVoo()} tropa(s) em qualquer território${["nevoa","fogo"].includes(regra())?"":" ou destrua 1 navio"}.<br>O território arde por uma rodada.<em>Uma vez por rodada, a partir da 5ª.</em><strong>${statusCarta(c)}</strong></span></button><button class="pick" ${c.casa>=0?'disabled':''}>${c.casa<0?'Escolher':casas[c.casa][0]+' · '+(c.local<0?'Reserva':nome(c.local))}</button></section>`).join('')
  Array.from($('oficiais').children).forEach((el,i)=>{
- if(online?.local&&oficiais[i].casa<0){el.style.display='none';return}
+ if(online?.pick===6&&oficiais[i].casa<0){el.style.display='none';return}
  const b=el.firstChild;b.onclick=()=>b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true')
  el.lastChild.onclick=()=>{$('conselho').close();pendente=oficiais[i];mirar('Posicione '+pendente.nome+' em qualquer território.')}
  })
@@ -1102,7 +1102,7 @@ segredo.onclose=esconder
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&segredo.open){esconder();segredo.close()}})
 function consultar(espiar){
  if(proxima()<casas.length||espiar&&(regra()!=='espia'||espionou===turno))return
- const h=active(),j=active(Number(espiar))
+ const h=espiar?active():minhaCasa(),j=espiar?active(1):h
  esconder()
  $('donoMeta').textContent='Só para '+casas[h][0]+' · '+(espiar?'Espiar '+casas[j][0]:'Seu objetivo')
  $('revelarMeta').onclick=()=>{
@@ -1629,7 +1629,7 @@ function telaPortal(k){
 $('pagina').onclick=e=>{
  const k=e.target.closest('[data-ir]')?.dataset.ir
  if(!k)return
- if(k==='preparo')return preparar();if(k==='online')return formNet();if(k==='exit')return location.assign('/');if(k==='treino')return $('treinar').click()
+ if(k==='preparo')return preparar();if(k==='online')return formNet('');if(k==='exit')return online&&!online.local?pedirSaida():location.assign('/');if(k==='treino')return $('treinar').click()
  if(k==='cartas')return exibirEv(true)
  if(k==='som'){$('somVoo').click();return telaPortal('ajuste')}
  if(k==='poeira'){particulas=!particulas;portal.querySelector('.poeira').hidden=!particulas;return telaPortal('ajuste')}
@@ -1648,58 +1648,166 @@ $('pagina').onclick=e=>{
 $('abrirPortal').onclick=()=>{cancelar();telaPortal('menu')}
 document.body.classList.toggle('pouco',reduzir.matches);telaPortal('capa')
 const invite=new URLSearchParams(location.search).get('sala')||''
-let busyNet=false,waitingNet=false
-const ownerNet=h=>online.local?online.order.indexOf(h):h%online.players.length
+let emConsulta=false,busyNet=false,waitingNet=false
+const ownerNet=h=>online.order.indexOf(h)
+// Casa de quem está vendo: online, a sua; no mesmo aparelho, a da vez.
+const minhaCasa=()=>online&&!online.local&&online.order?online.order[online.p]:active()
 const activeNet=()=>online.pick<6?online.pick:online.order[online.turno%online.order.length]
-function formNet(){
+const guardar=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage[k]=v}catch{}}
+const lido=k=>{try{return localStorage[k]||''}catch{return ''}}
+const linkSala=()=>location.origin+location.pathname+'?sala='+online.code
+async function copiar(texto){
+ try{await navigator.clipboard.writeText(texto);return true}
+ catch{
+ const a=document.createElement('textarea');a.value=texto;a.readOnly=true;a.style.cssText='position:fixed;opacity:0'
+ document.body.append(a);a.select();let ok=false;try{ok=document.execCommand('copy')}catch{}a.remove();return ok
+ }
+}
+function formNet(codigo=invite){
  portal.hidden=false;portal.className='menu'
- $('pagina').innerHTML='<div class="linha">WESTEROS</div><h2>Jogar online</h2><div class="salas"><label class="nomeSala">Seu nome<input id="apelido" maxlength="20" autocomplete="nickname"></label><section><h3>Abrir uma sala</h3><p>Você recebe um código para convidar de 1 a 5 pessoas.</p><button class="real" id="criar">Criar sala</button></section><section><h3>Entrar em uma sala</h3><label>Código da sala<input id="codigo" maxlength="7" autocomplete="off"></label><button id="entrar">Entrar</button></section></div><p id="netError" role="alert"></p><div class="lista"><button class="volta" data-ir="menu">Voltar ao menu</button></div>'
- $('apelido').value=localStorage.warName||''
- $('codigo').value=invite.toUpperCase()
- $('criar').onclick=()=>sendNet('create');$('entrar').onclick=()=>sendNet('join')
+ const entrar='<form id="formEntrar"><h3>'+(codigo?'Você foi convidado':'Tenho um código')+'</h3><label>Código da sala<input id="codigo" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="netError"></label><button class="'+(codigo?'real':'')+'" id="entrar">Entrar na sala</button></form>'
+ const criar='<form id="formCriar"><h3>Abrir uma sala</h3><p>Você recebe um código e um link para convidar até 5 pessoas.</p><button class="'+(codigo?'':'real')+'" id="criar">Criar sala</button></form>'
+ $('pagina').innerHTML='<div class="linha">ONLINE · 2 A 6 JOGADORES</div><h2>'+(codigo?'Entrar na sala':'Jogar online')+'</h2><div class="salas"><label class="nomeSala">Seu nome<input id="apelido" maxlength="20" autocomplete="nickname" aria-describedby="netError"></label>'+(codigo?entrar+criar:criar+entrar)+'</div><p id="netError" role="alert"></p><div class="lista"><button class="volta" data-ir="menu">Voltar ao menu</button></div>'
+ $('apelido').value=lido('warName')
+ $('codigo').value=codigo.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,5)
+ $('codigo').oninput=e=>{e.target.value=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,'')}
+ const enviar=tipo=>e=>{
+ e.preventDefault()
+ const falta=!$('apelido').value.trim()?['apelido','Digite seu nome.']:tipo==='join'&&$('codigo').value.length!==5?['codigo','O código tem 5 caracteres.']:null
+ if(falta){$('netError').textContent=falta[1];$(falta[0]).focus();return}
+ $('netError').textContent='';sendNet(tipo)
+ }
+ $('formCriar').onsubmit=enviar('create');$('formEntrar').onsubmit=enviar('join')
 }
 function lobby(){
- $('pagina').innerHTML='<div class="linha">CÓDIGO DA SALA</div><h2>'+online.code+'</h2><div id="participantes"></div><p>De 2 a 6 jogadores. As seis casas são distribuídas em ordem.</p><div class="lista"><button id="linkSala">Copiar convite</button><button id="startNet" class="real">Iniciar partida</button><button id="sairNet">Sair da tela</button></div><small id="netError"></small>'
- $('participantes').innerHTML=online.players.map((n,i)=>'<p>'+escapar(n)+(i===online.p?' (você)':'')+' · '+casas.filter((_,h)=>ownerNet(h)===i).map(c=>c[0]).join(', ')+'</p>').join('')
- $('linkSala').onclick=async()=>{try{await navigator.clipboard.writeText(location.href);$('linkSala').textContent='Convite copiado'}catch{$('netError').textContent=location.href}}
- $('startNet').hidden=online.p!==0;$('startNet').disabled=online.players.length<2;$('startNet').onclick=()=>sendNet('start')
- $('sairNet').onclick=()=>location.assign('/')
+ const s=online,eu=s.gente[s.p],dono=s.host===s.p,foco=document.activeElement?.id
+ portal.hidden=false;portal.className='menu sala'
+ const brasao=h=>'<svg viewBox="-24 -26 48 55" aria-hidden="true">'+escudo(h)+'</svg>'
+ $('pagina').innerHTML='<div class="linha">SALA DE ESPERA</div><h2>Reúna o conselho</h2>'
+ +'<div class="saguao"><section class="convite"><div><small>Código da sala</small><b id="codigoSala" aria-label="'+s.code.split('').join(' ')+'">'+s.code+'</b></div><div class="botoesConvite"><button class="real" id="linkSala">Copiar link</button>'+(navigator.share?'<button id="enviarSala">Enviar</button>':'')+'</div><p id="textoLink">'+escapar(linkSala())+'</p></section>'
+ +'<section><h3>Jogadores · '+s.players.length+' de 6</h3><ul id="participantes">'+s.players.map((n,i)=>'<li data-pessoa="'+i+'">'+brasao(s.gente[i].casa)+'<span><b>'+escapar(n)+'</b><small>'+casas[s.gente[i].casa][0]+(i===s.p?' · você':'')+(i===s.host?' · abriu a sala':'')+'</small></span><i class="sinal"></i></li>').join('')+Array.from({length:6-s.players.length},()=>'<li class="vaga">Vaga livre</li>').join('')+'</ul></section>'
+ +'<section><h3>Sua casa</h3><div class="escolhaCasa" role="group" aria-label="Sua casa">'+casas.map((c,h)=>{const k=s.gente.findIndex(g=>g.casa===h),outro=k>=0&&k!==s.p;return '<button id="casa'+h+'" data-casa-sala="'+h+'" aria-pressed="'+(k===s.p)+'" '+(outro?'disabled':'')+'>'+brasao(h)+c[0]+'<small>'+(outro?escapar(s.players[k]):k===s.p?'Sua':'Livre')+'</small></button>'}).join('')+'</div>'
+ +'<label class="escolhaCmd">Comandante<select id="cmdSala"><option value="-1">Sorteio</option>'+oficiais.map((c,i)=>'<option value="'+i+'" '+(s.gente.some((g,k)=>k!==s.p&&g.cmd===i)?'disabled':'')+'>'+c.nome+'</option>').join('')+'</select></label></section><div class="lista"><small id="netError" role="alert"></small>'+(dono?'<button id="startNet" class="real" '+(s.players.length<2?'disabled':'')+'>Iniciar partida</button>'+(s.players.length<2?'<p>É preciso pelo menos 2 jogadores.</p>':''):'<p role="status">Aguardando '+escapar(s.players[s.host]??'quem abriu a sala')+' iniciar a partida…</p>')+'<button id="sairNet" class="volta">Sair da sala</button></div></div>'
+ $('cmdSala').value=eu.cmd;$('cmdSala').onchange=e=>sendNet('cmd',+e.target.value)
+ document.querySelectorAll('[data-casa-sala]').forEach(b=>b.onclick=()=>{if(b.getAttribute('aria-pressed')!=='true')sendNet('casa',+b.dataset.casaSala)})
+ $('linkSala').onclick=async()=>{$('linkSala').textContent=await copiar(linkSala())?'Link copiado':'Copie o link abaixo';setTimeout(()=>{if($('linkSala'))$('linkSala').textContent='Copiar link'},2200)}
+ if($('enviarSala'))$('enviarSala').onclick=()=>navigator.share({title:'War: Game of Thrones',text:'Entre na minha sala. Código: '+online.code,url:linkSala()}).catch(()=>{})
+ if($('startNet'))$('startNet').onclick=()=>sendNet('start')
+ $('sairNet').onclick=pedirSaida
+ if(foco&&$(foco))$(foco).focus()
+ sinais()
+}
+// Quem está conectado, na sala de espera e no painel de casas.
+function sinais(){
+ const s=online;if(!s||s.local)return
+ document.querySelectorAll('[data-pessoa]').forEach(li=>{const on=s.on[li.dataset.pessoa];li.classList.toggle('longe',!on);li.querySelector('.sinal').textContent=on?'online':'offline'})
+ if(!s.started)return
+ document.querySelectorAll('#casas [data-casa]').forEach(b=>{
+ const k=s.order.indexOf(+b.dataset.casa),txt=b.querySelector('small');if(k<0||!txt)return
+ b.classList.toggle('ausente',!s.on[k])
+ txt.dataset.estado=s.gente[k].saiu?' · saiu':s.on[k]?'':' · offline'
+ })
+}
+function pedirSaida(){
+ const jogando=online?.started&&online.winner==null&&!online.gente[online.p].saiu
+ $('textoSaida').textContent=jogando?'Sua casa abandona a partida. As terras ficam no mapa, mas você não joga mais. Para só fechar e voltar depois, não precisa sair.':online?.started?'A partida já terminou.':'Você pode entrar de novo com o link enquanto a partida não começar.'
+ $('sairSala').showModal()
+}
+$('ficarNaSala').onclick=()=>$('sairSala').close()
+$('confirmarSaida').onclick=async()=>{
+ $('confirmarSaida').disabled=true
+ try{await pedir({kind:'leave',key:chaveNet(),code:online.code})}catch{}
+ guardar('salaAtual');online=null;location.assign(location.pathname)
+}
+function chaveNet(){
+ let k=lido('warKey')
+ if(!k){
+ // randomUUID só existe em endereço seguro; na rede local o endereço é http.
+ const b=[...crypto.getRandomValues(new Uint8Array(16))].map(x=>x.toString(16).padStart(2,'0')).join('')
+ k=[b.slice(0,8),b.slice(8,12),b.slice(12,16),b.slice(16,20),b.slice(20)].join('-');guardar('warKey',k)
+ }
+ return k
+}
+async function pedir(corpo){
+ let res
+ try{res=await fetch('/room',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(corpo),signal:AbortSignal.timeout(10000)})}
+ catch{throw Object.assign(Error('Sem conexão com a sala. Tentando de novo…'),{rede:true})}
+ let r;try{r=await res.json()}catch{throw Object.assign(Error('Este endereço não tem o servidor das salas ligado.'),{rede:true})}
+ if(r.error)throw Object.assign(Error(r.error),{fora:r.fora})
+ return r
+}
+let avisoVisto=0,tiraAviso
+function avisoSala(texto,fica=false){
+ clearTimeout(tiraAviso);$('avisoRede').textContent=texto;$('avisoRede').hidden=!texto
+ if(texto&&!fica)tiraAviso=setTimeout(()=>{$('avisoRede').hidden=true},6000)
+}
+let semRede=false
+async function retomar(codigo){
+ busyNet=true
+ try{
+ const r=await pedir({kind:'poll',key:chaveNet(),code:codigo})
+ busyNet=false;await receber(r)
+ }catch(err){
+ busyNet=false
+ if(err.fora&&lido('salaAtual')===codigo)guardar('salaAtual')
+ if(invite){formNet();if(err.rede)$('netError').textContent=err.message}
+ else if(!err.fora)avisoSala(err.message)
+ }
 }
 const fila=[]
 async function sendNet(kind,i,j,port){
  if(busyNet){
- if(['deploy','move','land','sea'].includes(kind))fila.push({kind,i,j,t:turno})
+ // Jogada feita durante uma consulta espera a consulta acabar.
+ if(['deploy','move','land','sea'].includes(kind)||emConsulta&&kind!=='poll'&&!fila.some(q=>q.kind===kind))fila.push({kind,i,j,port,t:turno})
  return
  }
- busyNet=true
+ busyNet=true;emConsulta=kind==='poll'
  try{
  let r
  if(online?.local){
  r=structuredClone(online);motor.play(r,0,{kind,i,j,port});r.rev++
  }else{
-  const key=localStorage.warKey||=crypto.randomUUID()
- if($('apelido'))localStorage.warName=$('apelido').value.trim()||'Jogador'
- const res=await fetch('/room',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({kind,key,i,j,port,name:localStorage.warName,code:online?.code||$('codigo')?.value.trim().toUpperCase(),rev:online?.rev}),signal:AbortSignal.timeout(10000)})
- r=await res.json()
+ if($('apelido'))guardar('warName',$('apelido').value.trim())
+ r=await pedir({kind,key:chaveNet(),i,j,port,name:lido('warName'),code:online?.code||$('codigo')?.value,rev:online?.rev,oculto:document.hidden||undefined})
+ if(semRede){semRede=false;avisoSala('')}
  }
- if(r.error)throw Error(r.error)
- if(r.same){$('salaInfo').title='Conectado';return}
+ if(r.same){if(online&&String(r.on)!==String(online.on)){online.on=r.on;sinais()}return}
+ await receber(r)
+ }catch(err){const msg=err.message
+ if(err.rede){semRede=true;avisoSala(msg,true)}
+ if(kind==='poll'){if(err.fora&&online){guardar('salaAtual');online=null;history.replaceState(null,'',location.pathname);formNet('');$('netError').textContent=msg}return}
+ if(!online?.local&&online)setTimeout(()=>sendNet('poll'),60)
+ if($('netError'))$('netError').textContent=msg
+ if(online?.started){if(baia.open){$('cais').disabled=false;$('salva').disabled=false;$('relato').textContent=msg}$('salaInfo').textContent=msg;if($('arena').open){travarTerra(false);$('dadosTerra').classList.remove('agitando');$('veredito').textContent=msg;$('rolarTerra').disabled=false}if(botVez())agirBot()}
+ }finally{
+ busyNet=emConsulta=false
+ while(fila.length){
+ const q=fila.shift()
+ if(q.t===turno&&(q.kind==='move'?online.available?.[q.i]>0:q.kind==='deploy'?online.pool>0:true)){queueMicrotask(()=>sendNet(q.kind,q.i,q.j,q.port));break}
+ }
+ }
+}
+async function receber(r){
  const prev=online;online=r
- if(!prev)history.replaceState(null,'','/?sala='+r.code)
+ if(!r.local){
+ if(!prev)history.replaceState(null,'',location.pathname+'?sala='+r.code)
+ guardar('salaAtual',r.winner==null?r.code:null)
+ if(r.aviso&&r.aviso.n!==avisoVisto){avisoVisto=r.aviso.n;if(prev)avisoSala(r.aviso.texto)}
+ }
  if(!r.started){lobby();return}
  if(!prev?.started){portal.hidden=true;partidaAberta=true;$('sortear').hidden=true}
- const last=r.last
- if(prev?.started&&prev.rev+1===r.rev&&last?.kind==='fire'){
+ const last=r.last,nova=prev?.started&&(r.local?prev.rev+1===r.rev:prev.n+1===r.n)
+ if(nova&&last?.kind==='fire'){
  const id=last.i,navio=last.j
  queimando=true;$('mapa').append(palco)
  voo={id,i:last.dragon,inicio:performance.now(),navio,alvo:navio?[portas[last.port][0]+(portas[last.port][0]<410?-39:36),portas[last.port][1]+10]:postos[id]}
  try{somDragao(last.dragon)}catch{}agendar()
  return
  }
- if(last?.kind==='land'&&prev?.rev+1===r.rev){
+ if(last?.kind==='land'&&nova){
  await arenaReal(last.i,last.j,last);renderNet(prev);return
  }
- if(last?.kind==='sea'&&prev?.rev+1===r.rev){
+ if(last?.kind==='sea'&&nova){
  if(!baia.open)await abrirMar(last.i,last.j,last)
  if(!baia.open){renderNet(prev);return}
  combate.res=last
@@ -1712,16 +1820,6 @@ async function sendNet(kind,i,j,port){
  return
  }
  renderNet(prev)
- }catch(err){const msg=err.message==='Failed to fetch'?'Falha de conexão. Tente novamente.':err.message
- if($('netError'))$('netError').textContent=msg
- if(online?.started){if(baia.open){$('cais').disabled=false;$('salva').disabled=false;$('relato').textContent=msg}$('salaInfo').textContent=msg;if($('arena').open){travarTerra(false);$('dadosTerra').classList.remove('agitando');$('veredito').textContent=msg;$('rolarTerra').disabled=false}if(botVez())agirBot()}
- }finally{
- busyNet=false
- while(fila.length){
- const q=fila.shift()
- if(q.t===turno&&(q.kind==='move'?online.available?.[q.i]>0:q.kind==='deploy'?online.pool>0:true)){queueMicrotask(()=>sendNet(q.kind,q.i,q.j));break}
- }
- }
 }
 function renderNet(prev){
  const s=online
@@ -1743,8 +1841,10 @@ function renderNet(prev){
 function lockNet(){
  if(!online?.started)return
  $('salaInfo').hidden=false
+ sinais()
  $('salaInfo').textContent=(online.local?'Offline':'Sala '+online.code)+' · '+(minhaVez()?'Sua vez':online.players[ownerNet(activeNet())])+' · '+casas[activeNet()][0]
- if(!minhaVez())for(const id of ['passar','meta','acao','frota','chama','comando','espia'])$(id).disabled=true
+ if(!online.local&&online.winner==null)$('meta').disabled=false;else if(!minhaVez())$('meta').disabled=true
+ if(!minhaVez())for(const id of ['passar','acao','frota','chama','comando','espia'])$(id).disabled=true
  else $('comando').disabled=$('espia').disabled=false
  if(online.pick<6)$('frota').disabled=true
  if(online.pick===6){
@@ -1753,7 +1853,17 @@ function lockNet(){
  mao();agirBot();celebrar()
  }
 }
-setInterval(()=>{if(online&&!online.local&&!busyNet&&!queimando&&!baia.open)sendNet('poll')},2200)
+setInterval(()=>{
+ if(!online||online.local||busyNet)return
+ // Durante a batalha naval e o voo do dragão, só avisa que continua aqui.
+ if(queimando||baia.open)pedir({kind:'poll',key:chaveNet(),code:online.code,rev:online.rev}).catch(()=>{})
+ else sendNet('poll')
+},1500)
 /*partida*/
-if(invite){formNet();if(localStorage.warKey)sendNet('join')}
+document.addEventListener('visibilitychange',()=>{if(online&&!online.local&&!busyNet&&!queimando&&!baia.open)sendNet('poll')})
+addEventListener('pagehide',()=>{if(online&&!online.local)navigator.sendBeacon?.('/room',JSON.stringify({kind:'bye',key:chaveNet(),code:online.code}))})
+{
+ const salva=lido('salaAtual'),pedida=invite.toUpperCase()
+ if(pedida)retomar(pedida);else if(salva)retomar(salva)
+}
 </script></html>

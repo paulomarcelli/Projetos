@@ -22,6 +22,7 @@ from prospective_engine.esquema import (
     Afirmacao,
     AnaliseProspectiva,
     CenarioProspectivo,
+    LeituraRival,
 )
 from shared.geografia import REGIOES, paises
 
@@ -74,6 +75,7 @@ MOTIVOS_DO_DESCARTE = {
     "sinal_invalido": "Sinais incompletos",
     "marco_fora_do_horizonte": "Marcos fora do horizonte",
     "precedente_invalido": "Precedentes sem fonte, ano ou diferenças",
+    "futuro_do_rival_invalido": "Futuros da segunda leitura sem citação a favor e contra",
     "referencia_sem_conferencia": "Leituras teóricas com referência não conferida",
 }
 OUTROS_DESCARTES = "Itens incompletos, repetidos ou fora do formato"
@@ -152,6 +154,15 @@ METODO_DOS_PRECEDENTES = {
     "finalidade": "Comparar com casos passados, com semelhanças e diferenças.",
     "aplicacao": "parcial",
     "como": "Só casos documentados na base, com citação conferida; sem busca sistemática de casos.",
+}
+
+
+METODO_DA_SEGUNDA_LEITURA = {
+    "nome": "Segunda leitura independente",
+    "finalidade": "Mostrar onde outra leitura do mesmo material discorda, sem eleger vencedora.",
+    "aplicacao": "parcial",
+    "como": "Um segundo pedido ao modelo, com o mesmo dossiê e sem ver a primeira análise; a "
+    "comparação vem depois. Como é o mesmo modelo, os dois podem errar do mesmo jeito.",
 }
 
 
@@ -393,7 +404,42 @@ class _Conversor:
         antiga não pode dizer que aplicou o que o motor da época não fazia."""
         extras = [METODO_DAS_LEITURAS] if self.a.leituras_teoricas else []
         extras += [METODO_DOS_PRECEDENTES] if self.a.precedentes else []
+        extras += [METODO_DA_SEGUNDA_LEITURA] if self.a.leitura_rival else []
         return METODOS + extras
+
+    def leitura_rival(self, x: LeituraRival) -> dict:
+        onde = "Segunda leitura"
+        i = x.incerteza
+        futuros = []
+        for f in x.futuros:
+            item: dict[str, Any] = {
+                "id": f.id,
+                "nome": f.nome,
+                "ideia": f.ideia,
+                "favoraveis": self.afirmacoes(f.evidencias_a_favor, f"{onde}: a favor"),
+                "contrarias": self.afirmacoes(f.evidencias_contra, f"{onde}: contra"),
+            }
+            if f.parecido_com:
+                item["parecidoCom"] = f.parecido_com
+            if f.diferenca:
+                item["diferenca"] = f.diferenca
+            futuros.append(item)
+        saida: dict[str, Any] = {
+            "leitura": x.leitura,
+            "incerteza": {
+                "nome": i.nome,
+                "pergunta": i.pergunta,
+                "polos": list(i.polos),
+                "porQue": self.afirmacao(i.por_que, f"{onde}: incerteza"),
+            },
+            "futuros": futuros,
+            "comparada": x.comparada,
+        }
+        if x.incerteza_igual_a:
+            saida["incertezaIgualA"] = x.incerteza_igual_a
+        if x.diferenca_da_incerteza:
+            saida["diferencaDaIncerteza"] = x.diferenca_da_incerteza
+        return saida
 
     def descartes(self) -> list[dict]:
         """Os motivos com contagem, na ordem de `MOTIVOS_DO_DESCARTE`; o resto, somado no fim."""
@@ -512,6 +558,7 @@ class _Conversor:
             ],
             **({"leiturasTeoricas": self.leituras()} if a.leituras_teoricas else {}),
             **({"precedentes": self.precedentes()} if a.precedentes else {}),
+            **({"leituraRival": self.leitura_rival(a.leitura_rival)} if a.leitura_rival else {}),
             "limitacoes": [{"tipo": "limitacao", "texto": t} for t in a.limitacoes],
             "descartes": self.descartes(),
             "revisoes": [{"data": data, "texto": f"Gerada pelo motor ({a.versao_do_motor})."}],

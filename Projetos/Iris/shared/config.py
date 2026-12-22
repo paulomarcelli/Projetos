@@ -150,6 +150,9 @@ class Settings(BaseSettings):
     # Motor prospectivo (prospective_engine/, Fase 4): teto de custo de UMA análise (preço de pico,
     # saída máxima) e quantas podem estar sendo geradas ao mesmo tempo.
     prospective_max_usd: float = Field(default=0.25, gt=0, le=2)
+    # Analista rival (fase 3): segunda leitura sem ver a primeira. Mais tempo e mais custo, dentro
+    # do mesmo teto. Desligado até a avaliação com casos reais.
+    prospective_rival: bool = False
     prospective_max_simultaneous: int = Field(default=2, ge=1, le=10)
 
     # Optimizer (Fase 5): orçamento diário em US$ (dia UTC) por usuário (cabeçalho X-Iris-Usuario,

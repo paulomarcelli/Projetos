@@ -49,8 +49,10 @@ from prospective_engine.esquema import (
     Citacao,
     EstadoDaRelacao,
     Forca,
+    FuturoDoRival,
     Implicacao,
     Incerteza,
+    LeituraRival,
     LeituraTeorica,
     Marco,
     Precedente,
@@ -657,3 +659,99 @@ def _relacoes(valor, estrutura: Estrutura, cf: _Conferidor) -> list[RelacaoProsp
         except (ValueError, ValidationError):
             cf.descartes["relacao_invalida"] += 1
     return saida
+
+
+# ------------------------------------------------------------------ analista rival (opcional)
+
+# A comparação mostra a diferença; quem julga é a pessoa.
+ELEGE_VENCEDORA = re.compile(
+    r"\bmais (?:corret|prováve|provave|convincente|sólid|precis|realista|plausíve|acertad)"
+    r"|\bmelhor (?:leitura|análise|explicação)"
+    r"|\b(?:primeira|segunda) leitura (?:acerta|erra|vence)",
+    re.IGNORECASE,
+)
+
+
+def interpretar_rival(bruto: str, dossie: Dossie) -> tuple[LeituraRival, Counter]:
+    dados = _json(bruto)
+    cf = _Conferidor(dossie)
+    leitura = _essencial(dados.get("leitura"), "a leitura", cf)
+    i = dados.get("incerteza") if isinstance(dados.get("incerteza"), dict) else {}
+    por_que = cf.evidencias([i.get("por_que")])
+    polos = [cf.texto(p, limite=300) for p in _lista(i.get("polos"))]
+    if len(polos) != 2 or not all(polos) or not por_que:
+        raise ErroDeAnalise("a incerteza central precisa de dois polos e de citação conferida")
+    futuros = []
+    for f in _lista(dados.get("futuros")):
+        f = f if isinstance(f, dict) else {}
+        nome, ideia = cf.texto(f.get("nome"), limite=300), cf.texto(f.get("ideia"))
+        a_favor = cf.evidencias(f.get("evidencias_a_favor"))
+        contra = cf.evidencias(f.get("evidencias_contra"))
+        if not (nome and ideia and a_favor and contra) or len(futuros) == 3:
+            cf.descartes["futuro_do_rival_invalido"] += 1
+            continue
+        futuros.append(
+            FuturoDoRival(
+                id=f"r{len(futuros) + 1}",
+                nome=nome,
+                ideia=ideia,
+                evidencias_a_favor=a_favor,
+                evidencias_contra=contra,
+            )
+        )
+    if not futuros:
+        raise ErroDeAnalise("nenhum futuro tem citação conferida a favor e contra")
+    rival = LeituraRival(
+        leitura=leitura,
+        incerteza=Incerteza(
+            id="ri1",
+            nome=_essencial(i.get("nome"), "o nome da incerteza", cf)[:300],
+            pergunta=_essencial(i.get("pergunta"), "a pergunta da incerteza", cf)[:300],
+            polos=(polos[0], polos[1]),
+            por_que=por_que[0],
+        ),
+        futuros=futuros,
+    )
+    return rival, Counter({k: v for k, v in cf.descartes.items() if v})
+
+
+def interpretar_comparacao(
+    bruto: str, rival: LeituraRival, incertezas: list[Incerteza]
+) -> LeituraRival:
+    """A leitura rival com a comparação preenchida. Incompleta ou com vencedora, é recusada: não se
+    completa por conta própria se dois futuros são ou não o mesmo."""
+    dados = _json(bruto)
+
+    def diferenca(valor) -> str:
+        texto = str(valor or "").strip()[:4000]
+        if not texto or not sem_probabilidade_numerica(texto):
+            raise ErroDeAnalise("falta dizer a diferença, em palavras e sem probabilidade")
+        if ELEGE_VENCEDORA.search(texto):
+            raise ErroDeAnalise("a comparação não pode dizer qual leitura é melhor")
+        return texto
+
+    i = dados.get("incerteza")
+    if not isinstance(i, dict) or i.get("igual_a") not in (None, *(x.id for x in incertezas)):
+        raise ErroDeAnalise("a comparação da incerteza não aponta para uma incerteza da análise")
+    itens = [f for f in _lista(dados.get("futuros")) if isinstance(f, dict)]
+    por_id = {str(f.get("id")): f for f in itens}
+    if len(itens) != len(por_id) or set(por_id) != {f.id for f in rival.futuros}:
+        raise ErroDeAnalise("a comparação precisa de um item para cada futuro da segunda leitura")
+    futuros = []
+    for f in rival.futuros:
+        par = por_id[f.id].get("parecido_com")
+        if par not in (None, *PAPEIS):
+            raise ErroDeAnalise("parecido_com precisa ser A, B, C ou null")
+        futuros.append(
+            f.model_copy(
+                update={"parecido_com": par, "diferenca": diferenca(por_id[f.id].get("diferenca"))}
+            )
+        )
+    return rival.model_copy(
+        update={
+            "comparada": True,
+            "incerteza_igual_a": i.get("igual_a"),
+            "diferenca_da_incerteza": diferenca(i.get("diferenca")),
+            "futuros": futuros,
+        }
+    )

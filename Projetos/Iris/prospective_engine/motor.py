@@ -8,6 +8,10 @@ conferida (`validacao`) dentro do `validar` do cliente: o que não passa não en
 pedido de novo uma vez. Antes de cada etapa, o custo máximo dela (preço de pico, sem cache, saída
 máxima) mais o já gasto precisa caber no teto por análise (`teto_usd`).
 
+Com `rival=True` (opcional, desligado por padrão), mais duas etapas: "rival" (raciocínio), que lê o
+mesmo dossiê sem ver a análise, e "comparacao" (sem raciocínio). Elas nunca derrubam a análise: se
+falham ou não cabem no teto, a análise sai sem elas e a limitação diz por quê.
+
 Sem nenhum trecho relevante nem relação do grafo, nada é chamado: a análise sai com estado
 `evidencia_insuficiente`. Depois de montada, a análise inteira passa pela varredura
 `textos_com_probabilidade`: nada sai com probabilidade em número.
@@ -30,7 +34,9 @@ from prospective_engine.esquema import VERSAO_DO_MOTOR, AnaliseProspectiva, text
 from prospective_engine.validacao import (
     ErroDeAnalise,
     interpretar_cenarios,
+    interpretar_comparacao,
     interpretar_estrutura,
+    interpretar_rival,
 )
 from shared.llm.provedores import ClienteLLM, modelo_efetivo
 from shared.llm.tokens import estimar_mensagens
@@ -39,12 +45,18 @@ logger = logging.getLogger(__name__)
 
 SAIDA_ESTRUTURA = 4000
 SAIDA_CENARIOS = 32000  # inclui o raciocínio (com 16000, o JSON vinha cortado)
+SAIDA_RIVAL = 16000  # inclui o raciocínio; o JSON é bem menor que o dos cenários
+SAIDA_COMPARACAO = 1500
 PROVAVEL_ESTRUTURA = 2500
 PROVAVEL_CENARIOS = 13000
+PROVAVEL_RIVAL = 7000  # suposição: ainda não medido com o modelo real
+PROVAVEL_COMPARACAO = 600
 TENTATIVAS = 2
 TETO_PADRAO_USD = 0.25
 MOMENTO_DE_PICO = datetime(2026, 12, 7, 2, tzinfo=UTC)  # segunda-feira, 02:00 UTC
 ETAPAS = {"estrutura": "extracao", "cenarios": "raciocinio"}
+ETAPAS_DO_RIVAL = {"rival": "raciocinio", "comparacao": "extracao"}
+PENSAM = ("cenarios", "rival")
 
 
 @dataclass(frozen=True)
@@ -127,10 +139,14 @@ MINIMO_DE_ITENS_CITAVEIS = 2
 
 
 class MotorProspectivo:
-    def __init__(self, cliente: ClienteLLM, *, teto_usd: float = TETO_PADRAO_USD) -> None:
+    def __init__(
+        self, cliente: ClienteLLM, *, teto_usd: float = TETO_PADRAO_USD, rival: bool = False
+    ) -> None:
         self.cliente = cliente
         self.teto_usd = teto_usd
-        self.modelos = {e: modelo_efetivo(cliente.settings, t) for e, t in ETAPAS.items()}
+        self.rival = rival
+        self.etapas = ETAPAS | (ETAPAS_DO_RIVAL if rival else {})
+        self.modelos = {e: modelo_efetivo(cliente.settings, t) for e, t in self.etapas.items()}
 
     # ------------------------------------------------------------------ estimativa
 
@@ -152,6 +168,12 @@ class MotorProspectivo:
         m1, m2 = self.modelos["estrutura"], self.modelos["cenarios"]
         provavel = _custo(p, m1, e1, PROVAVEL_ESTRUTURA) + _custo(p, m2, e2, PROVAVEL_CENARIOS)
         maximo = _custo(p, m1, e1, SAIDA_ESTRUTURA) + _custo(p, m2, e2, SAIDA_CENARIOS)
+        if self.rival:
+            m3, m4 = self.modelos["rival"], self.modelos["comparacao"]
+            # A comparação lê as duas leituras, não o dossiê.
+            e4 = PROVAVEL_ESTRUTURA + PROVAVEL_RIVAL
+            provavel += _custo(p, m3, e1, PROVAVEL_RIVAL) + _custo(p, m4, e4, PROVAVEL_COMPARACAO)
+            maximo += _custo(p, m3, e1, SAIDA_RIVAL) + _custo(p, m4, e4, SAIDA_COMPARACAO)
         return Estimativa(e1, e2, provavel, maximo)
 
     # ------------------------------------------------------------------ geração
@@ -176,15 +198,19 @@ class MotorProspectivo:
             # não traz texto de fonte nem da resposta).
             pedido = usuario
             if ultimo_erro is not None:
+                # A segunda leitura é um extra: nova tentativa só se ainda couber no teto.
+                gasto = sum(c.custo_usd for c in chamadas)
+                if etapa in ETAPAS_DO_RIVAL and gasto + maximo > self.teto_usd:
+                    break
                 pedido += f"\n\nA resposta anterior foi recusada: {ultimo_erro}. Corrija isso."
             try:
                 resposta = self.cliente.completar(
                     pedido,
-                    tarefa=ETAPAS[etapa],
+                    tarefa=self.etapas[etapa],
                     system=sistema,
                     max_tokens=saida_maxima,
                     json=True,
-                    pensar=etapa == "cenarios",
+                    pensar=etapa in PENSAM,
                     versao_pipeline=f"{VERSAO_DO_MOTOR}/{etapa}",
                     validar=interpretar,
                 )
@@ -231,6 +257,46 @@ class MotorProspectivo:
         erro_final = ultimo_erro or ErroDeAnalise(f"{etapa}: sem resposta válida")
         erro_final.respostas_invalidas = invalidas  # type: ignore[attr-defined]
         raise erro_final
+
+    def _segunda_leitura(self, dossie: Dossie, analise: AnaliseProspectiva, hoje, chamadas) -> None:
+        """Preenche `leitura_rival`. Nunca levanta: a análise já está pronta e paga."""
+        try:
+            sistema, usuario = prompts.mensagens_rival(dossie, hoje=hoje)
+            rival, descartes = self._etapa(
+                "rival",
+                sistema,
+                usuario,
+                SAIDA_RIVAL,
+                lambda texto: interpretar_rival(texto, dossie),
+                chamadas,
+            )
+        except Exception as erro:
+            logger.warning("A segunda leitura não saiu (%s)", type(erro).__name__)
+            motivo = (
+                "o custo máximo passaria do teto da análise"
+                if isinstance(erro, OrcamentoExcedido)
+                else "a resposta não passou na conferência ou o provedor falhou"
+            )
+            analise.limitacoes.append(f"A segunda leitura, independente, não saiu: {motivo}.")
+            return
+        analise.leitura_rival = rival
+        for k, n in descartes.items():
+            analise.descartes[k] = analise.descartes.get(k, 0) + n
+        try:
+            sistema, usuario = prompts.mensagens_comparacao(analise, rival)
+            analise.leitura_rival = self._etapa(
+                "comparacao",
+                sistema,
+                usuario,
+                SAIDA_COMPARACAO,
+                lambda texto: interpretar_comparacao(texto, rival, analise.incertezas),
+                chamadas,
+            )
+        except Exception as erro:
+            logger.warning("A comparação das leituras não saiu (%s)", type(erro).__name__)
+            analise.limitacoes.append(
+                "A segunda leitura saiu, mas a comparação automática com a primeira, não."
+            )
 
     def gerar(
         self,
@@ -337,6 +403,8 @@ class MotorProspectivo:
             modelos=dict(self.modelos),
             gerada_em=hoje,
         )
+        if self.rival:
+            self._segunda_leitura(dossie, analise, hoje, chamadas)
         citadas = _fontes_citadas(analise.model_dump(mode="json"), set())
         analise.fontes = [f for f in dossie.fontes() if str(f.id) in citadas]
         analise.noticias_recentes = list(dossie.noticias)

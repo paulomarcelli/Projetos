@@ -20,6 +20,7 @@ import { atoresCentrais } from "../conversa/complementos";
 import { rolarAte } from "../../../utils/movimento";
 import { ComparacaoPorRegiao } from "./ComparacaoPorRegiao";
 import { LeiturasTeoricas, Precedentes, PremissaChave } from "./LeiturasTeoricas";
+import { SegundaLeitura, resumoDaSegundaLeitura } from "./SegundaLeitura";
 import { AfirmacaoComEvidencia, ConfiancaEHorizonte, Expansivel, Plausibilidade, VerEvidencia } from "./pecas";
 import {
   cenarioDeReferencia,
@@ -413,7 +414,7 @@ export function ParadaFuturos() {
 
 // ================================================================== 3 · Fundamentos
 
-export type BlocoFundamento = "contexto" | "sistema" | "fatores" | "leituras" | "indicadores" | "referencias";
+export type BlocoFundamento = "contexto" | "sistema" | "fatores" | "leituras" | "rival" | "indicadores" | "referencias";
 
 /** Cabeça de cada bloco de Fundamentos: o título, o que ele tem e para que serve. O rótulo "Etapa N" saiu (FutuRI
  *  Lab): o número da etapa do método não ajuda quem lê; o método inteiro está em "Como foi feita?". */
@@ -571,6 +572,20 @@ export function ParadaFundamentos({ inicial }: { inicial?: BlocoFundamento | nul
             <div className="mt-5 flex flex-col gap-8">
               {leituras.length > 0 && <LeiturasTeoricas leituras={leituras} />}
               <Precedentes precedentes={precedentes} />
+            </div>
+          </Expansivel>
+        </section>
+      )}
+
+      {r.leituraRival && (
+        <section id="fund-rival" className={cartao}>
+          <Expansivel
+            aberto={abertos.has("rival")}
+            aoAlternar={(a) => alternar("rival", a)}
+            resumo={<CabecaDoBloco titulo="Onde outra leitura discorda" resumo={resumoDaSegundaLeitura(r.leituraRival)} serve="mostra o que a análise pode ter deixado passar." />}
+          >
+            <div className="mt-5">
+              <SegundaLeitura x={r.leituraRival} />
             </div>
           </Expansivel>
         </section>

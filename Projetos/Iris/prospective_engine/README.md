@@ -74,6 +74,19 @@ com o custo real (os tokens da resposta), e a exceção leva as chamadas pagas e
 **Teto por análise:** antes de cada etapa, o custo máximo (preço de pico, saída máxima) precisa
 caber no teto (`PROSPECTIVE_MAX_USD`, padrão US$ 0,25).
 
+**Segunda leitura (analista rival), opcional e desligada** (`PROSPECTIVE_RIVAL=true` liga no servidor;
+`--rival` no `gerar` e no `avaliar`):
+
+1. "rival" (raciocínio): recebe só o pedido e o dossiê, nunca a primeira análise nem a estrutura. Traz
+   uma incerteza central e até 3 futuros, cada um com citação conferida a favor e contra;
+2. "comparacao" (sem raciocínio): recebe as duas leituras e diz o que coincide e o que muda. Dizer
+   que uma é melhor ou mais provável recusa a resposta.
+
+Usa o mesmo teto da análise e nunca a derruba: se falha ou não cabe, a limitação diz por quê. Se só a
+comparação falha, a leitura aparece sem conclusão. É o mesmo modelo nas duas: os erros podem ser os
+mesmos, e concordância não é confirmação. Antes de ligar para todos, rodar `avaliar --rival` nos casos
+e ler, uma a uma, as divergências (`rival` em cada resultado): elas ajudam ou só diferem?
+
 **Tamanho:** a etapa de cenários tem 32000 tokens de saída. O raciocínio do v4-pro conta
 nesse total: com 16000, 3 de 7 respostas vieram cortadas na avaliação real. É o teto da tarefa
 `raciocinio` no TokenGuard (`LLM_MAX_OUTPUT_TOKENS_RACIOCINIO`); as outras tarefas seguem com
@@ -118,6 +131,7 @@ contra uma cópia dos tipos.
 | `descartes` | `descartes` (motivo em palavras e quantidade) |
 | `forcas[].nivel` | `variaveis[].nivel` |
 | cenário: `premissa_chave` | `premissaChave` (`texto`, `seCair`) |
+| `leitura_rival` | `leituraRival` (só com o rival ligado) |
 | `leituras_teoricas`, `precedentes` | `leiturasTeoricas`, `precedentes` (só quando existem) |
 | cenário: `narrativa` | `sintese`; `ideia`; `impacto` = a primeira implicação |
 | cenário: `evidencias_a_favor/contra` | `favoraveis` / `contrarias` |

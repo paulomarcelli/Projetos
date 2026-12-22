@@ -69,6 +69,26 @@ def _semelhanca(a: str, b: str) -> float:
     return len(x & y) / len(x | y) if x | y else 0.0
 
 
+def medir_rival(analise: AnaliseProspectiva) -> dict | None:
+    """O que a segunda leitura acrescentou. Discordar não é mérito por si: se ela discorda sempre,
+    ou nunca, não informa; e o futuro que "faltou" precisa ser lido por uma pessoa."""
+    x = analise.leitura_rival
+    if x is None:
+        return None
+    pares = {f.parecido_com for f in x.futuros if f.parecido_com}
+    return {
+        "comparada": x.comparada,
+        "outra_incerteza": x.comparada and x.incerteza_igual_a is None,
+        "futuros": len(x.futuros),
+        "futuros_que_faltavam": [
+            f.nome for f in x.futuros if x.comparada and f.parecido_com is None
+        ],
+        "cenarios_sem_par": [
+            c.papel for c in analise.cenarios if x.comparada and c.papel not in pares
+        ],
+    }
+
+
 def medir(analise: AnaliseProspectiva, *, espera: str) -> dict:
     dados = analise.model_dump(mode="json")
     afirmacoes = list(_afirmacoes(dados))
@@ -130,6 +150,7 @@ def medir(analise: AnaliseProspectiva, *, espera: str) -> dict:
         "semelhanca_maxima_entre_narrativas": round(
             max((_semelhanca(a, b) for a, b in combinations(narrativas, 2)), default=0.0), 3
         ),
+        "rival": medir_rival(analise),
         "limitacoes": len(analise.limitacoes),
         "descartes": dict(analise.descartes),
     }
@@ -148,6 +169,7 @@ def _argumentos(argv):
     p.add_argument(
         "--teto-por-analise", type=float, default=TETO_PADRAO_USD, help="teto de cada análise"
     )
+    p.add_argument("--rival", action="store_true", help="com a segunda leitura independente")
     p.add_argument("--saida", metavar="DIR", help="pasta para as análises e as métricas")
     args = p.parse_args(argv)
     if args.teto_usd <= 0 or args.teto_por_analise <= 0:
@@ -202,7 +224,7 @@ def main(argv=None, *, fabrica=None, settings=None, cliente=None) -> int:
         casos = [c for c in casos if c.id in set(args.caso)]
     if fabrica is None:
         fabrica, settings, cliente = montar_servicos()
-    motor = MotorProspectivo(cliente, teto_usd=args.teto_por_analise)
+    motor = MotorProspectivo(cliente, teto_usd=args.teto_por_analise, rival=args.rival)
 
     preparados = []
     for caso in casos:

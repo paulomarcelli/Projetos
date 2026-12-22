@@ -852,6 +852,39 @@ export const INVESTIGACAO_EXEMPLO: ResultadoDeInvestigacao = {
     },
   ],
 
+  // Texto de demonstração, escrito à mão: nenhuma segunda leitura foi gerada para este caso.
+  leituraRival: {
+    leitura:
+      "O que mais pesa não é a escolha entre Washington e Pequim, e sim a capacidade do governo de aprovar o que promete. Sem base no Congresso e sem contas claras, a política externa vira discurso e o resto do mundo espera.",
+    incerteza: {
+      nome: "Força do governo no Congresso",
+      pergunta: "O governo teria votos para aprovar a regra fiscal e os acordos que assinasse?",
+      polos: ["Base estável", "Base negociada voto a voto"],
+      porQue: { tipo: "inferencia", texto: "O plano fiscal não traz estimativa consolidada, e quem decide é o Congresso.", evidencias: ["e-fiscal"] },
+    },
+    futuros: [
+      {
+        id: "r1",
+        nome: "Governo travado",
+        ideia: "Sem maioria estável, a regra fiscal não passa, os acordos externos ficam sem ratificação e o Brasil perde peso nas negociações com os dois lados.",
+        favoraveis: [{ tipo: "inferencia", texto: "O plano econômico nasce sem conta fechada.", evidencias: ["e-fiscal"] }],
+        contrarias: [{ tipo: "fato", texto: "O acordo Mercosul–UE já está em vigor provisório.", evidencias: ["e-mercosul-ue"] }],
+        diferenca: "A análise trata o Congresso como um sinal a observar; aqui a falta de base é a causa principal, e nenhum lado externo é escolhido.",
+      },
+      {
+        id: "r2",
+        nome: "Aproximação que não sai do comércio",
+        ideia: "O governo busca tarifas menores com os EUA e mantém a China como compradora, porque o agronegócio não aceita perder o mercado.",
+        favoraveis: [{ tipo: "fato", texto: "A China é a maior parceira comercial do Brasil.", evidencias: ["e-china"] }],
+        contrarias: [{ tipo: "inferencia", texto: "O Escudo das Américas puxa a relação para a segurança.", evidencias: ["e-escudo"] }],
+        parecidoCom: "A",
+        diferenca: "O desfecho é próximo, mas quem segura a mudança é o agronegócio, e não a cautela do governo.",
+      },
+    ],
+    comparada: true,
+    diferencaDaIncerteza: "A análise olha para o alinhamento externo e para o STF; esta leitura olha para os votos no Congresso.",
+  },
+
   // ---------------------------------------------------------------- cenários
   cenarios: [
     {

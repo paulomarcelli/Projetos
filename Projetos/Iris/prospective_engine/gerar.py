@@ -38,6 +38,7 @@ def _argumentos(argv: list[str] | None) -> argparse.Namespace:
     argumentos_da_delimitacao(p)
     p.add_argument("--estimar", action="store_true", help="só estima; não chama o modelo")
     p.add_argument("--teto-usd", type=float, default=TETO_PADRAO_USD, help="teto da análise")
+    p.add_argument("--rival", action="store_true", help="com a segunda leitura independente")
     p.add_argument("--saida", metavar="ARQUIVO", help="grava a AnaliseProspectiva em JSON")
     p.add_argument("--gravar", action="store_true", help="registra em prospective_analyses")
     args = p.parse_args(argv)
@@ -110,7 +111,7 @@ def main(argv: list[str] | None = None, *, fabrica=None, settings=None, cliente=
     if fabrica is None:
         fabrica, settings, cliente = montar_servicos()
     dossie = dossie_de(fabrica, settings, args.delimitacao)
-    motor = MotorProspectivo(cliente, teto_usd=args.teto_usd)
+    motor = MotorProspectivo(cliente, teto_usd=args.teto_usd, rival=args.rival)
     saida: dict = {"dossie": resumo_do_dossie(dossie)}
     if not dossie.vazio:
         saida["estimativa"] = asdict(motor.estimar(dossie))

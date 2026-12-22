@@ -80,7 +80,9 @@ def executar(
                 hoje=hoje,
             )
         dossie.noticias = buscar_para(delimitacao, buscar_noticias, settings.news_analysis_max)
-        motor = MotorProspectivo(cliente, teto_usd=settings.prospective_max_usd)
+        motor = MotorProspectivo(
+            cliente, teto_usd=settings.prospective_max_usd, rival=settings.prospective_rival
+        )
         geracao = motor.gerar(
             dossie,
             id=ident,

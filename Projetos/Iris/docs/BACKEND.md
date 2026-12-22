@@ -337,7 +337,8 @@ exceção). Códigos:
 - `erro_interno`.
 
 Tabela `prospective_analyses` (migração `0007`, só cria a tabela). Teto de custo por análise:
-`PROSPECTIVE_MAX_USD` (padrão 0,25, preço de pico com saída máxima).
+`PROSPECTIVE_MAX_USD` (padrão 0,25, preço de pico com saída máxima). `PROSPECTIVE_RIVAL` (padrão
+`false`) liga a segunda leitura independente, dentro do mesmo teto.
 
 Desde a Fase 5, o POST também reserva `PROSPECTIVE_MAX_USD` no orçamento diário do usuário
 (o da sessão, desde a Fase 6): sem espaço, **429** `budget_exceeded`.

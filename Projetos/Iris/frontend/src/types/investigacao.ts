@@ -117,6 +117,26 @@ export interface Precedente {
   cenarios: CenarioId[];
 }
 
+/** Segunda leitura do mesmo material, feita sem ver a primeira. Mostra a divergência; não elege vencedora. */
+export interface LeituraRival {
+  leitura: string;
+  incerteza: { nome: string; pergunta: string; polos: string[]; porQue: Afirmacao };
+  futuros: {
+    id: string;
+    nome: string;
+    ideia: string;
+    favoraveis: Afirmacao[];
+    contrarias: Afirmacao[];
+    /** Cenário da análise que descreve o mesmo futuro. Ausente, com `comparada`, = a análise não o tem. */
+    parecidoCom?: CenarioId;
+    diferenca?: string;
+  }[];
+  /** false = a leitura saiu, mas a comparação automática não: nada se conclui sobre concordância. */
+  comparada: boolean;
+  incertezaIgualA?: string;
+  diferencaDaIncerteza?: string;
+}
+
 export interface ResultadoDeInvestigacao {
   id: string;
   pergunta: string;
@@ -166,6 +186,8 @@ export interface ResultadoDeInvestigacao {
   /** Opcionais (motor prospectiva-3). Sem elas, a interface não mostra o bloco. */
   leiturasTeoricas?: LeituraTeorica[];
   precedentes?: Precedente[];
+  /** Opcional: só quando o analista rival está ligado no servidor. */
+  leituraRival?: LeituraRival;
   linhaDoTempo: EventoTempo[];
   sinais: Sinal[];
   evidencias: Evidencia[];

@@ -319,6 +319,30 @@ class NoticiaRecente(_Modelo):
     marca: Literal["notícia recente"] = "notícia recente"
 
 
+class FuturoDoRival(_Modelo):
+    id: Ident
+    nome: Curto
+    ideia: Longo
+    evidencias_a_favor: list[Afirmacao] = Field(min_length=1)
+    evidencias_contra: list[Afirmacao] = Field(min_length=1)
+    # Da comparação: o cenário da análise que descreve o mesmo futuro. Vazio = a análise não o tem.
+    parecido_com: PapelDoCenario | None = None
+    diferenca: Longo | None = None
+
+
+class LeituraRival(_Modelo):
+    """A segunda leitura (fase 3, opcional): o mesmo dossiê, por uma chamada que NÃO vê a primeira
+    análise. Só depois as duas são comparadas, e ninguém é eleito. `comparada=False` quer dizer que
+    a leitura saiu e a comparação não: os campos da comparação ficam vazios, sem conclusão."""
+
+    leitura: Longo
+    incerteza: Incerteza
+    futuros: list[FuturoDoRival] = Field(min_length=1, max_length=3)
+    comparada: bool = False
+    incerteza_igual_a: Ident | None = None  # incerteza da análise que é a mesma, se houver
+    diferenca_da_incerteza: Longo | None = None
+
+
 class AnaliseProspectiva(_Modelo):
     id: uuid.UUID
     delimitacao: Delimitacao
@@ -342,6 +366,7 @@ class AnaliseProspectiva(_Modelo):
     relacoes: list[RelacaoProspectiva] = Field(
         default_factory=list, max_length=MAX_RELACOES_DA_ANALISE
     )
+    leitura_rival: LeituraRival | None = None  # só com o analista rival ligado
     descartes: dict[str, int] = Field(default_factory=dict)
     modelos: dict[str, str] = Field(default_factory=dict)
     gerada_em: datetime

@@ -130,7 +130,7 @@ describe("leitura contínua (v4: sem barra de paradas)", () => {
   it("Fundamentos: blocos fechados por padrão, cada um diz a que serve (sem o rótulo de etapa); ?area=relacoes abre o Sistema, sem o mapa antigo", async () => {
     const { container, unmount } = analise({ parada: "fundamentos" });
     const blocos = container.querySelectorAll("#secao-fundamentos details");
-    expect(blocos.length).toBe(6); // com "Leituras teóricas e precedentes"
+    expect(blocos.length).toBe(7); // com "Leituras teóricas e precedentes" e "Onde outra leitura discorda"
     for (const b of blocos) expect(b).not.toHaveAttribute("open");
     expect(within(secao("fundamentos")).queryByText(/^Etapas? \d/)).not.toBeInTheDocument();
     expect(within(secao("fundamentos")).getByText("Sistema e atores")).toBeInTheDocument();
@@ -729,9 +729,9 @@ describe("estados ainda não desenhados (para a Sofia revisar)", () => {
     expect(mapa.compareDocumentPosition(container.querySelector("#fund-contexto")!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it("Fundamentos dentro do painel: os 6 blocos, sem o mapa antigo", () => {
+  it("Fundamentos dentro do painel: os 7 blocos, sem o mapa antigo", () => {
     const { container } = analise({ area: "relacoes" });
-    expect(container.querySelectorAll("#painel-conteudo section[id^='fund-']")).toHaveLength(6);
+    expect(container.querySelectorAll("#painel-conteudo section[id^='fund-']")).toHaveLength(7);
     expect(container.querySelector("#painel-conteudo [data-mapa-protegido]")).toBeNull();
   });
 });
@@ -804,5 +804,39 @@ describe("leituras teóricas, precedentes, nível e premissa-chave (motor prospe
     );
     expect(document.querySelector("#fund-indicadores")).not.toBeNull();
     expect(document.querySelector("#fund-leituras")).toBeNull();
+  });
+});
+
+describe("segunda leitura, independente (analista rival)", () => {
+  const abrir = async (x: typeof r) => {
+    render(
+      <MemoryRouter>
+        <ProvedorDeNotificacoes>
+          <AnaliseDaInvestigacao r={x} paradaPedida="fundamentos" area={null} />
+        </ProvedorDeNotificacoes>
+      </MemoryRouter>,
+    );
+    const bloco = document.querySelector<HTMLElement>("#fund-rival");
+    if (bloco) await userEvent.click(bloco.querySelector("summary")!);
+    return bloco;
+  };
+
+  it("mostra onde discorda e não diz quem está certo", async () => {
+    const bloco = (await abrir(r))!;
+    expect(within(bloco).getByText(/Aponta outra incerteza central e 1 futuro que a análise não traz/)).toBeInTheDocument();
+    expect(within(bloco).getByText("Não está na análise.")).toBeInTheDocument();
+    expect(within(bloco).getByText(/Parecido com o cenário/)).toBeInTheDocument();
+    expect(within(bloco).getByText(/não diz qual está certa/)).toBeInTheDocument();
+  });
+
+  it("sem comparação, não afirma que o futuro falta nem que concorda", async () => {
+    const x = r.leituraRival!;
+    const bloco = (await abrir({ ...r, leituraRival: { ...x, comparada: false, futuros: x.futuros.map(({ parecidoCom: _p, diferenca: _d, ...f }) => f) } }))!;
+    expect(within(bloco).getByText(/ainda sem comparação/)).toBeInTheDocument();
+    expect(within(bloco).queryByText("Não está na análise.")).toBeNull();
+  });
+
+  it("sem segunda leitura, o bloco não aparece", async () => {
+    expect(await abrir({ ...r, leituraRival: undefined })).toBeNull();
   });
 });

@@ -189,14 +189,14 @@ body:has(#portal:not([hidden])){overflow:hidden}body:has(#portal[hidden]) #nota{
 <button id="frota" style="width:100%">⚔　Batalha naval</button>
 <dialog id="baia"><header><span id="bombordo"></span><span id="estibordo"></span></header>
 <figure><canvas id="agua" width="960" height="540"></canvas><svg viewBox="0 0 960 540" id="velas"></svg><canvas id="tiros" width="960" height="540"></canvas></figure>
-<div id="dadosMar"></div><div id="fimMar"></div><div id="relato" aria-live="polite"></div><select id="inimigo" aria-label="Navio adversário"></select><button id="salva">Rolar dados</button><button id="cais">Voltar ao mapa</button></dialog>
+<div id="dadosMar"></div><div id="fimMar"></div><div id="relato" aria-live="polite"></div><select id="inimigo" aria-label="Navio adversário"></select><button id="salva">ROLAR DADOS</button><button id="cais">Voltar ao mapa</button></dialog>
 
 <button id="treinar">⚔　Duelo entre casas</button>
 <dialog id="arena"><form method="dialog"><button aria-label="Fechar">×</button></form><small>WESTEROS　·　CAMPO DE TREINO</small>
 <div class="pares"><select id="esq" aria-label="Soldado à esquerda"></select><span>⚔</span><select id="dir" aria-label="Soldado à direita"></select></div>
 <div class="lugares"><button id="anterior" aria-label="Cenário anterior">‹</button><select id="local" aria-label="Cenário de batalha"></select><button id="proximo" aria-label="Próximo cenário">›</button></div>
 <div class="jogoReal"><h2 id="batalhaNome"></h2><div id="dadosTerra"></div></div><canvas id="luta" width="960" height="440"></canvas>
-<div class="jogoReal"><div id="veredito"></div><button id="rolarTerra">Rolar dados</button> <button onclick="$('arena').close()">Voltar ao mapa</button></div><nav><button id="golpe">Atacar</button><button id="bloqueio">Defender</button><button id="auto" aria-pressed="true">Automático</button></nav>
+<div class="jogoReal"><div id="veredito"></div><button id="rolarTerra">ROLAR DADOS</button> <button onclick="$('arena').close()">Voltar ao mapa</button></div><nav><button id="golpe">Atacar</button><button id="bloqueio">Defender</button><button id="auto" aria-pressed="true">Automático</button></nav>
 </dialog>
 <style>
 .lugares{display:flex;align-items:center;justify-content:center;margin:0 auto 10px;gap:8px}.lugares button{font-size:24px;padding:0 12px}.lugares select{background:#162738;color:#f7d294;text-align:center;min-width:175px;border:1px solid #866a42;padding:6px;font:16px Georgia}#treinar{width:100%;margin-top:8px;color:#f6dfab}
@@ -252,7 +252,7 @@ function pintarBrasao(id,f,ar,flip){
 }
 const nomes=['Stark','Lannister','Baratheon','Targaryen','Tyrell','Tully']
 const lados=[get('esq'),get('dir')]
-let tempo=0,automatico=true,direita=false,anim,parado=false
+let tempo=0,automatico=false,direita=false,anim,parado=true
 lados.forEach((el,k)=>{
  el.innerHTML=nomes.map((nome,i)=>'<option value="'+i+'">'+nome+'</option>').join('')
  el.value=4+k
@@ -341,7 +341,7 @@ function fundo(ms){
 const clamp=x=>Math.max(0,Math.min(1,x)),ease=x=>(1-Math.cos(Math.PI*clamp(x)))/2
 function quadro(t,a,b,rev,idle=false){
  g.imageSmoothingEnabled=false
- const u=idle?0:t%1920,hit=u-800
+ const u=idle?0:Math.min(t,1919),hit=u-800
  g.save()
  const tranco=hit>=0&&hit<130?Math.round(3*(1-hit/130)*Math.sin(hit*.15)):0
  g.scale(2,2);g.translate(reduz.matches?0:tranco,0);fundo(t)
@@ -352,9 +352,16 @@ function quadro(t,a,b,rev,idle=false){
  const avance=-10*ease((u-240)/220)+ (dx+10)*ease((u-465)/335)-dx*ease((u-978)/480)
  const recuo=14*ease(hit/108)-14*ease((hit-108)/360)
  const atacar=u<340||u>=1220?0:u<666||u>1080?1:2
- const defender=u>=553&&u<1190?3:0
+ const ferido=dlg.classList.contains('real')&&+dlg.dataset.baixas>0
+ const defender=u>=553&&u<1190&&!ferido?3:0
  function desenha(id,f,x,flip){
   g.save();g.translate(Math.round(x),190);if(flip)g.scale(-1,1)
+  if(flip&&ferido&&hit>=0){
+   const queda=dlg.dataset.queda==='1'?ease(hit/600):0
+   g.rotate(-.85*queda-.12*Math.sin(Math.min(1,hit/440)*Math.PI))
+   g.globalAlpha=1-queda*.75
+   if(hit<150)g.filter='brightness(170%)'
+  }
   caixa(-43,-1,90,4,'#130f20a3');caixa(-32,3,65,2,'#24132169')
   const ar=f===0?Math.round(Math.sin(t/270+id)*1.4):0
   g.drawImage(atlas,f*288,id*168,288,168,-144,-160+ar,288,168-ar)
@@ -381,17 +388,17 @@ function quadro(t,a,b,rev,idle=false){
  g.restore()
 }
 function loop(t){
- const delta=Math.max(0,t-tempo)
- quadro(delta,+lados[0].value,+lados[1].value,automatico?Math.floor(delta/1920)%2:direita,!automatico&&(parado||delta>=1600))
+ const delta=Math.max(0,t-tempo);if(delta>=1600)parado=true
+ quadro(delta,+lados[0].value,+lados[1].value,direita,parado)
  anim=requestAnimationFrame(loop)
 }
 function modo(auto,rev=false){
  automatico=auto;direita=rev;tempo=performance.now();parado=false;get('auto').setAttribute('aria-pressed',auto)
 }
-get('auto').onclick=()=>{modo(!automatico);parado=!automatico}
-get('golpe').onclick=()=>modo(false)
+get('auto').textContent='Repouso';get('auto').onclick=()=>{parado=true}
+get('golpe').onclick=()=>{if(parado){modo(false);dlg.dataset.golpes=String(1+Number(dlg.dataset.golpes||0))}}
 get('bloqueio').onclick=()=>modo(false,true)
-get('treinar').onclick=async()=>{await Promise.all([atlas,heraldica,...imagens].map(im=>im.decode()));if(dlg.open)return;dlg.showModal();modo(true);anim=requestAnimationFrame(loop)}
+get('treinar').onclick=async()=>{await Promise.all([atlas,heraldica,...imagens].map(im=>im.decode()));if(dlg.open)return;parado=true;direita=false;dlg.showModal();anim=requestAnimationFrame(loop)}
 dlg.onclose=()=>cancelAnimationFrame(anim)
 window.desenharDuelo=quadro
 })()
@@ -1618,7 +1625,7 @@ function lobby(){
 const fila=[]
 async function sendNet(kind,i,j){
  if(busyNet){
- if(['deploy','move'].includes(kind))fila.push({kind,i,j,t:turno})
+ if(['deploy','move','land','sea'].includes(kind))fila.push({kind,i,j,t:turno})
  return
  }
  busyNet=true
@@ -1647,7 +1654,7 @@ async function sendNet(kind,i,j){
  return
  }
  if(last?.kind==='land'&&prev?.rev+1===r.rev){
- renderNet(prev);await arenaReal(last.i,last.j,last);return
+ await arenaReal(last.i,last.j,last);renderNet(prev);return
  }
  if(last?.kind==='sea'&&prev?.rev+1===r.rev){
  if(!baia.open)abrirMar(last.i,true)
@@ -1665,12 +1672,12 @@ async function sendNet(kind,i,j){
  renderNet(prev)
  }catch(err){const msg=err.message==='Failed to fetch'?'Falha de conexão. Tente novamente.':err.message
  if($('netError'))$('netError').textContent=msg
- if(online?.started){$('salaInfo').textContent=msg;if(botVez())agirBot()}
+ if(online?.started){$('salaInfo').textContent=msg;if($('arena').open){travarTerra(false);$('veredito').textContent=msg;$('rolarTerra').disabled=false}if(botVez())agirBot()}
  }finally{
  busyNet=false
  while(fila.length){
  const q=fila.shift()
- if(q.t===turno&&(q.kind==='move'?online.available?.[q.i]>0:online.pool>0)){queueMicrotask(()=>sendNet(q.kind,q.i,q.j));break}
+ if(q.t===turno&&(q.kind==='move'?online.available?.[q.i]>0:q.kind==='deploy'?online.pool>0:true)){queueMicrotask(()=>sendNet(q.kind,q.i,q.j));break}
  }
  }
 }

@@ -173,25 +173,30 @@ function resultado(w,l){
  const meu=h=>online.local?online.order.indexOf(h)<online.humans:ownerNet(h)===online.p
  return meu(w)?'Vitória · '+casas[w][0]:meu(l)?'Derrota · '+casas[l][0]:'Vitória · '+casas[w][0]
 }
+function travarTerra(on){
+ const a=$('arena')
+ a.dataset.ocupado=on?'1':'0'
+ for(const b of a.querySelectorAll('button:not(#golpe)'))b.disabled=on
+ a.oncancel=e=>{if(a.dataset.ocupado==='1')e.preventDefault()}
+}
 async function arenaReal(i,j,last){
  const a=$('arena')
  if(!a.open){a.classList.add('real');await $('treinar').onclick()}
  const h=last?.h??exercitos[i].casa,d=last?.def??exercitos[j].casa
  $('esq').value=casas[h][2];$('dir').value=casas[d][2];$('local').value=j%12
  $('batalhaNome').textContent=nome(i)+' → '+nome(j)
- $('rolarTerra').onclick=()=>sendNet('land',i,j)
- $('rolarTerra').disabled=!!last
+ $('rolarTerra').onclick=()=>{if(a.dataset.ocupado==='1')return;travarTerra(true);sendNet('land',i,j)}
+ travarTerra(!!last)
  $('dadosTerra').innerHTML='';$('veredito').textContent=''
  if(!last){$('veredito').textContent=exercitos[i].tropas+' contra '+exercitos[j].tropas;return}
  await rolarFaces($('dadosTerra'),last.red,last.blue)
+ $('veredito').textContent='ATAQUE PERDE '+last.la+' · DEFESA PERDE '+last.lb
+ a.dataset.baixas=last.lb;a.dataset.queda=Number(last.won)
  $('golpe').click();efeitoSonoro(h===0?'flecha':'terra')
- const ganhou=last.lb>last.la
- setTimeout(()=>{
- if(!a.open)return
- $('veredito').textContent=(last.la===last.lb?'Empate':resultado(ganhou?h:d,ganhou?d:h))+' · '+casas[h][0]+' −'+last.la+' / '+casas[d][0]+' −'+last.lb+(last.won?' · Território conquistado!':'')
- $('rolarTerra').disabled=last.won||exercitos[i].tropas<2||!minhaVez()||online.winner!=null
- },850)
- if(botVez()||!minhaVez())setTimeout(()=>{if(a.open&&a.classList.contains('real'))a.close()},2100)
+ await new Promise(r=>setTimeout(r,1650))
+ travarTerra(false)
+ $('rolarTerra').disabled=last.won||online.exercitos[i].tropas<2||!minhaVez()||online.winner!=null
+ if(botVez()||!minhaVez())setTimeout(()=>{if(a.open&&a.classList.contains('real'))a.close()},1750)
 }
 $('arena').addEventListener('close',()=>$('arena').classList.remove('real'))
 function destinosDaFonte(s,i){

@@ -29,7 +29,7 @@ function Item({ e }: { e: EventoTempo }) {
     <li className="grid grid-cols-[6.5rem_1rem_minmax(0,1fr)] gap-x-3 sm:grid-cols-[8.5rem_1.25rem_minmax(0,1fr)]">
       <div className="flex flex-col pt-0.5">
         <span className={`v3-dados ${fato ? "text-v3-texto" : "text-v3-atencao"}`}>{e.data}</span>
-        <span className="v3-legenda text-v3-texto-3">{fato ? "fato verificado" : e.categoria === "condicional" ? "condicional" : "projeção da análise"}</span>
+        {e.categoria === "condicional" && <span className="v3-legenda text-v3-texto-2">condicional</span>}
       </div>
       <div className="relative flex justify-center">
         <span aria-hidden="true" className={`absolute top-4 bottom-0 w-px ${fato ? "bg-v3-linha-forte" : "border-l border-dashed border-v3-atencao"}`} />
@@ -95,19 +95,16 @@ function Linha({ r, filtro }: { r: ResultadoDeInvestigacao; filtro: Filtro }) {
           <span aria-hidden="true" className="h-[1.5px] flex-1 bg-v3-acao" />
         </p>
         {tendencias.length > 0 && (
-          <section aria-labelledby="tendencias" className="flex flex-col gap-3 rounded-[8px] border-l-[3px] border-v3-texto-2 bg-v3-superficie px-4 py-3">
+          <section aria-labelledby="tendencias" className="flex flex-col gap-3 rounded-[14px] border border-v3-linha bg-v3-superficie px-5 py-4">
             <h2 id="tendencias" className="m-0 flex items-center gap-2 v3-subtitulo text-v3-texto">
               <TrendingUp size={18} aria-hidden="true" />
               Tendências pesadas que continuam
             </h2>
-            <p className="m-0 v3-legenda text-v3-texto-3">Do cenário de referência ({ref?.id} · {ref?.nome}): movimentos que já existem e devem seguir. Não têm data.</p>
+            <p className="m-0 v3-legenda text-v3-texto-2">Do cenário de referência ({ref?.id} · {ref?.nome}): movimentos que já existem e devem seguir. Não têm data.</p>
             <ul className="m-0 flex list-none flex-col gap-2 p-0">
               {tendencias.map((x) => (
                 <li key={x.texto} className="flex flex-wrap items-center gap-x-3 gap-y-1">
                   <span className="v3-corpo text-v3-texto">{x.texto}</span>
-                  <span className="inline-flex items-center gap-1 rounded-full border border-v3-texto-2 px-2 py-px v3-legenda text-v3-texto-2">
-                    <TrendingUp size={13} aria-hidden="true" /> Tendência
-                  </span>
                   {x.evidencias?.length ? <VerEvidencia evidencias={x.evidencias} rotulo="Ver fonte e trecho" /> : null}
                 </li>
               ))}
@@ -188,7 +185,7 @@ export function PaginaLinhaDoTempo() {
           <Linha r={r} filtro={filtro} />
           <p className="m-0 v3-legenda text-v3-texto-3">
             Os eventos vêm da investigação aberta.{" "}
-            <Link to={ROTAS.parada(r.id, "futuros")} className="v3-link">
+            <Link to={ROTAS.parada(r.id, "futuros")} className="hz-alvo inline-flex items-center v3-link">
               Ver os futuros desta investigação
             </Link>
           </p>

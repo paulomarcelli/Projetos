@@ -20,11 +20,11 @@ describe("Linha do tempo em fluxo", () => {
     montar();
     const fatos = r.linhaDoTempo.filter((e) => e.categoria === "observado").length;
     const inflexoes = r.linhaDoTempo.filter((e) => e.inflexao).length;
-    expect(screen.getByText(`${r.linhaDoTempo.length} acontecimentos · ${r.cenarios.length} cenários`)).toBeTruthy();
     const termo = (n: string) => screen.getByText(n, { selector: "dt" }).nextElementSibling?.textContent;
+    expect(termo("Acontecimentos")).toBe(String(r.linhaDoTempo.length));
     expect(termo("Fatos")).toBe(String(fatos));
     expect(termo("Pontos de inflexão")).toBe(String(inflexoes));
-    // nenhuma probabilidade nos números do rodapé
+    // nenhuma probabilidade nos números do resumo
     for (const dd of document.querySelectorAll("dd")) expect(dd.textContent).not.toMatch(/%/);
   });
 

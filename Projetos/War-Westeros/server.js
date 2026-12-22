@@ -35,7 +35,7 @@ function play(s,p,q){
  check(s.winner==null,'Partida encerrada.')
  if(s.pool)check(['deploy','trade','buy'].includes(q.kind),'Distribua os reforços primeiro.')
  if(s.moved)check(['move','pass','transport'].includes(q.kind),'Encerre seu turno.')
- const i=q.i,j=q.j
+ const i=q.i,j=q.j,prior=s.last
  s.last={kind:q.kind,i,j}
  if(s.pick<6){
  check(q.kind==='pick'&&Number.isInteger(i)&&Number.isInteger(j)&&exercitos[j]&&oficiais[i]?.casa===-1)
@@ -64,6 +64,9 @@ function play(s,p,q){
  Object.assign(s.last,{red,blue,la,lb,won,h,def})
  }else if(q.kind==='maneuver'){
  s.moved=true;s.available=exercitos.map(e=>e.casa===h?Math.max(0,e.tropas-1):0)
+ }else if(q.kind==='garrison'){
+ check(prior?.kind==='land'&&prior.won&&i===prior.i&&Number.isInteger(j)&&j>=2&&j<=Math.min(3,exercitos[i].tropas))
+ exercitos[i].tropas-=j-1;exercitos[prior.j].tropas+=j-1
  }else if(q.kind==='move'){
  const [to,num]=j
  check(Number.isInteger(i)&&Number.isInteger(to)&&s.moved&&s.available[i]>0&&num===1&&vizinhos[i].has(to)&&exercitos[i].casa===h&&exercitos[to].casa===h&&exercitos[to].tropas&&exercitos[i].tropas>num)

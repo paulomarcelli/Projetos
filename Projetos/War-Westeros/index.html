@@ -195,8 +195,8 @@ body:has(#portal:not([hidden])){overflow:hidden}body:has(#portal[hidden]) #nota{
 <dialog id="arena"><form method="dialog"><button aria-label="Fechar">×</button></form><small>WESTEROS　·　CAMPO DE TREINO</small>
 <div class="pares"><select id="esq" aria-label="Soldado à esquerda"></select><span>⚔</span><select id="dir" aria-label="Soldado à direita"></select></div>
 <div class="lugares"><button id="anterior" aria-label="Cenário anterior">‹</button><select id="local" aria-label="Cenário de batalha"></select><button id="proximo" aria-label="Próximo cenário">›</button></div>
-<div class="jogoReal"><h2 id="batalhaNome"></h2><div id="dadosTerra"></div></div><canvas id="luta" width="960" height="440"></canvas>
-<div class="jogoReal"><div id="veredito"></div><button id="rolarTerra">ROLAR DADOS</button> <button onclick="$('arena').close()">Voltar ao mapa</button></div><nav><button id="golpe">Atacar</button><button id="bloqueio">Defender</button><button id="auto" aria-pressed="true">Automático</button></nav>
+<div class="jogoReal"><div id="fimTerra"></div><h2 id="batalhaNome"></h2><div id="dadosTerra"></div></div><canvas id="luta" width="960" height="440"></canvas>
+<div class="jogoReal"><div id="ocupacao"></div><div id="veredito"></div><button id="rolarTerra">ROLAR DADOS</button> <button onclick="$('arena').close()">Voltar ao mapa</button></div><nav><button id="golpe">Atacar</button><button id="bloqueio">Defender</button><button id="auto" aria-pressed="true">Automático</button></nav>
 </dialog>
 <style>
 .lugares{display:flex;align-items:center;justify-content:center;margin:0 auto 10px;gap:8px}.lugares button{font-size:24px;padding:0 12px}.lugares select{background:#162738;color:#f7d294;text-align:center;min-width:175px;border:1px solid #866a42;padding:6px;font:16px Georgia}#treinar{width:100%;margin-top:8px;color:#f6dfab}

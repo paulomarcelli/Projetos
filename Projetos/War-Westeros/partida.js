@@ -168,10 +168,25 @@ async function rolarFaces(box,a,b,vence=(x,y)=>x>y){
  }
  await pausa(170)
 }
-function resultado(w,l){
- if(online.local&&online.humans>1)return 'Vitória · '+casas[w][0]+'　 Derrota · '+casas[l][0]
- const meu=h=>online.local?online.order.indexOf(h)<online.humans:ownerNet(h)===online.p
- return meu(w)?'Vitória · '+casas[w][0]:meu(l)?'Derrota · '+casas[l][0]:'Vitória · '+casas[w][0]
+function faixa(id,a,d,win,reason){
+ const mine=h=>online.local?online.order.indexOf(h)<online.humans:ownerNet(h)===online.p
+ const par=mine(a)===mine(d)
+ const bloco=(h,v)=>'<div style="--c:'+casas[h][1]+'">'+(v?'VITÓRIA':'DERROTA')+'<small>'+casas[h][0]+'</small></div>'
+ $(id).innerHTML='<section class="faixas">'+(par||mine(a)?bloco(a,win):'')+(par||mine(d)?bloco(d,!win):'')+'</section><div class="motivo">'+reason+'</div>'
+}
+function encerrarTerra(last){
+ const {h,def,i,j,won}=last
+ if(!won&&online.exercitos[i].tropas>1)return
+ faixa('fimTerra',h,def,won,won?nome(j)+' conquistado':'O ataque parou. Só resta 1 tropa.')
+ if(won&&minhaVez()&&online.winner==null){
+ const max=Math.min(online.exercitos[i].tropas,3)
+ $('ocupacao').textContent='Ocupar com '
+ for(let n=1;n<=max;n++){
+ const b=document.createElement('button');b.textContent=n+(n===1?' tropa':' tropas')
+ b.onclick=()=>{if(n>1)sendNet('garrison',i,n);$('arena').close()}
+ $('ocupacao').append(b)
+ }
+ }
 }
 function travarTerra(on){
  const a=$('arena')
@@ -187,6 +202,7 @@ async function arenaReal(i,j,last){
  $('batalhaNome').textContent=nome(i)+' → '+nome(j)
  $('rolarTerra').onclick=()=>{if(a.dataset.ocupado==='1')return;travarTerra(true);sendNet('land',i,j)}
  travarTerra(!!last)
+ $('fimTerra').innerHTML=$('ocupacao').innerHTML=''
  $('dadosTerra').innerHTML='';$('veredito').textContent=''
  if(!last){$('veredito').textContent=exercitos[i].tropas+' contra '+exercitos[j].tropas;return}
  await rolarFaces($('dadosTerra'),last.red,last.blue)
@@ -194,7 +210,7 @@ async function arenaReal(i,j,last){
  a.dataset.baixas=last.lb;a.dataset.queda=Number(last.won)
  $('golpe').click();efeitoSonoro(h===0?'flecha':'terra')
  await new Promise(r=>setTimeout(r,1650))
- travarTerra(false)
+ travarTerra(false);encerrarTerra(last)
  $('rolarTerra').disabled=last.won||online.exercitos[i].tropas<2||!minhaVez()||online.winner!=null
  if(botVez()||!minhaVez())setTimeout(()=>{if(a.open&&a.classList.contains('real'))a.close()},1750)
 }

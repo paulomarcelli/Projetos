@@ -142,7 +142,32 @@ function efeitoSonoro(tipo){
  else{som(950,5400,.44,.38,.31);if(tipo==='flecha')som(1900,440,.4,.46,.066,'sine')
  som(350,86,.52,.79,.4);for(const f of [1150,1930,3120,4600])som(f,f*.98,.66,.8,.05,'sine')}
 }
-const dadosHTML=(a,b)=>[a,b].map((v,k)=>'<div class="'+(k?'def':'')+'">'+v.map(d=>'<span class="dado" aria-label="'+d+'">'+String.fromCodePoint(9855+d)+'</span>').join('')+'</div>').join('')
+const pausa=ms=>new Promise(resolve=>setTimeout(resolve,reduzir.matches?Math.min(90,ms):ms))
+const pontos=[[],[4],[0,8],[0,4,8],[0,2,6,8],[0,2,4,6,8],[0,2,3,5,6,8]]
+function face(el,n){
+ el.dataset.valor=n;el.setAttribute('aria-label',n)
+ el.innerHTML=pontos[n].map(i=>'<i style="grid-area:'+(1+Math.floor(i/3))+' / '+(1+i%3)+'"></i>').join('')
+}
+async function rolarFaces(box,a,b,vence=(x,y)=>x>y){
+ const lados=[a,b].map(x=>[...x].sort((a,b)=>b-a))
+ box.innerHTML='<div></div><div class="def"></div>'
+ const pares=lados.map((vals,k)=>vals.map(v=>{
+ const die=document.createElement('span');die.className='cubo girando';box.children[k].append(die);face(die,v);return die
+ }))
+ if(!reduzir.matches)for(let f=0;f<8;f++){
+ pares.flat().forEach((die,i)=>face(die,1+(f+i*2)%6));await pausa(68)
+ }
+ pares.forEach((side,k)=>side.forEach((die,i)=>{
+ face(die,lados[k][i]);die.classList.remove('girando')
+ if(!pares[1-k][i])die.classList.add('livre')
+ }))
+ for(let i=0;i<Math.min(a.length,b.length);i++){
+ await pausa(145)
+ const w=vence(lados[0][i],lados[1][i])?0:1
+ pares[w][i].classList.add('ganha');pares[1-w][i].classList.add('perde')
+ }
+ await pausa(170)
+}
 function resultado(w,l){
  if(online.local&&online.humans>1)return 'Vitória · '+casas[w][0]+'　 Derrota · '+casas[l][0]
  const meu=h=>online.local?online.order.indexOf(h)<online.humans:ownerNet(h)===online.p
@@ -158,7 +183,7 @@ async function arenaReal(i,j,last){
  $('rolarTerra').disabled=!!last
  $('dadosTerra').innerHTML='';$('veredito').textContent=''
  if(!last){$('veredito').textContent=exercitos[i].tropas+' contra '+exercitos[j].tropas;return}
- $('dadosTerra').innerHTML=dadosHTML(last.red,last.blue)
+ await rolarFaces($('dadosTerra'),last.red,last.blue)
  $('golpe').click();efeitoSonoro(h===0?'flecha':'terra')
  const ganhou=last.lb>last.la
  setTimeout(()=>{

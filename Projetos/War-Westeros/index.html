@@ -1652,7 +1652,7 @@ async function sendNet(kind,i,j){
  if(last?.kind==='sea'&&prev?.rev+1===r.rev){
  if(!baia.open)abrirMar(last.i,true)
  if(!baia.open){renderNet(prev);return}
- $('dadosMar').innerHTML=dadosHTML([last.a],[last.b]);$('fimMar').textContent=''
+ await rolarFaces($('dadosMar'),[last.a],[last.b],()=>last.win);$('fimMar').textContent=''
  const w=last.win?last.h:last.i,l=last.win?last.i:last.h
  efeitoSonoro(r.navios[l].vida?'mar':'afundar')
  setTimeout(()=>$('fimMar').textContent=resultado(w,l)+(r.navios[l].vida?'':' · Navio afundado'),900)

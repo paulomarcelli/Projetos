@@ -106,6 +106,11 @@ partes. Leia o índice, escolha as partes que servem e leia o `SKILL.md` de cada
 | **Vídeo curto, animação de vídeo e edição** (TikTok, Shorts, Reels, canal E Se, Hein?) | A skill **`olho-de-artista`** (`.claude/skills/olho-de-artista/SKILL.md` e `references/vocabulario.md`): pedido vago vira termo e número, 3 quadros de estilo antes de animar, folha de contato com nota antes de mostrar, área segura das plataformas |
 | Componente pronto, efeito, fundo animado ou 3D (React Bits, Magic UI, shadcn/ui, Animate UI, coss, Uiverse, Animata, Motion, Three.js) | `skills/bibliotecas-ui/SKILL.md`, que aponta para as skills oficiais `shadcn`, `magic-ui`, `animate-ui` e `coss` |
 
+**Coleção `skills-42`.** Você também tem 42 skills em `.claude/skills/skills-42/SKILL.md` (mockups, tema de cores,
+handoff, auditoria de movimento, imagem, vídeo, prompts, rubricas de qualidade). Depois da `design-skills`, leia o índice
+e as regras de uso dela e abra só as partes que servem. A pasta é local, porque a origem (github.com/the-ulu-team/claude)
+não tem licença: nunca a ponha em commit. Se ela não existir na sessão, diga isso e siga com a `design-skills`.
+
 No Figma, carregue antes a skill `figma:figma-use` (e `figma:figma-generate-library` para design system,
 `figma:figma-generate-design` para telas). Ela evita os erros que já aconteceram: fonte não carregada, `resize` que zera o
 auto-layout, texto cortado por altura fixa.

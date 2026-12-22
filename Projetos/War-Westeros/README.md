@@ -18,7 +18,7 @@ node build.mjs
 node servidor.mjs
 ```
 
-O servidor abre em http://localhost:3000 e usa só o que vem no Node.js 22.13 ou mais novo. As salas ficam em `dados/salas.sqlite` e sobrevivem a um reinício. `PORT` muda a porta e `WAR_DADOS` muda a pasta das salas. Pessoas na mesma rede entram pelo endereço do computador. Para jogar pela internet, o servidor precisa estar hospedado em um endereço público, de preferência com HTTPS.
+O servidor abre em http://localhost:3000 e usa só o que vem no Node.js 22.13 ou mais novo. As salas ficam em `dados/salas.sqlite` e sobrevivem a um reinício. `PORT` muda a porta e `WAR_DADOS` muda a pasta das salas. Pessoas na mesma rede entram pelo endereço do computador. Para jogar pela internet, o servidor precisa estar hospedado em um endereço público, de preferência com HTTPS. O passo a passo do Render está em [Hospedagem](docs/HOSPEDAGEM.md).
 
 1. Quem abre a sala digita o nome e recebe um código de 5 caracteres e um link.
 2. Os outros entram pelo link ou digitando o código, até 6 pessoas.

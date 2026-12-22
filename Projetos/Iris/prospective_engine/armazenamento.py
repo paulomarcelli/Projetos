@@ -13,7 +13,7 @@ from dataclasses import asdict
 from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import func, select, update
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, load_only
 
 from database.models import ProspectiveAnalysis
 from prospective_engine.esquema import VERSAO_DO_MOTOR, Delimitacao
@@ -69,8 +69,24 @@ def obter(sessao: Session, ident: uuid.UUID) -> ProspectiveAnalysis | None:
 def listar(
     sessao: Session, *, limite: int, deslocamento: int = 0, dono: str | None = None
 ) -> list[ProspectiveAnalysis]:
-    """As mais recentes; com `dono`, só as dele (None = todas, a visão do admin)."""
-    consulta = select(ProspectiveAnalysis)
+    """As mais recentes; com `dono`, só as dele (None = todas, a visão do admin).
+
+    Traz só as colunas do resumo: a análise inteira (dezenas de KB de JSON por linha) fica no banco,
+    e lê-la aqui levanta erro em vez de fazer uma consulta por linha. Para ela, use `obter`."""
+    p = ProspectiveAnalysis
+    consulta = select(p).options(
+        load_only(
+            p.id,
+            p.owner,
+            p.question,
+            p.status,
+            p.error_code,
+            p.cost_usd,
+            p.created_at,
+            p.finished_at,
+            raiseload=True,
+        )
+    )
     if dono is not None:
         consulta = consulta.where(ProspectiveAnalysis.owner == dono)
     linhas = list(

@@ -138,7 +138,7 @@ describe("leitura contínua (v4: sem barra de paradas)", () => {
 
     const outra = analise({ area: "relacoes" });
     expect(outra.container.querySelector("#fund-sistema details")).toHaveAttribute("open");
-    // o mapa detalhado antigo saiu de Fundamentos (06/12): o painel tem só o mapa de Conjuntura e atores
+    // o mapa detalhado antigo saiu de Fundamentos (06/12): o painel tem só o mapa novo
     expect(outra.container.querySelector("#fund-sistema [data-mapa-protegido]")).toBeNull();
   });
 
@@ -578,8 +578,9 @@ describe("área de trabalho no desktop: conversa à esquerda, análise à direit
     expect(screen.getByText(/não vou inventar um resultado/)).toBeInTheDocument();
     const etapas = screen.getByRole("list", { name: "Etapas do método prospectivo" });
     expect(etapas).toHaveTextContent("Pergunta prospectiva");
-    expect(etapas).toHaveTextContent("próxima fase");
-    expect(etapas).toHaveTextContent("planejada");
+    // sem a IA, só a pergunta está feita; o resto espera (nada diz que a etapa "não existe")
+    expect(within(etapas).getAllByText("feita")).toHaveLength(1);
+    expect(within(etapas).getAllByText("aguardando")).toHaveLength(5);
     expect(etapas).not.toHaveTextContent("%");
     // a delimitação recolhe numa linha
     expect(screen.getByText("Delimitação")).toBeInTheDocument();
@@ -703,7 +704,14 @@ describe("estados ainda não desenhados (para a Sofia revisar)", () => {
     expect(screen.getByRole("button", { name: /Ver a delimitação nova/ })).toBeInTheDocument();
   });
 
-  it("Fundamentos dentro do painel: os 5 blocos, sem o mapa antigo (o mapa fica só em Conjuntura e atores)", () => {
+  it("o mapa de relações vem depois dos futuros, abrindo os Fundamentos", async () => {
+    const { container } = analise();
+    const mapa = await screen.findByRole("heading", { name: "Relações entre países" });
+    expect(container.querySelector("#secao-fundamentos")).toContainElement(mapa);
+    expect(mapa.compareDocumentPosition(container.querySelector("#fund-contexto")!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("Fundamentos dentro do painel: os 5 blocos, sem o mapa antigo", () => {
     const { container } = analise({ area: "relacoes" });
     expect(container.querySelectorAll("#painel-conteudo section[id^='fund-']")).toHaveLength(5);
     expect(container.querySelector("#painel-conteudo [data-mapa-protegido]")).toBeNull();

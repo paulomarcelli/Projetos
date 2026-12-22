@@ -1,5 +1,4 @@
 import { render, screen, waitFor } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { BuscaNosTextos } from "../components/research/base-cientifica/BuscaNosTextos";
@@ -42,21 +41,27 @@ describe("busca dentro dos textos", () => {
   const abrir = (consulta: string) => render(<MemoryRouter><BuscaNosTextos consulta={consulta} /></MemoryRouter>);
   const item = { chunk_id: 1, fonte_id: "abc", tipo: "pdf", texto: "Trecho literal.", titulo: "Relatório", veiculo: "x", url: null, pagina: 7 };
 
-  it("só pede ao servidor quando a pessoa manda, e leva à página do trecho", async () => {
+  it("espera a pessoa parar de escrever, faz um pedido só com o termo final e leva à página do trecho", async () => {
     const pedir = vi.fn(async () => new Response(JSON.stringify({ evidencia_suficiente: true, fontes_distintas: 1, itens: [item] })));
     vi.stubGlobal("fetch", pedir);
-    abrir("cessar-fogo");
+    const { rerender } = abrir("cessar");
+    rerender(<MemoryRouter><BuscaNosTextos consulta="cessar-fogo" /></MemoryRouter>);
     expect(pedir).not.toHaveBeenCalled();
-    await userEvent.click(screen.getByRole("button", { name: "Buscar nos textos" }));
-    expect(await screen.findByRole("link", { name: "Relatório" })).toHaveAttribute("href", "/app/base-cientifica/abc?p=7");
+    expect(await screen.findByRole("link", { name: "Relatório" }, { timeout: 2000 })).toHaveAttribute("href", "/app/base-cientifica/abc?p=7");
     expect(String((pedir.mock.calls[0] as unknown[])[0])).toContain("/search?q=cessar-fogo");
+    expect(pedir).toHaveBeenCalledTimes(1);
+    // outro termo: o resultado antigo sai na hora, sem parecer deste
+    rerender(<MemoryRouter><BuscaNosTextos consulta="tarifas" /></MemoryRouter>);
+    expect(screen.queryByRole("link", { name: "Relatório" })).toBeNull();
+    // sem termo (ou curto demais), a seção não existe
+    rerender(<MemoryRouter><BuscaNosTextos consulta="ta" /></MemoryRouter>);
+    expect(screen.queryByText("Dentro dos textos")).toBeNull();
   });
 
   it("não cria link para um endereço que não seja http", async () => {
     vi.stubGlobal("fetch", async () => new Response(JSON.stringify({ evidencia_suficiente: true, fontes_distintas: 1, itens: [{ ...item, tipo: "noticia", url: "javascript:alert(1)" }] })));
     abrir("sudão");
-    await userEvent.click(screen.getByRole("button", { name: "Buscar nos textos" }));
-    await waitFor(() => expect(screen.getByText("Relatório")).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText("Relatório")).toBeInTheDocument(), { timeout: 2000 });
     expect(screen.queryByRole("link")).toBeNull();
   });
 });

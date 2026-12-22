@@ -1,15 +1,17 @@
 /**
  * Minhas investigações (Figma 22:2518): cada investigação pela pergunta, pelo horizonte e pelos três futuros. Fontes:
- * análises processadas (na prévia, o exemplo), conversas com a Iris e rascunhos deste navegador. Filtros simples.
+ * análises guardadas na conta (na prévia, o exemplo), conversas com a Iris e rascunhos deste navegador. Filtros simples.
  * O endereço antigo de edição de rascunho (?rascunho=) leva à Nova investigação, que retoma a conversa.
  */
 import { useState } from "react";
 import { Link, Navigate, useSearchParams } from "react-router";
 import { CabecalhoDePagina } from "../../components/layout/CabecalhoDePagina";
 import { removerConversa } from "../../components/analysis/conversa/historico";
+import { atualizarAnalisesDaConta, excluirDaConta, useAnalisesDaConta } from "../../components/research/historico/analisesDaConta";
 import { useMinhasInvestigacoes } from "../../components/research/historico/hooks/useMinhasInvestigacoes";
 import { LinhaDeInvestigacao } from "../../components/v3/LinhaDeInvestigacao";
 import { EstadoV3 } from "../../components/v3/primitivos";
+import { PREVIA } from "../../config/env";
 import { ROTAS } from "../../config/rotas";
 import { useRascunhos } from "../../hooks/useArmazenamentoLocal";
 
@@ -25,6 +27,7 @@ type Filtro = (typeof FILTROS)[number]["id"];
 export function PaginaHistorico() {
   const [params] = useSearchParams();
   const itens = useMinhasInvestigacoes();
+  const { estado: conta } = useAnalisesDaConta();
   const { remover } = useRascunhos();
   // ?filtro=andamento chega dos links que antes iam para o bloco "Em andamento" da Visão geral (opção B)
   const [filtro, setFiltro] = useState<Filtro>(() => (FILTROS.some((f) => f.id === params.get("filtro")) ? (params.get("filtro") as Filtro) : "todas"));
@@ -45,8 +48,27 @@ export function PaginaHistorico() {
           </Link>
         }
       >
-        Cada investigação aparece pela pergunta, pelo horizonte e pelos três futuros. Ficam neste navegador enquanto não há contas.
+        Cada investigação aparece pela pergunta, pelo horizonte e pelos três futuros. {" "}
+        {PREVIA || conta === "verificando" ? null : conta === "sem-conta" ? (
+          <>
+            Ficam só neste navegador.{" "}
+            <Link to={ROTAS.entrar} className="v3-link">
+              Entre numa conta
+            </Link>{" "}
+            para guardar nela as próximas análises.
+          </>
+        ) : (
+          "As análises ficam na sua conta; as conversas e os rascunhos, neste navegador."
+        )}
       </CabecalhoDePagina>
+      {conta === "erro" && (
+        <p role="alert" className="m-0 v3-legenda text-v3-texto-2">
+          Não foi possível ler as análises da sua conta agora.{" "}
+          <button type="button" className="v3-link" onClick={() => void atualizarAnalisesDaConta()}>
+            Tentar de novo
+          </button>
+        </p>
+      )}
       {filtros.length > 1 && (
         <div role="group" aria-label="Filtrar investigações" className="flex flex-wrap gap-2">
           {filtros.map((f) => (
@@ -62,7 +84,7 @@ export function PaginaHistorico() {
             <LinhaDeInvestigacao
               key={`${i.tipo}-${i.id}`}
               item={i}
-              aoRemover={i.tipo === "rascunho" ? () => remover(i.id) : i.tipo === "conversa" ? () => removerConversa(i.id) : undefined}
+              aoRemover={i.analiseDaConta ? () => excluirDaConta(i.analiseDaConta!) : i.tipo === "rascunho" ? () => remover(i.id) : i.tipo === "conversa" ? () => removerConversa(i.id) : undefined}
             />
           ))}
         </ul>
@@ -81,7 +103,7 @@ export function PaginaHistorico() {
             ? "Nada em processamento agora. Quando você gerar uma análise, o andamento dela aparece aqui."
             : itens.length
               ? "Troque o filtro para ver as outras investigações."
-            : "Quando você fizer uma pergunta ou salvar um rascunho, ele aparece aqui. As análises processadas pelo motor entram aqui quando ele estiver ligado."}
+            : "Quando você fizer uma pergunta ou salvar um rascunho, ele aparece aqui. As análises prontas também."}
         </EstadoV3>
       )}
     </div>

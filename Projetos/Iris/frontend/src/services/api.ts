@@ -1,9 +1,8 @@
 /**
  * Cliente tipado da API do Projeto Iris. Os tipos espelham `app/documents/schemas.py`.
  *
- * Só existem, no backend atual: saúde (`/health`, `/health/ready`) e documentos
- * (`/documents`...). Investigações, cenários, sinais e relações ainda não têm API — as telas
- * correspondentes mostram estados vazios em vez de dados simulados.
+ * Aqui: saúde (`/health/ready`), documentos (`/documents`...) e a busca nos textos (`/search`). As análises ficam em
+ * `analises.ts` e a conversa em `conversa.ts`.
  */
 
 import { API_BASE, PREVIA } from "../config/env";
@@ -57,7 +56,7 @@ function erroDoCorpo(status: number, corpo: unknown): ErroApi {
   return new ErroApi(status, codigo, mensagem);
 }
 
-async function pedir<T>(caminho: string, init?: RequestInit): Promise<T> {
+export async function pedir<T>(caminho: string, init?: RequestInit): Promise<T> {
   let resposta: Response;
   try {
     const metodo = (init?.method ?? "GET").toUpperCase();

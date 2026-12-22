@@ -1609,3 +1609,15 @@ separa alguma coisa, com a contagem. Configurações: três grupos. Landing: men
 
 **Movimento.** Só se move o que diz algo: saíram os três pontos pulsantes de "Hoje" e o ponto do cabeçalho da linha do
 tempo. Destaque nunca é borda grossa de um lado só.
+
+## 32. Futuros antes do mapa, conta, IA desligada e busca única (22/12/2026)
+
+- **Ordem da análise** (muda §21.1 e §23): o mapa "Relações entre países" saiu de Conjuntura e atores e abre
+  **Fundamentos**. No exemplo, a 1440 px, os futuros começam em 1.757 px (antes 2.644). O componente do mapa não mudou.
+- **Minhas investigações:** com conta, lista também as análises guardadas nela, de qualquer aparelho. O item da conta
+  confirma com "A análise sai da conta, sem volta." e "Apagar da conta"; se o servidor recusar, o item fica e a linha diz
+  por quê. Sem conta, a página diz que tudo fica só neste navegador.
+- **IA desligada:** faixa `atencao-suave` acima da caixa e no resumo, antes de a pessoa responder qualquer coisa; no menu,
+  "Sem IA: só leitura e busca". Gerar não envia e o rascunho fica.
+- **Base:** um campo só. A lista filtra na hora; "Dentro dos textos" vem logo abaixo, 0,6 s depois de a pessoa parar de
+  escrever (mínimo de 3 letras). Não há mais o botão "Buscar nos textos".

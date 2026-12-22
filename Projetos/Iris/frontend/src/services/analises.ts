@@ -5,7 +5,7 @@
  */
 import { API_BASE } from "../config/env";
 import type { ResultadoDeInvestigacao } from "../types/investigacao";
-import { ErroApi } from "./api";
+import { ErroApi, pedir } from "./api";
 
 export type EnvelopeDaAnalise =
   | { estado: "pronta"; r: ResultadoDeInvestigacao }
@@ -13,6 +13,40 @@ export type EnvelopeDaAnalise =
   | { estado: "evidencia_insuficiente"; r: ResultadoDeInvestigacao | null }
   | { estado: "gerando"; criadaEm: string | null }
   | { estado: "falhou"; mensagem: string };
+
+/** Uma linha da lista da conta: o bastante para reconhecer e abrir a análise. */
+export interface ResumoDaAnalise {
+  id: string;
+  pergunta: string;
+  estado: "gerando" | "pronta" | "evidencia_insuficiente" | "falhou";
+  criada_em: string;
+  concluida_em: string | null;
+  horizonte_fim?: number | null;
+}
+
+const POR_PAGINA = 100;
+const MAXIMO_DE_PAGINAS = 10;
+
+/** As análises guardadas de quem pede, da mais recente para a mais antiga (até 1.000). */
+export async function listarAnalises(): Promise<ResumoDaAnalise[]> {
+  const todas = new Map<string, ResumoDaAnalise>();
+  for (let i = 0; i < MAXIMO_DE_PAGINAS; i++) {
+    const pagina = await pedir<ResumoDaAnalise[]>(`/prospective/analyses?limite=${POR_PAGINA}&deslocamento=${i * POR_PAGINA}`);
+    if (!Array.isArray(pagina)) throw new ErroApi(200, "resposta_invalida", FORA_DO_CONTRATO);
+    for (const x of pagina) todas.set(x.id, x);
+    if (pagina.length < POR_PAGINA) break;
+  }
+  return [...todas.values()];
+}
+
+/** Apaga a análise da conta. Uma que já não existe conta como apagada. */
+export async function excluirAnalise(id: string): Promise<void> {
+  try {
+    await pedir<void>(`/prospective/analyses/${encodeURIComponent(id)}`, { method: "DELETE" });
+  } catch (e) {
+    if (!(e instanceof ErroApi && e.codigo === "analysis_not_found")) throw e;
+  }
+}
 
 const SEM_CONEXAO = "Não foi possível falar com o servidor da Iris. Confira a conexão e tente de novo.";
 const FORA_DO_AR = "O servidor da Iris está fora do ar agora. Tente de novo em alguns minutos.";

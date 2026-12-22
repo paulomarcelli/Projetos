@@ -5,11 +5,9 @@
  * Abaixo de 1024 px o mesmo menu vai numa gaveta (LayoutDoApp).
  */
 import { Activity, BookText, Folder, ListTree, PanelLeftClose, PanelLeftOpen, Plus, SlidersHorizontal, Waypoints, type LucideIcon } from "lucide-react";
-import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router";
 import { ROTAS } from "../../config/rotas";
-import { PREVIA } from "../../config/env";
-import { prontidao } from "../../services/api";
+import { useServico, type EstadoDoServico } from "../../hooks/useServico";
 import { MarcaDaPlataforma } from "../common/Marca";
 import { useMinhasInvestigacoes } from "../research/historico/hooks/useMinhasInvestigacoes";
 import { useInterface } from "../../store/interface";
@@ -53,33 +51,17 @@ export function destinoAtivo(caminho: string): string | undefined {
 
 // ------------------------------------------------------------------ prontidão real
 
-type EstadoServico = { tipo: "verificando" } | { tipo: "pronto" } | { tipo: "parcial" } | { tipo: "fora" } | { tipo: "previa" };
-
-function usePronto(): EstadoServico {
-  const [estado, setEstado] = useState<EstadoServico>(PREVIA ? { tipo: "previa" } : { tipo: "verificando" });
-  useEffect(() => {
-    if (PREVIA) return;
-    let vivo = true;
-    prontidao()
-      .then((p) => vivo && setEstado({ tipo: p.status === "ready" ? "pronto" : "parcial" }))
-      .catch(() => vivo && setEstado({ tipo: "fora" }));
-    return () => {
-      vivo = false;
-    };
-  }, []);
-  return estado;
-}
-
-const SERVICO: Record<EstadoServico["tipo"], { texto: string; ponto: string }> = {
+const SERVICO: Record<EstadoDoServico, { texto: string; ponto: string }> = {
   verificando: { texto: "Verificando o serviço…", ponto: "border border-v3-texto-3" },
   pronto: { texto: "Serviço disponível", ponto: "bg-v3-sucesso" },
+  "sem-ia": { texto: "Sem IA: só leitura e busca", ponto: "bg-v3-atencao" },
   parcial: { texto: "Serviço parcial", ponto: "bg-v3-atencao" },
   fora: { texto: "Serviço fora do ar", ponto: "bg-v3-erro" },
   previa: { texto: "Prévia estática, sem servidor", ponto: "border border-v3-texto-3" },
 };
 
 function Prontidao({ recolhido }: { recolhido: boolean }) {
-  const e = SERVICO[usePronto().tipo];
+  const e = SERVICO[useServico().estado];
   return (
     <p title={recolhido ? e.texto : undefined} className={`m-0 flex items-center gap-2 pt-3 v3-legenda text-v3-texto-3 ${recolhido ? "justify-center" : "pl-3"}`}>
       <span aria-hidden="true" className={`inline-block size-2 shrink-0 rounded-full ${e.ponto}`} />

@@ -1,10 +1,10 @@
 /**
- * Busca DENTRO dos textos do acervo e das notícias (GET /search: palavras + significado + reordenação). A busca da
- * página filtra a lista por título, autoria e ano a cada tecla; esta roda os modelos do servidor, então só vai quando a
- * pessoa pede. Cada trecho é literal e leva à página de onde saiu.
+ * Os trechos DENTRO dos textos do acervo e das notícias (GET /search) para o que está no campo da Base. A lista filtra
+ * título, autoria e ano a cada tecla; esta parte pergunta ao servidor, então espera a pessoa parar de escrever e desiste
+ * do pedido anterior. Cada trecho é literal e leva à página de onde saiu.
  */
-import { ExternalLink, Loader2, Search } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { ExternalLink, Loader2 } from "lucide-react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { ROTAS } from "../../../config/rotas";
 import { buscarNosTextos, ErroApi } from "../../../services/api";
@@ -36,43 +36,60 @@ function Trecho({ t }: { t: TrechoDaBase }) {
   );
 }
 
+/** Sem escrever por este tempo, a busca vai. */
+export const ESPERA_DA_BUSCA_MS = 600;
+
 export function BuscaNosTextos({ consulta }: { consulta: string }) {
   const termo = consulta.trim();
+  const valido = termo.length >= 3 && termo.length <= 300;
   const [estado, setEstado] = useState<Estado>({ tipo: "parado" });
-  const pedido = useRef<AbortController | null>(null);
-  useEffect(() => () => pedido.current?.abort(), []);
-
-  const buscar = async () => {
-    pedido.current?.abort();
+  const [rodada, setRodada] = useState(0);
+  useEffect(() => {
+    if (!valido) return;
     const controle = new AbortController();
-    pedido.current = controle;
-    setEstado({ tipo: "buscando", termo });
-    try {
-      const busca = await buscarNosTextos(termo, controle.signal);
-      if (!controle.signal.aborted) setEstado({ tipo: "pronto", termo, busca });
-    } catch (e) {
-      if (!controle.signal.aborted) setEstado({ tipo: "erro", termo, mensagem: e instanceof ErroApi ? e.message : "A busca não pôde ser concluída." });
-    }
-  };
+    const relogio = setTimeout(async () => {
+      setEstado({ tipo: "buscando", termo });
+      try {
+        const busca = await buscarNosTextos(termo, controle.signal);
+        if (!controle.signal.aborted) setEstado({ tipo: "pronto", termo, busca });
+      } catch (e) {
+        if (!controle.signal.aborted) setEstado({ tipo: "erro", termo, mensagem: e instanceof ErroApi ? e.message : "A busca não pôde ser concluída." });
+      }
+    }, ESPERA_DA_BUSCA_MS);
+    return () => {
+      clearTimeout(relogio);
+      controle.abort();
+    };
+  }, [termo, valido, rodada]);
 
+  // sem termo, a seção não existe: não há o que procurar
+  if (!valido) return null;
+  // o resultado de outro termo não aparece como se fosse deste
   const mostrado = estado.tipo !== "parado" && estado.termo === termo ? estado : null;
-  const valido = termo.length >= 2 && termo.length <= 300;
+  const esperando = !mostrado || mostrado.tipo === "buscando";
   return (
-    <section aria-labelledby="titulo-trechos" className="mt-8 flex flex-col gap-3">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex min-w-0 flex-col gap-0.5">
-          <h2 id="titulo-trechos" className="m-0 v3-subtitulo text-v3-texto">
-            Dentro dos textos
-          </h2>
-          <p className="m-0 v3-legenda text-v3-texto-2">{valido ? `Procura “${termo}” nas páginas dos documentos e nas notícias.` : "Escreva no campo acima o que procurar nas páginas dos documentos e nas notícias."}</p>
-        </div>
-        <button type="button" className="v3-botao v3-botao-secundario v3-botao-pequeno" disabled={!valido || mostrado?.tipo === "buscando"} onClick={() => void buscar()}>
-          {mostrado?.tipo === "buscando" ? <Loader2 size={16} className="v3-gira" aria-hidden="true" /> : <Search size={16} aria-hidden="true" />}
-          {mostrado?.tipo === "buscando" ? "Buscando" : "Buscar nos textos"}
-        </button>
+    <section aria-labelledby="titulo-trechos" aria-busy={esperando} className="mt-8 flex flex-col gap-3">
+      <div className="flex min-w-0 flex-col gap-0.5">
+        <h2 id="titulo-trechos" className="m-0 v3-subtitulo text-v3-texto">
+          Dentro dos textos
+        </h2>
+        <p className="m-0 v3-legenda text-v3-texto-2 [overflow-wrap:anywhere]">“{termo}” nas páginas dos documentos e nas notícias. Os filtros não valem aqui.</p>
       </div>
       <div aria-live="polite">
-        {mostrado?.tipo === "erro" && <p className="m-0 v3-legenda text-v3-erro">{mostrado.mensagem}</p>}
+        {esperando && (
+          <p className="m-0 flex items-center gap-2 v3-legenda text-v3-texto-2">
+            <Loader2 size={16} className="v3-gira" aria-hidden="true" />
+            Procurando nos textos…
+          </p>
+        )}
+        {mostrado?.tipo === "erro" && (
+          <p className="m-0 v3-legenda text-v3-erro">
+            {mostrado.mensagem}{" "}
+            <button type="button" className="v3-link" onClick={() => setRodada((n) => n + 1)}>
+              Tentar de novo
+            </button>
+          </p>
+        )}
         {mostrado?.tipo === "pronto" &&
           (mostrado.busca.itens.length ? (
             <>

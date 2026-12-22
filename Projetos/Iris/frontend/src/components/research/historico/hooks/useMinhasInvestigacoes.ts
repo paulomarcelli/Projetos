@@ -2,18 +2,18 @@
  * "Minhas investigações": a lista pessoal do menu lateral e da página /app/investigacoes.
  *
  * Fontes reais, nesta ordem de existência:
- * - investigações processadas: ainda não há API (o motor não existe). Na PRÉVIA, o exemplo
- *   ilustrativo entra aqui, carregado sob demanda (não vai para o build normal);
- * - conversas com a Iris, neste navegador (features/conversa/historico.ts);
+ * - análises guardadas na conta (../analisesDaConta.ts), que aparecem em qualquer aparelho. Na PRÉVIA, o exemplo
+ *   ilustrativo entra no lugar delas, carregado sob demanda (não vai para o build normal);
+ * - conversas com a Iris, neste navegador (components/analysis/conversa/historico.ts);
  * - rascunhos: perguntas salvas neste navegador (hooks/useArmazenamentoLocal.ts).
  * Cada item tem só o necessário para reconhecer e abrir: título (a pergunta), data e destino.
- * Quando a API de investigações existir, ela substitui o carregamento do exemplo neste arquivo.
  */
 import { useEffect, useMemo, useState } from "react";
 import { cenarioDeReferencia } from "../../../analysis/v3/prospectiva";
 import { useRascunhos } from "../../../../hooks/useArmazenamentoLocal";
 import { ROTAS } from "../../../../config/rotas";
 import { useConversas } from "../../../analysis/conversa/historico";
+import { soNaConta, useAnalisesDaConta } from "../analisesDaConta";
 
 export interface ItemInvestigacao {
   id: string;
@@ -29,6 +29,8 @@ export interface ItemInvestigacao {
   fontes?: number;
   /** Conversa com pergunta ainda em processamento. */
   emAndamento?: boolean;
+  /** A análise guardada na conta: excluir o item a apaga no servidor. */
+  analiseDaConta?: string;
 }
 
 const anoDoHorizonte = (anos?: number) => (anos ? new Date().getFullYear() + anos : undefined);
@@ -39,6 +41,7 @@ const carregarExemplo = import.meta.env.MODE === "previa" ? () => import("../../
 export function useMinhasInvestigacoes(): ItemInvestigacao[] {
   const { rascunhos } = useRascunhos();
   const conversas = useConversas();
+  const { itens: daConta } = useAnalisesDaConta();
   const [processadas, setProcessadas] = useState<ItemInvestigacao[]>([]);
 
   useEffect(() => {
@@ -62,6 +65,19 @@ export function useMinhasInvestigacoes(): ItemInvestigacao[] {
     () =>
       [
         ...processadas,
+        ...soNaConta(daConta, conversas).map(
+          (x): ItemInvestigacao => ({
+            id: x.id,
+            titulo: x.pergunta,
+            data: x.concluida_em ?? x.criada_em,
+            tipo: "resultado",
+            para: ROTAS.investigacao(x.id),
+            horizonte: x.horizonte_fim ?? undefined,
+            emAndamento: x.estado === "gerando",
+            // enquanto gera, o servidor recusa apagar
+            analiseDaConta: x.estado === "gerando" ? undefined : x.id,
+          }),
+        ),
         // o chat lateral de uma análise pertence a ela: não vira uma investigação própria
         ...conversas
           .filter((c) => c.canal !== "analise")
@@ -74,11 +90,12 @@ export function useMinhasInvestigacoes(): ItemInvestigacao[] {
               para: ROTAS.conversa(c.id),
               horizonte: anoDoHorizonte(c.horizonte),
               emAndamento: c.turnos.at(-1)?.resposta.tipo === "processando",
+              analiseDaConta: daConta.some((x) => x.id === c.investigacaoId && x.estado !== "gerando") ? c.investigacaoId : undefined,
             }),
           ),
         ...rascunhos.map((x): ItemInvestigacao => ({ id: x.id, titulo: x.pergunta, data: x.atualizadoEm, tipo: "rascunho", para: ROTAS.rascunho(x.id), horizonte: anoDoHorizonte(x.horizonte) })),
       ].sort((a, b) => b.data.localeCompare(a.data)),
-    [processadas, conversas, rascunhos],
+    [processadas, daConta, conversas, rascunhos],
   );
 }
 

@@ -9,6 +9,7 @@
 import { useSyncExternalStore } from "react";
 import { perguntar } from "../../../services/conversa";
 import { adicionarPergunta, criarConversa, definirResposta, lerConversa } from "./historico";
+import { atualizarAnalisesDaConta } from "../../research/historico/analisesDaConta";
 import type { ContextoDoTurno, Delimitacao, Etapa } from "../../../types/conversa";
 import type { Horizonte } from "../../../hooks/useArmazenamentoLocal";
 
@@ -83,6 +84,8 @@ async function processar(conversaId: string, turnoId: string, pergunta: string) 
   } finally {
     emAndamento.delete(turnoId);
     avisar();
+    // uma análise nova (ou interrompida aqui, que o servidor termina) já está na conta
+    if (!conversa?.investigacaoId) void atualizarAnalisesDaConta();
   }
 }
 

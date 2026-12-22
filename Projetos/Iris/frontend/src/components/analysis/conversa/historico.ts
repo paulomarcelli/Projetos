@@ -1,6 +1,6 @@
 /**
- * Histórico das conversas, neste navegador (como os rascunhos: enquanto não há API de investigações, nada vai para o
- * servidor, e a interface diz isso). Funções puras de leitura e escrita, usadas pelo motor (fora do React), e dois
+ * Histórico das conversas, neste navegador (como os rascunhos). O servidor guarda as análises de quem tem conta
+ * (research/historico/analisesDaConta.ts), não o texto das conversas, e a interface diz isso. Funções puras de leitura e escrita, usadas pelo motor (fora do React), e dois
  * hooks para os componentes.
  */
 import { useSyncExternalStore } from "react";
@@ -54,6 +54,13 @@ export function definirResposta(conversaId: string, turnoId: string, resposta: R
     investigacaoId: c.investigacaoId ?? (resposta.tipo === "analise" ? resposta.investigacaoId : undefined),
     turnos: c.turnos.map((t) => (t.id === turnoId ? { ...t, resposta } : t)),
   }));
+}
+
+export const lerConversas = todas;
+
+/** Tudo o que é de uma análise: a conversa que a gerou e o chat lateral dela. */
+export function removerConversasDaInvestigacao(investigacaoId: string) {
+  salvar(todas().filter((c) => c.investigacaoId !== investigacaoId));
 }
 
 export function removerConversa(id: string) {

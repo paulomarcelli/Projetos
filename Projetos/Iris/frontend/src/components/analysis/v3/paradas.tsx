@@ -31,7 +31,7 @@ import {
   rompeComReferencia,
 } from "./prospectiva";
 
-// O mapa de relações entre países (§23) mora em Conjuntura e atores; carrega à parte para não pesar a abertura.
+// O mapa de relações entre países (§23) abre os Fundamentos; carrega à parte para não pesar a abertura.
 const MapaDeRelacoes = lazy(() => import("../../relations/motor/MapaDeRelacoes").then((m) => ({ default: m.MapaDeRelacoes })));
 
 // ================================================================== 1 · Entender
@@ -177,10 +177,19 @@ function ConjunturaEAtores() {
           </ul>
         </div>
       )}
-      <Suspense fallback={<p className="m-0 v3-legenda text-v3-texto-3">Carregando o mapa de relações…</p>}>
-        <MapaDeRelacoes />
-      </Suspense>
     </section>
+  );
+}
+
+/**
+ * O mapa de relações entre países. Vem DEPOIS dos futuros, abrindo os Fundamentos (Paulo, 22/12/2026): com os filtros, ele
+ * ocupa quase uma tela e meia, e empurrava os futuros para a quarta.
+ */
+export function MapaDaAnalise() {
+  return (
+    <Suspense fallback={<p className="m-0 v3-legenda text-v3-texto-3">Carregando o mapa de relações…</p>}>
+      <MapaDeRelacoes />
+    </Suspense>
   );
 }
 

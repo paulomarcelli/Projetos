@@ -91,7 +91,7 @@ function Progresso({ turno, r }: { turno: Turno; r: ResultadoDeInvestigacao | nu
   );
 }
 
-// ------------------------------------------------------------------ P2: o motor ainda não existe
+// ------------------------------------------------------------------ P2: o servidor está sem a IA
 
 function MotorIndisponivel({ conversa, aoVerExemplo }: { conversa: Conversa; aoVerExemplo: () => void }) {
   const { salvar } = useRascunhos();
@@ -99,7 +99,7 @@ function MotorIndisponivel({ conversa, aoVerExemplo }: { conversa: Conversa; aoV
   const d = conversa.delimitacao;
   const itens = [
     { titulo: "Pergunta prospectiva", achado: "Feita agora, com horizonte, recorte e atores.", estado: "feita" as EstadoEtapa },
-    ...METODO.slice(1).map((m) => ({ titulo: m.titulo, achado: m.texto, estado: (m.estado === "disponivel" ? "feita" : m.estado === "proxima" ? "proxima" : "planejada") as EstadoEtapa })),
+    ...METODO.slice(1).map((m) => ({ titulo: m.titulo, achado: m.texto, estado: "aguardando" as EstadoEtapa })),
   ];
   const guardar = () => {
     const { gravado } = salvar({
@@ -120,8 +120,8 @@ function MotorIndisponivel({ conversa, aoVerExemplo }: { conversa: Conversa; aoV
   };
   return (
     <MensagemIris>
-      <p className="m-0">O motor que faz a análise ainda não está ligado nesta versão, e eu não vou inventar um resultado.</p>
-      <p className="m-0 text-v3-texto-2">Hoje a Iris faz a pergunta prospectiva e a delimitação. As outras etapas do método estão assim:</p>
+      <p className="m-0">A IA que faz a análise não está ligada neste servidor, e eu não vou inventar um resultado.</p>
+      <p className="m-0 text-v3-texto-2">A pergunta e a delimitação estão feitas. As outras etapas começam quando a IA for ligada:</p>
       <ListaDeEtapas itens={itens} />
       <div className="flex flex-wrap items-center gap-3">
         <button type="button" className="v3-botao v3-botao-primario" onClick={guardar} aria-disabled={salvo === "ok"}>

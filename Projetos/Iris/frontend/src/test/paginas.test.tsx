@@ -124,20 +124,20 @@ describe("rotas", () => {
     const busca = within(screen.getByRole("banner")).getByRole("searchbox", { name: "Buscar na base de conhecimento" });
     await u.type(busca, "Mercosul{Enter}");
     expect(screen.getByTestId("local")).toHaveTextContent("/app/base-cientifica");
-    expect(screen.getByRole("searchbox", { name: "Buscar por título, autor ou ano" })).toHaveValue("Mercosul");
+    expect(screen.getByRole("searchbox", { name: "Buscar por título, autor, ano ou dentro dos textos" })).toHaveValue("Mercosul");
   });
 
-  it("monitoramento, linha do tempo, notícias e ajuda: páginas próprias, sem dados simulados", () => {
+  it("monitoramento, linha do tempo, notícias e ajuda: páginas próprias, sem dados simulados", async () => {
     const { unmount } = em("/app/monitoramento");
     expect(screen.getByText("O monitoramento ainda não está ligado")).toBeInTheDocument();
-    expect(screen.getByText(/Nenhuma investigação com sinais ainda/)).toBeInTheDocument();
+    expect(await screen.findByText(/Nenhuma investigação com sinais ainda/)).toBeInTheDocument();
     // a fonte automática aparece como desligada, e o exemplo de formato vem marcado como exemplo
     expect(screen.getByText("Desligada")).toBeInTheDocument();
     expect(screen.getByText("Exemplo de formato")).toBeInTheDocument();
     expect(screen.queryByText(/%/)).not.toBeInTheDocument();
     unmount();
     em("/app/linha-do-tempo");
-    expect(screen.getByText("A linha do tempo se monta a partir das suas investigações")).toBeInTheDocument();
+    expect(await screen.findByText("A linha do tempo se monta a partir das suas investigações")).toBeInTheDocument();
   });
 
   it("endereços antigos de documentos são redirecionados", () => {

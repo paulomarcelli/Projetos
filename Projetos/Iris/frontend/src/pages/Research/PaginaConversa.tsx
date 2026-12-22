@@ -21,7 +21,7 @@ export function PaginaConversa() {
           </Link>
         }
       >
-        O histórico das conversas fica neste navegador. Ela pode ter sido apagada ou aberta em outro aparelho.
+        O histórico das conversas fica neste navegador. Ela pode ter sido apagada ou aberta em outro aparelho. As análises da sua conta estão em Minhas investigações.
       </EstadoV3>
     );
   return <VisaoDaInvestigacao key={id} conversa={conversa} />;

@@ -22,6 +22,7 @@ import { Link, useNavigate } from "react-router";
 import { PREVIA } from "../../../config/env";
 import { ROTAS } from "../../../config/rotas";
 import { useRascunhos, type Rascunho } from "../../../hooks/useArmazenamentoLocal";
+import { useServico } from "../../../hooks/useServico";
 import { definirRascunhoAtivo, useBarraLimpa, useTrilha } from "../../../store/interface";
 import { iniciarConversa } from "../../analysis/conversa/motor";
 import { EstrelaIris, MarcaDaPlataforma } from "../../common/Marca";
@@ -117,6 +118,15 @@ function MensagemPessoa({ children }: { children: ReactNode }) {
   );
 }
 
+/** Dito ANTES da pergunta (e de novo no resumo): sem a chave do provedor de IA no servidor, nenhuma análise sai. */
+function AvisoSemIA() {
+  return (
+    <p role="status" className="m-0 mb-3 rounded-[10px] bg-v3-atencao-suave px-4 py-3 text-left v3-legenda text-v3-texto">
+      <span className="font-semibold">A IA está desligada neste servidor.</span> Você pode escrever a pergunta e guardar o rascunho, mas a análise ainda não pode ser gerada.
+    </p>
+  );
+}
+
 function Chips({ rotulo, children }: { rotulo: string; children: ReactNode }) {
   return (
     <div role="group" aria-label={rotulo} className="flex flex-wrap gap-2">
@@ -203,6 +213,8 @@ export function NovaInvestigacaoConversacional({ rascunhoId, perguntaInicial = "
   const [salvo, setSalvo] = useState<"" | "ok" | "falhou">(inicial.questao ? "ok" : "");
   const [outroAno, setOutroAno] = useState(false);
   const [aviso, setAviso] = useState("");
+  const { estado: servico, conferir } = useServico();
+  const semIA = servico === "sem-ia";
   const [botaoVisivel, setBotaoVisivel] = useState(true);
   const campo = useRef<HTMLTextAreaElement>(null);
   const fim = useRef<HTMLDivElement>(null);
@@ -318,7 +330,7 @@ export function NovaInvestigacaoConversacional({ rascunhoId, perguntaInicial = "
     if (!e.questao) return perguntar(t);
     if (e.validar) return perguntar(t, true);
     if (!atual) {
-      if (/\bgera/i.test(t)) return gerar();
+      if (/\bgera/i.test(t)) return void gerar();
       setTexto("");
       return setAviso("Para mudar um campo, use Editar no resumo. Quando estiver tudo certo, Gerar análise prospectiva.");
     }
@@ -331,8 +343,10 @@ export function NovaInvestigacaoConversacional({ rascunhoId, perguntaInicial = "
     return responder(atual, t.slice(0, 200));
   };
 
-  const gerar = () => {
+  const gerar = async () => {
     if (!pronta) return;
+    // a IA pode ter sido ligada depois que a tela abriu: confere antes de recusar (e não apaga o rascunho)
+    if (semIA && (await conferir()) === "sem-ia") return setAviso("A IA continua desligada neste servidor. O rascunho está em Minhas investigações: gere a análise quando ela for ligada.");
     const id = iniciarConversa(e.questao, e.ano ? prazoDoAno(e.ano) : undefined, {
       recorte: e.recorte || undefined,
       atores: e.atores.length ? e.atores : undefined,
@@ -381,6 +395,7 @@ export function NovaInvestigacaoConversacional({ rascunhoId, perguntaInicial = "
           <EstrelaIris tamanho={44} />
           <ParticleTitle text="O que vamos explorar com prospectiva?" destaque="prospectiva" pausado={texto.trim().length > 0} className="-mt-4 md:-mt-5" />
           <div className="w-full max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-20 max-md:bg-v3-fundo max-md:px-4 max-md:pt-2" style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))" }}>
+            {semIA && <AvisoSemIA />}
             {caixa("Pergunte sobre um futuro: o que pode mudar, para quem e até quando?", "Pergunte sobre um futuro…")}
             {aviso && (
               <p role="alert" className="m-0 mt-2 text-left v3-legenda text-v3-texto-2">
@@ -568,8 +583,13 @@ export function NovaInvestigacaoConversacional({ rascunhoId, perguntaInicial = "
                 A Iris segue o método prospectivo: reúne evidências, mapeia atores e fatores de mudança e monta 3 futuros (um de referência e dois
                 alternativos), com os sinais para acompanhar.
               </p>
+              {semIA && (
+                <div className="mt-4">
+                  <AvisoSemIA />
+                </div>
+              )}
               <div className="mt-5 flex flex-wrap items-center gap-3">
-                <button ref={botaoGerar} type="button" className="v3-botao v3-botao-primario" aria-disabled={!pronta} onClick={gerar}>
+                <button ref={botaoGerar} type="button" className="v3-botao v3-botao-primario" aria-disabled={!pronta || semIA} onClick={() => void gerar()}>
                   <CirclePlus size={18} aria-hidden="true" />
                   Gerar análise prospectiva
                 </button>
@@ -585,7 +605,7 @@ export function NovaInvestigacaoConversacional({ rascunhoId, perguntaInicial = "
 
       <div className="sticky bottom-0 z-10 mt-auto bg-v3-fundo pt-2" style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))" }}>
         {pronta && !botaoVisivel && (
-          <button type="button" className="v3-botao v3-botao-primario mb-2 w-full md:hidden" onClick={gerar}>
+          <button type="button" className="v3-botao v3-botao-primario mb-2 w-full md:hidden" aria-disabled={semIA} onClick={() => void gerar()}>
             <CirclePlus size={18} aria-hidden="true" />
             Gerar análise prospectiva
           </button>

@@ -6,6 +6,7 @@ import { ChevronRight, FileText, Folder, MessageSquare, Trash2 } from "lucide-re
 import { useState } from "react";
 import { Link } from "react-router";
 import type { ItemInvestigacao } from "../research/historico/hooks/useMinhasInvestigacoes";
+import { ErroApi } from "../../services/api";
 import { quando } from "../../utils/data";
 import { LetraCenario } from "./primitivos";
 
@@ -15,9 +16,25 @@ const TIPO = {
   rascunho: { rotulo: "Rascunho", icone: FileText },
 } as const;
 
-/** `aoRemover`: rascunhos e conversas deste navegador podem ser apagados (com confirmação). */
-export function LinhaDeInvestigacao({ item, aoRemover }: { item: ItemInvestigacao; aoRemover?: () => void }) {
+/**
+ * `aoRemover`: rascunhos e conversas deste navegador, e análises da conta, podem ser apagados (com confirmação). Pode ser
+ * assíncrono: se falhar, o item fica e a linha diz por quê.
+ */
+export function LinhaDeInvestigacao({ item, aoRemover }: { item: ItemInvestigacao; aoRemover?: () => void | Promise<void> }) {
   const [confirmando, setConfirmando] = useState(false);
+  const [excluindo, setExcluindo] = useState(false);
+  const [erro, setErro] = useState("");
+  const remover = async () => {
+    setErro("");
+    setExcluindo(true);
+    try {
+      await aoRemover?.();
+    } catch (e) {
+      setErro(e instanceof ErroApi ? e.message : "Não foi possível apagar agora. Tente de novo.");
+    } finally {
+      setExcluindo(false);
+    }
+  };
   const t = TIPO[item.tipo];
   const Icone = t.icone;
   const meta = [
@@ -55,13 +72,19 @@ export function LinhaDeInvestigacao({ item, aoRemover }: { item: ItemInvestigaca
       </Link>
       {aoRemover &&
         (confirmando ? (
-          <span className="flex shrink-0 flex-col items-end gap-1 py-4">
-            <button type="button" className="v3-legenda font-medium text-v3-erro hover:underline" onClick={aoRemover}>
-              Remover deste navegador
+          <span className="flex max-w-[9.5rem] shrink-0 flex-col items-end gap-1 py-4 pr-4 text-right">
+            {item.analiseDaConta && <span className="v3-legenda text-v3-texto-2">A análise sai da conta, sem volta.</span>}
+            <button type="button" className="min-h-6 v3-legenda font-medium text-v3-erro hover:underline" onClick={() => void remover()} disabled={excluindo}>
+              {excluindo ? "Apagando…" : item.analiseDaConta ? "Apagar da conta" : "Remover deste navegador"}
             </button>
             <button type="button" className="v3-legenda text-v3-texto-3 hover:underline" onClick={() => setConfirmando(false)}>
               Cancelar
             </button>
+            {erro && (
+              <span role="alert" className="v3-legenda text-v3-erro">
+                {erro}
+              </span>
+            )}
           </span>
         ) : (
           <button type="button" aria-label={`Remover: ${item.titulo}`} title="Remover" onClick={() => setConfirmando(true)} className="mt-3 grid size-9 shrink-0 place-items-center rounded-[10px] text-v3-texto-3 hover:bg-v3-recuo hover:text-v3-texto">

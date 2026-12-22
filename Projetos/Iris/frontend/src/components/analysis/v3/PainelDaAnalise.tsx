@@ -20,7 +20,7 @@ import { BarraDoTrecho, dataCurtaDaAnalise } from "./AnaliseDaInvestigacao";
 import { BotaoPolicyBrief } from "../exportacao/BotaoPolicyBrief";
 import { ModulosDoCenario } from "./ExploracaoDoCenario";
 import { PainelMetodo } from "./pecas";
-import { ParadaEntender, ParadaFundamentos, ParadaFuturos } from "./paradas";
+import { MapaDaAnalise, ParadaEntender, ParadaFundamentos, ParadaFuturos } from "./paradas";
 import { etapasDoProgresso, PipelineDoMetodo } from "./progresso";
 import { PARADAS, type Parada } from "./prospectiva";
 import { useVisao } from "./visao";
@@ -30,7 +30,7 @@ import { AvisoDeIA } from "./avisoDeIA";
 export const SECOES: Record<Parada, { titulo: string; apoio: string }> = {
   entender: { titulo: "Entender: o que está em jogo", apoio: "A conclusão, a conjuntura e os atores, e o que isso muda no futuro." },
   futuros: { titulo: "Futuros possíveis: cenários (contrafactuais)", apoio: "O que decide o rumo, o que acontece se as tendências continuarem e o que acontece se algo romper." },
-  fundamentos: { titulo: "Fundamentos: por que estes futuros", apoio: "Contexto, atores, fatores de mudança, sinais e fontes. Abra só o que quiser conferir." },
+  fundamentos: { titulo: "Fundamentos: por que estes futuros", apoio: "O mapa de relações, o contexto, os atores, os fatores de mudança, os sinais e as fontes. Abra só o que quiser conferir." },
 };
 
 /**
@@ -251,6 +251,9 @@ export function PainelDaAnalise({
                 <ParadaFuturos />
               </Secao>
               <Secao id="fundamentos" numero={3}>
+                <div className="mb-10">
+                  <MapaDaAnalise />
+                </div>
                 <ParadaFundamentos key={visao.bloco ?? "fundamentos"} inicial={visao.bloco} />
               </Secao>
             </div>

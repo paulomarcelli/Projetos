@@ -1,6 +1,6 @@
 /**
- * Base de conhecimento (Figma 14:1337): ambiente de pesquisa, não tabela administrativa. Busca nos metadados (título,
- * autoria, ano), facetas SÓ com o que a API devolve (situação do processamento, idioma, ano) e a lista editorial de
+ * Base de conhecimento (Figma 14:1337): ambiente de pesquisa, não tabela administrativa. Um campo só busca nos metadados (título,
+ * autoria, ano) e dentro dos textos (GET /search), facetas SÓ com o que a API devolve (situação do processamento, idioma, ano) e a lista editorial de
  * fontes (título, autoria, ano, páginas, idioma, Indexado/Processando). Tudo vem da API real (GET /documents); enviar e
  * remover ficam na gestão do acervo. `?q=` chega da busca da barra superior.
  */
@@ -135,6 +135,9 @@ function facetas(itens: DocumentoResumo[]): Faceta[] {
   ].filter((f) => f.valores.length > 1);
 }
 
+/** Um campo só: na hora, os títulos; em seguida, os trechos dentro dos textos (na prévia, sem servidor, só os títulos). */
+const ROTULO_DA_BUSCA = PREVIA ? "Buscar por título, autor ou ano" : "Buscar por título, autor, ano ou dentro dos textos";
+
 export function PaginaExplorar() {
   const [params] = useSearchParams();
   const [consulta, setConsulta] = useState(params.get("q") ?? "");
@@ -169,19 +172,19 @@ export function PaginaExplorar() {
           </Link>
         }
       >
-        Documentos, fontes e autores que sustentam as investigações. Tudo o que a Iris cita vem daqui.
+        Documentos, fontes e autores que sustentam as investigações. A Iris cita estes documentos e as notícias coletadas.
       </CabecalhoDePagina>
 
       <div className="relative">
         <Search size={18} aria-hidden="true" className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-v3-texto-2" />
         <label htmlFor="busca-fontes" className="sr-only">
-          Buscar por título, autor ou ano
+          {ROTULO_DA_BUSCA}
         </label>
         <input
           id="busca-fontes"
           type="search"
           className="v3-campo min-h-14 pl-12"
-          placeholder="Buscar por título, autor ou ano"
+          placeholder={ROTULO_DA_BUSCA}
           value={consulta}
           onChange={(e) => setConsulta(e.target.value)}
         />
@@ -262,7 +265,11 @@ export function PaginaExplorar() {
                 ))}
               </ul>
             ) : (
-              <p className="m-0 py-6 v3-corpo text-v3-texto-2">Nenhum documento corresponde à busca e aos filtros. Tente outro termo, um sobrenome ou um ano.</p>
+              <p className="m-0 py-6 v3-corpo text-v3-texto-2">
+                {consulta.trim() && !PREVIA
+                  ? "Nenhum título, autor ou ano corresponde à busca e aos filtros. Veja abaixo se os textos falam disso."
+                  : "Nenhum documento corresponde à busca e aos filtros. Tente outro termo, um sobrenome ou um ano."}
+              </p>
             )}
             {PREVIA ? (
               <p className="m-0 mt-3 v3-legenda text-v3-texto-3">Na prévia, a busca olha título, autoria e ano. A busca dentro dos textos precisa do servidor.</p>

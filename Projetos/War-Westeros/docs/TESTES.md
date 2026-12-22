@@ -23,3 +23,5 @@ Execute `python3 testes/responsivo.py` após o build. O teste usa toque emulado 
 ## Telas de dezembro de 2026
 
 Os cinco testes de navegador e o do motor passaram depois da reforma das telas. Também foram conferidos no HTML autônomo: mesa sem rolagem em 1101×700, 1280×720, 1440×900 e 1920×1080, zoom no cursor, arrasto sem reforçar por engano, tela de vitória depois de uma conquista real e uma rodada completa contra dois bots.
+
+A batalha mostra dados 3D, vermelhos no ataque e amarelos na defesa, que rolam e param no resultado sorteado pelo motor. As esperas de `interface.py` cresceram para acompanhar a animação, e `repouso.py` passou a aceitar os dados parados antes da rolagem. O botão Invocações abre a janela das cartas, ainda vazia: elas entram na lista `invocacoes` de `partida.js`, e o efeito na batalha ainda precisa ser criado.

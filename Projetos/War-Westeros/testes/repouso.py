@@ -39,7 +39,7 @@ for h in [0,2,4,6]:
  old=E(state)
  p.wait_for_timeout(30000)
  assert E(state)==old
- assert E("!document.querySelector('.cubo')")
+ assert E("!document.querySelector('.cubo:not(.espera)')")
  print('30s sem combate',h,flush=True)
  E("document.querySelector('dialog[open]').close()")
 b.close()

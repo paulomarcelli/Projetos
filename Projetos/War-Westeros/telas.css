@@ -196,7 +196,7 @@ dialog::backdrop{background:#04090fd9!important}
 #veredito,#relato{margin:9px 0 5px!important}
 #arena.real #rolarTerra,#baia #salva{padding:11px 30px;font-size:17px;border-radius:3px}
 #arena.real .jogoReal>button:last-child,#baia #cais{background:none;border-color:#5c6a70}
-#arena.real:has(#ocupacao button) :is(#rolarTerra,.jogoReal>button:last-child){display:none}
+#arena.real:has(#ocupacao button) :is(#rolarTerra,#invocar,.jogoReal>button:last-child){display:none}
 #ocupacao:not(:empty){font-size:18px;color:var(--osso)}
 #ocupacao button{background:linear-gradient(#8d3a27,#571f16)!important;border-color:#e6b169!important;font-size:16px}
 .faixas{gap:0}
@@ -242,4 +242,41 @@ dialog::backdrop{background:#04090fd9!important}
 @media(prefers-reduced-motion:no-preference){
  body:not(.pouco) dialog[open]{animation:surge .2s ease-out}
  @keyframes surge{from{opacity:0;transform:translateY(10px)}}
+}
+
+/* Dados: vermelhos no ataque, amarelos na defesa. */
+#dadosTerra,#dadosMar{overflow:hidden;min-height:clamp(74px,11vw,104px);align-items:center;box-shadow:inset 0 6px 16px #0009}
+#dadosTerra>div,#dadosMar>div{perspective:700px}
+#dadosTerra>div+div,#dadosMar>div+div{border-left:1px solid #b9956155}
+.cubo{width:clamp(38px,5.6vw,62px);margin:6px 5px}
+.cubo.girando{animation:none;background:none;border-color:#0000;box-shadow:none;padding:0;display:inline-block;transform-style:preserve-3d;z-index:2}
+.giro3d{position:absolute;inset:0;transform-style:preserve-3d}
+.giro3d>span{position:absolute;inset:0;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);gap:7%;padding:14%;border-radius:14%;border:1px solid #ff9575;background:linear-gradient(145deg,#ff6e48,#c32219 54%,#7a100c)}
+.def .giro3d>span{border-color:#ffdc6a;background:linear-gradient(145deg,#fff09d,#ffc22f 60%,#c67a17)}
+.cubo.espera{filter:saturate(.8) brightness(.8)}
+.agitando .cubo{animation:agitar .16s linear infinite alternate}
+@keyframes agitar{from{transform:rotate(-9deg)}to{transform:rotate(9deg) translateY(-4px)}}
+#arena.real #rolarTerra::before,#baia #salva::before{content:"⚄";font:1.45em/.7 "DejaVu Sans","Segoe UI Symbol",sans-serif;vertical-align:-.1em;margin-right:.45em}
+@media(max-height:500px) and (orientation:landscape){.cubo{width:clamp(21px,3.6vw,36px);margin:4px 1px}#dadosTerra,#dadosMar{min-height:44px}}
+@media(prefers-reduced-motion:reduce){.agitando .cubo{animation:none}}
+#arena.real #veredito,#baia #relato{min-height:1.5em}
+
+/* Invocações */
+#arena.real #invocar{padding:11px 22px;font-size:17px;border-radius:3px;font-weight:bold;background:linear-gradient(#4b3a72,#261b42);border-color:#b9a0e6;box-shadow:inset 0 0 0 2px #1a1230}
+#arena.real #invocar::before{content:"✦";margin-right:.45em;color:#d9c8ff}
+#invocacoes{width:min(94vw,560px);padding:0 0 16px;text-align:center;color:var(--osso);border:1px solid #b9a0e6;border-radius:4px;background:linear-gradient(#231c3a,#0d0f1d);box-shadow:0 20px 60px #000b}
+#invocacoes::backdrop{background:#030710b8}
+#invocacoes h2{margin:0;padding:14px;border-bottom:1px solid #b9a0e688}
+#cartasInvocacao{list-style:none;display:flex;flex-wrap:wrap;justify-content:center;gap:14px;margin:14px;padding:0}
+#cartasInvocacao li{width:min(140px,28%);aspect-ratio:5/7;box-sizing:border-box;padding:8px;border:1px solid #b9a0e6;border-radius:7px;background:#efe0bd;color:#2a1c14;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden}
+#cartasInvocacao img{width:100%;min-height:0;flex:1;object-fit:cover}
+#cartasInvocacao p{margin:4px 0;font-size:13px}
+#cartasInvocacao .verso{justify-content:flex-end;color:#d9c8ff;border-style:dashed;background:radial-gradient(circle at 50% 42%,#7d62b8 0 4%,#0000 5% 17%,#7d62b888 18% 19%,#0000 20%),linear-gradient(#33265a,#1a1331)}
+#invocacoes form button{padding:10px 18px;border-radius:3px;border:1px solid #8e7cb5;background:none;color:inherit}
+@media(max-width:580px){#arena.real #rolarTerra,#arena.real #invocar{width:calc(50% - 14px);padding:11px 4px;margin:4px 2px;font-size:clamp(13px,4vw,16px);white-space:nowrap}}
+@media(max-height:560px) and (orientation:landscape){
+ #arena.real #rolarTerra{grid-column:2;padding:8px 6px;font-size:15px}
+ #arena.real #invocar{grid-area:6/2;padding:8px 6px;font-size:15px}
+ #arena.real .jogoReal>button:last-child{grid-area:7/2}
+ #arena.real canvas{grid-row:2/8}
 }

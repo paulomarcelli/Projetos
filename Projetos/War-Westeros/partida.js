@@ -157,21 +157,52 @@ function face(el,n){
  el.dataset.valor=n;el.setAttribute('aria-label',n)
  el.innerHTML=pontos[n].map(i=>'<i style="grid-area:'+(1+Math.floor(i/3))+' / '+(1+i%3)+'"></i>').join('')
 }
-async function rolarFaces(box,a,b,vence=(x,y)=>x>y){
- somDados();const lados=[a,b].map(x=>[...x].sort((a,b)=>b-a))
+// Lado do cubo que precisa girar para a frente em cada valor: [rotateX, rotateY].
+const giros=[,[0,0],[0,-90],[-90,0],[90,0],[0,90],[0,180]]
+function cubo3d(die,valor,lado,ordem){
+ const meio=die.clientWidth/2,b=document.createElement('b')
+ b.className='giro3d'
+ for(let n=1;n<=6;n++){
+ const f=document.createElement('span'),[x,y]=giros[n]
+ face(f,n);f.style.transform='rotateY('+-y+'deg) rotateX('+-x+'deg) translateZ('+meio+'px)';b.append(f)
+ }
+ die.replaceChildren(b);die.classList.add('girando')
+ const [x,y]=giros[valor],s=lado?1:-1,dur=1050+ordem*110,longe=Math.min(230,die.parentNode.clientWidth*.55)/230*s
+ b.animate([
+ {transform:'rotateX('+(x+720+ordem*90)+'deg) rotateY('+(y-s*(900+ordem*90))+'deg)'},
+ {transform:'rotateX('+x+'deg) rotateY('+y+'deg)'}],{duration:dur,easing:'cubic-bezier(.15,.6,.35,1)',fill:'both'})
+ die.animate([
+ {transform:'translate('+longe*230+'px,-70px)',easing:'ease-in'},
+ {transform:'translate('+longe*130+'px,14px)',offset:.3,easing:'ease-out'},
+ {transform:'translate('+longe*62+'px,-30px)',offset:.52,easing:'ease-in'},
+ {transform:'translate('+longe*18+'px,8px)',offset:.74,easing:'ease-out'},
+ {transform:'translate('+longe*6+'px,-7px)',offset:.88,easing:'ease-in'},
+ {transform:'none'}],{duration:dur,fill:'both'})
+ return dur
+}
+function novosDados(box,lados){
  box.innerHTML='<div></div><div class="def"></div>'
- const pares=lados.map((vals,k)=>vals.map(v=>{
- const die=document.createElement('span');die.className='cubo girando';box.children[k].append(die);face(die,v);return die
+ return lados.map((vals,k)=>vals.map(v=>{
+ const die=document.createElement('span');die.className='cubo';box.children[k].append(die);face(die,v);return die
  }))
- if(!reduzir.matches)for(let f=0;f<8;f++){
- pares.flat().forEach((die,i)=>face(die,1+(f+i*2)%6));await pausa(68)
+}
+// Dados parados na mesa, à espera da rolagem.
+function dadosEmEspera(box,a,b){
+ novosDados(box,[a,b].map(n=>Array.from({length:n},(_,i)=>6-i))).flat().forEach(d=>{d.classList.add('espera');d.removeAttribute('aria-label')})
+}
+async function rolarFaces(box,a,b,vence=(x,y)=>x>y){
+ somDados();const lados=[a,b].map(x=>[...x].sort((a,b)=>b-a)),pares=novosDados(box,lados)
+ if(reduzir.matches)await pausa(90)
+ else{
+ const tempos=pares.flatMap((side,k)=>side.map((die,i)=>cubo3d(die,lados[k][i],k,i)))
+ await pausa(Math.max(...tempos)+40)
  }
  pares.forEach((side,k)=>side.forEach((die,i)=>{
- face(die,lados[k][i]);die.classList.remove('girando')
+ die.getAnimations().forEach(x=>x.cancel());face(die,lados[k][i]);die.classList.remove('girando')
  if(!pares[1-k][i])die.classList.add('livre')
  }))
  for(let i=0;i<Math.min(a.length,b.length);i++){
- await pausa(145)
+ await pausa(200)
  const w=vence(lados[0][i],lados[1][i],i)?0:1
  pares[w][i].classList.add('ganha');pares[1-w][i].classList.add('perde')
  }
@@ -197,6 +228,16 @@ function encerrarTerra(last){
  }
  }
 }
+// Cartas de invocação: inclua aqui {nome, custo, texto, arte}. O efeito na batalha ainda não existe.
+const invocacoes=[]
+$('invocar').onclick=()=>{
+ const n=online.souls[active()]
+ $('almasInvocacoes').textContent=casas[active()][0]+' tem '+n+(n===1?' alma':' almas')+' de 6.'
+ $('cartasInvocacao').innerHTML=invocacoes.length
+ ?invocacoes.map(c=>'<li><b>'+c.nome+'</b>'+(c.arte?'<img src="'+c.arte+'" alt="">':'')+'<p>'+c.texto+'</p><small>'+c.custo+(c.custo===1?' alma':' almas')+'</small></li>').join('')
+ :'<li class="verso"><span>Em breve</span></li>'.repeat(3)
+ $('invocacoes').showModal()
+}
 function travarTerra(on){
  const a=$('arena')
  a.dataset.ocupado=on?'1':'0'
@@ -209,17 +250,17 @@ async function arenaReal(i,j,last){
  const h=last?.h??exercitos[i].casa,d=last?.def??exercitos[j].casa
  $('esq').value=casas[h][2];$('dir').value=casas[d][2];$('local').value=j%12
  paineis(i,j,h,d)
- $('rolarTerra').onclick=()=>{if(a.dataset.ocupado==='1')return;travarTerra(true);sendNet('land',i,j)}
+ $('rolarTerra').onclick=()=>{if(a.dataset.ocupado==='1')return;travarTerra(true);$('dadosTerra').classList.add('agitando');sendNet('land',i,j)}
  travarTerra(!!last)
  $('fimTerra').innerHTML=$('ocupacao').innerHTML=''
- $('dadosTerra').innerHTML='';$('veredito').textContent=''
- if(!last){$('veredito').textContent=exercitos[i].tropas+' contra '+exercitos[j].tropas;return}
+ $('dadosTerra').classList.remove('agitando');$('dadosTerra').innerHTML='';$('veredito').textContent='';$('rolarTerra').textContent='ROLAR DADOS'
+ if(!last){dadosEmEspera($('dadosTerra'),Math.min(3,exercitos[i].tropas-1),Math.min(3,exercitos[j].tropas));$('veredito').textContent=exercitos[i].tropas+' contra '+exercitos[j].tropas;return}
  await rolarFaces($('dadosTerra'),last.red,last.blue)
  $('veredito').textContent='ATAQUE PERDE '+last.la+' · DEFESA PERDE '+last.lb
  a.dataset.baixas=last.lb;a.dataset.queda=Number(last.won)
  $('golpe').click();efeitoSonoro(h===0?'flecha':'terra')
  await new Promise(r=>setTimeout(r,1650))
- travarTerra(false);encerrarTerra(last)
+ travarTerra(false);encerrarTerra(last);$('rolarTerra').textContent='ROLAR DE NOVO'
  $('rolarTerra').disabled=last.won||online.exercitos[i].tropas<2||!minhaVez()||online.winner!=null
  if(botVez()||!minhaVez())setTimeout(()=>{if(a.open&&a.classList.contains('real'))a.close()},1750)
 }
@@ -276,8 +317,8 @@ function paineis(i,j,h,d){
 function somDados(){
  if(!sonsAtivos||!window.AudioContext)return
  const c=somCtx??=new AudioContext();c.resume()
- for(let i=0;i<6;i++){
- const o=c.createOscillator(),g=c.createGain(),t=c.currentTime+i*.073
+ for(const [i,q] of [0,.07,.3,.36,.42,.72,.78,.86,1,1.12].entries()){
+ const o=c.createOscillator(),g=c.createGain(),t=c.currentTime+(reduzir.matches?q/8:q)
  o.type='triangle';o.frequency.value=550+100*(i%3);g.gain.setValueAtTime(.19*volumeFx(),t);g.gain.exponentialRampToValueAtTime(.0001,t+.046)
  o.connect(g).connect(c.destination);o.start(t);o.stop(t+.05)
  }

@@ -33,7 +33,7 @@ from shared.esquemas import (
 )
 from shared.geografia import REGIOES
 
-VERSAO_DO_MOTOR = "prospectiva-1"
+VERSAO_DO_MOTOR = "prospectiva-2"
 
 TipoProspectivo = Literal["fato", "inferencia", "hipotese"]
 Ref = Annotated[str, StringConstraints(pattern=r"^[TG]\d{1,3}$")]
@@ -164,7 +164,9 @@ class SinalAObservar(_Modelo):
     enfraquece: list[PapelDoCenario] = Field(default_factory=list)
     leitura: Longo
     onde_acompanhar: Curto
-    quando: Curto
+    quando: Curto  # o prazo: até quando conferir
+    # O que mostraria que o sinal não veio. Vazio só nas análises do motor prospectiva-1.
+    nao_ocorreu: Curto | None = None
 
 
 class CenarioProspectivo(_Modelo):

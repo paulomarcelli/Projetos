@@ -19,7 +19,6 @@ from typing import Any
 
 from prospective_engine.esquema import (
     ARQUETIPO_DO_PAPEL,
-    VERSAO_DO_MOTOR,
     Afirmacao,
     AnaliseProspectiva,
     CenarioProspectivo,
@@ -63,6 +62,19 @@ PAPEIS = ("A", "B", "C")
 ORDEM_DA_CONFIANCA = {"baixa": 0, "moderada": 1, "alta": 2}
 SEM_IMPLICACAO = "Sem implicação específica descrita neste cenário."
 SEM_DIRECAO = "Não descrita neste cenário."
+
+# O que a conferência tirou da resposta do modelo, em palavras (códigos de `validacao.py`).
+# `tipo_corrigido` fica de fora: nada saiu, o futuro que veio como fato virou inferência.
+MOTIVOS_DO_DESCARTE = {
+    "citacao_invalida": "Citações que não estavam na fonte",
+    "fato_sem_citacao": "Fatos sem citação conferida",
+    "evidencia_sem_citacao": "Evidências sem citação conferida",
+    "probabilidade_numerica": "Textos com probabilidade em número",
+    "sinal_sem_prazo": "Sinais sem prazo próprio",
+    "sinal_invalido": "Sinais incompletos",
+    "marco_fora_do_horizonte": "Marcos fora do horizonte",
+}
+OUTROS_DESCARTES = "Itens incompletos, repetidos ou fora do formato"
 
 # GrupoRegional do frontend: brasil | americas | europa | asia | multilateral. A África não tem
 # grupo no contrato: países africanos e atores sem país vão para "multilateral" (lacuna
@@ -108,7 +120,8 @@ METODOS = [
         "nome": "Indicadores prospectivos",
         "finalidade": "Definir sinais observáveis que reforçam ou enfraquecem cada cenário.",
         "aplicacao": "aplicado",
-        "como": "Sinais com leitura, onde acompanhar e prazo, ligados às forças.",
+        "como": "Sinais com leitura, onde acompanhar, prazo e o que mostraria que não ocorreram, "
+        "ligados às forças.",
     },
     {
         "nome": "Análise estrutural (MICMAC)",
@@ -319,6 +332,16 @@ class _Conversor:
             )
         return saida
 
+    def descartes(self) -> list[dict]:
+        """Os motivos com contagem, na ordem de `MOTIVOS_DO_DESCARTE`; o resto, somado no fim."""
+        d = {k: n for k, n in self.a.descartes.items() if n > 0 and k != "tipo_corrigido"}
+        saida = [
+            {"motivo": t, "quantidade": d.pop(k)} for k, t in MOTIVOS_DO_DESCARTE.items() if k in d
+        ]
+        if d:
+            saida.append({"motivo": OUTROS_DESCARTES, "quantidade": sum(d.values())})
+        return saida
+
     def fontes(self) -> list[dict]:
         usadas = {f for e in self.evidencias.values() for f in e["fontes"]}
         saida = []
@@ -420,11 +443,13 @@ class _Conversor:
                     "leitura": s.leitura,
                     "ondeAcompanhar": s.onde_acompanhar,
                     "quando": s.quando,
+                    **({"naoOcorreu": s.nao_ocorreu} if s.nao_ocorreu else {}),
                 }
                 for s in a.sinais
             ],
             "limitacoes": [{"tipo": "limitacao", "texto": t} for t in a.limitacoes],
-            "revisoes": [{"data": data, "texto": f"Gerada pelo motor ({VERSAO_DO_MOTOR})."}],
+            "descartes": self.descartes(),
+            "revisoes": [{"data": data, "texto": f"Gerada pelo motor ({a.versao_do_motor})."}],
         }
         if (diagnostico := self.diagnostico()) is not None:
             saida["diagnostico"] = diagnostico

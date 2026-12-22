@@ -212,3 +212,36 @@ def test_relacoes_hoje_a_b_c_no_formato_do_mapa(make_settings):
     (ev,) = rel["presente"]["evidencias"]
     assert ids[ev]["fontes"]  # "Hoje" com fonte
     assert {"id", "de", "para", "tipo", "tema", "presente", "mecanismo", "cenarios"} <= set(rel)
+
+
+def test_descartes_e_nao_ocorreu_chegam_a_tela(analise):
+    r = para_resultado(
+        analise.model_copy(
+            update={
+                "descartes": {
+                    "ator_invalido": 1,
+                    "relacao_invalida": 2,
+                    "sinal_sem_prazo": 1,
+                    "citacao_invalida": 3,
+                    "tipo_corrigido": 9,
+                }
+            }
+        )
+    )
+    assert r["descartes"] == [
+        {"motivo": "Citações que não estavam na fonte", "quantidade": 3},
+        {"motivo": "Sinais sem prazo próprio", "quantidade": 1},
+        {"motivo": "Itens incompletos, repetidos ou fora do formato", "quantidade": 3},
+    ]
+    assert r["sinais"][0]["naoOcorreu"] == "O semestre termina sem tarifa publicada."
+
+
+def test_analise_antiga_sem_nao_ocorreu_continua_abrindo(analise):
+    from prospective_engine.esquema import AnaliseProspectiva
+
+    bruto = analise.model_dump(mode="json") | {"versao_do_motor": "prospectiva-1"}
+    for s in bruto["sinais"]:
+        del s["nao_ocorreu"]
+    r = para_resultado(AnaliseProspectiva.model_validate(bruto))
+    assert "naoOcorreu" not in r["sinais"][0]
+    assert "prospectiva-1" in r["revisoes"][0]["texto"]

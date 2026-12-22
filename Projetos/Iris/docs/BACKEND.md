@@ -317,7 +317,7 @@ Envelope:
 
 ```json
 {"id": "…", "pergunta": "…", "estado": "pronta", "criada_em": "…", "concluida_em": "…",
- "versao_do_motor": "prospectiva-1", "modelos": {"estrutura": "deepseek-flash",
+ "versao_do_motor": "prospectiva-2", "modelos": {"estrutura": "deepseek-flash",
  "cenarios": "deepseek-v4-pro"}, "custo_usd": 0.026, "chamadas": [{"etapa": "estrutura", …}],
  "erro": null, "delimitacao": {…}, "formato": "prospectiva", "analise": {…}}
 ```

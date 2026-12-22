@@ -16,6 +16,7 @@ import { ExploracaoDoCenario } from "../components/analysis/v3/ExploracaoDoCenar
 import { cenarioDeReferencia, cenariosAlternativos, geradoPor, impactosPorDimensao, papelDoCenario, rompeComReferencia } from "../components/analysis/v3/prospectiva";
 import { respostaCompacta } from "../components/analysis/v3/respostaDoChat";
 import { etapasDoProgresso } from "../components/analysis/v3/ConversaDaInvestigacao";
+import { PainelMetodo } from "../components/analysis/v3/pecas";
 import { cenariosCitados } from "../components/analysis/v3/paradas";
 import { chat } from "../store/interface";
 import { armazenamentoLocal } from "../hooks/useArmazenamentoLocal";
@@ -443,6 +444,23 @@ describe("regras portadas da análise anterior", () => {
     await u.keyboard("{Escape}");
     // sai animado: some do DOM quando a saída termina
     await waitFor(() => expect(screen.queryByRole("dialog", { name: "Como esta análise foi feita" })).not.toBeInTheDocument(), { timeout: 3000 });
+  });
+
+  it("o método mostra o que a conferência descartou, por motivo; sem o dado (análise de exemplo), a parte não aparece", async () => {
+    const abrir = async (x: typeof r) => {
+      const { unmount } = render(<PainelMetodo r={x} aberto aoFechar={() => {}} />);
+      const painel = await screen.findByRole("dialog", { name: "Como esta análise foi feita" });
+      return { painel, unmount };
+    };
+    const com = await abrir({ ...r, descartes: [{ motivo: "Sinais sem prazo próprio", quantidade: 2 }] });
+    const parte = within(com.painel).getByRole("region", { name: "O que a conferência descartou" });
+    expect(within(parte).getByRole("listitem")).toHaveTextContent("Sinais sem prazo próprio2");
+    com.unmount();
+    const vazio = await abrir({ ...r, descartes: [] });
+    expect(within(vazio.painel).getByText("Nada foi descartado nesta análise.")).toBeInTheDocument();
+    vazio.unmount();
+    const sem = await abrir(r);
+    expect(within(sem.painel).queryByRole("region", { name: "O que a conferência descartou" })).not.toBeInTheDocument();
   });
 
   it("cenário: volta aos cenários e troca de cenário sem passar pela análise principal; marcos são hipóteses, nunca fatos", () => {

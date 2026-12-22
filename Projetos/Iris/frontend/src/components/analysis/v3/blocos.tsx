@@ -35,6 +35,7 @@ export function IndicadorDeAlerta({ s, cenario }: { s: Sinal; cenario?: CenarioI
           {n && <SeloCitado n={n} />}
         </p>
         <p className="m-0 v3-legenda text-v3-texto-2">{s.leitura}</p>
+        {s.naoOcorreu && <p className="m-0 v3-legenda text-v3-texto-2">Não ocorreu se: {s.naoOcorreu}</p>}
         <p className="m-0 flex flex-wrap items-center gap-x-3 gap-y-1 v3-legenda text-v3-texto-3">
           {reforca.map((c) => (
             <span key={`r${c}`} className="inline-flex items-center gap-1 font-medium text-v3-texto">

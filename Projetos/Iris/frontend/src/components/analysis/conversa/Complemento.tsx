@@ -114,6 +114,7 @@ export function Complemento({ intencao }: { intencao: Intencao }) {
               <li key={s.id} className="flex flex-col gap-1">
                 <span className="text-texto">{s.sinal}</span>
                 <span>{s.leitura}</span>
+                {s.naoOcorreu && <span>Não ocorreu se: {s.naoOcorreu}</span>}
                 <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-micro text-texto-3">
                   {s.favorece.length > 0 && (
                     <span className="inline-flex items-center gap-1">

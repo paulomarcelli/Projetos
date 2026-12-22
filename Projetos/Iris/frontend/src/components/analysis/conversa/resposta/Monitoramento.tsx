@@ -30,6 +30,7 @@ export function Monitoramento() {
             <div className="flex min-w-0 flex-col gap-1">
               <p className="text-corpo text-texto">{s.sinal}</p>
               <p className="text-legenda leading-relaxed text-texto-2">{s.leitura}</p>
+              {s.naoOcorreu && <p className="text-legenda leading-relaxed text-texto-2">Não ocorreu se: {s.naoOcorreu}</p>}
               <p className="text-micro text-texto-3">
                 {variavel(s.variavel) && <>Fator: {variavel(s.variavel)} · </>}
                 Onde acompanhar: {s.ondeAcompanhar} · {s.quando}

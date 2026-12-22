@@ -90,7 +90,7 @@ function sinaisDoCenario(r: ResultadoDeInvestigacao, c: Cenario): Item[] {
   const sinais = indicados.length ? indicados : r.sinais.filter((s) => s.favorece.includes(c.id));
   const itens: Item[] = sinais.map((s) => ({
     titulo: limpo(s.sinal),
-    texto: frases(s.leitura, s.ondeAcompanhar && `Onde acompanhar: ${s.ondeAcompanhar}`, s.quando && `Quando: ${s.quando}`),
+    texto: frases(s.leitura, s.ondeAcompanhar && `Onde acompanhar: ${s.ondeAcompanhar}`, s.quando && `Quando: ${s.quando}`, s.naoOcorreu && `Não ocorreu se: ${s.naoOcorreu}`),
   }));
   for (const g of c.gatilhos.map(limpo).filter(Boolean)) itens.push({ titulo: g, texto: "Gatilho apontado pela análise." });
   return semRepetir(itens, (i) => i.titulo);

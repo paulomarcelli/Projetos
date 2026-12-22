@@ -241,6 +241,7 @@ function Indicadores({ c }: { c: Cenario }) {
         <li key={s.id} className="flex flex-col gap-1 py-2.5 first:pt-0">
           <p className="text-legenda font-medium text-texto">{s.sinal}</p>
           <p className="text-legenda text-texto-2">{s.leitura}</p>
+          {s.naoOcorreu && <p className="text-legenda text-texto-2">Não ocorreu se: {s.naoOcorreu}</p>}
           <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-micro text-texto-3">
             {s.favorece.length > 0 && (
               <span className="inline-flex items-center gap-1">

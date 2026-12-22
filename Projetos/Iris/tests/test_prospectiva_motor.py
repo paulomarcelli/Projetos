@@ -226,3 +226,13 @@ def test_aviso_que_falha_nao_derruba_a_geracao(make_settings):
         dossie(), ao_iniciar_etapa=quebra
     )
     assert g.analise.estado == "pronta"
+
+
+def test_a_nova_tentativa_diz_por_que_a_anterior_foi_recusada(make_settings):
+    iguais = json.dumps(cenarios_brutos(*(cenario_bruto(p, posicao={"i1": 0}) for p in "ABC")))
+    sdk = sdk_em_sequencia(ESTRUTURA, iguais, CENARIOS)
+    g = motor(sdk, make_settings).gerar(dossie())
+    assert g.analise.estado == "pronta"
+    primeira, segunda = (c["messages"][-1]["content"] for c in sdk.chamadas[1:])
+    assert "recusada" not in primeira
+    assert "A resposta anterior foi recusada: cenários com a mesma posição" in segunda

@@ -146,6 +146,8 @@ export interface ResultadoDeInvestigacao {
   limitacoes: Afirmacao[];
   fontes: Fonte[];
   revisoes: { data: string; texto: string }[];
+  /** Opcional: o que a conferência do servidor tirou da resposta do modelo, por motivo. Vazio = nada saiu. */
+  descartes?: { motivo: string; quantidade: number }[];
   /** Opcional: acompanhamento depois da investigação (contrato em types/monitoramento.ts; ainda sem servidor). */
   monitoramento?: Monitoramento;
 }

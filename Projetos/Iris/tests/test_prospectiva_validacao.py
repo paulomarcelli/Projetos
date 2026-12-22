@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import uuid
+from dataclasses import replace
 from datetime import UTC, datetime
 
 import pytest
@@ -13,6 +14,7 @@ from prospective_engine.dossie import Dossie, ItemDoDossie
 from prospective_engine.esquema import Delimitacao
 from prospective_engine.validacao import (
     ErroDeAnalise,
+    cenarios_sem_sinal_proprio,
     interpretar_cenarios,
     interpretar_estrutura,
     qualidade_das_evidencias,
@@ -33,7 +35,7 @@ def _item(ref, texto, fonte, **extra):
         chunk_id=int(ref[1:]),
         tipo_da_fonte="noticia",
         titulo=f"Notícia {ref}",
-        veiculo="n.example",
+        veiculo=f"veiculo{ref[1:]}.example",
         url=None,
         data=datetime(2026, 12, 1, tzinfo=UTC),
         texto=texto,
@@ -201,7 +203,7 @@ def cenario_bruto(papel, **extra):
             af("A retaliação ainda não passou do anúncio.", "inferencia", RETALIACAO),
         ],
         "gatilhos": ["Tarifa chinesa sobre a soja."],
-        "posicao": {"i1": 0, "i-nada": 1},
+        "posicao": {"i1": {"A": 0, "B": None, "C": 1}.get(papel), "i-nada": 1},
         "direcao_das_forcas": {"f1": "Pesa mais."},
         "plausibilidade": {"nivel": "moderada", "justificativa": "Há sinais nos dois sentidos."},
         "confianca": {"nivel": "moderada", "justificativa": "Duas fontes."},
@@ -222,6 +224,7 @@ def cenarios_brutos(*cenarios, **extra):
                 "leitura": "Se vier, a escalada abriu.",
                 "onde_acompanhar": "Ministério do Comércio da China",
                 "quando": "Primeiro semestre de 2027",
+                "nao_ocorreu": "O semestre termina sem tarifa publicada.",
             }
         ],
         "cenarios": list(cenarios) or [cenario_bruto(p) for p in "ABC"],
@@ -291,7 +294,7 @@ def test_confianca_limitada_quando_a_evidencia_e_fina():
 def test_qualidade_da_evidencia_por_regra_e_separada_da_confianca():
     r = _cenarios()
     q = r.cenarios[0].qualidade_das_evidencias
-    assert q.nivel == "moderada"  # duas fontes distintas
+    assert q.nivel == "moderada"  # dois veículos distintos
     assert r.cenarios[0].confianca_da_analise.nivel == "moderada"  # a do modelo, intacta
 
 
@@ -299,11 +302,105 @@ def test_regra_da_qualidade():
     d = dossie()
     e = interpretar_estrutura(json.dumps(estrutura_bruta()), d)
     uma, duas, tres = e.conjuntura[:1], e.conjuntura, e.conjuntura + [e.forcas[0].descricao]
-    assert qualidade_das_evidencias(uma, suficiente=True).nivel == "baixa"
-    assert qualidade_das_evidencias(duas, suficiente=True).nivel == "moderada"
-    assert qualidade_das_evidencias(tres, suficiente=True).nivel == "alta"
-    assert qualidade_das_evidencias(tres, suficiente=False).nivel == "moderada"
-    assert qualidade_das_evidencias([], suficiente=True).nivel == "baixa"
+    assert qualidade_das_evidencias(uma, d, suficiente=True).nivel == "baixa"
+    assert qualidade_das_evidencias(duas, d, suficiente=True).nivel == "moderada"
+    assert qualidade_das_evidencias(tres, d, suficiente=True).nivel == "alta"
+    assert qualidade_das_evidencias(tres, d, suficiente=False).nivel == "moderada"
+    assert qualidade_das_evidencias([], d, suficiente=True).nivel == "baixa"
+
+
+@pytest.mark.parametrize(
+    ("veiculos", "nivel", "diz"),
+    [
+        (("bbc.com", "www.bbc.co.uk", "bbc.com"), "baixa", "1 veículo distinto"),
+        (("bbc.com", "dw.com", "bbc.com"), "moderada", "2 veículos distintos"),
+        (("", "", ""), "alta", "3 veículos distintos"),  # sem veículo, a fonte conta por si
+    ],
+)
+def test_qualidade_conta_veiculos_e_nao_materias(veiculos, nivel, diz):
+    d = dossie()
+    e = interpretar_estrutura(json.dumps(estrutura_bruta()), d)
+    d.trechos = [replace(t, veiculo=v) for t, v in zip(d.trechos, veiculos, strict=True)]
+    q = qualidade_das_evidencias(e.conjuntura + [e.forcas[0].descricao], d, suficiente=True)
+    assert q.nivel == nivel
+    assert diz in q.justificativa and "3 textos" in q.justificativa
+
+
+# ------------------------------------------------------------------ lógica dos cenários e sinais
+
+
+INCERTEZA_2 = {
+    "id": "x",
+    "nome": "Mediação",
+    "pergunta": "Alguém media?",
+    "polos": ["Sim", "Não"],
+    "por_que": af("Ninguém se ofereceu.", "hipotese"),
+}
+
+
+def _com_posicoes(posicoes, duas=True):
+    d = dossie()
+    incertezas = estrutura_bruta()["incertezas"] + ([INCERTEZA_2] if duas else [])
+    estrutura = interpretar_estrutura(json.dumps(estrutura_bruta(incertezas=incertezas)), d)
+    bruto = cenarios_brutos(
+        *(cenario_bruto(p, posicao=x) for p, x in zip("ABC", posicoes, strict=True))
+    )
+    return interpretar_cenarios(json.dumps(bruto), d, estrutura)
+
+
+def test_cenarios_com_a_mesma_posicao_em_tudo_sao_recusados():
+    """O caso do Sudão na avaliação de 06/12: continuidade e ruptura com a mesma lógica."""
+    with pytest.raises(ErroDeAnalise, match="mesma posição.*A e C"):
+        _com_posicoes([{"i1": 0, "i2": 1}, {"i1": 1, "i2": 0}, {"i1": 0, "i2": 1}])
+    with pytest.raises(ErroDeAnalise, match="A e B; A e C; B e C"):
+        _com_posicoes([{}, {"i1": None}, None])  # sem posição nenhuma também não diferencia
+
+
+def test_cenarios_que_diferem_em_uma_incerteza_passam():
+    r = _com_posicoes([{"i1": 0, "i2": 0}, {"i1": 1, "i2": 0}, {"i1": 1, "i2": 1}])
+    assert [c.papel for c in r.cenarios] == ["A", "B", "C"]
+
+
+def test_com_uma_incerteza_so_basta_a_e_c_em_lados_diferentes():
+    assert _com_posicoes([{"i1": 0}, {"i1": 0}, {"i1": 1}], duas=False).cenarios
+    with pytest.raises(ErroDeAnalise, match="A e C"):
+        _com_posicoes([{"i1": 0}, {"i1": 1}, {"i1": 0}], duas=False)
+
+
+@pytest.mark.parametrize(
+    ("quando", "passa"),
+    [
+        ("até junho de 2028", True),
+        ("2027-2028", True),
+        ("até 2030", True),
+        ("2027-2030", False),  # o horizonte inteiro
+        ("Mensal, 2027-2030", False),
+        ("Mensal", False),
+        ("até 2045", False),
+    ],
+)
+def test_sinal_precisa_de_prazo_proprio(quando, passa):
+    sinal = cenarios_brutos()["sinais"][0] | {"quando": quando}
+    r = _cenarios(cenarios_brutos(sinais=[sinal]))
+    assert bool(r.sinais) is passa
+    assert r.descartes["sinal_sem_prazo"] == (0 if passa else 1)
+
+
+def test_sinal_sem_o_que_mostraria_que_nao_ocorreu_sai():
+    sinal = cenarios_brutos()["sinais"][0] | {"nao_ocorreu": ""}
+    r = _cenarios(cenarios_brutos(sinais=[sinal]))
+    assert r.sinais == [] and r.descartes["sinal_invalido"] == 1
+    assert "cenário A, cenário B, cenário C" in r.limitacoes[-1]
+
+
+def test_cenario_sem_sinal_que_o_separe_vira_limitacao():
+    sinal = cenarios_brutos()["sinais"][0] | {"favorece": ["A", "C"], "enfraquece": ["B"]}
+    r = _cenarios(cenarios_brutos(sinais=[sinal]))
+    assert cenarios_sem_sinal_proprio(r.sinais) == ["A", "C"]
+    assert r.limitacoes[-1] == (
+        "Nenhum sinal a observar separa dos outros dois: cenário A, cenário C."
+    )
+    assert cenarios_sem_sinal_proprio(_cenarios().sinais) == []
 
 
 # ------------------------------------------------------------------ prompts

@@ -28,7 +28,7 @@ from pathlib import Path
 
 from prospective_engine.esquema import AnaliseProspectiva, Delimitacao, textos_com_probabilidade
 from prospective_engine.motor import TETO_PADRAO_USD, MotorProspectivo
-from prospective_engine.validacao import ErroDeAnalise
+from prospective_engine.validacao import ErroDeAnalise, cenarios_sem_sinal_proprio
 
 CASOS = Path(__file__).with_name("casos_avaliacao.json")
 TETO_DA_AVALIACAO_USD = 1.0
@@ -99,6 +99,10 @@ def medir(analise: AnaliseProspectiva, *, espera: str) -> dict:
         "forcas": len(analise.forcas),
         "incertezas": len(analise.incertezas),
         "sinais": len(analise.sinais),
+        "cenarios_sem_sinal_proprio": cenarios_sem_sinal_proprio(analise.sinais),
+        "logicas_distintas": len(
+            {tuple(c.posicao.get(i.id) for i in analise.incertezas) for c in analise.cenarios}
+        ),
         "cenarios": {
             c.papel: {
                 "nome": c.nome,

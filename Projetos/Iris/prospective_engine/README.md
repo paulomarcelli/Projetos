@@ -51,11 +51,17 @@ confere toda resposta (`validacao.py`); o modelo pode errar, a análise não pod
 - marco fora do horizonte é descartado;
 - "fato" no futuro vira inferência;
 - com evidência fina, a confiança fica limitada a "baixa";
-- o que for descartado é contado em `descartes`;
-- a qualidade da evidência sai por regra (número de fontes citadas), não da opinião do modelo;
+- o que for descartado é contado em `descartes` e aparece em "Como esta análise foi feita";
+- a qualidade da evidência sai por regra (número de VEÍCULOS distintos citados: três matérias do
+  mesmo jornal contam como um), não da opinião do modelo;
+- dois cenários com a mesma posição em todas as incertezas são recusados (com uma incerteza só,
+  basta A e C ficarem em lados diferentes);
+- sinal a observar precisa de prazo próprio dentro do horizonte e de `nao_ocorreu` (o que mostraria
+  que ele não veio); sem isso é descartado. Cenário que nenhum sinal separa dos outros dois vira
+  limitação escrita;
 - a varredura final `textos_com_probabilidade` passa por toda a análise.
 
-Resposta inválida não entra no cache, e o motor pede de novo uma vez. A tentativa recusada conta
+Resposta inválida não entra no cache, e o motor pede de novo uma vez, dizendo o motivo da recusa. A tentativa recusada conta
 com o custo real (os tokens da resposta), e a exceção leva as chamadas pagas e o texto recusado.
 
 **Teto por análise:** antes de cada etapa, o custo máximo (preço de pico, saída máxima) precisa
@@ -101,7 +107,8 @@ contra uma cópia dos tipos.
 | implicações dos cenários | `diagnostico.implicacoes` ("Cenário B: ...") e `Ator.implicacoes` por cenário |
 | `forcas` | `variaveis` (`estadoAtual`, `direcao` por cenário, `tendencia`) |
 | `incertezas` | `incertezas` (`porQue`); a primeira é a `principalIncerteza` |
-| `sinais` | `sinais` (`variavel` = força) |
+| `sinais` | `sinais` (`variavel` = força; `nao_ocorreu` = `naoOcorreu`) |
+| `descartes` | `descartes` (motivo em palavras e quantidade) |
 | cenário: `narrativa` | `sintese`; `ideia`; `impacto` = a primeira implicação |
 | cenário: `evidencias_a_favor/contra` | `favoraveis` / `contrarias` |
 | cenário: `qualidade_das_evidencias`, `confianca_da_analise` | `limitacoes` do cenário, em texto |

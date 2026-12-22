@@ -40,4 +40,6 @@ export interface Sinal {
   relevancia?: string;
   ondeAcompanhar: string;
   quando: string;
+  /** Opcional (motor prospectiva-2): vencido o prazo, o que mostra que o sinal não ocorreu. */
+  naoOcorreu?: string;
 }

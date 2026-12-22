@@ -11,24 +11,30 @@ falta o essencial):
 - ids do modelo viram ids canônicos (a1, f1, i1, s1) e as referências são traduzidas; referência
   a id que não existe sai;
 - cenários: A, B e C, uma vez cada, com nome, ideia, narrativa, plausibilidade e confiança em
-  palavras. Qualquer falha aqui é `ErroDeAnalise` (a resposta não vai para o cache).
+  palavras, e com posições diferentes nas incertezas (`_logicas_diferentes`). Qualquer falha aqui
+  é `ErroDeAnalise` (a resposta não vai para o cache);
+- sinal a observar: precisa de prazo próprio dentro do horizonte e do que mostraria que ele não
+  ocorreu; sem isso sai. Cenário sem sinal que o separe dos outros dois vira limitação escrita
+  (não se paga outra chamada por isso).
 
-Qualidade da evidência por regra (não é opinião do modelo nem probabilidade), pelas fontes
-distintas com citação conferida a favor do cenário: alta com 3 ou mais E a busca achou evidência
-suficiente; moderada com 2 ou mais; baixa no resto. Com evidência insuficiente, a confiança da
-análise fica limitada a "baixa".
+Qualidade da evidência por regra (não é opinião do modelo nem probabilidade), pelos VEÍCULOS
+distintos com citação conferida a favor do cenário (três matérias do mesmo jornal são um veículo):
+alta com 3 ou mais E a busca achou evidência suficiente; moderada com 2 ou mais; baixa no resto.
+Com evidência insuficiente, a confiança da análise fica limitada a "baixa".
 """
 
 from __future__ import annotations
 
 import json
+import re
 from collections import Counter
 from dataclasses import dataclass, field
+from itertools import combinations
 
 from pydantic import ValidationError
 
 from graphrag.normalizacao import evidencia_no_texto
-from prospective_engine.dossie import Dossie
+from prospective_engine.dossie import Dossie, veiculo_normalizado
 from prospective_engine.esquema import (
     MAX_RELACOES_DA_ANALISE,
     Afirmacao,
@@ -298,9 +304,17 @@ class Cenarios:
     descartes: Counter = field(default_factory=Counter)
 
 
-def qualidade_das_evidencias(afirmacoes: list[Afirmacao], *, suficiente: bool) -> Avaliacao:
-    fontes = {c.fonte_id or c.ref for a in afirmacoes for c in a.citacoes}
-    n = len(fontes)
+def qualidade_das_evidencias(
+    afirmacoes: list[Afirmacao], dossie: Dossie, *, suficiente: bool
+) -> Avaliacao:
+    fontes, veiculos = set(), set()
+    for c in (c for a in afirmacoes for c in a.citacoes):
+        fonte = c.fonte_id or c.ref
+        item = dossie.item(c.ref)
+        fontes.add(fonte)
+        # Sem veículo registrado (um PDF do acervo, por exemplo), a fonte conta por si.
+        veiculos.add((veiculo_normalizado(item.veiculo) if item else "") or fonte)
+    n = len(veiculos)
     if n >= 3 and suficiente:
         nivel = "alta"
     elif n >= 2:
@@ -308,11 +322,12 @@ def qualidade_das_evidencias(afirmacoes: list[Afirmacao], *, suficiente: bool) -
     else:
         nivel = "baixa"
     busca = "achou" if suficiente else "não achou"
-    plural = "fonte distinta sustenta" if n == 1 else "fontes distintas sustentam"
+    plural = "veículo distinto sustenta" if n == 1 else "veículos distintos sustentam"
+    textos = f"{len(fontes)} {'texto' if len(fontes) == 1 else 'textos'}"
     return Avaliacao(
         nivel=nivel,
         justificativa=(
-            f"{n} {plural} o cenário com citação conferida; a busca {busca} evidência "
+            f"{n} {plural} o cenário com citação conferida ({textos}); a busca {busca} evidência "
             "suficiente para a pergunta."
         ),
     )
@@ -342,6 +357,40 @@ def _avaliacao(valor, niveis, nome: str, cf: _Conferidor) -> dict:
     }
 
 
+def _logicas_diferentes(cenarios: list[CenarioProspectivo], incertezas: list[Incerteza]) -> None:
+    """Cenários com nomes diferentes e a mesma posição em todas as incertezas são o mesmo futuro.
+    Com uma incerteza só há dois polos para três papéis: aí basta A e C ficarem em lados
+    diferentes."""
+    logica = {c.papel: tuple(c.posicao.get(i.id) for i in incertezas) for c in cenarios}
+    pares = combinations(PAPEIS, 2) if len(incertezas) > 1 else [("A", "C")]
+    iguais = [f"{x} e {y}" for x, y in pares if logica[x] == logica[y]]
+    if iguais:
+        raise ErroDeAnalise(
+            f"cenários com a mesma posição em todas as incertezas: {'; '.join(iguais)}"
+        )
+
+
+def _prazo_proprio(quando: str, inicio: int, fim: int) -> bool:
+    """O prazo cita um ano do horizonte e não é o horizonte inteiro ("2027-2030")."""
+    anos = {int(a) for a in re.findall(r"(?<!\d)\d{4}(?!\d)", quando)}
+    inteiro = inicio != fim and {inicio, fim} <= anos
+    return not inteiro and any(inicio - 1 <= a <= fim for a in anos)
+
+
+def cenarios_sem_sinal_proprio(sinais: list[SinalAObservar]) -> list[str]:
+    """Os papéis que nenhum sinal separa dos outros dois: o efeito dele (favorece, enfraquece ou
+    nenhum) é sempre o mesmo de algum outro cenário."""
+
+    def efeito(s: SinalAObservar, p: str) -> tuple[bool, bool]:
+        return p in s.favorece, p in s.enfraquece
+
+    return [
+        p
+        for p in PAPEIS
+        if not any(all(efeito(s, p) != efeito(s, q) for q in PAPEIS if q != p) for s in sinais)
+    ]
+
+
 def interpretar_cenarios(bruto: str, dossie: Dossie, estrutura: Estrutura) -> Cenarios:
     dados = _json(bruto)
     cf = _Conferidor(dossie)
@@ -353,13 +402,16 @@ def interpretar_cenarios(bruto: str, dossie: Dossie, estrutura: Estrutura) -> Ce
         campos = (
             {
                 k: cf.texto(item.get(k), limite=300 if k != "leitura" else 4000)
-                for k in ("sinal", "leitura", "onde_acompanhar", "quando")
+                for k in ("sinal", "leitura", "onde_acompanhar", "quando", "nao_ocorreu")
             }
             if isinstance(item, dict)
             else {}
         )
         if not campos or not all(campos.values()):
             cf.descartes["sinal_invalido"] += 1
+            continue
+        if not _prazo_proprio(campos["quando"], horizonte.inicio, horizonte.fim):
+            cf.descartes["sinal_sem_prazo"] += 1
             continue
         forca = estrutura.ids_forcas.get(str(item.get("forca")))
         r.sinais.append(
@@ -444,7 +496,7 @@ def interpretar_cenarios(bruto: str, dossie: Dossie, estrutura: Estrutura) -> Ce
                 ),
                 confianca_da_analise=confianca,
                 qualidade_das_evidencias=qualidade_das_evidencias(
-                    a_favor, suficiente=dossie.evidencia_suficiente
+                    a_favor, dossie, suficiente=dossie.evidencia_suficiente
                 ),
             )
         except ValidationError:
@@ -454,8 +506,14 @@ def interpretar_cenarios(bruto: str, dossie: Dossie, estrutura: Estrutura) -> Ce
             raise ErroDeAnalise(f"o cenário {c['papel']} não tem argumento contra conferido")
         r.cenarios.append(cenario)
     r.cenarios.sort(key=lambda x: x.papel)
+    _logicas_diferentes(r.cenarios, estrutura.incertezas)
     r.relacoes = _relacoes(dados.get("relacoes"), estrutura, cf)
     r.limitacoes = [t for t in (cf.texto(x) for x in _lista(dados.get("limitacoes"))) if t]
+    if sem_sinal := cenarios_sem_sinal_proprio(r.sinais):
+        r.limitacoes.append(
+            "Nenhum sinal a observar separa dos outros dois: "
+            f"{', '.join(f'cenário {p}' for p in sem_sinal)}."
+        )
     r.descartes = Counter({k: v for k, v in cf.descartes.items() if v})
     return r
 

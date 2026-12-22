@@ -164,6 +164,23 @@ export function PainelMetodo({ r, aberto, aoFechar }: { r?: ResultadoDeInvestiga
             </li>
           ))}
         </ol>
+        {r?.descartes && (
+          <section aria-label="O que a conferência descartou" className="rounded-[10px] bg-v3-recuo p-4">
+            <h3 className="m-0 mb-2 v3-rotulo text-v3-texto-3">O que a conferência descartou</h3>
+            {r.descartes.length === 0 ? (
+              <p className="m-0 v3-legenda text-v3-texto-2">Nada foi descartado nesta análise.</p>
+            ) : (
+              <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
+                {r.descartes.map((d) => (
+                  <li key={d.motivo} className="flex items-baseline justify-between gap-3 v3-legenda text-v3-texto-2">
+                    <span>{d.motivo}</span>
+                    <span className="v3-numeral text-v3-texto">{d.quantidade}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        )}
         <div className="rounded-[10px] bg-v3-recuo p-4">
           <p className="m-0 mb-2 v3-rotulo text-v3-texto-3">Palavras do método</p>
           <dl className="m-0 flex flex-col gap-1.5">

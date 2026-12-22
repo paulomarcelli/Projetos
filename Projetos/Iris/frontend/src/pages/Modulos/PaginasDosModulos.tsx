@@ -182,6 +182,7 @@ function GrupoDaInvestigacao({ r, i }: { r: ResultadoDeInvestigacao; i: number }
                 {s.quando && <> · {s.quando}</>}
                 {s.ondeAcompanhar && <> · Onde acompanhar: {s.ondeAcompanhar}</>}
               </p>
+              {s.naoOcorreu && <p className="m-0 v3-legenda text-v3-texto-3">Não ocorreu se: {s.naoOcorreu}</p>}
             </div>
             <Impactos r={r} s={s} />
           </li>

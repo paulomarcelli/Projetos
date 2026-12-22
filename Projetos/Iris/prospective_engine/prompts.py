@@ -61,7 +61,9 @@ horizonte pedido, com papéis fixos:
 - B, transformação: {SIGNIFICADO_DO_PAPEL["B"]}
 - C, ruptura: {SIGNIFICADO_DO_PAPEL["C"]}
 Cenário é hipótese sobre o futuro, não previsão. Os três precisam ser distintos e coerentes com as
-incertezas (diga em "posicao" o polo, 0 ou 1, de cada incerteza; null se indiferente).
+incertezas (diga em "posicao" o polo, 0 ou 1, de cada incerteza; null se indiferente). Dois
+cenários NÃO podem ter a mesma posição em todas as incertezas: seriam o mesmo futuro com outro
+nome, e a resposta é recusada. Havendo uma só incerteza, A e C ficam em lados diferentes.
 
 {_REGRAS}
 
@@ -69,7 +71,7 @@ Formato (afirmação como na estrutura; use os ids da estrutura):
 {{"premissas_comuns": [afirmações que valem para os três],
  "sinais": [{{"id": "s1", "sinal": "o que observar", "forca": "f1", "favorece": ["C"],
    "enfraquece": ["A"], "leitura": "o que significa se aparecer", "onde_acompanhar": "...",
-   "quando": "..."}}],
+   "quando": "até quando conferir, com o ano", "nao_ocorreu": "o que mostraria que não veio"}}],
  "cenarios": [{{"papel": "A", "nome": "...", "ideia": "uma frase", "narrativa": "um parágrafo",
    "premissas": [afirmações], "linha_do_tempo": [{{"ano": 2027, "texto": "...",
    "tipo": "inferencia|hipotese"}}], "sinais": ["s1"],
@@ -88,6 +90,12 @@ Formato (afirmação como na estrutura; use os ids da estrutura):
  "limitacoes": ["o que a análise não cobre ou onde a evidência é fina"]}}
 Relações: entre os atores da estrutura (de preferência estados, com iso3), as que mais importam
 para a pergunta; "hoje" só com citação do dossiê; em A, B e C, o que cada cenário faz com ela.
+Sinais: cada um é um acontecimento que se pode conferir (quem fez o quê), não um clima ("a tensão
+aumenta"). "quando" é um prazo próprio com ano dentro do horizonte ("até junho de 2028"), nunca o
+horizonte inteiro nem só uma frequência ("mensal"). "nao_ocorreu" diz o que, vencido o prazo,
+mostraria que ele não veio. Sinal sem prazo próprio ou sem "nao_ocorreu" é descartado. Cada
+cenário precisa de pelo menos um sinal que o separe dos outros dois (favorece só ele, ou
+enfraquece só ele).
 Tamanho (a resposta tem limite de tokens; JSON cortado é perdido):
 - narrativa com até 120 palavras; citações com até 25 palavras; texto da relação em cada
   cenário com até 20 palavras;

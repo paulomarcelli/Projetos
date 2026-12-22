@@ -172,9 +172,14 @@ class MotorProspectivo:
         invalidas: list[str] = []
         for _ in range(TENTATIVAS):
             inicio = time.perf_counter()
+            # Na nova tentativa, o modelo sabe por que a anterior foi recusada (a mensagem do erro
+            # não traz texto de fonte nem da resposta).
+            pedido = usuario
+            if ultimo_erro is not None:
+                pedido += f"\n\nA resposta anterior foi recusada: {ultimo_erro}. Corrija isso."
             try:
                 resposta = self.cliente.completar(
-                    usuario,
+                    pedido,
                     tarefa=ETAPAS[etapa],
                     system=sistema,
                     max_tokens=saida_maxima,

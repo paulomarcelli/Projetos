@@ -16,7 +16,8 @@ import type { ResultadoDeInvestigacao } from "../../types/investigacao";
 import type { Delimitacao } from "../../types/conversa";
 import { textoDoHorizonte } from "../../components/research/consulta/delimitacao";
 import { dataAbnt, referenciasAbnt } from "./abnt";
-import type { Arquetipo, CenarioDoBrief, Item, ListaOuPendente, Pendente, PolicyBrief } from "./tipos";
+import { TEORIAS } from "../teorias";
+import type { Arquetipo, CenarioDoBrief, Item, ListaOuPendente, OpcaoDePolitica, Pendente, PolicyBrief } from "./tipos";
 
 const pendente = (dica: string): Pendente => ({ pendente: true, dica });
 const listaOu = (itens: Item[], dica: string): ListaOuPendente => (itens.length ? itens : pendente(dica));
@@ -84,14 +85,16 @@ const DICA_CENARIO: Record<Arquetipo, string> = {
   Ruptura: "o que rompe com o rumo atual",
 };
 
+const itemDoSinal = (s: Sinal): Item => ({
+  titulo: limpo(s.sinal),
+  texto: frases(s.leitura, s.ondeAcompanhar && `Onde acompanhar: ${s.ondeAcompanhar}`, s.quando && `Quando: ${s.quando}`, s.naoOcorreu && `Não ocorreu se: ${s.naoOcorreu}`),
+});
+
 function sinaisDoCenario(r: ResultadoDeInvestigacao, c: Cenario): Item[] {
   const porId = new Map(r.sinais.map((s) => [s.id, s]));
   const indicados = c.indicadores.map((id) => porId.get(id)).filter((s): s is Sinal => !!s);
   const sinais = indicados.length ? indicados : r.sinais.filter((s) => s.favorece.includes(c.id));
-  const itens: Item[] = sinais.map((s) => ({
-    titulo: limpo(s.sinal),
-    texto: frases(s.leitura, s.ondeAcompanhar && `Onde acompanhar: ${s.ondeAcompanhar}`, s.quando && `Quando: ${s.quando}`, s.naoOcorreu && `Não ocorreu se: ${s.naoOcorreu}`),
-  }));
+  const itens = sinais.map(itemDoSinal);
   for (const g of c.gatilhos.map(limpo).filter(Boolean)) itens.push({ titulo: g, texto: "Gatilho apontado pela análise." });
   return semRepetir(itens, (i) => i.titulo);
 }
@@ -138,6 +141,7 @@ function cenarios(r: ResultadoDeInvestigacao): CenarioDoBrief[] {
       narrativa: narrativa.length ? narrativa : pendente(`narrativa de ${DICA_CENARIO[arq]}`),
       sinais: listaOu(sinaisDoCenario(r, c), "sinais a observar neste cenário"),
       implicacoes: listaOu(implicacoesDoCenario(c), "implicações deste cenário"),
+      premissaChave: c.premissaChave ? frases(c.premissaChave.texto, `Se cair: ${c.premissaChave.seCair}`) : undefined,
       plausibilidade: plausibilidade(c),
     };
   });
@@ -163,6 +167,69 @@ function implicacoesGerais(r: ResultadoDeInvestigacao): Item[] {
   for (const x of r.riscos ?? []) if (limpo(x.texto)) itens.push({ titulo: "Risco", texto: limpo(x.texto) });
   for (const x of r.oportunidades ?? []) if (limpo(x.texto)) itens.push({ titulo: "Oportunidade", texto: limpo(x.texto) });
   return semRepetir(itens, (i) => `${i.titulo}|${i.texto}`);
+}
+
+// ------------------------------------------------------------------ teorias e precedentes
+
+const letras = (ids: CenarioId[]) => `${ids.length > 1 ? "cenários" : "cenário"} ${listaEmPortugues(ids)}`;
+
+function leituras(r: ResultadoDeInvestigacao): Item[] {
+  return (r.leiturasTeoricas ?? []).map((l) => ({
+    titulo: TEORIAS[l.teoria].nome,
+    texto: frases(l.leitura, l.cenario && `Acharia mais natural o cenário ${l.cenario}`, `Deixa de fora: ${l.deixaDeFora}`),
+  }));
+}
+
+function precedentes(r: ResultadoDeInvestigacao): Item[] {
+  return (r.precedentes ?? []).map((p) => ({
+    titulo: `${limpo(p.caso)} (${p.ano})`,
+    texto: frases(p.oQueHouve.texto, `Parecido: ${p.semelhancas}`, `Diferente: ${p.diferencas}`, p.cenarios.length ? `Ajuda a pensar: ${letras(p.cenarios)}` : undefined),
+  }));
+}
+
+// ------------------------------------------------------------------ formato de oito seções
+
+const opcao = (rotulo: string, dica: string, vantagens: string, desvantagens: string): OpcaoDePolitica => ({
+  rotulo,
+  descricao: pendente(dica),
+  vantagens: pendente(vantagens),
+  desvantagens: pendente(desvantagens),
+  nosCenarios: pendente("o que acontece com esta opção em A, em B e em C; a que funciona nos três é a mais robusta"),
+});
+
+/**
+ * As partes que só existem no formato "politica". A Iris preenche o que a análise sustenta (o problema, os futuros, os
+ * sinais); opções, recomendação e implementação são decisão do grupo e saem vazias, com a dica do que escrever.
+ */
+function politica(r: ResultadoDeInvestigacao): PolicyBrief["politica"] {
+  const d = r.diagnostico;
+  const relevancia = limpo(d?.relevancia.texto);
+  const problema = limpo(d?.problema.texto);
+  return {
+    introducao: relevancia ? [relevancia] : pendente("o contexto do desafio e por que ele importa agora"),
+    objetivo: pendente("a quem este documento se dirige, por que essa instituição pode agir e o que ele propõe"),
+    problema: problema ? [problema] : pendente("o problema central, em um parágrafo"),
+    causas: pendente("as causas centrais, da árvore de problemas do grupo (ex.: institucional, econômica), e os efeitos de cada uma"),
+    teoria: pendente("a teoria de RI que o grupo escolheu para explicar o problema, por que ela e não outra, com a obra lida e citada"),
+    futuros: listaOu(
+      cenarios(r)
+        .filter((c) => c.nome)
+        .map((c) => {
+          const o = r.cenarios.find((x) => x.id === c.id)!;
+          return { titulo: `Cenário ${c.id} · ${c.arquetipo}: ${c.nome}`, texto: frases(o.ideia, c.premissaChave && `Premissa-chave: ${c.premissaChave}`) };
+        }),
+      "os futuros contra os quais o grupo vai testar as opções",
+    ),
+    opcoes: [
+      opcao("Opção 1: manter como está", "o que acontece se nada mudar na política atual", "o que se ganha ou se evita não agindo", "o que piora, e para quem"),
+      opcao("Opção 2", "uma alternativa mais ampla ou mais rápida: o que se faz, quem faz e em que prazo", "o que ela resolve", "custo, viabilidade e resistência"),
+      opcao("Opção 3", "uma alternativa intermediária ou um projeto-piloto; diga no nome qual das três o grupo recomenda", "por que é viável", "o que ela exige e o que não resolve"),
+    ],
+    etapas: pendente("fase, prazo, ação, quem responde por ela e meta mensurável; diga que as metas são do grupo"),
+    barreiras: pendente("as barreiras mais prováveis e como superar cada uma"),
+    acompanhamento: listaOu(r.sinais.filter((s) => limpo(s.sinal)).map(itemDoSinal), "os sinais que mostram se a recomendação precisa mudar"),
+    conclusao: pendente("o diagnóstico em uma frase, a recomendação e o que se espera de quem decide"),
+  };
 }
 
 // ------------------------------------------------------------------ anexo
@@ -228,6 +295,7 @@ export function gerarPolicyBrief(r: ResultadoDeInvestigacao, opcoes: OpcoesDoBri
       data: DATA_LONGA.format(hoje),
       origem: `Análise da Iris, versão ${r.versao}, atualizada em ${dataAbnt(r.atualizadoEm)}`,
       autoria: pendente("nomes dos integrantes"),
+      destinatario: pendente("o órgão ou a organização que pode decidir (ex.: um ministério, uma agência, um organismo internacional)"),
       ...(parceria ? { parceria } : {}),
     },
     sumario: sumario.length ? sumario : pendente("síntese do problema, dos cenários e do que se recomenda, em até um parágrafo"),
@@ -251,6 +319,10 @@ export function gerarPolicyBrief(r: ResultadoDeInvestigacao, opcoes: OpcoesDoBri
       ),
     },
     cenarios: cenarios(r),
+    leituras: leituras(r),
+    paraLer: (r.leiturasTeoricas ?? []).map((l) => TEORIAS[l.teoria].paraLer),
+    precedentes: precedentes(r),
+    politica: politica(r),
     implicacoes: listaOu(implicacoesGerais(r), "implicações para o Brasil e para os atores do recorte"),
     recomendacoes: pendente("recomendações do grupo: para quem, o quê e em que prazo"),
     referencias: referenciasAbnt(r.fontes),

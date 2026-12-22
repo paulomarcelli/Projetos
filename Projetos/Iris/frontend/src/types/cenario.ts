@@ -30,7 +30,11 @@ export interface Variavel {
   incerteza?: NivelOrdinal;
   /** Ids de outras variáveis com que esta se relaciona. */
   relacionadas?: string[];
+  /** Opcional (motor prospectiva-3): onde a força age, nos três níveis de análise de RI. */
+  nivel?: NivelDeAnalise;
 }
+
+export type NivelDeAnalise = "individuo" | "estado" | "sistema";
 
 export type NivelOrdinal = "baixa" | "moderada" | "alta";
 
@@ -56,6 +60,8 @@ export interface Cenario {
   /** Polo de cada incerteza crítica (0 ou 1); `null` = indiferente neste cenário. */
   posicao: Record<string, 0 | 1 | null>;
   premissas: Afirmacao[];
+  /** Opcional (motor prospectiva-3): a premissa que, se cair, derruba o cenário. É suposição, nunca fato. */
+  premissaChave?: { texto: string; seCair: string };
   tendencias: Afirmacao[];
   incertezas: string[];
   atoresDecisivos: string[];

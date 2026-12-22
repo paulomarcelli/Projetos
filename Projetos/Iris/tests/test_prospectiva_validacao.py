@@ -515,3 +515,131 @@ def test_relacao_invalida_e_descartada_sem_derrubar_a_analise(ruim):
 def test_no_maximo_seis_relacoes():
     c = _cenarios(cenarios_brutos(relacoes=[rel_bruta() for _ in range(9)]))
     assert len(c.relacoes) == 6
+
+
+# ------------------------------------------------------------------ teoria, precedente, premissa
+
+
+def leitura(teoria, **extra):
+    base = {
+        "teoria": teoria,
+        "leitura": "Brasil e China medem a dependência da soja como poder de barganha.",
+        "incertezas": ["i1", "i9"],
+        "cenario": "C",
+        "deixa_de_fora": "O papel dos exportadores.",
+    }
+    return base | extra
+
+
+def test_nivel_de_analise_da_forca():
+    forca = estrutura_bruta()["forcas"][0]
+    assert _estrutura(forcas=[forca | {"nivel": "sistema"}]).forcas[0].nivel == "sistema"
+    for ruim in (None, "global", 3):
+        e = _estrutura(forcas=[forca | {"nivel": ruim}])
+        assert e.forcas[0].nivel is None  # a força fica: só o rótulo sai
+
+
+def test_leituras_teoricas_em_ordem_e_com_referencias_traduzidas():
+    r = _cenarios(
+        cenarios_brutos(
+            leituras_teoricas=[
+                leitura("construtivismo", cenario="null"),
+                leitura("realismo"),
+                leitura("realismo"),
+                leitura("marxismo"),
+            ]
+        )
+    )
+    assert [x.teoria for x in r.leituras_teoricas] == ["realismo", "construtivismo"]
+    assert r.leituras_teoricas[0].incertezas == ["i1"] and r.leituras_teoricas[0].cenario == "C"
+    assert r.leituras_teoricas[1].cenario is None
+    assert r.descartes["leitura_invalida"] == 2
+
+
+def test_uma_leitura_so_nao_e_comparacao():
+    r = _cenarios(
+        cenarios_brutos(
+            leituras_teoricas=[leitura("realismo"), leitura("construtivismo", deixa_de_fora="")]
+        )
+    )
+    assert r.leituras_teoricas == [] and r.descartes["leitura_invalida"] == 2
+
+
+@pytest.mark.parametrize(
+    "texto", ["Regimes reduzem a incerteza (KEOHANE, 1984).", "Para Waltz (1979), importa o poder."]
+)
+def test_leitura_com_referencia_bibliografica_sai(texto):
+    leituras = [
+        leitura("realismo", leitura=texto),
+        leitura("institucionalismo", leitura="O Acordo de Paris (2015) e a OMC (Genebra, 1995)."),
+        leitura("construtivismo"),
+    ]
+    r = _cenarios(cenarios_brutos(leituras_teoricas=leituras))
+    assert [x.teoria for x in r.leituras_teoricas] == ["institucionalismo", "construtivismo"]
+    assert r.descartes["referencia_sem_conferencia"] == 1
+
+
+def _com_precedente(**extra):
+    d = dossie()
+    d = replace(
+        d,
+        trechos=[
+            *d.trechos,
+            _item("T4", "Em 2019, a China suspendeu a compra de canola do Canadá.", F3),
+        ],
+    )
+    precedente = {
+        "caso": "Canola do Canadá",
+        "ano": 2019,
+        "o_que_houve": af(
+            "A China suspendeu a compra de canola.",
+            "fato",
+            ("T4", "a China suspendeu a compra de canola do Canadá"),
+        ),
+        "semelhancas": "Compra agrícola usada como pressão.",
+        "diferencas": "O Canadá não tinha sancionado a China.",
+        "cenarios": ["C", "Z"],
+    } | extra
+    estrutura = interpretar_estrutura(json.dumps(estrutura_bruta()), d)
+    bruto = cenarios_brutos(precedentes=[precedente])
+    return interpretar_cenarios(json.dumps(bruto), d, estrutura)
+
+
+def test_precedente_documentado_fica():
+    (p,) = _com_precedente().precedentes
+    assert (p.ano, p.cenarios, p.o_que_houve.citacoes[0].ref) == (2019, ["C"], "T4")
+
+
+@pytest.mark.parametrize(
+    "extra",
+    [
+        {"ano": 2010},  # o ano não está no texto da fonte
+        {"ano": "2019"},
+        {"diferencas": ""},
+        {"o_que_houve": af("A China suspendeu a compra.", "hipotese")},
+        {"o_que_houve": af("A China suspendeu a compra.", "fato")},
+        {"o_que_houve": None},
+    ],
+)
+def test_precedente_sem_fonte_ano_ou_diferencas_sai(extra):
+    r = _com_precedente(**extra)
+    assert r.precedentes == [] and r.descartes["precedente_invalido"] == 1
+
+
+def test_premissa_chave_e_opcional():
+    chave = {"texto": "A China segue compradora.", "se_cair": "O cenário perde o sentido."}
+    r = _cenarios(
+        cenarios_brutos(
+            cenario_bruto("A", premissa_chave=chave),
+            cenario_bruto("B", premissa_chave={"texto": "Só a premissa."}),
+            cenario_bruto("C"),
+        )
+    )
+    assert r.cenarios[0].premissa_chave.se_cair == "O cenário perde o sentido."
+    assert r.cenarios[1].premissa_chave is None and r.cenarios[2].premissa_chave is None
+    assert r.descartes["premissa_chave_invalida"] == 1
+
+
+def test_prompt_pede_comparacao_e_proibe_caso_da_memoria():
+    assert "para COMPARAR lentes" in prompts.SISTEMA_CENARIOS
+    assert "não use casos da memória" in prompts.SISTEMA_CENARIOS

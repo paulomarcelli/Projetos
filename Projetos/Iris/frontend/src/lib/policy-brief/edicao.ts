@@ -4,7 +4,7 @@
  * O conteúdo gerado pela Iris não muda: as edições ficam por cima e podem ser desfeitas. Campo apagado volta ao
  * original (ou ao espaço "A preencher").
  */
-import type { Item, PolicyBrief } from "./tipos";
+import type { FormatoDoBrief, Item, PolicyBrief } from "./tipos";
 
 /** Como o texto digitado vira valor: um texto, parágrafos (linha em branco separa) ou lista (uma linha por item). */
 export type TipoDeCampo = "texto" | "paragrafos" | "lista";
@@ -65,6 +65,25 @@ export function lerEdicoes(id: string): Edicoes {
     return x && typeof x === "object" ? (x as Edicoes) : {};
   } catch {
     return {};
+  }
+}
+
+const CHAVE_DO_FORMATO = "iris:policy-brief:formato:v1";
+
+/** O último formato escolhido neste navegador. */
+export function lerFormato(): FormatoDoBrief {
+  try {
+    return localStorage.getItem(CHAVE_DO_FORMATO) === "politica" ? "politica" : "cenarios";
+  } catch {
+    return "cenarios";
+  }
+}
+
+export function gravarFormato(f: FormatoDoBrief) {
+  try {
+    localStorage.setItem(CHAVE_DO_FORMATO, f);
+  } catch {
+    // navegação privada: vale enquanto a visão estiver aberta
   }
 }
 

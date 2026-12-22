@@ -15,7 +15,12 @@ falta o essencial):
   é `ErroDeAnalise` (a resposta não vai para o cache);
 - sinal a observar: precisa de prazo próprio dentro do horizonte e do que mostraria que ele não
   ocorreu; sem isso sai. Cenário sem sinal que o separe dos outros dois vira limitação escrita
-  (não se paga outra chamada por isso).
+  (não se paga outra chamada por isso);
+- leitura teórica: uma por teoria, com o que ela deixa de fora e sem referência bibliográfica (o
+  modelo inventa autor e ano). Menos de duas não é comparação: saem todas;
+- precedente: fato com citação conferida, ano no texto da fonte e anterior ao horizonte, com
+  semelhanças e diferenças;
+- premissa-chave ou nível de análise que faltam não derrubam nada: o campo fica vazio.
 
 Qualidade da evidência por regra (não é opinião do modelo nem probabilidade), pelos VEÍCULOS
 distintos com citação conferida a favor do cenário (três matérias do mesmo jornal são um veículo):
@@ -36,6 +41,7 @@ from pydantic import ValidationError
 from graphrag.normalizacao import evidencia_no_texto
 from prospective_engine.dossie import Dossie, veiculo_normalizado
 from prospective_engine.esquema import (
+    MAX_PRECEDENTES,
     MAX_RELACOES_DA_ANALISE,
     Afirmacao,
     Ator,
@@ -45,7 +51,10 @@ from prospective_engine.esquema import (
     Forca,
     Implicacao,
     Incerteza,
+    LeituraTeorica,
     Marco,
+    Precedente,
+    PremissaChave,
     RelacaoProspectiva,
     SinalAObservar,
 )
@@ -55,6 +64,16 @@ from shared.geografia import iso3_valido
 TIPOS = ("fato", "inferencia", "hipotese")
 TIPOS_DE_ATOR = ("estado", "organizacao", "instituicao", "grupo")
 TENDENCIAS = ("sobe", "estavel", "cai", "oscila")
+NIVEIS_DE_ANALISE = ("individuo", "estado", "sistema")
+TEORIAS = ("realismo", "institucionalismo", "construtivismo")
+# "(KEOHANE, 1984)", "Waltz (1979)": referência que ninguém conferiu. Só autor de RI com ano, para
+# não confundir com "Acordo de Paris (2015)" ou "(OTAN, 1949)".
+REFERENCIA_BIBLIOGRAFICA = re.compile(
+    r"\b(?:Waltz|Morgenthau|Mearsheimer|Walt|Gilpin|Carr|Keohane|Nye|Krasner|Ikenberry|Axelrod"
+    r"|Moravcsik|Wendt|Onuf|Finnemore|Sikkink|Katzenstein|Adler|Buzan|Bull)\b"
+    r"[^.\n]{0,40}?(?<!\d)(?:1[89]|20)\d{2}(?!\d)",
+    re.IGNORECASE,
+)
 ORDINAL = ("baixa", "moderada", "alta")
 PLAUSIBILIDADE = ("baixa", "baixa a moderada", "moderada", "moderada a alta", "alta")
 PAPEIS = ("A", "B", "C")
@@ -262,6 +281,7 @@ def interpretar_estrutura(bruto: str, dossie: Dossie) -> Estrutura:
                 descricao=descricao,
                 por_que_importa=importa,
                 tendencia=tendencia if tendencia in TENDENCIAS else None,
+                nivel=item.get("nivel") if item.get("nivel") in NIVEIS_DE_ANALISE else None,
             )
         )
 
@@ -301,6 +321,8 @@ class Cenarios:
     cenarios: list[CenarioProspectivo] = field(default_factory=list)
     limitacoes: list[str] = field(default_factory=list)
     relacoes: list[RelacaoProspectiva] = field(default_factory=list)
+    leituras_teoricas: list[LeituraTeorica] = field(default_factory=list)
+    precedentes: list[Precedente] = field(default_factory=list)
     descartes: Counter = field(default_factory=Counter)
 
 
@@ -389,6 +411,80 @@ def cenarios_sem_sinal_proprio(sinais: list[SinalAObservar]) -> list[str]:
         for p in PAPEIS
         if not any(all(efeito(s, p) != efeito(s, q) for q in PAPEIS if q != p) for s in sinais)
     ]
+
+
+def _premissa_chave(valor, cf: _Conferidor) -> PremissaChave | None:
+    if not isinstance(valor, dict):
+        return None
+    texto, se_cair = cf.texto(valor.get("texto")), cf.texto(valor.get("se_cair"))
+    if not (texto and se_cair):
+        cf.descartes["premissa_chave_invalida"] += 1
+        return None
+    return PremissaChave(texto=texto, se_cair=se_cair)
+
+
+def _leituras(valor, estrutura: Estrutura, cf: _Conferidor) -> list[LeituraTeorica]:
+    saida: dict[str, LeituraTeorica] = {}
+    for item in _lista(valor):
+        teoria = item.get("teoria") if isinstance(item, dict) else None
+        if teoria not in TEORIAS or teoria in saida:
+            cf.descartes["leitura_invalida"] += 1
+            continue
+        leitura, fora = cf.texto(item.get("leitura")), cf.texto(item.get("deixa_de_fora"))
+        if not (leitura and fora):
+            cf.descartes["leitura_invalida"] += 1
+            continue
+        if REFERENCIA_BIBLIOGRAFICA.search(f"{leitura}\n{fora}"):
+            cf.descartes["referencia_sem_conferencia"] += 1
+            continue
+        saida[teoria] = LeituraTeorica(
+            teoria=teoria,
+            leitura=leitura,
+            incertezas=_referencias(item.get("incertezas"), estrutura.ids_incertezas, cf),
+            cenario=item.get("cenario") if item.get("cenario") in PAPEIS else None,
+            deixa_de_fora=fora,
+        )
+    if len(saida) < 2:
+        cf.descartes["leitura_invalida"] += len(saida)
+        return []
+    return [saida[t] for t in TEORIAS if t in saida]
+
+
+def _precedentes(valor, dossie: Dossie, cf: _Conferidor) -> list[Precedente]:
+    saida: list[Precedente] = []
+    for item in _lista(valor):
+        if not isinstance(item, dict) or len(saida) >= MAX_PRECEDENTES:
+            cf.descartes["precedente_invalido"] += 1
+            continue
+        caso = cf.texto(item.get("caso"), limite=300)
+        houve = cf.afirmacao(item.get("o_que_houve"))
+        iguais, diferentes = cf.texto(item.get("semelhancas")), cf.texto(item.get("diferencas"))
+        ano = item.get("ano")
+        no_texto = (
+            houve is not None
+            and type(ano) is int
+            and any(
+                re.search(rf"(?<!\d){ano}(?!\d)", dossie.item(c.ref).texto) for c in houve.citacoes
+            )
+        )
+        if (
+            not (caso and iguais and diferentes and no_texto)
+            or houve.tipo != "fato"
+            or not 1000 <= ano < dossie.delimitacao.horizonte.inicio
+        ):
+            cf.descartes["precedente_invalido"] += 1
+            continue
+        saida.append(
+            Precedente(
+                caso=caso,
+                ano=ano,
+                o_que_houve=houve,
+                semelhancas=iguais,
+                diferencas=diferentes,
+                cenarios=_papeis(item.get("cenarios")),
+            )
+        )
+    return saida
 
 
 def interpretar_cenarios(bruto: str, dossie: Dossie, estrutura: Estrutura) -> Cenarios:
@@ -483,6 +579,7 @@ def interpretar_cenarios(bruto: str, dossie: Dossie, estrutura: Estrutura) -> Ce
                 ideia=_essencial(c.get("ideia"), "a ideia do cenário", cf),
                 narrativa=_essencial(c.get("narrativa"), "a narrativa", cf),
                 premissas=cf.afirmacoes(c.get("premissas")),
+                premissa_chave=_premissa_chave(c.get("premissa_chave"), cf),
                 linha_do_tempo=marcos,
                 sinais=_referencias(c.get("sinais"), ids_sinais, cf),
                 implicacoes=implicacoes,
@@ -508,6 +605,8 @@ def interpretar_cenarios(bruto: str, dossie: Dossie, estrutura: Estrutura) -> Ce
     r.cenarios.sort(key=lambda x: x.papel)
     _logicas_diferentes(r.cenarios, estrutura.incertezas)
     r.relacoes = _relacoes(dados.get("relacoes"), estrutura, cf)
+    r.leituras_teoricas = _leituras(dados.get("leituras_teoricas"), estrutura, cf)
+    r.precedentes = _precedentes(dados.get("precedentes"), dossie, cf)
     r.limitacoes = [t for t in (cf.texto(x) for x in _lista(dados.get("limitacoes"))) if t]
     if sem_sinal := cenarios_sem_sinal_proprio(r.sinais):
         r.limitacoes.append(

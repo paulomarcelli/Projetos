@@ -73,6 +73,8 @@ MOTIVOS_DO_DESCARTE = {
     "sinal_sem_prazo": "Sinais sem prazo próprio",
     "sinal_invalido": "Sinais incompletos",
     "marco_fora_do_horizonte": "Marcos fora do horizonte",
+    "precedente_invalido": "Precedentes sem fonte, ano ou diferenças",
+    "referencia_sem_conferencia": "Leituras teóricas com referência não conferida",
 }
 OUTROS_DESCARTES = "Itens incompletos, repetidos ou fora do formato"
 
@@ -136,6 +138,21 @@ METODOS = [
         "como": "Não aplicado: a análise é exploratória, sem futuro de referência.",
     },
 ]
+
+
+METODO_DAS_LEITURAS = {
+    "nome": "Leitura por teorias de RI",
+    "finalidade": "Comparar o que cada lente destaca no caso e o que deixa de fora.",
+    "aplicacao": "parcial",
+    "como": "O modelo lê o caso por realismo, institucionalismo liberal e construtivismo. São "
+    "interpretações, sem revisão de especialista nem consulta às obras.",
+}
+METODO_DOS_PRECEDENTES = {
+    "nome": "Precedentes históricos",
+    "finalidade": "Comparar com casos passados, com semelhanças e diferenças.",
+    "aplicacao": "parcial",
+    "como": "Só casos documentados na base, com citação conferida; sem busca sistemática de casos.",
+}
 
 
 def _grupo(tipo: str, iso3: str | None) -> str:
@@ -243,8 +260,37 @@ class _Conversor:
             }
             if f.tendencia:
                 item["tendencia"] = f.tendencia
+            if f.nivel:
+                item["nivel"] = f.nivel
             saida.append(item)
         return saida
+
+    def leituras(self) -> list[dict]:
+        saida = []
+        for x in self.a.leituras_teoricas:
+            item: dict[str, Any] = {
+                "teoria": x.teoria,
+                "leitura": x.leitura,
+                "incertezas": list(x.incertezas),
+                "deixaDeFora": x.deixa_de_fora,
+            }
+            if x.cenario:
+                item["cenario"] = x.cenario
+            saida.append(item)
+        return saida
+
+    def precedentes(self) -> list[dict]:
+        return [
+            {
+                "caso": p.caso,
+                "ano": p.ano,
+                "oQueHouve": self.afirmacao(p.o_que_houve, f"Precedente: {p.caso}"),
+                "semelhancas": p.semelhancas,
+                "diferencas": p.diferencas,
+                "cenarios": list(p.cenarios),
+            }
+            for p in self.a.precedentes
+        ]
 
     def cenario(self, c: CenarioProspectivo) -> dict:
         nome = f"Cenário {c.papel}"
@@ -259,6 +305,16 @@ class _Conversor:
             "sintese": c.narrativa,
             "posicao": dict(c.posicao),
             "premissas": self.afirmacoes(c.premissas, f"{nome}: premissa"),
+            **(
+                {
+                    "premissaChave": {
+                        "texto": c.premissa_chave.texto,
+                        "seCair": c.premissa_chave.se_cair,
+                    }
+                }
+                if c.premissa_chave
+                else {}
+            ),
             "tendencias": [],
             "incertezas": [i for i, polo in c.posicao.items() if polo is not None],
             "atoresDecisivos": atores,
@@ -332,6 +388,13 @@ class _Conversor:
             )
         return saida
 
+    def metodos(self) -> list[dict]:
+        """Os fixos e, quando a análise os traz, a leitura por teorias e os precedentes. Uma análise
+        antiga não pode dizer que aplicou o que o motor da época não fazia."""
+        extras = [METODO_DAS_LEITURAS] if self.a.leituras_teoricas else []
+        extras += [METODO_DOS_PRECEDENTES] if self.a.precedentes else []
+        return METODOS + extras
+
     def descartes(self) -> list[dict]:
         """Os motivos com contagem, na ordem de `MOTIVOS_DO_DESCARTE`; o resto, somado no fim."""
         d = {k: n for k, n in self.a.descartes.items() if n > 0 and k != "tipo_corrigido"}
@@ -395,7 +458,7 @@ class _Conversor:
             },
             "sintese": a.sintese,
             "principalIncerteza": a.incertezas[0].id if a.incertezas else "",
-            "metodos": METODOS if a.cenarios else [],
+            "metodos": self.metodos() if a.cenarios else [],
             "premissas": self.afirmacoes(a.premissas_comuns, "Premissa comum aos cenários"),
             "incertezas": [
                 {
@@ -447,6 +510,8 @@ class _Conversor:
                 }
                 for s in a.sinais
             ],
+            **({"leiturasTeoricas": self.leituras()} if a.leituras_teoricas else {}),
+            **({"precedentes": self.precedentes()} if a.precedentes else {}),
             "limitacoes": [{"tipo": "limitacao", "texto": t} for t in a.limitacoes],
             "descartes": self.descartes(),
             "revisoes": [{"data": data, "texto": f"Gerada pelo motor ({a.versao_do_motor})."}],

@@ -59,6 +59,13 @@ confere toda resposta (`validacao.py`); o modelo pode errar, a análise não pod
 - sinal a observar precisa de prazo próprio dentro do horizonte e de `nao_ocorreu` (o que mostraria
   que ele não veio); sem isso é descartado. Cenário que nenhum sinal separa dos outros dois vira
   limitação escrita;
+- leituras teóricas (realismo, institucionalismo, construtivismo) são comparação, não rótulo: uma por
+  teoria, com o que ela deixa de fora; com autor e ano saem (ninguém conferiu a referência) e menos
+  de duas não ficam;
+- precedente histórico só com fato citado do dossiê, o ano escrito no texto da fonte, semelhanças e
+  diferenças; sem isso a lista vem vazia, porque o modelo não pode puxar caso da memória;
+- premissa-chave (por cenário) e nível de análise (por força) são opcionais: se faltam, o campo fica
+  vazio e a análise sai;
 - a varredura final `textos_com_probabilidade` passa por toda a análise.
 
 Resposta inválida não entra no cache, e o motor pede de novo uma vez, dizendo o motivo da recusa. A tentativa recusada conta
@@ -109,6 +116,9 @@ contra uma cópia dos tipos.
 | `incertezas` | `incertezas` (`porQue`); a primeira é a `principalIncerteza` |
 | `sinais` | `sinais` (`variavel` = força; `nao_ocorreu` = `naoOcorreu`) |
 | `descartes` | `descartes` (motivo em palavras e quantidade) |
+| `forcas[].nivel` | `variaveis[].nivel` |
+| cenário: `premissa_chave` | `premissaChave` (`texto`, `seCair`) |
+| `leituras_teoricas`, `precedentes` | `leiturasTeoricas`, `precedentes` (só quando existem) |
 | cenário: `narrativa` | `sintese`; `ideia`; `impacto` = a primeira implicação |
 | cenário: `evidencias_a_favor/contra` | `favoraveis` / `contrarias` |
 | cenário: `qualidade_das_evidencias`, `confianca_da_analise` | `limitacoes` do cenário, em texto |

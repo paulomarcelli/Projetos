@@ -3,6 +3,9 @@
  * diálogo de tela cheia, com a folha A4 e três ações: Baixar .md (para o grupo editar), Imprimir ou salvar em PDF
  * (window.print, com o nome sugerido do arquivo no document.title) e Fechar (Esc).
  *
+ * Dois formatos da mesma análise: "Cenários" e "Recomendação de política" (oito seções). Trocar não perde o que o grupo
+ * escreveu: a edição fica guardada por campo, e os campos comuns valem nos dois.
+ *
  * Sem dependência nova: o PDF sai da impressão do navegador. Enquanto a visão está aberta, <html data-policy-brief>
  * faz o CSS de impressão (policy-brief.css) esconder o resto da página e usar a página nomeada A4.
  * O portal vai para dentro da moldura .iris-v3, onde valem os tokens (e os de impressão, sempre claros).
@@ -14,7 +17,8 @@ import { gerarPolicyBrief } from "../../../lib/policy-brief/gerar";
 import { briefParaMarkdown } from "../../../lib/policy-brief/markdown";
 import type { ResultadoDeInvestigacao } from "../../../types/investigacao";
 import type { Delimitacao } from "../../../types/conversa";
-import { aplicarEdicoes, gravarEdicoes, lerEdicoes, type Edicoes, type TipoDeCampo } from "../../../lib/policy-brief/edicao";
+import type { FormatoDoBrief } from "../../../lib/policy-brief/tipos";
+import { aplicarEdicoes, gravarEdicoes, gravarFormato, lerEdicoes, lerFormato, type Edicoes, type TipoDeCampo } from "../../../lib/policy-brief/edicao";
 import { ContextoDeEdicao, DocumentoPolicyBrief } from "./DocumentoPolicyBrief";
 import "./policy-brief.css";
 
@@ -24,7 +28,12 @@ import "./policy-brief.css";
  */
 export const PERMITIR_PARCERIA = false;
 
-const FOCAVEIS = 'button:not([disabled]), a[href], input, [contenteditable]:not([contenteditable="false"]), [tabindex]:not([tabindex="-1"])';
+const FORMATOS: { id: FormatoDoBrief; nome: string }[] = [
+  { id: "cenarios", nome: "Cenários" },
+  { id: "politica", nome: "Recomendação de política" },
+];
+
+const FOCAVEIS = 'button:not([disabled]), a[href], input, select, [contenteditable]:not([contenteditable="false"]), [tabindex]:not([tabindex="-1"])';
 
 export function baixarMarkdown(nome: string, texto: string) {
   const blob = new Blob([texto], { type: "text/markdown;charset=utf-8" });
@@ -64,6 +73,7 @@ export function VisaoPolicyBrief({
   const [edicoes, setEdicoes] = useState<Edicoes>(() => lerEdicoes(r.id));
   const [versao, setVersao] = useState(0);
   const [confirmarDesfazer, setConfirmarDesfazer] = useState(false);
+  const [formato, setFormato] = useState<FormatoDoBrief>(lerFormato);
   const editar = useCallback(
     (caminho: string, tipo: TipoDeCampo, valor: string | null) =>
       setEdicoes((atual) => {
@@ -153,13 +163,31 @@ export function VisaoPolicyBrief({
         <p id={`${idTitulo}-barra`} className="pb-barra-titulo">
           Policy brief <span className="pb-barra-apoio">toque no texto para editar</span>
         </p>
+        <label className="pb-parceria">
+          <span>Formato</span>
+          <select
+            className="v3-campo min-h-11 py-1.5"
+            value={formato}
+            onChange={(x) => {
+              const f = x.target.value as FormatoDoBrief;
+              setFormato(f);
+              gravarFormato(f);
+            }}
+          >
+            {FORMATOS.map((f) => (
+              <option key={f.id} value={f.id}>
+                {f.nome}
+              </option>
+            ))}
+          </select>
+        </label>
         {permitirParceria && (
           <label className="pb-parceria">
             <span>Em parceria com</span>
             <input className="v3-campo min-h-10 py-1.5" value={parceria} maxLength={120} onChange={(x) => setParceria(x.target.value)} placeholder="Opcional" />
           </label>
         )}
-        <button type="button" className="v3-botao v3-botao-secundario v3-botao-pequeno" onClick={() => baixarMarkdown(brief.arquivo, briefParaMarkdown(aplicarEdicoes(brief, edicoes)))}>
+        <button type="button" className="v3-botao v3-botao-secundario v3-botao-pequeno" onClick={() => baixarMarkdown(brief.arquivo, briefParaMarkdown(aplicarEdicoes(brief, edicoes), formato))}>
           <Download size={16} aria-hidden="true" />
           Baixar .md
         </button>
@@ -190,7 +218,7 @@ export function VisaoPolicyBrief({
       </div>
       <div className="pb-palco">
         <ContextoDeEdicao.Provider value={contexto}>
-          <DocumentoPolicyBrief brief={brief} idTitulo={idTitulo} />
+          <DocumentoPolicyBrief key={formato} brief={brief} idTitulo={idTitulo} formato={formato} />
         </ContextoDeEdicao.Provider>
       </div>
     </div>,

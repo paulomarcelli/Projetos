@@ -7,8 +7,8 @@
  * vem sempre do brief ORIGINAL e o texto inicial vem das edições guardadas; assim digitar não recria o campo nem tira
  * o cursor do lugar. Sem o contexto, o documento é só leitura.
  */
-import { createContext, useContext, useEffect, useRef, useState } from "react";
-import { A_PREENCHER, ehPendente, type Item, type ListaOuPendente, type Pendente, type PolicyBrief } from "../../../lib/policy-brief/tipos";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { A_PREENCHER, ehPendente, type FormatoDoBrief, type Item, type ListaOuPendente, type Pendente, type PolicyBrief } from "../../../lib/policy-brief/tipos";
 import type { Edicoes, TipoDeCampo } from "../../../lib/policy-brief/edicao";
 
 export const ContextoDeEdicao = createContext<{
@@ -124,48 +124,40 @@ function Valor({ caminho, x, rotulo }: { caminho: string; x: string | Pendente; 
   return ehPendente(x) ? <Editavel caminho={caminho} tipo="texto" original="" dica={x.dica} rotulo={rotulo} /> : <Editavel caminho={caminho} tipo="texto" original={x} rotulo={rotulo} />;
 }
 
-export function DocumentoPolicyBrief({ brief: b, idTitulo }: { brief: PolicyBrief; idTitulo: string }) {
-  const c = b.capa;
+function Secao({ id, titulo, children }: { id: string; titulo: string; children: ReactNode }) {
   return (
-    <article className="pb-folha" lang="pt-BR">
-      <header className="pb-capa">
-        <p className="pb-sobretitulo">Policy brief{c.natureza ? ` · ${c.natureza}` : ""}</p>
-        <h1 id={idTitulo} className="pb-titulo">
-          <Editavel caminho="capa.titulo" tipo="texto" original={c.titulo} rotulo="Título" />
-        </h1>
-        <dl className="pb-ficha">
-          <dt>Tema</dt>
-          <dd>
-            <Valor caminho="capa.tema" x={c.tema} rotulo="Tema" />
-          </dd>
-          <dt>Região</dt>
-          <dd>
-            <Valor caminho="capa.regiao" x={c.regiao} rotulo="Região" />
-          </dd>
-          <dt>Atores</dt>
-          <dd>
-            <Valor caminho="capa.atores" x={c.atores} rotulo="Atores" />
-          </dd>
-          <dt>Horizonte temporal</dt>
-          <dd>
-            <Valor caminho="capa.horizonte" x={c.horizonte} rotulo="Horizonte temporal" />
-          </dd>
-          <dt>Data</dt>
-          <dd>{c.data}</dd>
-          <dt>Autoria: grupo</dt>
-          <dd>
-            {ehPendente(c.autoria) ? <CampoDoGrupo caminho="capa.autoria" p={c.autoria} linhas={3} tipo="texto" rotulo="Autoria: nomes do grupo" /> : <Valor caminho="capa.autoria" x={c.autoria} rotulo="Autoria" />}
-          </dd>
-          {c.parceria && (
-            <>
-              <dt>Em parceria com</dt>
-              <dd>{c.parceria}</dd>
-            </>
-          )}
-        </dl>
-        <p className="pb-origem">{c.origem}.</p>
-      </header>
+    <section className="pb-secao" aria-labelledby={id}>
+      <h2 id={id}>{titulo}</h2>
+      {children}
+    </section>
+  );
+}
 
+function Precedentes({ b }: { b: PolicyBrief }) {
+  if (!b.precedentes.length) return null;
+  return (
+    <>
+      <h3>Precedentes históricos</h3>
+      <Lista caminho="precedentes" l={b.precedentes} rotulo="Precedentes históricos" />
+    </>
+  );
+}
+
+function Leituras({ b, titulo }: { b: PolicyBrief; titulo: string }) {
+  if (!b.leituras.length) return null;
+  return (
+    <>
+      <h3>{titulo}</h3>
+      <p className="pb-nota">Interpretações da Iris para comparar lentes, sem revisão de especialista. Nenhuma substitui a leitura das obras.</p>
+      <Lista caminho="leituras" l={b.leituras} rotulo={titulo} />
+      <p className="pb-nota">Para ler (não são fontes desta análise): {b.paraLer.join(" ")}</p>
+    </>
+  );
+}
+
+function CorpoDeCenarios({ b }: { b: PolicyBrief }) {
+  return (
+    <>
       <section className="pb-secao" aria-labelledby="pb-sumario">
         <h2 id="pb-sumario">Sumário executivo</h2>
         <Paragrafos caminho="sumario" x={b.sumario} linhas={5} rotulo="Sumário executivo" />
@@ -192,6 +184,8 @@ export function DocumentoPolicyBrief({ brief: b, idTitulo }: { brief: PolicyBrie
         <Lista caminho="contexto.forcas" l={b.contexto.forcas} rotulo="Forças e tendências" />
         <h3>Incertezas críticas</h3>
         <Lista caminho="contexto.incertezas" l={b.contexto.incertezas} rotulo="Incertezas críticas" />
+        <Precedentes b={b} />
+        <Leituras b={b} titulo="Leituras teóricas" />
       </section>
 
       <section className="pb-secao" aria-labelledby="pb-atores">
@@ -212,6 +206,12 @@ export function DocumentoPolicyBrief({ brief: b, idTitulo }: { brief: PolicyBrie
             </h3>
             <h4>Narrativa</h4>
             <Paragrafos caminho={`cenarios.${i}.narrativa`} x={x.narrativa} linhas={5} rotulo={`Narrativa do cenário ${x.id}`} />
+            {x.premissaChave && (
+              <>
+                <h4>Premissa-chave</h4>
+                <Editavel caminho={`cenarios.${i}.premissaChave`} tipo="texto" original={x.premissaChave} bloco rotulo={`Premissa-chave do cenário ${x.id}`} />
+              </>
+            )}
             <h4>Sinais a observar</h4>
             <Lista caminho={`cenarios.${i}.sinais`} l={x.sinais} linhas={3} rotulo={`Sinais do cenário ${x.id}`} />
             <h4>Implicações</h4>
@@ -233,9 +233,135 @@ export function DocumentoPolicyBrief({ brief: b, idTitulo }: { brief: PolicyBrie
         <h3>Recomendações</h3>
         <Lista caminho="recomendacoes" l={b.recomendacoes} linhas={6} rotulo="Recomendações" />
       </section>
+    </>
+  );
+}
+
+/** As oito seções (Ndihokubwayo, 2023). O que é decisão do grupo sai em branco, com a dica do que escrever. */
+function CorpoDePolitica({ b }: { b: PolicyBrief }) {
+  const p = b.politica;
+  return (
+    <>
+      <Secao id="pb-sumario" titulo="1. Resumo executivo">
+        <Paragrafos caminho="sumario" x={b.sumario} linhas={5} rotulo="Resumo executivo" />
+      </Secao>
+
+      <Secao id="pb-introducao" titulo="2. Introdução">
+        <Paragrafos caminho="politica.introducao" x={p.introducao} linhas={5} rotulo="Introdução" />
+        <h3>A quem se dirige e o que propõe</h3>
+        <Paragrafos caminho="politica.objetivo" x={p.objetivo} linhas={4} rotulo="A quem se dirige e o que propõe" />
+      </Secao>
+
+      <Secao id="pb-problema" titulo="3. Declaração do problema">
+        <Paragrafos caminho="politica.problema" x={p.problema} linhas={4} rotulo="Declaração do problema" />
+        <h3>Causas centrais</h3>
+        <Lista caminho="politica.causas" l={p.causas} linhas={5} rotulo="Causas centrais" />
+        <h3>Forças em jogo</h3>
+        <Lista caminho="contexto.forcas" l={b.contexto.forcas} rotulo="Forças em jogo" />
+        <Precedentes b={b} />
+        <h3>A teoria que explica o problema</h3>
+        <Paragrafos caminho="politica.teoria" x={p.teoria} linhas={4} rotulo="A teoria que explica o problema" />
+        <Leituras b={b} titulo="Leituras teóricas para comparar" />
+      </Secao>
+
+      <Secao id="pb-opcoes" titulo="4. Opções de política">
+        <h3>Os futuros em que as opções serão testadas</h3>
+        <Lista caminho="politica.futuros" l={p.futuros} linhas={3} rotulo="Futuros" />
+        {p.opcoes.map((o, i) => (
+          <section key={o.rotulo} className="pb-opcao" aria-labelledby={`pb-opcao-${i}`}>
+            <h3 id={`pb-opcao-${i}`}>
+              <Editavel caminho={`politica.opcoes.${i}.rotulo`} tipo="texto" original={o.rotulo} rotulo={`Nome da opção ${i + 1}`} />
+            </h3>
+            {ehPendente(o.descricao) ? (
+              <CampoDoGrupo caminho={`politica.opcoes.${i}.descricao`} p={o.descricao} linhas={3} tipo="texto" rotulo={`Descrição da opção ${i + 1}`} />
+            ) : (
+              <Editavel caminho={`politica.opcoes.${i}.descricao`} tipo="texto" original={o.descricao} bloco rotulo={`Descrição da opção ${i + 1}`} />
+            )}
+            <h4>Vantagens</h4>
+            <Lista caminho={`politica.opcoes.${i}.vantagens`} l={o.vantagens} linhas={2} rotulo={`Vantagens da opção ${i + 1}`} />
+            <h4>Desvantagens e impactos</h4>
+            <Lista caminho={`politica.opcoes.${i}.desvantagens`} l={o.desvantagens} linhas={2} rotulo={`Desvantagens da opção ${i + 1}`} />
+            <h4>Nos cenários A, B e C</h4>
+            <Lista caminho={`politica.opcoes.${i}.nosCenarios`} l={o.nosCenarios} linhas={2} rotulo={`Opção ${i + 1} nos cenários`} />
+          </section>
+        ))}
+      </Secao>
+
+      <Secao id="pb-recomendacoes" titulo="5. Recomendações">
+        <Lista caminho="recomendacoes" l={b.recomendacoes} linhas={6} rotulo="Recomendações" />
+      </Secao>
+
+      <Secao id="pb-implementacao" titulo="6. Estratégia de implementação">
+        <h3>Etapas, responsáveis e metas</h3>
+        <Lista caminho="politica.etapas" l={p.etapas} linhas={5} rotulo="Etapas" />
+        <h3>Barreiras</h3>
+        <Lista caminho="politica.barreiras" l={p.barreiras} linhas={3} rotulo="Barreiras" />
+        <h3>O que acompanhar</h3>
+        <Lista caminho="politica.acompanhamento" l={p.acompanhamento} linhas={3} rotulo="O que acompanhar" />
+      </Secao>
+
+      <Secao id="pb-conclusao" titulo="7. Conclusão">
+        <Paragrafos caminho="politica.conclusao" x={p.conclusao} linhas={4} rotulo="Conclusão" />
+      </Secao>
+    </>
+  );
+}
+
+export function DocumentoPolicyBrief({ brief: b, idTitulo, formato = "cenarios" }: { brief: PolicyBrief; idTitulo: string; formato?: FormatoDoBrief }) {
+  const c = b.capa;
+  const politica = formato === "politica";
+  return (
+    <article className="pb-folha" lang="pt-BR">
+      <header className="pb-capa">
+        <p className="pb-sobretitulo">Policy brief{c.natureza ? ` · ${c.natureza}` : ""}</p>
+        <h1 id={idTitulo} className="pb-titulo">
+          <Editavel caminho="capa.titulo" tipo="texto" original={c.titulo} rotulo="Título" />
+        </h1>
+        <dl className="pb-ficha">
+          {politica && (
+            <>
+              <dt>Destinatário</dt>
+              <dd>
+                <Valor caminho="capa.destinatario" x={c.destinatario} rotulo="Destinatário" />
+              </dd>
+            </>
+          )}
+          <dt>Tema</dt>
+          <dd>
+            <Valor caminho="capa.tema" x={c.tema} rotulo="Tema" />
+          </dd>
+          <dt>Região</dt>
+          <dd>
+            <Valor caminho="capa.regiao" x={c.regiao} rotulo="Região" />
+          </dd>
+          <dt>Atores</dt>
+          <dd>
+            <Valor caminho="capa.atores" x={c.atores} rotulo="Atores" />
+          </dd>
+          <dt>Horizonte temporal</dt>
+          <dd>
+            <Valor caminho="capa.horizonte" x={c.horizonte} rotulo="Horizonte temporal" />
+          </dd>
+          <dt>Data</dt>
+          <dd>{c.data}</dd>
+          <dt>{politica ? "Grupo" : "Autoria: grupo"}</dt>
+          <dd>
+            {ehPendente(c.autoria) ? <CampoDoGrupo caminho="capa.autoria" p={c.autoria} linhas={3} tipo="texto" rotulo="Autoria: nomes do grupo" /> : <Valor caminho="capa.autoria" x={c.autoria} rotulo="Autoria" />}
+          </dd>
+          {c.parceria && (
+            <>
+              <dt>Em parceria com</dt>
+              <dd>{c.parceria}</dd>
+            </>
+          )}
+        </dl>
+        <p className="pb-origem">{c.origem}.</p>
+      </header>
+
+      {politica ? <CorpoDePolitica b={b} /> : <CorpoDeCenarios b={b} />}
 
       <section className="pb-secao" aria-labelledby="pb-referencias">
-        <h2 id="pb-referencias">Fundamentos e referências</h2>
+        <h2 id="pb-referencias">{politica ? "8. Referências" : "Fundamentos e referências"}</h2>
         <p className="pb-nota">Referências no formato da ABNT (NBR 6023), com os dados que a análise guarda. Confira cada uma e complete a data de acesso.</p>
         {b.referencias.length ? (
           <ol className="pb-referencias">

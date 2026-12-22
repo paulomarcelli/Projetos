@@ -17,6 +17,7 @@ import { CLASSE_CITADO, SeloCitado, useVisao } from "./visao";
 import type { Afirmacao } from "../../../types/fonte";
 import { IndicadorDeAlerta, LinhaDeMarcos } from "./blocos";
 import { useChatDaAnalise } from "./chatContexto";
+import { PremissaChave } from "./LeiturasTeoricas";
 import { AfirmacaoComEvidencia, Plausibilidade, VerEvidencia } from "./pecas";
 import {
   cenarioDeReferencia,
@@ -340,6 +341,11 @@ export function ModulosDoCenario({ id }: { id: CenarioId }) {
         </Modulo>
 
         <Modulo id="premissas" titulo="Premissas" apoio={apoioComTipo("O que este cenário supõe verdadeiro.", tipoUnico(c.premissas))}>
+          {c.premissaChave && (
+            <div className="mb-4">
+              <PremissaChave p={c.premissaChave} />
+            </div>
+          )}
           <ul className="m-0 flex list-none flex-col gap-2 p-0">
             {c.premissas.map((p) => (
               <li key={p.texto}>

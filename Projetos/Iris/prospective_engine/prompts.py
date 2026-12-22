@@ -49,10 +49,13 @@ Formato (afirmação = {{"texto": "...", "tipo": "fato|inferencia|hipotese", "ci
  "atores": [{{"id": "a1", "nome": "...", "tipo": "estado|organizacao|instituicao|grupo",
    "iso3": "BRA ou null", "papel": "...", "interesses": [afirmações]}}],
  "forcas": [{{"id": "f1", "nome": "...", "descricao": afirmação, "por_que_importa": "...",
-   "tendencia": "sobe|estavel|cai|oscila|null"}}],
+   "tendencia": "sobe|estavel|cai|oscila|null", "nivel": "individuo|estado|sistema"}}],
  "incertezas": [{{"id": "i1", "nome": "...", "pergunta": "...", "polos": ["...", "..."],
    "por_que": afirmação}}]}}
-Incertezas críticas: 2 (no máximo 3), as de maior impacto e evolução mais incerta."""
+Incertezas críticas: 2 (no máximo 3), as de maior impacto e evolução mais incerta.
+"nivel" é onde a força age: "individuo" (líderes e suas decisões), "estado" (política interna,
+instituições, economia de um país) ou "sistema" (distribuição de poder, regras e organizações
+entre os países). Não force: se todas forem do mesmo nível, diga isso como é."""
 
 SISTEMA_CENARIOS = f"""Você é analista de prospectiva em Relações Internacionais. A estrutura do
 presente já foi feita (atores, forças, incertezas, com ids). Agora construa TRÊS cenários para o
@@ -73,8 +76,10 @@ Formato (afirmação como na estrutura; use os ids da estrutura):
    "enfraquece": ["A"], "leitura": "o que significa se aparecer", "onde_acompanhar": "...",
    "quando": "até quando conferir, com o ano", "nao_ocorreu": "o que mostraria que não veio"}}],
  "cenarios": [{{"papel": "A", "nome": "...", "ideia": "uma frase", "narrativa": "um parágrafo",
-   "premissas": [afirmações], "linha_do_tempo": [{{"ano": 2027, "texto": "...",
-   "tipo": "inferencia|hipotese"}}], "sinais": ["s1"],
+   "premissas": [afirmações], "premissa_chave": {{"texto": "a premissa que sustenta o cenário",
+   "se_cair": "o que acontece com o cenário se ela cair"}},
+   "linha_do_tempo": [{{"ano": 2027, "texto": "...", "tipo": "inferencia|hipotese"}}],
+   "sinais": ["s1"],
    "implicacoes": [{{"texto": "...", "tipo": "inferencia|hipotese", "atores": ["a1"]}}],
    "evidencias_a_favor": [afirmações COM citação], "evidencias_contra": [afirmações COM citação],
    "gatilhos": ["..."], "posicao": {{"i1": 0}}, "direcao_das_forcas": {{"f1": "..."}},
@@ -87,7 +92,21 @@ Formato (afirmação como na estrutura; use os ids da estrutura):
    "mecanismo": "como a relação funciona", "cenarios": {{"A": {{"mudanca":
    "mantida|reforcada|enfraquecida|transformada|nova|ausente", "tipo": "só se mudar a natureza",
    "texto": "o que muda"}}, "B": {{...}}, "C": {{...}}}}}}],
+ "leituras_teoricas": [{{"teoria": "realismo|institucionalismo|construtivismo",
+   "leitura": "como essa teoria leria este caso", "incertezas": ["i1"], "cenario": "A|B|C|null",
+   "deixa_de_fora": "o que essa lente não explica neste caso"}}],
+ "precedentes": [{{"caso": "...", "ano": 1995, "o_que_houve": afirmação do tipo fato COM citação,
+   "semelhancas": "...", "diferencas": "...", "cenarios": ["C"]}}],
  "limitacoes": ["o que a análise não cobre ou onde a evidência é fina"]}}
+Premissa-chave: uma por cenário, a que derruba o cenário se cair. As três são diferentes.
+Leituras teóricas: as três, para COMPARAR lentes, não para dar um rótulo à análise. Cada uma fala
+dos atores e das forças deste caso (nada de definição de manual) e aponta coisas que as outras não
+apontam. Realismo: poder, segurança, sobrevivência. Institucionalismo liberal: regras, instituições,
+interdependência, ganhos conjuntos. Construtivismo: identidades, normas, como os atores se veem.
+"cenario" é o que a lente acharia mais natural; null se nenhum. Não cite autores, obras nem datas de
+publicação: você não tem como conferi-los aqui.
+Precedentes: casos JÁ OCORRIDOS que o dossiê documenta, com o ano escrito no trecho citado. Se o
+dossiê não traz nenhum, devolva []: não use casos da memória. Diga sempre as diferenças.
 Relações: entre os atores da estrutura (de preferência estados, com iso3), as que mais importam
 para a pergunta; "hoje" só com citação do dossiê; em A, B e C, o que cada cenário faz com ela.
 Sinais: cada um é um acontecimento que se pode conferir (quem fez o quê), não um clima ("a tensão
@@ -101,7 +120,9 @@ Tamanho (a resposta tem limite de tokens; JSON cortado é perdido):
   cenário com até 20 palavras;
 - por cenário: no máximo 3 premissas, no máximo 4 marcos, no máximo 3 implicações, no máximo
   3 evidências a favor e 2 contra, no máximo 3 gatilhos;
-- no total: no máximo 6 sinais, no máximo 3 premissas comuns e no máximo 6 relações.
+- cada leitura teórica com até 70 palavras; "deixa_de_fora" com até 30;
+- no total: no máximo 6 sinais, no máximo 3 premissas comuns, no máximo 6 relações e no máximo
+  3 precedentes.
 Pense de forma objetiva: o raciocínio também conta no limite.
 Plausibilidade é o quanto o cenário é coerente com as evidências e as tendências; confiança é o
 quanto a análise se apoia em boas fontes. São coisas diferentes. Evidência contrária é parte do

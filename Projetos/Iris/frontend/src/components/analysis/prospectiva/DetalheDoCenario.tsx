@@ -271,6 +271,14 @@ export function Premissas({ c }: { c: Cenario }) {
   const revisoes = r.monitoramento?.revisoesDePremissas.filter((x) => x.cenario === c.id) ?? [];
   return (
     <ul className="m-0 flex list-none flex-col gap-3 p-0">
+      {c.premissaChave && (
+        <li className="flex flex-col gap-1 text-legenda text-texto">
+          <span>
+            <span className="font-medium">Premissa-chave:</span> {c.premissaChave.texto}
+          </span>
+          <span className="text-texto-2">Se cair: {c.premissaChave.seCair}</span>
+        </li>
+      )}
       {c.premissas.map((p, i) => {
         const ultima = revisoes.filter((x) => x.premissa === i).at(-1);
         return (

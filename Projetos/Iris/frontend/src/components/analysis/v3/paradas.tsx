@@ -19,6 +19,7 @@ import { CLASSE_CITADO, SeloCitado, useCitado, useVisao } from "./visao";
 import { atoresCentrais } from "../conversa/complementos";
 import { rolarAte } from "../../../utils/movimento";
 import { ComparacaoPorRegiao } from "./ComparacaoPorRegiao";
+import { LeiturasTeoricas, Precedentes, PremissaChave } from "./LeiturasTeoricas";
 import { AfirmacaoComEvidencia, ConfiancaEHorizonte, Expansivel, Plausibilidade, VerEvidencia } from "./pecas";
 import {
   cenarioDeReferencia,
@@ -299,6 +300,8 @@ function CartaoCenario({ c, referencia = false }: { c: Cenario; referencia?: boo
         </p>
       ) : null}
 
+      {c.premissaChave && <PremissaChave p={c.premissaChave} />}
+
       <div className="grid gap-x-8 gap-y-5 border-t border-v3-linha pt-4 md:grid-cols-2">
         <div className="flex flex-col gap-1.5">
           <p className="m-0 v3-rotulo text-v3-texto-2">Sinais a observar</p>
@@ -410,7 +413,7 @@ export function ParadaFuturos() {
 
 // ================================================================== 3 · Fundamentos
 
-export type BlocoFundamento = "contexto" | "sistema" | "fatores" | "indicadores" | "referencias";
+export type BlocoFundamento = "contexto" | "sistema" | "fatores" | "leituras" | "indicadores" | "referencias";
 
 /** Cabeça de cada bloco de Fundamentos: o título, o que ele tem e para que serve. O rótulo "Etapa N" saiu (FutuRI
  *  Lab): o número da etapa do método não ajuda quem lê; o método inteiro está em "Como foi feita?". */
@@ -443,8 +446,10 @@ export function ParadaFundamentos({ inicial }: { inicial?: BlocoFundamento | nul
     rolarAte(document.getElementById(`fund-${inicial}`), { suave: false });
   }, [inicial]);
   const codigos = r.incertezas.map((_, n) => `I${n + 1}`).join(" e ");
+  const leituras = r.leiturasTeoricas ?? [];
+  const precedentes = r.precedentes ?? [];
   const observados = r.linhaDoTempo.filter((e) => e.categoria === "observado").sort((a, b) => a.ano - b.ano);
-  // FutuRI Lab (04/12/2026): os cinco blocos viram uma lista com fios entre eles, não cinco caixas empilhadas.
+  // FutuRI Lab (04/12/2026): os blocos viram uma lista com fios entre eles, não cinco caixas empilhadas.
   const cartao = "border-b border-v3-linha py-4 first:border-t scroll-mt-[calc(var(--altura-topo,0px)+1rem)]";
 
   return (
@@ -549,6 +554,27 @@ export function ParadaFundamentos({ inicial }: { inicial?: BlocoFundamento | nul
           </div>
         </Expansivel>
       </section>
+
+      {(leituras.length > 0 || precedentes.length > 0) && (
+        <section id="fund-leituras" className={cartao}>
+          <Expansivel
+            aberto={abertos.has("leituras")}
+            aoAlternar={(a) => alternar("leituras", a)}
+            resumo={
+              <CabecaDoBloco
+                titulo="Leituras teóricas e precedentes"
+                resumo={[leituras.length ? `${leituras.length} teorias de RI leem o mesmo caso` : "", precedentes.length ? `${precedentes.length} ${precedentes.length === 1 ? "precedente" : "precedentes"} com fonte` : ""].filter(Boolean).join("; ") + "."}
+                serve="mostra o que cada lente vê e o que deixa de fora."
+              />
+            }
+          >
+            <div className="mt-5 flex flex-col gap-8">
+              {leituras.length > 0 && <LeiturasTeoricas leituras={leituras} />}
+              <Precedentes precedentes={precedentes} />
+            </div>
+          </Expansivel>
+        </section>
+      )}
 
       <section id="fund-indicadores" className={cartao}>
         <Expansivel

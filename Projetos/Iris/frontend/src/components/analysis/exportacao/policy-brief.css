@@ -279,6 +279,10 @@
     margin-bottom: 1rem;
   }
 
+  .pb-opcao {
+    margin-top: 1.75rem;
+  }
+
   /* ---- cenários: a cor da letra numa régua à esquerda e no rótulo */
   .pb-cenario {
     margin: 1.5rem 0 0;
@@ -368,6 +372,9 @@
   .pb-pendente,
   .pb-validacao {
     break-inside: avoid;
+  }
+  .pb-opcao h4 + * {
+    break-before: avoid;
   }
   .pb-cenario + .pb-cenario {
     break-before: page;

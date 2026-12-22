@@ -103,6 +103,14 @@ def medir(analise: AnaliseProspectiva, *, espera: str) -> dict:
         "logicas_distintas": len(
             {tuple(c.posicao.get(i.id) for i in analise.incertezas) for c in analise.cenarios}
         ),
+        "forcas_por_nivel": {
+            n: sum(f.nivel == n for f in analise.forcas) for n in ("individuo", "estado", "sistema")
+        },
+        "leituras_teoricas": [x.teoria for x in analise.leituras_teoricas],
+        "precedentes": len(analise.precedentes),
+        "cenarios_sem_premissa_chave": [
+            c.papel for c in analise.cenarios if c.premissa_chave is None
+        ],
         "cenarios": {
             c.papel: {
                 "nome": c.nome,

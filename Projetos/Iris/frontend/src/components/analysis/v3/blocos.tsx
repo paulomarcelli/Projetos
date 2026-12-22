@@ -8,6 +8,7 @@ import type { Sinal } from "../../../types/evento";
 import { useResultado } from "../investigacao/contexto";
 import { ChipEpistemico, LetraCenario, MarcaCenario } from "../../v3/primitivos";
 import { useChatDaAnalise } from "./chatContexto";
+import { NIVEL_DE_ANALISE } from "../../../lib/teorias";
 import { VerEvidencia } from "./pecas";
 import { CLASSE_CITADO, SeloCitado, useCitado } from "./visao";
 import type { Marco } from "./prospectiva";
@@ -104,7 +105,7 @@ export function CartaoVariavel({ v, codigo, todas }: { v: Variavel; codigo: stri
         </button>
       </div>
       <p className="m-0 v3-legenda text-v3-texto-2">{v.porQueImporta}</p>
-      {(T || v.influencia || v.incerteza) && (
+      {(T || v.influencia || v.incerteza || v.nivel) && (
         <div className="flex flex-wrap gap-x-5 gap-y-1.5">
           {T && (
             <span className="inline-flex items-center gap-1.5 v3-legenda text-v3-texto-3">
@@ -114,6 +115,7 @@ export function CartaoVariavel({ v, codigo, todas }: { v: Variavel; codigo: stri
           )}
           {v.influencia && <Marcas nivel={v.influencia} rotulo="Influência" />}
           {v.incerteza && <Marcas nivel={v.incerteza} rotulo="Incerteza" />}
+          {v.nivel && <span className="v3-legenda text-v3-texto-3">Nível: {NIVEL_DE_ANALISE[v.nivel]}</span>}
         </div>
       )}
       <div className="flex flex-col gap-2 border-t border-v3-linha pt-3">

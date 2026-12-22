@@ -774,6 +774,7 @@ export const INVESTIGACAO_EXEMPLO: ResultadoDeInvestigacao = {
   variaveis: [
     {
       id: "v-eua",
+      nivel: "sistema",
       nome: "Relação com os EUA",
       porQueImporta: "Define tarifas, cooperação de segurança e acesso a investimento.",
       estadoAtual: { tipo: "fato", texto: "Sobretaxas de até 37,5% e negociação sem acordo.", evidencias: ["e-tarifas-2026"] },
@@ -781,6 +782,7 @@ export const INVESTIGACAO_EXEMPLO: ResultadoDeInvestigacao = {
     },
     {
       id: "v-china",
+      nivel: "sistema",
       nome: "Relação com a China",
       porQueImporta: "Maior parceira comercial; compradora central do agronegócio.",
       estadoAtual: { tipo: "fato", texto: "27,2% da corrente de comércio em 2025.", evidencias: ["e-china"] },
@@ -788,6 +790,7 @@ export const INVESTIGACAO_EXEMPLO: ResultadoDeInvestigacao = {
     },
     {
       id: "v-instituicoes",
+      nivel: "estado",
       nome: "Estabilidade institucional",
       porQueImporta: "O perdão ao ex-presidente pode abrir conflito com o STF e consumir capital político.",
       estadoAtual: { tipo: "evidencia", texto: "Promessa de libertar o pai; precedente de anulação em 2023.", evidencias: ["e-graca"] },
@@ -795,6 +798,7 @@ export const INVESTIGACAO_EXEMPLO: ResultadoDeInvestigacao = {
     },
     {
       id: "v-fiscal",
+      nivel: "estado",
       nome: "Política fiscal",
       porQueImporta: "A credibilidade fiscal afeta câmbio, juros e investimento externo.",
       estadoAtual: { tipo: "evidencia", texto: "Plano sem estimativa consolidada de custos e economia.", evidencias: ["e-fiscal"] },
@@ -802,10 +806,49 @@ export const INVESTIGACAO_EXEMPLO: ResultadoDeInvestigacao = {
     },
     {
       id: "v-ue",
+      nivel: "sistema",
       nome: "Acordo com a União Europeia",
       porQueImporta: "Acesso ao mercado europeu, condicionado a fatores ambientais e políticos.",
       estadoAtual: { tipo: "fato", texto: "Vigência provisória; TJUE ainda decide.", evidencias: ["e-mercosul-ue"] },
       direcao: { A: "Avança", B: "Travado", C: "Desacelera" },
+    },
+  ],
+
+  // ---------------------------------------------------------------- leituras teóricas e precedentes
+
+  leiturasTeoricas: [
+    {
+      teoria: "realismo",
+      leitura:
+        "O Brasil está entre duas potências rivais e tenta tirar vantagem das duas sem depender de nenhuma. O Escudo das Américas é o teste: cooperação militar com Washington custa margem de manobra com Pequim, e a pressão por uma escolha cresce com a rivalidade, não com a vontade do governo.",
+      incertezas: ["i-alinhamento"],
+      cenario: "B",
+      deixaDeFora: "Por que o conflito com o STF, um assunto interno, pesaria tanto na política externa.",
+    },
+    {
+      teoria: "institucionalismo",
+      leitura:
+        "Comércio e regras seguram a mudança. O acordo Mercosul–UE, a dependência comercial da China e a negociação de tarifas criam custos para quem rompe e motivos para continuar negociando. O governo pode mudar o tom mais do que os compromissos.",
+      incertezas: ["i-alinhamento"],
+      cenario: "A",
+      deixaDeFora: "Os momentos em que um governo aceita pagar o custo econômico por segurança ou por lealdade política.",
+    },
+    {
+      teoria: "construtivismo",
+      leitura:
+        "Importa como o governo se vê: aliado de Washington por afinidade política, não só por interesse. A mesma tarifa ou o mesmo pedido americano seria lido de outro jeito por outro governo. O perdão ao ex-presidente também é disputa sobre o que o país considera legítimo.",
+      incertezas: ["i-alinhamento", "i-stf"],
+      deixaDeFora: "Quanto a identidade resiste quando as exportações caem.",
+    },
+  ],
+  precedentes: [
+    {
+      caso: "Graça a Daniel Silveira anulada pelo STF",
+      ano: 2023,
+      oQueHouve: { tipo: "fato", texto: "Em 2023, o STF anulou por 8 a 2 a graça concedida a Daniel Silveira.", evidencias: ["e-graca"] },
+      semelhancas: "Também seria um perdão presidencial a um aliado, sujeito ao controle do STF.",
+      diferencas: "Aqui o beneficiado seria o pai do presidente, e a defesa tem outro caminho em curso, a revisão criminal.",
+      cenarios: ["C"],
     },
   ],
 
@@ -825,6 +868,10 @@ export const INVESTIGACAO_EXEMPLO: ResultadoDeInvestigacao = {
         { tipo: "hipotese", texto: "Adesão ao Escudo restrita a inteligência e combate ao crime, sem tropas." },
         { tipo: "hipotese", texto: "O perdão ao ex-presidente é adiado ou negociado com o Congresso." },
       ],
+      premissaChave: {
+        texto: "Washington aceita um alinhamento parcial, sem exigir restrições à China.",
+        seCair: "O Brasil teria de escolher um lado: o caminho passa a ser o do cenário B, ou o acordo tarifário não sai.",
+      },
       tendencias: [
         { tipo: "fato", texto: "O comércio com a China bateu recorde em 2025 e é mais que o dobro do comércio com os EUA.", evidencias: ["e-china"] },
         { tipo: "fato", texto: "O acordo Mercosul–UE entrou em vigor provisório em 2026.", evidencias: ["e-mercosul-ue"] },
@@ -870,6 +917,10 @@ export const INVESTIGACAO_EXEMPLO: ResultadoDeInvestigacao = {
         { tipo: "hipotese", texto: "Restrições a investimento e tecnologia chineses." },
         { tipo: "hipotese", texto: "Flexibilização de regras ambientais." },
       ],
+      premissaChave: {
+        texto: "O ganho de segurança com os EUA compensa, para a base de apoio, a perda de compras chinesas.",
+        seCair: "A pressão do agronegócio faz o governo recuar, e a trajetória volta ao cenário A.",
+      },
       tendencias: [
         { tipo: "evidencia", texto: "Seis países sul-americanos já integram o Escudo.", evidencias: ["e-escudo"] },
         { tipo: "fato", texto: "Os EUA intervieram diretamente na Venezuela.", evidencias: ["e-venezuela"] },
@@ -916,6 +967,10 @@ export const INVESTIGACAO_EXEMPLO: ResultadoDeInvestigacao = {
         { tipo: "hipotese", texto: "O STF anula o perdão, como em 2023.", evidencias: ["e-graca"] },
         { tipo: "hipotese", texto: "Congresso fragmentado, sem coalizão estável." },
       ],
+      premissaChave: {
+        texto: "O perdão presidencial é publicado e o STF reage.",
+        seCair: "Sem perdão, ou com uma saída pela revisão criminal, não há confronto que domine o mandato.",
+      },
       tendencias: [
         { tipo: "fato", texto: "Jair Bolsonaro foi condenado a 27 anos e 3 meses.", evidencias: ["e-condenacao"] },
         { tipo: "evidencia", texto: "O programa propunha limitar decisões monocráticas do STF.", evidencias: ["e-stf-reforma"] },

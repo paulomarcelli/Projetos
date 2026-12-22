@@ -130,7 +130,7 @@ describe("leitura contínua (v4: sem barra de paradas)", () => {
   it("Fundamentos: blocos fechados por padrão, cada um diz a que serve (sem o rótulo de etapa); ?area=relacoes abre o Sistema, sem o mapa antigo", async () => {
     const { container, unmount } = analise({ parada: "fundamentos" });
     const blocos = container.querySelectorAll("#secao-fundamentos details");
-    expect(blocos.length).toBe(5);
+    expect(blocos.length).toBe(6); // com "Leituras teóricas e precedentes"
     for (const b of blocos) expect(b).not.toHaveAttribute("open");
     expect(within(secao("fundamentos")).queryByText(/^Etapas? \d/)).not.toBeInTheDocument();
     expect(within(secao("fundamentos")).getByText("Sistema e atores")).toBeInTheDocument();
@@ -729,9 +729,9 @@ describe("estados ainda não desenhados (para a Sofia revisar)", () => {
     expect(mapa.compareDocumentPosition(container.querySelector("#fund-contexto")!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it("Fundamentos dentro do painel: os 5 blocos, sem o mapa antigo", () => {
+  it("Fundamentos dentro do painel: os 6 blocos, sem o mapa antigo", () => {
     const { container } = analise({ area: "relacoes" });
-    expect(container.querySelectorAll("#painel-conteudo section[id^='fund-']")).toHaveLength(5);
+    expect(container.querySelectorAll("#painel-conteudo section[id^='fund-']")).toHaveLength(6);
     expect(container.querySelector("#painel-conteudo [data-mapa-protegido]")).toBeNull();
   });
 });
@@ -773,5 +773,36 @@ describe("cenário de referência pelo dado, nunca pela letra (decisão de 04/12
     expect(within(futuros).queryByText(/Cenário de referência/)).not.toBeInTheDocument();
     expect(within(futuros).queryByText(/Rompe com a referência/)).not.toBeInTheDocument();
     expect(within(futuros).getByRole("heading", { name: "Os futuros possíveis" })).toBeInTheDocument();
+  });
+});
+
+describe("leituras teóricas, precedentes, nível e premissa-chave (motor prospectiva-3)", () => {
+  it("as lentes ficam lado a lado, cada uma com o que deixa de fora; o precedente traz a diferença", async () => {
+    analise({ parada: "fundamentos" });
+    const bloco = document.querySelector<HTMLElement>("#fund-leituras")!;
+    await userEvent.click(bloco.querySelector("summary")!);
+    for (const t of ["Realismo", "Institucionalismo liberal", "Construtivismo"]) expect(within(bloco).getByRole("heading", { level: 4, name: t })).toBeInTheDocument();
+    expect(within(bloco).getAllByText("Deixa de fora:")).toHaveLength(3);
+    expect(within(bloco).getByText("Diferente")).toBeInTheDocument();
+    expect(within(bloco).getByText(/nenhuma é a resposta certa/)).toBeInTheDocument();
+  });
+
+  it("premissa-chave em cada futuro e nível de análise em cada fator", () => {
+    analise();
+    expect(secao("futuros").querySelectorAll("[data-premissa-chave]")).toHaveLength(3);
+    expect(within(secao("fundamentos")).getAllByText(/^Nível: /)).toHaveLength(r.variaveis.length);
+  });
+
+  it("análise antiga, sem os campos: o bloco não aparece", () => {
+    const { leiturasTeoricas: _l, precedentes: _p, ...antiga } = r;
+    render(
+      <MemoryRouter>
+        <ProvedorDeNotificacoes>
+          <AnaliseDaInvestigacao r={antiga} paradaPedida="fundamentos" area={null} />
+        </ProvedorDeNotificacoes>
+      </MemoryRouter>,
+    );
+    expect(document.querySelector("#fund-indicadores")).not.toBeNull();
+    expect(document.querySelector("#fund-leituras")).toBeNull();
   });
 });

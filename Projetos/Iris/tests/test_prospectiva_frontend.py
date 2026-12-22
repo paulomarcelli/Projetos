@@ -245,3 +245,52 @@ def test_analise_antiga_sem_nao_ocorreu_continua_abrindo(analise):
     r = para_resultado(AnaliseProspectiva.model_validate(bruto))
     assert "naoOcorreu" not in r["sinais"][0]
     assert "prospectiva-1" in r["revisoes"][0]["texto"]
+
+
+def test_teoria_precedente_premissa_e_nivel_chegam_a_tela(analise):
+    from prospective_engine.esquema import AnaliseProspectiva
+
+    bruto = analise.model_dump(mode="json")
+    bruto["forcas"][0]["nivel"] = "sistema"
+    bruto["cenarios"][0]["premissa_chave"] = {"texto": "Pequim compra.", "se_cair": "Cai o A."}
+    lente = {"leitura": "Poder.", "incertezas": ["i1"], "deixa_de_fora": "Normas."}
+    bruto["leituras_teoricas"] = [
+        lente | {"teoria": "realismo", "cenario": "C"},
+        lente | {"teoria": "construtivismo"},
+    ]
+    bruto["precedentes"] = [
+        {
+            "caso": "Sanção anterior",
+            "ano": 2019,
+            "o_que_houve": bruto["conjuntura"][0],
+            "semelhancas": "Mesmo instrumento.",
+            "diferencas": "Outro parceiro.",
+            "cenarios": ["C"],
+        }
+    ]
+    r = para_resultado(AnaliseProspectiva.model_validate(bruto))
+    assert r["variaveis"][0]["nivel"] == "sistema"
+    assert r["cenarios"][0]["premissaChave"] == {"texto": "Pequim compra.", "seCair": "Cai o A."}
+    assert "premissaChave" not in r["cenarios"][1]
+    assert r["leiturasTeoricas"][0]["cenario"] == "C"
+    assert "cenario" not in r["leiturasTeoricas"][1]
+    (p,) = r["precedentes"]
+    ids = {e["id"]: e for e in r["evidencias"]}
+    assert ids[p["oQueHouve"]["evidencias"][0]]["fontes"]  # o precedente abre a fonte
+    nomes = [m["nome"] for m in r["metodos"]]
+    assert "Leitura por teorias de RI" in nomes and "Precedentes históricos" in nomes
+
+
+def test_analise_antiga_nao_ganha_metodo_nem_campo_novo(analise):
+    from prospective_engine.esquema import AnaliseProspectiva
+
+    bruto = analise.model_dump(mode="json") | {"versao_do_motor": "prospectiva-2"}
+    del bruto["leituras_teoricas"], bruto["precedentes"]
+    for c in bruto["cenarios"]:
+        del c["premissa_chave"]
+    for f in bruto["forcas"]:
+        del f["nivel"]
+    r = para_resultado(AnaliseProspectiva.model_validate(bruto))
+    assert not {"leiturasTeoricas", "precedentes"} & set(r)
+    assert "nivel" not in r["variaveis"][0]
+    assert "Leitura por teorias de RI" not in [m["nome"] for m in r["metodos"]]

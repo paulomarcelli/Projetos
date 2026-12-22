@@ -33,9 +33,11 @@ from shared.esquemas import (
 )
 from shared.geografia import REGIOES
 
-VERSAO_DO_MOTOR = "prospectiva-2"
+VERSAO_DO_MOTOR = "prospectiva-3"
 
 TipoProspectivo = Literal["fato", "inferencia", "hipotese"]
+NivelDeAnalise = Literal["individuo", "estado", "sistema"]
+TeoriaDeRI = Literal["realismo", "institucionalismo", "construtivismo"]
 Ref = Annotated[str, StringConstraints(pattern=r"^[TG]\d{1,3}$")]
 Ident = Annotated[str, StringConstraints(pattern=r"^[a-z]{1,2}\d{1,3}$")]
 Curto = Annotated[TextoProspectivo, StringConstraints(max_length=300)]
@@ -134,6 +136,8 @@ class Forca(_Modelo):
     descricao: Afirmacao
     por_que_importa: Longo
     tendencia: Literal["sobe", "estavel", "cai", "oscila"] | None = None
+    # Onde a força age, nos três níveis de análise de RI. Vazio nas análises até prospectiva-2.
+    nivel: NivelDeAnalise | None = None
 
 
 class Incerteza(_Modelo):
@@ -169,12 +173,50 @@ class SinalAObservar(_Modelo):
     nao_ocorreu: Curto | None = None
 
 
+class PremissaChave(_Modelo):
+    """A premissa que, se cair, derruba o cenário. É suposição sobre o futuro, nunca fato."""
+
+    texto: Longo
+    se_cair: Longo  # o que acontece com o cenário
+
+
+class LeituraTeorica(_Modelo):
+    """Como uma teoria de RI leria ESTE caso. É interpretação da Iris: serve para comparar lentes,
+    não para rotular a análise, e não traz autor nem obra (a indicação de leitura é fixa, na
+    interface, e não sai do modelo)."""
+
+    teoria: TeoriaDeRI
+    leitura: Longo
+    incertezas: list[Ident] = Field(default_factory=list)
+    cenario: PapelDoCenario | None = None  # o que a lente acharia mais natural, se algum
+    deixa_de_fora: Longo
+
+
+class Precedente(_Modelo):
+    """Caso passado comparável, só quando o dossiê o documenta: o que houve é fato com citação, e o
+    ano está no texto citado. Sem as diferenças, a comparação engana; por isso são obrigatórias."""
+
+    caso: Curto
+    ano: int = Field(ge=1000, le=2200)
+    o_que_houve: Afirmacao
+    semelhancas: Longo
+    diferencas: Longo
+    cenarios: list[PapelDoCenario] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def _documentado(self) -> Precedente:
+        if self.o_que_houve.tipo != "fato":
+            raise ValueError("um precedente precisa de fato com citação conferida")
+        return self
+
+
 class CenarioProspectivo(_Modelo):
     papel: PapelDoCenario
     nome: Curto
     ideia: Longo
     narrativa: Longo
     premissas: list[Afirmacao] = Field(default_factory=list)
+    premissa_chave: PremissaChave | None = None  # vazia nas análises até prospectiva-2
     linha_do_tempo: list[Marco] = Field(default_factory=list)
     sinais: list[Ident] = Field(default_factory=list)
     implicacoes: list[Implicacao] = Field(default_factory=list)
@@ -233,6 +275,7 @@ MudancaDaRelacao = Literal[
     "mantida", "reforcada", "enfraquecida", "transformada", "nova", "ausente"
 ]
 MAX_RELACOES_DA_ANALISE = 6
+MAX_PRECEDENTES = 3
 
 
 class EstadoDaRelacao(_Modelo):
@@ -291,6 +334,8 @@ class AnaliseProspectiva(_Modelo):
     premissas_comuns: list[Afirmacao] = Field(default_factory=list)
     sinais: list[SinalAObservar] = Field(default_factory=list)
     cenarios: list[CenarioProspectivo] = Field(default_factory=list)
+    leituras_teoricas: list[LeituraTeorica] = Field(default_factory=list, max_length=3)
+    precedentes: list[Precedente] = Field(default_factory=list, max_length=MAX_PRECEDENTES)
     limitacoes: list[Longo] = Field(default_factory=list)
     fontes: list[FonteCitada] = Field(default_factory=list)
     noticias_recentes: list[NoticiaRecente] = Field(default_factory=list, max_length=5)

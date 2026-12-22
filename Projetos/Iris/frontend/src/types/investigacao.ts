@@ -94,6 +94,29 @@ export interface NoticiaRecente {
   marca: "notícia recente";
 }
 
+export type TeoriaDeRI = "realismo" | "institucionalismo" | "construtivismo";
+
+/** Como uma teoria de RI leria o caso. Interpretação, para comparar lentes; nunca um rótulo da análise. */
+export interface LeituraTeorica {
+  teoria: TeoriaDeRI;
+  leitura: string;
+  /** Incertezas críticas que a lente ajuda a pensar (ids). */
+  incertezas: string[];
+  /** O cenário que a lente acharia mais natural, se algum. */
+  cenario?: CenarioId;
+  deixaDeFora: string;
+}
+
+/** Caso passado comparável, documentado numa fonte da análise, com o que é igual e o que é diferente. */
+export interface Precedente {
+  caso: string;
+  ano: number;
+  oQueHouve: Afirmacao;
+  semelhancas: string;
+  diferencas: string;
+  cenarios: CenarioId[];
+}
+
 export interface ResultadoDeInvestigacao {
   id: string;
   pergunta: string;
@@ -140,6 +163,9 @@ export interface ResultadoDeInvestigacao {
   variaveis: Variavel[];
   cenarios: Cenario[];
   horizontes: Horizonte[];
+  /** Opcionais (motor prospectiva-3). Sem elas, a interface não mostra o bloco. */
+  leiturasTeoricas?: LeituraTeorica[];
+  precedentes?: Precedente[];
   linhaDoTempo: EventoTempo[];
   sinais: Sinal[];
   evidencias: Evidencia[];

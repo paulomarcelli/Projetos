@@ -1,0 +1,1 @@
+{"imagem": "casas.png", "quadro": {"largura": 288, "altura": 168}, "ancora": {"x": 144, "y": 160}, "linhas": ["Stark", "Lannister", "Baratheon", "Targaryen", "Tyrell", "Tully"], "colunas": ["guarda", "preparacao", "golpe", "defesa"], "duracaoDoCicloMs": 1920, "impactoMs": 800}

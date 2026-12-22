@@ -1,0 +1,15 @@
+import fs from 'node:fs'
+const html=fs.readFileSync('index.html','utf8')
+const cut=(a,b)=>{let i=html.indexOf(a),j=html.indexOf(b,i);if(i<0||j<0)throw Error(a);return html.slice(i,j)}
+const common=cut('const dados=',"let formas=")+'\ndados.forEach((d,i)=>contorno(d[3],i))\n'+cut('const eventos=',"let pilha=")+cut("const casas=[","const perfil=")+cut("const oficiais=","const registro=").replace('const oficiais','const baseOficiais')
+const logic=cut("const aliados=","function anotar")+cut("function retirar(","function seloComando")+cut("function ocupantes(","function ocuparLivre")+cut("const sorte=a","let espionou")+cut("function distribuirMetas()","\ndistribuirMetas()")+cut("const passivas=","function usarOrdem(")
+fs.mkdirSync('dist/server',{recursive:true})
+fs.mkdirSync('dist/client',{recursive:true})
+for(let f of ['sprites','cenarios'])fs.cpSync(f,'dist/client/'+f,{recursive:true})
+const server=fs.readFileSync('server.js','utf8').replace('/*logic*/',logic)
+const game=fs.readFileSync('partida.js','utf8').replace('/*motor*/',()=>server.slice(0,server.indexOf('async function room')))
+const page=html.replace('/*partida*/',()=>game).replace('<!--mesa-->',()=>fs.readFileSync('mesa.html','utf8'))
+for(const m of page.matchAll(/<script>([\s\S]*?)<\/script>/g))new Function(m[1])
+fs.writeFileSync('dist/client/index.html',page)
+fs.writeFileSync('dist/server/index.js','const page='+JSON.stringify(page)+';\n'+common+fs.readFileSync('server.js','utf8').replace('/*logic*/',logic))
+if(fs.existsSync('abertura.mp3'))fs.copyFileSync('abertura.mp3','dist/client/abertura.mp3')

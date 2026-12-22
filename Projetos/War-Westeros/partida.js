@@ -1,0 +1,172 @@
+const motor=(()=>{const baseOficiais=oficiais
+/*motor*/
+return {fresh,play,equip,bonusCartas,validSet}})()
+function preparar(){
+ portal.className='preparo'
+ const opts=(n,start=0)=>Array.from({length:n},(_,i)=>'<option>'+Number(start+i)+'</option>').join('')
+ $('pagina').innerHTML='<div class="linha">JOGO OFFLINE</div><h2>Conselho das casas</h2><section id="config"><header><label>Participantes <select id="qtd">'+opts(5,2)+'</select></label><label>Bots <select id="bots"></select></label></header><header>Jogador　·　Casa　·　Comandante</header></section><div id="alertaSetup"></div><button class="real" id="jogarLocal">Começar partida</button><button data-ir="menu">Voltar</button>'
+ const campos=(classe,arr)=>'<select class="'+classe+'"><option value="-1">Aleatório</option>'+arr.map((v,i)=>'<option value="'+i+'">'+v+'</option>').join('')+'</select>'
+ const n=()=>+$('qtd').value
+ function rotulos(){document.querySelectorAll('#config label.slot').forEach((e,i)=>e.textContent=i<n()-$('bots').value?'Jogador '+(i+1):'Bot '+(i+1-n()+Number($('bots').value)))}
+ $('qtd').onchange=()=>{
+ $('bots').innerHTML=opts(n());$('bots').value=n()-1
+ $('config').querySelectorAll('div').forEach(d=>d.remove())
+ for(let i=0;i<n();i++)$('config').insertAdjacentHTML('beforeend','<div><label class="slot"></label>'+campos('hc',casas.map(c=>c[0]))+campos('cc',oficiais.map(c=>c.nome))+'</div>')
+ rotulos()}
+ $('bots').onchange=rotulos;$('qtd').onchange()
+ function escolher(cls){
+ const ids=Array.from(document.querySelectorAll(cls),el=>+el.value),fixos=ids.filter(i=>i>=0)
+ if(new Set(fixos).size!==fixos.length)throw Error('Cada casa e cada comandante só podem ser escolhidos uma vez.')
+ const livres=casas.map((_,i)=>i).filter(i=>!fixos.includes(i))
+ return ids.map(i=>i<0?livres.splice(Math.floor(Math.random()*livres.length),1)[0]:i)
+ }
+ $('jogarLocal').onclick=()=>{
+ let order,cmd
+ try{order=escolher('.hc');cmd=escolher('.cc')}catch(e){$('alertaSetup').textContent=e.message;return}
+ if(partidaAberta&&!confirm('Encerrar a partida atual e começar uma nova?'))return
+ clearTimeout(botTimer);botTurn=-1;ultimaMao=-1;comprando=false;espionou=-1
+ $('evBtn').textContent='♜ Eventos · 30 cartas'
+ const s=motor.equip(motor.fresh())
+ Object.assign(s,{order,local:true,started:true,pick:6,turno:n(),players:Array.from(document.querySelectorAll('.slot'),el=>el.textContent),humans:n()-Number($('bots').value),rev:0})
+ let bag=s.exercitos.map((_,i)=>order[i%n()])
+ s.exercitos.forEach(e=>e.casa=bag.splice(Math.floor(Math.random()*bag.length),1)[0])
+ s.pool=Math.floor(s.exercitos.filter(e=>e.casa===order[0]).length/2)
+ order.forEach((h,i)=>Object.assign(s.oficiais[cmd[i]],{casa:h,local:s.exercitos.findIndex(e=>e.casa===h)}))
+ s.oficiais.forEach(c=>{if(c.casa<0)c.casa=-2})
+ online=s;exercitos.splice(0,36,...s.exercitos);distribuirMetas();s.missoes=missoes
+ portal.hidden=true;partidaAberta=true;$('sortear').hidden=true;renderNet();window.scrollTo(0,0)
+ }
+}
+function botVez(){return online?.local&&online.turno%online.order.length>=online.humans}
+let botTimer,botTurn=-1,botHits=0
+function agirBot(){
+ clearTimeout(botTimer)
+ if(!botVez()||online.winner!=null)return
+ botTimer=setTimeout(()=>{
+ if(!botVez()||online.winner!=null)return
+ if(!portal.hidden||queimando||document.querySelector('dialog[open]'))return agirBot()
+ const h=active(),s=online,ids=aliados(h),ataques=ids.flatMap(i=>[...vizinhos[i]].filter(j=>exercitos[j].casa!==h).map(j=>[i,j])).sort(([a,b],[c,d])=>(exercitos[c].tropas-exercitos[d].tropas)-(exercitos[a].tropas-exercitos[b].tropas))
+ if(botTurn!==turno){botTurn=turno;botHits=0}
+ const porto=ids.find(i=>i in portas)
+ if(!ids.length)return sendNet('pass')
+ if(s.pool&&ids.length)return sendNet('deploy',ataques[0]?.[0]??ids[0],s.pool)
+ if(porto!=null&&!intacto(h)&&s.souls[h])return sendNet('buy',porto)
+ const trio=combinar(s.hands[h]);if(trio)return sendNet('trade',trio)
+ if(temOrdem()&&s.ordemUsada!==turno){const o=sorte(opcoesOrdem());if(o)return sendNet('order',o.i,o.j)}
+ if(rod()>=5&&!impedeVoo()&&atual()?.uso!==rod()&&atual()?.local>=0){
+ const alvo=exercitos.map((e,i)=>i).filter(i=>exercitos[i].casa!==h&&!alvoProibido(i,false)).sort((a,b)=>exercitos[b].tropas-exercitos[a].tropas)[0]
+ if(alvo!=null)return sendNet('fire',alvo,false)
+ }
+ const par=ataques.find(([a,b])=>exercitos[a].tropas>1&&(exercitos[b].tropas||ocupantes(b).includes(a)))
+ if(par&&botHits++<3){const [a,b]=par;return exercitos[b].tropas?sendNet('land',a,b):sendNet('occupy',b,a)}
+ if(!s.navalBot&&aptoMar(h)&&regra()!=='bloqueio'){const alvo=s.order.find(j=>j!==h&&aptoMar(j));if(alvo!=null){s.navalBot=true;return sendNet('sea',alvo)}}
+ s.navalBot=false;sendNet('pass')
+ },1050)
+}
+function combinar(a){for(let i=0;i<a.length;i++)for(let j=0;j<i;j++)for(let k=0;k<j;k++){const t=[a[i],a[j],a[k]];if(motor.validSet(t))return t}}
+let marcadas=[],comprando=false,ultimaMao=-1
+function mao(){
+ const s=online,h=active()
+ if(!s?.started||s.pick<6)return
+ $('mao').hidden=false
+ if(ultimaMao!==turno){marcadas=[];comprando=false;ultimaMao=turno}
+ const a=s.hands[h],pode=minhaVez()&&!botVez()&&s.winner==null
+ $('recursos').textContent=casas[h][0]+'　·　'+s.pool+' reforços　·　'+s.souls[h]+'/6 almas'
+ $('lojaBtn').disabled=!pode||s.moved
+ $('passar').disabled||=!!s.pool
+ $('passar').textContent=s.pool?'Distribua os reforços':'Encerrar turno'
+ $('noticia').textContent=s.winner!=null?'Vitória da Casa '+casas[s.winner][0]:!pode?'Aguardando '+casas[h][0]:s.pool?'Clique em um território seu para reforçar.':s.moved?'Remanejamento concluído. Encerre o turno.':'Toque em um território inimigo para atacar ou em um seu para remanejar.'
+ $('fan').innerHTML=pode?a.map((id,k)=>{
+ const v=(k-(a.length-1)/2)/Math.max(1,(a.length-1)/2)
+ return '<button data-card="'+id+'" class="mini '+(marcadas.includes(id)?'on':'')+'" style="--a:'+v*7+'deg;--y:'+v*v*9+'px">'+nome(id)+'<i class="terraArt" style="background-image:url(cenarios/'+Math.floor(id%12/4)+'.webp);background-position:'+id%2*100+'% '+Math.floor(id%4/2)*100+'%"></i><b>'+['♞','⚔','♜'][id%3]+'</b></button>'
+ }).join(''):''
+ if(pode){
+ $('fan').insertAdjacentHTML('afterbegin','<button class="mini" id="cMeta" style="--a:-9deg;--y:9px">Objetivo<i class="terraArt" style="background-image:url(cenarios/0.webp);background-position:0 100%"></i><b>♛</b></button><button class="mini" id="cEvento" style="--a:-5deg;--y:4px">Evento<i class="terraArt" style="background-image:url(cenarios/2.webp);background-position:0 100%"></i><b>✦</b></button>')
+ $('cMeta').onclick=()=>$('meta').click();$('cEvento').onclick=()=>$('evBtn').click()
+ }
+ $('fan').hidden=!pode;$('fan').style.display=pode?'flex':'none'
+ $('fan').style.justifyContent=(a.length+2)*81>$('mao').clientWidth?'start':'center'
+ $('trocaBtn').disabled=!pode||s.moved||!motor.validSet(marcadas)
+ $('trocaBtn').textContent='Trocar '+marcadas.length+'/3 · +'+motor.bonusCartas(s.trades)
+ $('fan').querySelectorAll('[data-card]').forEach(b=>b.onclick=()=>{let i=+b.dataset.card;if(marcadas.includes(i))marcadas=marcadas.filter(x=>x!==i);else if(marcadas.length<3)marcadas.push(i);mao()})
+ $('trocaBtn').onclick=()=>{const trio=marcadas;marcadas=[];sendNet('trade',trio)}
+ $('lojaBtn').onclick=()=>{
+ const ports=aliados(h).filter(i=>i in portas)
+ $('loja').innerHTML='<svg viewBox="-40 -35 80 70" style="width:135px;margin:auto">'+miniaturaNaval(h)+'</svg><p>Navio da Casa '+casas[h][0]+' · 1 alma</p><p>'+(intacto(h)?'Seu navio já está no mar.':!s.souls[h]?'Você ganha uma alma por exército perdido.':!ports.length?'Conquiste um porto para construir seu navio.':'Escolha um porto iluminado no mapa.')+'</p>'
+ if(ports.length&&s.souls[h]&&!intacto(h)){
+ const btn=document.createElement('button');btn.textContent='Escolher porto';btn.onclick=()=>{
+ $('compra').close();comprando=true;mostrar()
+ ports.forEach(i=>els[i].classList.add('compravel'))
+ $('noticia').innerHTML='Escolha um porto iluminado. <button id="desistir">Cancelar</button>';$('desistir').onclick=cancelarCompra
+ $('mapa').scrollIntoView({block:'center'})};$('loja').append(btn)}
+ $('compra').showModal()}
+}
+function cancelarCompra(){comprando=false;els.forEach(e=>e.classList.remove('compravel'));mao()}
+function mapaAcao(id){
+ const s=online,h=active(),e=exercitos[id]
+ if(comprando){if(id in portas&&e.casa===h&&e.tropas){cancelarCompra();sendNet('buy',id)}return}
+ const box=$('decisoes')
+ $('alvoNome').textContent=nome(id)
+ box.textContent=casas[e.casa][0]+' · '+e.tropas+' tropa(s)'
+ const button=(label,fn)=>{const b=document.createElement('button');b.textContent=label;b.onclick=()=>{$('ordemMapa').close();fn()};box.append(b)}
+ if(s.pool){
+ if(e.casa!==h||!e.tropas){box.textContent='Distribua seus reforços em território próprio primeiro.'}
+ else{button('Colocar 1',()=>sendNet('deploy',id,1));if(s.pool>1)button('Colocar todos · '+s.pool,()=>sendNet('deploy',id,s.pool))}
+ }else if(!e.tropas){for(const j of ocupantes(id))button('Ocupar de '+nome(j),()=>sendNet('occupy',id,j))}
+ else if(!s.moved&&e.casa!==h){
+ for(const j of vizinhos[id])if(exercitos[j].casa===h&&exercitos[j].tropas>1)button('Atacar de '+nome(j)+' · '+exercitos[j].tropas,()=>arenaReal(j,id))
+ if(!box.children.length)box.append(' · Sem vizinhos seus com 2 ou mais tropas.')
+ }else if(!s.moved&&e.casa===h&&e.tropas>1){
+ const sel=document.createElement('select')
+ for(let k=1;k<e.tropas;k++)sel.add(new Option(k+' tropa(s)',k))
+ box.append(document.createElement('br'),sel,' · Encerra seus ataques')
+ for(const j of vizinhos[id])if(exercitos[j].casa===h&&exercitos[j].tropas)button('Mover para '+nome(j),()=>sendNet('move',id,[j,+sel.value]))
+ }
+ $('ordemMapa').showModal()
+}
+let somCtx
+function efeitoSonoro(tipo){
+ if(!sonsAtivos||!window.AudioContext)return
+ const c=somCtx??=new AudioContext();c.resume()
+ const som=(f,end,d,t,vol,w)=>{
+ const g=c.createGain(),a=c.currentTime+t
+ let o,fr
+ if(w){o=c.createOscillator();o.type=w;fr=o.frequency;o.connect(g)}
+ else{const buf=c.createBuffer(1,Math.ceil(c.sampleRate*d),c.sampleRate),data=buf.getChannelData(0)
+ for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1
+ o=c.createBufferSource();o.buffer=buf;const filter=c.createBiquadFilter();filter.type='bandpass';fr=filter.frequency;o.connect(filter).connect(g)}
+ fr.setValueAtTime(f,a);fr.exponentialRampToValueAtTime(end,a+d)
+ g.gain.setValueAtTime(.001,a);g.gain.linearRampToValueAtTime(vol,a+.01);g.gain.exponentialRampToValueAtTime(.001,a+d);g.connect(c.destination);o.start(a);o.stop(a+d)}
+ for(let i=0;i<6;i++)som(800+i*250,380,.083,i*.07,.19)
+ if(tipo==='mar'||tipo==='afundar'){som(125,31,1,.36,.4,'sine');som(640,72,1.3,.39,.68);som(1900,200,1,.86,.45)
+ if(tipo==='afundar'){som(280,47,1.4,1,.12,'sawtooth');for(let i=0;i<24;i++)som(220,480+i*18,.32,1+i*.05,.045,'sine')}}
+ else{som(950,5400,.44,.38,.31);if(tipo==='flecha')som(1900,440,.4,.46,.066,'sine')
+ som(350,86,.52,.79,.4);for(const f of [1150,1930,3120,4600])som(f,f*.98,.66,.8,.05,'sine')}
+}
+const dadosHTML=(a,b)=>[a,b].map((v,k)=>'<div class="'+(k?'def':'')+'">'+v.map(d=>'<span class="dado" aria-label="'+d+'">'+String.fromCodePoint(9855+d)+'</span>').join('')+'</div>').join('')
+function resultado(w,l){
+ if(online.local&&online.humans>1)return 'Vitória · '+casas[w][0]+'　 Derrota · '+casas[l][0]
+ const meu=h=>online.local?online.order.indexOf(h)<online.humans:ownerNet(h)===online.p
+ return meu(w)?'Vitória · '+casas[w][0]:meu(l)?'Derrota · '+casas[l][0]:'Vitória · '+casas[w][0]
+}
+async function arenaReal(i,j,last){
+ const a=$('arena')
+ if(!a.open){a.classList.add('real');await $('treinar').onclick()}
+ const h=last?.h??exercitos[i].casa,d=last?.def??exercitos[j].casa
+ $('esq').value=casas[h][2];$('dir').value=casas[d][2];$('local').value=j%12
+ $('batalhaNome').textContent=nome(i)+' → '+nome(j)
+ $('rolarTerra').onclick=()=>sendNet('land',i,j)
+ $('rolarTerra').disabled=!!last
+ $('dadosTerra').innerHTML='';$('veredito').textContent=''
+ if(!last){$('veredito').textContent=exercitos[i].tropas+' contra '+exercitos[j].tropas;return}
+ $('dadosTerra').innerHTML=dadosHTML(last.red,last.blue)
+ $('golpe').click();efeitoSonoro(h===0?'flecha':'terra')
+ const ganhou=last.lb>last.la
+ setTimeout(()=>{
+ if(!a.open)return
+ $('veredito').textContent=(last.la===last.lb?'Empate':resultado(ganhou?h:d,ganhou?d:h))+' · '+casas[h][0]+' −'+last.la+' / '+casas[d][0]+' −'+last.lb+(last.won?' · Território conquistado!':'')
+ $('rolarTerra').disabled=last.won||exercitos[i].tropas<2||!minhaVez()||online.winner!=null
+ },850)
+ if(botVez()||!minhaVez())setTimeout(()=>{if(a.open&&a.classList.contains('real'))a.close()},2100)
+}
+$('arena').addEventListener('close',()=>$('arena').classList.remove('real'))

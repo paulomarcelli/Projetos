@@ -1,0 +1,45 @@
+<style>
+#config{width:min(710px,92vw);display:grid;gap:10px;background:#091423cc;border:1px solid #997c53;padding:14px}
+#config select,#compra select,#ordemMapa select{min-width:0;max-width:100%;font:16px Georgia;color:#ffe7bf;background:#162638;padding:8px;border:1px solid #957548}
+#config>div{display:grid;grid-template-columns:1fr 1fr 1.3fr;align-items:center;gap:7px;text-align:left}
+#config>header{display:flex;justify-content:space-around;flex-wrap:wrap;gap:8px}
+#tabuleiro{width:min(100%,740px);min-width:0}
+#tabuleiro article{width:100%}
+#mao{text-align:center;background:linear-gradient(#111e2a,#090e14);padding:12px;border-bottom:1px solid #846644}
+#mao button,#ordemMapa button,#compra button{color:#f4dfb8;margin:3px}
+#mao button:disabled{opacity:.52}
+#mao .fan{display:flex;align-items:center;justify-content:center;padding:25px 4px 15px;overflow:auto;min-height:110px}
+#mao .mini{background:radial-gradient(#ffefcf,#c5ae8c);border-radius:5px;box-shadow:0 4px 10px #0008,inset 0 0 0 3px #ddcbac,inset 0 0 0 4px #785b3e;color:#322522;flex:none;width:100px;height:132px;transform:translateY(var(--y)) rotate(var(--a));margin:0 -10px;transition:.2s;font:bold 14px Georgia;padding:9px 5px}
+#mao .mini:hover,#mao .mini.on{transform:translateY(-15px);z-index:2;outline:2px solid #f6c372}
+.mini b{display:block;font-size:22px}
+.terraArt{display:block;margin:5px auto;height:49px;border:1px solid #604424;background-size:200% 200%;image-rendering:pixelated}
+#compra,#ordemMapa{background:#101c29;color:#eddbb7;border:3px double #c8a770;width:min(92vw,420px);text-align:center}
+#ordemMapa button{display:block;margin:6px auto;width:96%}
+#ordemMapa::backdrop,#compra::backdrop{background:#030710cb}
+#dadosTerra,#dadosMar{display:flex;justify-content:space-around;gap:10px;align-items:center;background:#0c1721}
+.dado{display:inline-block;margin:4px 2px;border-radius:5px;box-shadow:inset 0 -3px #0004;color:white;background:#992f22;font:32px/1 sans-serif;padding:2px;animation:rolar .55s ease-out}
+.def .dado{background:#256497}
+@keyframes rolar{from{transform:rotate(360deg) scale(.4)}}
+#arena.real .pares,#arena.real nav,#arena.real .lugares,#arena.real>small{display:none}
+#arena:not(.real) .jogoReal{display:none}
+#arena .jogoReal{text-align:center}
+#veredito,#fimMar{font:bold 20px Georgia;text-align:center;color:#ffe097;margin:6px}
+#arena.real form{position:static;float:right}
+#noticia{color:#fadba0;min-height:18px;margin:6px auto}
+@media(max-width:780px){#tabuleiro{margin:auto}#mao .mini{width:82px;height:120px;font-size:12px}#config{font-size:13px;padding:8px}#config select{font-size:14px;padding:6px 1px}}
+</style>
+<dialog id="compra"><h2>Estaleiro</h2><div id="loja"></div><form method="dialog"><button>Voltar ao mapa</button></form></dialog>
+<dialog id="ordemMapa"><h2 id="alvoNome"></h2><div id="decisoes"></div><form method="dialog"><button>Cancelar</button></form></dialog>
+<style>
+#mapa .terra.compravel{stroke:#ffe473!important;stroke-width:5px!important;filter:drop-shadow(0 0 8px #ffdb50);animation:portoLuz 1s alternate infinite}
+@keyframes portoLuz{to{stroke:#fff8bf;filter:drop-shadow(0 0 16px #ffca19)}}
+#fan{scrollbar-color:#94754f #161d26}
+#fan .mini:first-child{margin-left:9px}
+#fan .mini:last-child{margin-right:9px}
+#arena.real button,#baia button{min-height:38px}
+#ordemMapa select{display:block;margin:12px auto}
+#mao[hidden]{display:none}
+#mao{border:1px solid #695439}
+#rolarTerra{background:linear-gradient(#8c4026,#4a2117);border:1px solid #f2ce7d}
+#baia{max-height:95dvh;overflow:auto}
+</style>

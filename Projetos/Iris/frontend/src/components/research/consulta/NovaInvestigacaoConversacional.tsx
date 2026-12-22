@@ -375,11 +375,11 @@ export function NovaInvestigacaoConversacional({ rascunhoId, perguntaInicial = "
         {/* Opção B da Visão geral: uma linha de "sinal novo" acima da saudação só quando houver sinal REAL do
             monitoramento. Ponto de integração: quando a API de monitoramento existir, ler aqui o último sinal novo das
             investigações (services/api) e mostrar uma linha com link para /app/monitoramento. Hoje não há API: nada aparece. */}
-        <div className="relative isolate flex w-full max-w-[720px] flex-col items-center gap-7 text-center">
+        <div className="relative isolate flex w-full max-w-[720px] flex-col items-center gap-5 text-center">
           {/* v4: o título de partículas é o único destaque animado desta tela; a estrela fica parada. Enquanto a pessoa
               escreve, o título termina no texto e para. */}
           <EstrelaIris tamanho={44} />
-          <ParticleTitle text="O que vamos explorar com prospectiva?" destaque="prospectiva" pausado={texto.trim().length > 0} className="-mt-4 -mb-1 md:-mt-5 md:-mb-1" />
+          <ParticleTitle text="O que vamos explorar com prospectiva?" destaque="prospectiva" pausado={texto.trim().length > 0} className="-mt-4 md:-mt-5" />
           <div className="w-full max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-20 max-md:bg-v3-fundo max-md:px-4 max-md:pt-2" style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))" }}>
             {caixa("Pergunte sobre um futuro: o que pode mudar, para quem e até quando?", "Pergunte sobre um futuro…")}
             {aviso && (
@@ -389,7 +389,7 @@ export function NovaInvestigacaoConversacional({ rascunhoId, perguntaInicial = "
             )}
           </div>
           <Chips rotulo="Exemplos de perguntas sobre o futuro">
-            <div className="flex flex-wrap justify-center gap-2 max-md:flex-col max-md:items-center">
+            <div className="flex flex-wrap justify-center gap-2 max-md:flex-col max-md:items-center xl:w-max xl:flex-nowrap">
               {EXEMPLOS_DA_ENTRADA.map((x) => (
                 <Chip key={x} aoClicar={() => perguntar(x)}>
                   {x}

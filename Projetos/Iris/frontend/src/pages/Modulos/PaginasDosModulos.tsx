@@ -312,7 +312,7 @@ export function PaginaMonitoramento() {
 
   return (
     <>
-      <CabecalhoDePagina rotulo="Monitoramento" titulo="Acompanhar o que muda">
+      <CabecalhoDePagina titulo="Acompanhar o que muda">
         Os sinais que as suas investigações definiram, reunidos num lugar, com o cenário que cada um reforça ou enfraquece. A Iris ainda não busca acontecimentos
         sozinha.
       </CabecalhoDePagina>
@@ -383,7 +383,7 @@ export function PaginaAjuda() {
                 <span className="pt-0.5 v3-numeral text-v3-texto-3">{String(i + 1).padStart(2, "0")}</span>
                 <div className="flex flex-col gap-1">
                   <p className="m-0 v3-corpo font-semibold text-v3-texto">{titulo}</p>
-                  <p className="m-0 v3-legenda text-v3-texto-2">{texto}</p>
+                  <p className="m-0 v3-corpo text-v3-texto-2">{texto}</p>
                 </div>
               </li>
             ))}
@@ -401,14 +401,14 @@ export function PaginaAjuda() {
                 <span className="pt-0.5 v3-numeral text-v3-texto-3">{String(i + 1).padStart(2, "0")}</span>
                 <div className="flex flex-col gap-1">
                   <p className="m-0 v3-corpo font-semibold text-v3-texto">{m.titulo}</p>
-                  <p className="m-0 v3-legenda text-v3-texto-2">{m.texto}</p>
+                  <p className="m-0 v3-corpo text-v3-texto-2">{m.texto}</p>
                 </div>
               </li>
             ))}
           </ol>
           <p className="m-0 v3-legenda text-v3-texto-3">
             Cada investigação mostra o seu caminho em "Como foi feita?".{" "}
-            <Link to={ROTAS.investigacoes} className="v3-link">
+            <Link to={ROTAS.investigacoes} className="hz-alvo inline-flex items-center v3-link">
               Ver as investigações
             </Link>
           </p>

@@ -92,7 +92,7 @@ function PalcoCenarios() {
     <svg viewBox="0 0 320 192" className="absolute inset-0 h-full w-full" preserveAspectRatio="xMidYMid meet">
       <line x1="14" y1="96" x2="70" y2="96" stroke="var(--color-v3-texto-2)" strokeWidth="1.5" />
       <circle cx="70" cy="96" r="4.5" fill="var(--color-v3-texto)" />
-      <text x="56" y="120" fontSize="11" fill="var(--color-v3-texto-3)">
+      <text x="56" y="120" fontSize="12" fill="var(--color-v3-texto-3)">
         hoje
       </text>
       {caminhos.map(([d, y], i) => {
@@ -149,21 +149,25 @@ function PalcoMapa() {
 
 /** 4. Uma pergunta de acompanhamento e a resposta, já marcada, com a fonte ao alcance. */
 function PalcoConversa() {
+  const reduzir = useReducedMotion();
   return (
     <m.div variants={{ oculto: {}, visivel: {} }} className="absolute inset-0 flex flex-col justify-center gap-3 p-4">
       <m.span variants={DEPOIS(0.2)} className="ml-auto max-w-[85%] rounded-[14px] rounded-br-[4px] bg-v3-primario px-3.5 py-2 v3-legenda text-v3-sobre-primario">
         E se o acordo for suspenso?
       </m.span>
       <span className="relative">
-        {/* "digitando": três pontos que aparecem e somem antes da resposta (não ficam em laço) */}
-        <m.span
-          variants={{ oculto: { opacity: 0 }, visivel: { opacity: [0, 1, 1, 0], transition: { duration: 1.1, times: [0, 0.15, 0.8, 1], delay: 0.7 } } }}
-          className="absolute top-0 left-0 flex gap-1 rounded-[14px] rounded-bl-[4px] border border-v3-linha bg-v3-superficie px-3 py-2.5"
-        >
-          {[0, 1, 2].map((i) => (
-            <span key={i} className="lp6-ponto size-1.5 rounded-full bg-v3-texto-2" style={{ animationDelay: `${i * 0.15}s` }} />
-          ))}
-        </m.span>
+        {/* "digitando": três pontos que aparecem e somem antes da resposta (não ficam em laço). Com "reduzir movimento" a
+            resposta já nasce pronta, e os pontos ficavam por cima dela. */}
+        {!reduzir && (
+          <m.span
+            variants={{ oculto: { opacity: 0 }, visivel: { opacity: [0, 1, 1, 0], transition: { duration: 1.1, times: [0, 0.15, 0.8, 1], delay: 0.7 } } }}
+            className="absolute top-0 left-0 flex gap-1 rounded-[14px] rounded-bl-[4px] border border-v3-linha bg-v3-superficie px-3 py-2.5"
+          >
+            {[0, 1, 2].map((i) => (
+              <span key={i} className="lp6-ponto size-1.5 rounded-full bg-v3-texto-2" style={{ animationDelay: `${i * 0.15}s` }} />
+            ))}
+          </m.span>
+        )}
         <m.span variants={DEPOIS(1.8)} className="flex max-w-[92%] flex-col gap-2 rounded-[14px] rounded-bl-[4px] border border-v3-linha bg-v3-superficie p-3">
         <span className="flex flex-wrap gap-1.5">
           <ChipEpistemico tipo="hipotese" compacto />

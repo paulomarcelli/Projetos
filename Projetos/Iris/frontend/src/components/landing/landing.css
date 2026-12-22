@@ -34,7 +34,7 @@
   padding-inline: var(--lp7-margem);
 }
 .lp7-secao {
-  padding-block: clamp(4.5rem, 8vw, 7.5rem);
+  padding-block: clamp(4rem, 6.5vw, 6rem);
 }
 .lp7-secao-curta {
   padding-block: clamp(1rem, 3vw, 2rem);
@@ -98,6 +98,8 @@
   text-decoration: underline;
   text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
   text-underline-offset: 2px;
+  display: inline-block;
+  padding-block: 3px;
 }
 .lp7-legenda a:hover,
 .lp7-creditos a:hover {

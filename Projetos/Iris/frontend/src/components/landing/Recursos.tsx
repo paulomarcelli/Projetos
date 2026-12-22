@@ -37,7 +37,7 @@ export function Recursos() {
         <svg viewBox="0 0 240 140" className="absolute inset-0 h-full w-full">
           <line x1="12" y1="70" x2="92" y2="70" stroke="var(--color-v3-texto-2)" strokeWidth="1.5" />
           <circle cx="92" cy="70" r="4" fill="var(--color-v3-texto)" />
-          <text x="74" y="92" fontSize="10" fill="var(--color-v3-texto-3)">
+          <text x="74" y="92" fontSize="12" fill="var(--color-v3-texto-3)">
             hoje
           </text>
           {(
@@ -49,7 +49,7 @@ export function Recursos() {
           ).map(([d, id, y]) => (
             <g key={id}>
               <path d={d} stroke={`var(--color-v3-cenario-${id.toLowerCase()})`} strokeWidth="1.5" strokeDasharray="6 6" fill="none" />
-              <text x="214" y={y} fontSize="11" fontWeight="600" fill={`var(--color-v3-cenario-${id.toLowerCase()})`}>
+              <text x="214" y={y} fontSize="12" fontWeight="600" fill={`var(--color-v3-cenario-${id.toLowerCase()})`}>
                 {id}
               </text>
             </g>

@@ -48,26 +48,37 @@ body:has(#portal:not([hidden])){overflow:hidden}body:has(#portal[hidden]) #nota{
 @media(max-aspect-ratio:16/9){#portal:before{background-size:355.56dvh 200%;background-position:calc(50vw - 88.89dvh) bottom}#portal.menu:before{background-position:calc(50vw - 88.89dvh) top}#portal.preparo:before{background-position:calc(50vw - 266.67dvh) bottom}}
 @media(min-aspect-ratio:16/9){#portal:before{background-size:200% 112.5vw}}
 </style>
-<audio id="trilha" src="/abertura.mp3" preload="auto" loop></audio>
 <button id="nota" aria-label="Música de abertura" style="position:fixed;right:19px;top:18px;z-index:100001;background:#111820eb;color:#f6ddb1;border-radius:24px;font-size:15px;padding:8px 14px">♫ Música</button>
 <script>
-(()=>{
- const a=document.getElementById('trilha'),b=document.getElementById('nota')
- let ativada=localStorage.warSom!=='off'
- a.volume=.48
- function estado(){b.textContent=!ativada?'♫ Ativar música':a.paused?'♫ Ouvir música':'♫ Silenciar';b.setAttribute('aria-pressed',String(!a.paused))}
- function tocar(){if(ativada&&a.paused)a.play().catch(estado)}
- document.addEventListener('click',e=>{
- if(e.target.closest('#pagina [data-ir="menu"].real,#criar,#entrar,#startNet,#iniciar,[data-ir="iniciar"]'))tocar()
- },true)
- a.onplaying=estado
- a.onpause=estado
- b.onclick=()=>{ativada=a.paused;localStorage.warSom=ativada?'on':'off';if(ativada)tocar();else a.pause();estado()}
- estado()
-})()
+const reduzir={get matches(){return localStorage.poucoMovimento==null?matchMedia('(prefers-reduced-motion:reduce)').matches:localStorage.poucoMovimento==='1'}}
+const volumeFx=()=>Number(localStorage.fxVolume??.72)
+let musica,canal,notaAtual=0
+function acorde(){
+ if(!musica||musica.state!=='running')return
+ const t=musica.currentTime,b=[43,39,46,41,43,38,39,41][notaAtual++%8]
+ for(const [k,n] of [0,7,12,15,19,24].entries()){
+ const o=musica.createOscillator(),g=musica.createGain(),start=t+k*.29
+ o.type=k<3?'triangle':'sine';o.frequency.value=440*2**((b+n-69)/12)
+ g.gain.setValueAtTime(.0001,start);g.gain.linearRampToValueAtTime(.067,start+.16);g.gain.exponentialRampToValueAtTime(.0001,start+3.5)
+ o.connect(g).connect(canal);o.start(start);o.stop(start+3.6)
+ }
+}
+function tocarTrilha(){
+ if(!window.AudioContext||localStorage.warSom==='off')return
+ if(!musica){musica=new AudioContext();canal=musica.createGain();canal.gain.value=Number(localStorage.musVolume??.36);canal.connect(musica.destination);setInterval(acorde,2400)}
+ if(musica.state!=='running')musica.resume().then(acorde);else if(!notaAtual)acorde()
+}
+document.addEventListener('click',e=>{if(e.target.closest('#pagina button'))tocarTrilha()},true)
+const notaBotao=document.getElementById('nota')
+notaBotao.onclick=()=>{
+ const off=localStorage.warSom!=='off'
+ localStorage.warSom=off?'off':'on'
+ if(off)musica?.suspend();else tocarTrilha()
+ notaBotao.textContent=off?'♫ Ativar música':'♫ Silenciar'
+}
 </script>
 <div id="portal"><div class="moldura"></div><div class="poeira"></div><div class="folha" id="pagina"></div></div>
-<!--mesa--><main><div id="tabuleiro"><article><svg xmlns="http://www.w3.org/2000/svg" viewBox="100 34 694 952" id="mapa" aria-label="Mapa de Westeros">
+<!--mesa--><main><div id="tabuleiro"><div id="faseAtual"></div><article><svg xmlns="http://www.w3.org/2000/svg" viewBox="100 34 694 952" id="mapa" aria-label="Mapa de Westeros">
 <defs>
 <radialGradient id="o"><stop stop-color="#295363"/><stop offset="1" stop-color="#0d202f"/></radialGradient>
 <pattern id="ondas" width="31" height="22" patternUnits="userSpaceOnUse"><path d="M1 4q5 -3 10 0t10 0M15 16q3 -2 7 0t7 0" stroke="#81acb1" opacity=".18" fill="none" stroke-width=".65"/></pattern>
@@ -187,9 +198,9 @@ body:has(#portal:not([hidden])){overflow:hidden}body:has(#portal[hidden]) #nota{
 #relato{padding:8px 4px 0;font-size:15px}
 </style>
 <button id="frota" style="width:100%">⚔　Batalha naval</button>
-<dialog id="baia"><header><span id="bombordo"></span><span id="estibordo"></span></header>
+<dialog id="baia"><div id="fimMar"></div><header><span id="bombordo"></span><span id="estibordo"></span></header>
 <figure><canvas id="agua" width="960" height="540"></canvas><svg viewBox="0 0 960 540" id="velas"></svg><canvas id="tiros" width="960" height="540"></canvas></figure>
-<div id="dadosMar"></div><div id="fimMar"></div><div id="relato" aria-live="polite"></div><select id="inimigo" aria-label="Navio adversário"></select><button id="salva">ROLAR DADOS</button><button id="cais">Voltar ao mapa</button></dialog>
+<div id="dadosMar"></div><div id="relato" aria-live="polite"></div><select id="inimigo" aria-label="Navio adversário"></select><button id="salva">ROLAR DADOS</button><button id="cais">Voltar ao mapa</button></dialog>
 
 <button id="treinar">⚔　Duelo entre casas</button>
 <dialog id="arena"><form method="dialog"><button aria-label="Fechar">×</button></form><small>WESTEROS　·　CAMPO DE TREINO</small>
@@ -260,7 +271,7 @@ lados.forEach((el,k)=>{
 })
 function caixa(x,y,w,h,c){g.fillStyle=c;g.fillRect(Math.round(x),Math.round(y),w,h)}
 const nomesPalco=['Winterfell','A Muralha','Porto Real','Pedra do Dragão','Jardim de Cima','Pyke','Ninho da Águia','Harrenhal','Rochedo Casterly','As Gêmeas','Bosque Sagrado','Lançassolar']
-const seletor=get('local'),reduz=matchMedia('(prefers-reduced-motion:reduce)')
+const seletor=get('local'),reduz=reduzir
 const imagens=['cenarios/0.webp','cenarios/1.webp','cenarios/2.webp'].map(src=>{const img=new Image();img.src=src;return img})
 seletor.innerHTML=nomesPalco.map((n,i)=>'<option value="'+i+'">'+n+'</option>').join('')
 for(const [botao,d] of [['anterior',-1],['proximo',1]])get(botao).onclick=()=>seletor.selectedIndex=(seletor.selectedIndex+d+12)%12
@@ -349,7 +360,7 @@ function quadro(t,a,b,rev,idle=false){
  const ponta=[107,117,109,125,101,87][a],esc=[42,40,41,44,44,45][b]
  const alvo=360-esc
  const dx=alvo-ponta-120+5
- const avance=-10*ease((u-240)/220)+ (dx+10)*ease((u-465)/335)-dx*ease((u-978)/480)
+ const avance=reduz.matches?0:-10*ease((u-240)/220)+ (dx+10)*ease((u-465)/335)-dx*ease((u-978)/480)
  const recuo=14*ease(hit/108)-14*ease((hit-108)/360)
  const atacar=u<340||u>=1220?0:u<666||u>1080?1:2
  const ferido=dlg.classList.contains('real')&&+dlg.dataset.baixas>0
@@ -371,13 +382,13 @@ function quadro(t,a,b,rev,idle=false){
  desenha(b,defender,360+recuo,true)
  desenha(a,atacar,120+avance,false)
  const y=[128,128,131,126,126,126][a]
- if(hit>=-135&&hit<100){
+ if(!reduz.matches&&hit>=-135&&hit<100){
    for(let i=0;i<25;i++){
     const k=clamp((hit+135)/135-i*.019)
     if(k>0)caixa(alvo-95+95*k, y-68*(1-k*k),4,2,'#ffeab676')
    }
  }
- if(hit>=0&&hit<340){
+ if(!reduz.matches&&hit>=0&&hit<340){
   const h=hit/340
   for(let i=0;i<24;i++){
    const theta=i*2.4,r=(20+i*19%47)*Math.sqrt(h)
@@ -398,7 +409,7 @@ function modo(auto,rev=false){
 get('auto').textContent='Repouso';get('auto').onclick=()=>{parado=true}
 get('golpe').onclick=()=>{if(parado){modo(false);dlg.dataset.golpes=String(1+Number(dlg.dataset.golpes||0))}}
 get('bloqueio').onclick=()=>modo(false,true)
-get('treinar').onclick=async()=>{await Promise.all([atlas,heraldica,...imagens].map(im=>im.decode()));if(dlg.open)return;parado=true;direita=false;dlg.showModal();anim=requestAnimationFrame(loop)}
+get('treinar').onclick=async()=>{if(!await imagensProntas([atlas,heraldica,...imagens])||dlg.open)return;parado=true;direita=false;dlg.showModal();anim=requestAnimationFrame(loop)}
 dlg.onclose=()=>cancelAnimationFrame(anim)
 window.desenharDuelo=quadro
 })()
@@ -888,7 +899,7 @@ tela.width=2082;tela.height=2856;tela.style.cssText='display:block;width:694px;h
 palco.append(tela);$('mapa').append(palco)
 const ctx=tela.getContext('2d'),{sin,cos,PI}=Math
 ctx.setTransform(3,0,0,3,-300,-102)
-const reduzir=matchMedia('(prefers-reduced-motion:reduce)')
+
 function miniaturaNaval(i){
  const [,cor,q]=casas[i],bandeira=['#ef392c','#92c6e5','#ffd577','#181923','#ffc838','#b54537'][i]
  const proa=['M16 7L21 -2 26 -5 23 0 27 2 22 3 19 11','M16 7L23 -1 22 -5 26 -1 27 2 23 3 19 10','M16 7L20 0 26 -2 24 4 19 11','M16 7L21 0 20 -5 24 -1 26 -5 25 2 19 11','M16 7L21 0Q17 -7 25 -6L23 -2Q32 -5 26 2L19 11','M16 7L21 0 24 -6 25 -2 30 -3 25 3 19 11'][i]
@@ -940,6 +951,7 @@ async function abrirMar(i,j,last){
  if(!last&&(!minhaVez()||!motor.challenge(online,i,j)))return
  const h=last?.h??active(),d=last?.def??online.ships[j].h
  const breach=last?.breach??motor.challenge(online,i,j)==='Romper'
+ if(!await imagensProntas([oceano]))return
  cancelar()
  combate={ids:[h,d],i,j,inicio:null,breach}
  $('dadosMar').innerHTML=$('fimMar').textContent=''
@@ -991,6 +1003,18 @@ function ondas(now){
  })
  if(u>=0){
   const dir=c.alvo?1:-1
+  if(u>.79&&!reduzir.matches){
+   const age=u-.79
+   fx.save()
+   for(let k=0;k<22;k++){
+    const x=480+dir*(226+Math.sin(k*15)*age*68),y=330-age*(35+k*6)
+    fx.globalAlpha=.24*Math.max(0,1-age*.77)
+    fx.fillStyle=k%2?'#bcb0a1':'#503e36'
+    fx.beginPath();fx.arc(x,y,8+age*(k+8),0,2*PI);fx.fill()
+    if(age<.9){fx.fillStyle='#dcfbff';fx.globalAlpha=.78;fx.fillRect(x,368-age*215+age*age*210+k%7*2,4,9)}
+   }
+   fx.restore()
+  }
   for(let j=0;j<5;j++){
    const a=(u-j*.065)/.84
    if(a<0)continue
@@ -1539,7 +1563,7 @@ function somDragao(i){
  const ac=roarContext??=new AudioContext()
  ac.resume()
  const t=ac.currentTime+.015,s=dragoes[i][4],k=reduzir.matches?.2:1
- const out=ac.createDynamicsCompressor();out.connect(ac.destination)
+ const out=ac.createDynamicsCompressor();const mix=ac.createGain();mix.gain.value=volumeFx();out.connect(mix).connect(ac.destination)
  const noise=ac.createBuffer(1,ac.sampleRate*4,ac.sampleRate),data=noise.getChannelData(0)
  for(let j=0;j<data.length;j++)data[j]=Math.random()*2-1
  function layer(delay,duration,f,end,vol,type='noise',cut=800){
@@ -1591,9 +1615,9 @@ function telaPortal(k){
  const topo=x=>linha('WESTEROS')+'<h2>'+x+'</h2>'
  $('pagina').innerHTML=({
  capa:linha('SEIS CASAS')+'<div class="marca"><b>WAR</b>GAME <span>OF</span> THRONES</div>'+escudos()+botoes(['menu','Entrar em Westeros']),
- menu:topo('Mesa de guerra')+botoes(partidaAberta&&['voltar','Continuar partida'],(!online||online.local)&&['preparo','Jogar offline'],[online?'exit':'online',online?(online.local?'Sair da partida':'Sair da sala'):'Jogar online'],['treino','Duelo entre casas'],['cartas','Cartas de evento'],['ajuste','Opções'],['capa','Início']),
+ menu:topo('Mesa de guerra')+botoes((partidaAberta||localStorage.conselhoLocal)&&['voltar','Continuar partida'],(!online||online.local)&&['preparo','Jogar offline'],[online?'exit':'online',online?(online.local?'Sair da partida':'Sair da sala'):'Jogar online'],['treino','Duelo entre casas'],['cartas','Cartas de evento'],['ajuste','Opções'],['capa','Início']),
  preparo:topo('Conselho das casas')+escudos(true)+'<p>Seis jogadores no mesmo dispositivo. Cada casa recebe um objetivo secreto. Escolham os comandantes e posicionem cada um no mapa.</p>'+(partidaAberta?'<p>Iniciar outra partida encerra a atual.</p>':'')+botoes(['iniciar',partidaAberta?'Encerrar e iniciar outra':'Escolher comandantes'],['menu','Voltar']),
- ajuste:topo('Opções')+botoes(['som','Efeitos de batalha · '+(sonsAtivos?'Ligado':'Desligado')],['poeira','Partículas do menu · '+(particulas?'Sim':'Não')],['menu','Voltar'])
+ ajuste:topo('Opções')+'<label>Música <input type="range" min="0" max="1" step=".01" value="'+(localStorage.musVolume??.36)+'" oninput="localStorage.musVolume=value;if(canal)canal.gain.value=+value"></label><label>Efeitos <input type="range" min="0" max="1" step=".01" value="'+volumeFx()+'" oninput="localStorage.fxVolume=value"></label><label><input type="checkbox" '+(reduzir.matches?'checked':'')+' onchange="localStorage.poucoMovimento=checked?1:0;document.body.classList.toggle(&quot;pouco&quot;,checked)"> Reduzir movimento</label>'+botoes(['som','Efeitos de batalha · '+(sonsAtivos?'Ligado':'Desligado')],['poeira','Partículas do menu · '+(particulas?'Sim':'Não')],['menu','Voltar'])
  })[k]
 }
 $('pagina').onclick=e=>{
@@ -1603,6 +1627,11 @@ $('pagina').onclick=e=>{
  if(k==='cartas')return exibirEv(true)
  if(k==='som'){$('somVoo').click();return telaPortal('ajuste')}
  if(k==='poeira'){particulas=!particulas;portal.querySelector('.poeira').hidden=!particulas;return telaPortal('ajuste')}
+ if(k==='voltar'&&!partidaAberta){
+ try{const s=JSON.parse(localStorage.conselhoLocal);if(!s.local||s.exercitos.length!==36)throw Error()
+ online=motor.equip(s);partidaAberta=true;$('sortear').hidden=true;portal.hidden=true;renderNet();return}
+ catch{alert('Não foi possível abrir a partida salva.');return}
+ }
  if(k==='iniciar'||k==='voltar'){
  portal.hidden=true
  if(k==='iniciar'){if(partidaAberta)$('sortear').click();partidaAberta=true;painel()}
@@ -1611,7 +1640,7 @@ $('pagina').onclick=e=>{
  telaPortal(k)
 }
 $('abrirPortal').onclick=()=>{cancelar();telaPortal('menu')}
-telaPortal('capa')
+document.body.classList.toggle('pouco',reduzir.matches);telaPortal('capa')
 const invite=new URLSearchParams(location.search).get('sala')||''
 let busyNet=false,waitingNet=false
 const ownerNet=h=>online.local?online.order.indexOf(h):h%online.players.length
@@ -1695,7 +1724,7 @@ function renderNet(prev){
  resumo='Em vigor até o fim da rodada '+rod()+'.'
  oficiais.forEach((c,i)=>Object.assign(c,s.oficiais[i]))
  exercitos.splice(0,36,...s.exercitos.map(e=>({...e})))
- motor.equip(s);barcosMapa(s)
+ motor.equip(s);barcosMapa(s);if(s.local)try{localStorage.conselhoLocal=JSON.stringify(s)}catch{}
  incendios.clear()
  for(const f of s.fires){const [x,y]=postos[f.i];incendios.set(f.i,{x,y,fim:f.end,tipo:f.d,path:new Path2D(els[f.i].getAttribute('d'))})}
  agendar();desenharCasas();mostrar();atualizarTurno()

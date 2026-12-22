@@ -71,7 +71,7 @@ $('manobra').onclick=()=>sendNet('maneuver')
 function toqueTropa(){
  if(!sonsAtivos||!window.AudioContext)return
  const c=somCtx??=new AudioContext(),o=c.createOscillator(),g=c.createGain(),t=c.currentTime;c.resume()
- o.frequency.setValueAtTime(420,t);o.frequency.exponentialRampToValueAtTime(130,t+.11);g.gain.setValueAtTime(.08,t);g.gain.exponentialRampToValueAtTime(.001,t+.11)
+ o.frequency.setValueAtTime(420,t);o.frequency.exponentialRampToValueAtTime(130,t+.11);g.gain.setValueAtTime(.08*volumeFx(),t);g.gain.exponentialRampToValueAtTime(.001,t+.11)
  o.connect(g).connect(c.destination);o.start();o.stop(t+.12)
 }
 function mao(){
@@ -80,6 +80,7 @@ function mao(){
  $('mao').hidden=false
  if(ultimaMao!==turno){marcadas=[];comprando=false;ultimaMao=turno}
  const a=s.hands[h],pode=minhaVez()&&!botVez()&&s.winner==null
+ $('faseAtual').textContent=(s.pool?'REFORÇO':s.moved?'REMANEJAMENTO':'ATAQUE')+'　·　'+casas[h][0]+'　·　'+(s.pool?s.pool+' por colocar':s.moved?'Mova para um vizinho aliado':'Escolha uma origem com 2+ tropas')
  $('recursos').textContent=casas[h][0]+'　·　'+s.pool+' reforços　·　'+s.souls[h]+'/6 almas'
  $('manobra').hidden=!pode||!!s.pool||!!s.moved
  if(s.moved&&s.available?.[fonte]===0)fonte=-1;guias()
@@ -132,15 +133,15 @@ function efeitoSonoro(tipo){
  if(!sonsAtivos||!window.AudioContext)return
  const c=somCtx??=new AudioContext();c.resume()
  const som=(f,end,d,t,vol,w)=>{
- const g=c.createGain(),a=c.currentTime+t
+ const g=c.createGain(),a=c.currentTime+t*((tipo==='mar'||tipo==='afundar')&&reduzir.matches?.25:1)
  let o,fr
  if(w){o=c.createOscillator();o.type=w;fr=o.frequency;o.connect(g)}
  else{const buf=c.createBuffer(1,Math.ceil(c.sampleRate*d),c.sampleRate),data=buf.getChannelData(0)
  for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1
  o=c.createBufferSource();o.buffer=buf;const filter=c.createBiquadFilter();filter.type='bandpass';fr=filter.frequency;o.connect(filter).connect(g)}
  fr.setValueAtTime(f,a);fr.exponentialRampToValueAtTime(end,a+d)
- g.gain.setValueAtTime(.001,a);g.gain.linearRampToValueAtTime(vol,a+.01);g.gain.exponentialRampToValueAtTime(.001,a+d);g.connect(c.destination);o.start(a);o.stop(a+d)}
- for(let i=0;i<6;i++)som(800+i*250,380,.083,i*.07,.19)
+ g.gain.setValueAtTime(.001,a);g.gain.linearRampToValueAtTime(vol*volumeFx(),a+.01);g.gain.exponentialRampToValueAtTime(.001,a+d);g.connect(c.destination);o.start(a);o.stop(a+d)}
+
  if(tipo==='mar'||tipo==='afundar'){som(125,31,1,.36,.4,'sine');som(640,72,1.3,.39,.68);som(1900,200,1,.86,.45)
  if(tipo==='afundar'){som(280,47,1.4,1,.12,'sawtooth');for(let i=0;i<24;i++)som(220,480+i*18,.32,1+i*.05,.045,'sine')}}
  else{som(950,5400,.44,.38,.31);if(tipo==='flecha')som(1900,440,.4,.46,.066,'sine')
@@ -153,7 +154,7 @@ function face(el,n){
  el.innerHTML=pontos[n].map(i=>'<i style="grid-area:'+(1+Math.floor(i/3))+' / '+(1+i%3)+'"></i>').join('')
 }
 async function rolarFaces(box,a,b,vence=(x,y)=>x>y){
- const lados=[a,b].map(x=>[...x].sort((a,b)=>b-a))
+ somDados();const lados=[a,b].map(x=>[...x].sort((a,b)=>b-a))
  box.innerHTML='<div></div><div class="def"></div>'
  const pares=lados.map((vals,k)=>vals.map(v=>{
  const die=document.createElement('span');die.className='cubo girando';box.children[k].append(die);face(die,v);return die
@@ -200,10 +201,10 @@ function travarTerra(on){
 }
 async function arenaReal(i,j,last){
  const a=$('arena')
- if(!a.open){a.classList.add('real');await $('treinar').onclick()}
+ if(!a.open){a.classList.add('real');await $('treinar').onclick();if(!a.open){a.classList.remove('real');return}}
  const h=last?.h??exercitos[i].casa,d=last?.def??exercitos[j].casa
  $('esq').value=casas[h][2];$('dir').value=casas[d][2];$('local').value=j%12
- $('batalhaNome').textContent=nome(i)+' → '+nome(j)
+ paineis(i,j,h,d)
  $('rolarTerra').onclick=()=>{if(a.dataset.ocupado==='1')return;travarTerra(true);sendNet('land',i,j)}
  travarTerra(!!last)
  $('fimTerra').innerHTML=$('ocupacao').innerHTML=''
@@ -248,5 +249,32 @@ function guias(){
  const rota=rotas.find(r=>r.includes(id)&&r.includes(fonte))
  const d=rota?rota[2]:'M'+x+' '+y+'L'+a+' '+b
  g.insertAdjacentHTML('beforeend','<g data-alvo="'+id+'" stroke-linecap="round" fill="none" '+(rota?'stroke-dasharray="7 7"':'')+'><path d="'+d+'" stroke="#24111d" stroke-width="6"/><path d="'+d+'" stroke="'+cor+'" stroke-width="3.5"/></g>')
+ }
+}
+async function imagensProntas(lista){
+ try{await Promise.all(lista.map(im=>im.decode()));return true}
+ catch{
+ const d=$('falhaArte')
+ if(d.open)return false
+ d.showModal()
+ const retry=await new Promise(resolve=>{d.onclose=()=>resolve(d.returnValue==='retry')})
+ if(!retry)return false
+ for(const im of lista)if(!im.naturalWidth)im.src=im.src
+ return imagensProntas(lista)
+ }
+}
+function paineis(i,j,h,d){
+ $('batalhaNome').innerHTML=[i,j].map((id,k)=>{
+ const e=exercitos[id],n=e.tropas,c=k?d:h
+ return '<section style="--c:'+casas[c][1]+'"><b>'+(k?'DEFESA':'ATAQUE')+' · '+casas[c][0]+'</b><strong>'+nome(id)+'</strong><small>'+n+' tropas　·　'+Math.min(3,n-1+k)+' dados</small></section>'
+ }).join('')
+}
+function somDados(){
+ if(!sonsAtivos||!window.AudioContext)return
+ const c=somCtx??=new AudioContext();c.resume()
+ for(let i=0;i<6;i++){
+ const o=c.createOscillator(),g=c.createGain(),t=c.currentTime+i*.073
+ o.type='triangle';o.frequency.value=550+100*(i%3);g.gain.setValueAtTime(.19*volumeFx(),t);g.gain.exponentialRampToValueAtTime(.0001,t+.046)
+ o.connect(g).connect(c.destination);o.start(t);o.stop(t+.05)
  }
 }

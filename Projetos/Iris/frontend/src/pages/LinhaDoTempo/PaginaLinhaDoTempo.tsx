@@ -139,8 +139,8 @@ export function PaginaLinhaDoTempo() {
   const r = resultados.find((x) => x.id === escolhida) ?? resultados[0];
   return (
     <>
-      <CabecalhoDePagina rotulo="Linha do tempo" titulo="Linha do tempo">
-        Fatos verificados, tendências que continuam e hipóteses prospectivas das suas investigações, em ordem. Fato tem ponto cheio; tendência, seta; hipótese, losango e traço tracejado.
+      <CabecalhoDePagina titulo="Linha do tempo">
+        Fatos verificados, tendências que continuam e hipóteses prospectivas das suas investigações, em ordem.
       </CabecalhoDePagina>
       {carregando ? (
         <EstadoV3 tipo="carregando" titulo="Montando a linha do tempo" moldura={false} />
@@ -183,10 +183,6 @@ export function PaginaLinhaDoTempo() {
                 </button>
               ))}
             </div>
-            <span className="ml-auto flex gap-2" aria-hidden="true">
-              <ChipEpistemico tipo="fato" />
-              <ChipEpistemico tipo="hipotese" />
-            </span>
           </div>
           <LinhaDoTempoPipeline r={r} referencia={cenarioDeReferencia(r)?.id} hoje={DATA_HOJE} />
           <Linha r={r} filtro={filtro} />

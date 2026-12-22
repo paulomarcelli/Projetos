@@ -26,7 +26,9 @@ export function useIndicadorDeslizante<T extends HTMLElement>(valor: unknown) {
   useLayoutEffect(() => {
     const trilho = ref.current;
     if (!trilho) return;
+    let larguraMedida = -1;
     const medir = () => {
+      larguraMedida = trilho.offsetWidth;
       const alvo = trilho.querySelector<HTMLElement>(SELETOR_MARCADO);
       if (!alvo) {
         delete trilho.dataset.indicador;
@@ -59,6 +61,8 @@ export function useIndicadorDeslizante<T extends HTMLElement>(valor: unknown) {
     const observador = new ResizeObserver(() => {
       if (primeiro) {
         primeiro = false;
+        // …a não ser que a largura já tenha mudado entre a medida e o aviso (a página ainda se ajustava): mede de novo.
+        if (trilho.offsetWidth !== larguraMedida) medirParado();
         return;
       }
       // Só o tamanho mudou (texto maior, largura da tela): acompanha sem deslizar.

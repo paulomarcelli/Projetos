@@ -36,7 +36,6 @@ export function PaginaHistorico() {
   return (
     <div className="flex flex-col gap-8">
       <CabecalhoDePagina
-        rotulo="Minhas investigações"
         titulo="Minhas investigações"
         acoes={
           <Link to={ROTAS.novaComParametros} className="v3-botao v3-botao-primario">

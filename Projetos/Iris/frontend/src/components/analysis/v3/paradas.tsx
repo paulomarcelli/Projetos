@@ -17,7 +17,7 @@ import { CartaoIncerteza, CartaoVariavel, IndicadorDeAlerta } from "./blocos";
 import { useChatDaAnalise } from "./chatContexto";
 import { CLASSE_CITADO, SeloCitado, useCitado, useVisao } from "./visao";
 import { atoresCentrais } from "../conversa/complementos";
-import { reduzirMovimento } from "../../../utils/movimento";
+import { rolarAte } from "../../../utils/movimento";
 import { AfirmacaoComEvidencia, ConfiancaEHorizonte, Expansivel, Plausibilidade, VerEvidencia } from "./pecas";
 import {
   cenarioDeReferencia,
@@ -34,7 +34,8 @@ const MapaDeRelacoes = lazy(() => import("../../relations/motor/MapaDeRelacoes")
 
 // ================================================================== 1 · Entender
 
-export function ParadaEntender() {
+/** `semConversa`: a conversa não está ao lado (celular, tela cheia); os três futuros entram junto da conclusão. */
+export function ParadaEntender({ semConversa = false }: { semConversa?: boolean }) {
   const { r } = useResultado();
   const diag = montarDiagnostico(r);
   // Ordem de quem lê para escrever o policy brief (FutuRI Lab, 04/12/2026): a conclusão, depois a conjuntura e os
@@ -58,6 +59,22 @@ export function ParadaEntender() {
           </span>
         ) : null}
         <ConfiancaEHorizonte r={r} embutido />
+        {semConversa && r.cenarios.length > 0 && (
+          <div className="flex flex-col gap-1 border-t border-v3-linha pt-4 print:hidden">
+            <p className="m-0 v3-rotulo text-v3-texto-3">Os futuros possíveis</p>
+            <ul className="m-0 flex list-none flex-col p-0">
+              {r.cenarios.map((c) => (
+                <li key={c.id}>
+                  <LinkCenario c={c} className="-mx-2 flex min-h-11 w-[calc(100%+1rem)] items-center gap-3 rounded-[10px] px-2 text-left hover:bg-v3-recuo" rotulo={`Abrir o cenário ${c.id}: ${c.nome}`}>
+                    <LetraCenario id={c.id} tamanho={24} />
+                    <span className="min-w-0 flex-1 v3-corpo font-medium text-v3-texto">{c.nome}</span>
+                    <ChevronRight size={16} aria-hidden="true" className="shrink-0 text-v3-texto-3" />
+                  </LinkCenario>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
       </section>
 
       <ConjunturaEAtores />
@@ -110,7 +127,7 @@ function ConjunturaEAtores() {
     const bloco = document.getElementById("fund-sistema");
     const det = bloco?.querySelector("details");
     if (det && !det.open) det.open = true;
-    bloco?.scrollIntoView?.({ behavior: reduzirMovimento() ? "auto" : "smooth", block: "start" });
+    rolarAte(bloco);
   };
   if (!r.avisoDeContexto?.texto && !recentes.length && !atores.length) return null;
   return (
@@ -408,7 +425,7 @@ export function ParadaFundamentos({ inicial }: { inicial?: BlocoFundamento | nul
     });
   useEffect(() => {
     if (!inicial) return;
-    document.getElementById(`fund-${inicial}`)?.scrollIntoView?.({ block: "start" });
+    rolarAte(document.getElementById(`fund-${inicial}`), { suave: false });
   }, [inicial]);
   const codigos = r.incertezas.map((_, n) => `I${n + 1}`).join(" e ");
   const observados = r.linhaDoTempo.filter((e) => e.categoria === "observado").sort((a, b) => a.ano - b.ano);

@@ -9,7 +9,7 @@
  * - As mensagens do servidor não revelam se um e-mail tem conta.
  * - Nenhuma chave secreta em variáveis `VITE_*`, que são públicas no build.
  */
-import { API_BASE } from "../config/env";
+import { API_BASE, PREVIA } from "../config/env";
 import { cabecalhoCsrf } from "./csrf";
 
 export type CampoAuth = "nome" | "email" | "senha" | "confirmacao" | "token";
@@ -55,6 +55,7 @@ async function chamar(caminho: string, corpo?: unknown): Promise<ResultadoAuth> 
 
 /** A situação do login no servidor (`GET /auth/eu`); `null` se o servidor não respondeu. */
 export async function situacao(): Promise<Situacao | null> {
+  if (PREVIA) return null; // a prévia não tem servidor: sem pedido, sem 404 no console
   try {
     const r = await fetch(`${API_BASE}/auth/eu`, { credentials: "same-origin", headers: { Accept: "application/json" } });
     if (!r.ok) return null;

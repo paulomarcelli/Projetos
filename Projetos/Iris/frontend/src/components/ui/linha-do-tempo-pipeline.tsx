@@ -62,14 +62,14 @@ function No({ x, y, w, h, rotulo, titulo, sub, destaque = false }: { x: number; 
     <g>
       <rect x={x} y={y} width={w} height={h} rx={destaque ? 10 : 8} fill={destaque ? "var(--color-v3-acao-suave, var(--color-v3-recuo))" : FUNDO_NO} stroke={destaque ? ACAO : LINHA} strokeWidth={destaque ? 1 : 0.75} />
       {destaque && <rect x={x + 12} y={y + 0.5} width={w - 24} height={1} rx={0.5} fill={ACAO} opacity={0.6} />}
-      <text x={cx} y={y + (destaque ? 22 : 17)} textAnchor="middle" fontSize="9.5" fill={destaque ? ACAO : TEXTO_3} letterSpacing=".07em">
+      <text x={cx} y={y + (destaque ? 22 : 17)} textAnchor="middle" fontSize="11" fill={destaque ? ACAO : TEXTO_3} letterSpacing=".04em">
         {rotulo}
       </text>
       <text x={cx} y={y + (destaque ? 41 : 34)} textAnchor="middle" fontSize={destaque ? 13 : 12} fill={TEXTO} fontWeight={destaque ? 600 : 400}>
         {titulo}
       </text>
       {sub && (
-        <text x={cx} y={y + h + 13} textAnchor="middle" fontSize="8.5" fill={TEXTO_3} className="font-dados">
+        <text x={cx} y={y + h + 15} textAnchor="middle" fontSize="11" fill={TEXTO_3} className="font-dados">
           {sub}
         </text>
       )}
@@ -88,11 +88,11 @@ function Saida({ x, y, w, id, nome, referencia, parado, atraso, abrir }: { x: nu
     <g role="link" tabIndex={0} aria-label={`Abrir o cenário ${id}: ${nome}`} onClick={() => abrir(id)} onKeyDown={tecla} className="cursor-pointer outline-none [&:focus-visible>rect]:stroke-[var(--color-v3-foco)] [&:focus-visible>rect]:[stroke-width:2] [&:hover>rect]:fill-[var(--color-v3-superficie)]">
       <title>{`Cenário ${id}: ${nome}`}</title>
       <rect x={x} y={y} width={w} height={30} rx={7} fill={FUNDO_NO} stroke={COR[id]} strokeOpacity={0.55} strokeWidth={0.75} />
-      <text x={x + 12} y={y + 19} fontSize="11" fill={COR[id]} fontWeight={600}>
+      <text x={x + 12} y={y + 19} fontSize="12" fill={COR[id]} fontWeight={600}>
         {id}
       </text>
-      <text x={x + 24} y={y + 19} fontSize="11" fill={TEXTO_2}>
-        {curto(nome, Math.floor((w - 44) / 6))}
+      <text x={x + 24} y={y + 19} fontSize="12" fill={TEXTO_2}>
+        {curto(nome, Math.floor((w - 44) / 6.4))}
       </text>
       {/* cheio = cenário de referência; pulsando = alternativa em aberto */}
       <Pulso cx={x + w - 10} cy={y + 9} r={3} cor={COR[id]} dur={referencia ? 0 : 1.9 + atraso} atraso={atraso} parado={parado || referencia} />
@@ -236,9 +236,9 @@ function Conteudo({ r, referencia, hoje }: { r: ResultadoDeInvestigacao; referen
           ) : (
             <m.span aria-hidden="true" className="inline-block size-[6px] rounded-full bg-v3-acao" animate={{ opacity: [1, 0.2, 1] }} transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }} />
           )}
-          <span className="font-dados text-[11px] tracking-[0.08em] text-v3-texto-3">LINHA DO TEMPO</span>
+          <span className="font-dados text-[0.8125rem] tracking-[0.08em] text-v3-texto-3">LINHA DO TEMPO</span>
         </div>
-        <span className="font-dados text-[11px] text-v3-texto-3">
+        <span className="font-dados text-[0.8125rem] text-v3-texto-3">
           {eventos.length} acontecimentos · {r.cenarios.length} cenários
         </span>
       </div>
@@ -260,7 +260,7 @@ function Conteudo({ r, referencia, hoje }: { r: ResultadoDeInvestigacao; referen
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -5 }}
                 transition={{ duration: 0.25 }}
-                className="m-0 font-dados text-[12px] leading-[1.5] text-v3-texto-2"
+                className="m-0 font-dados text-[0.8125rem] leading-[1.5] text-v3-texto-2"
               >
                 <span className="text-v3-acao">›</span> {atual.data} · {CATEGORIA[atual.categoria]}
                 {atual.cenarios?.length ? ` · cenário ${atual.cenarios.join(", ")}` : ""} · <span className="text-v3-texto">{atual.texto}</span>
@@ -293,12 +293,12 @@ function Conteudo({ r, referencia, hoje }: { r: ResultadoDeInvestigacao; referen
           ] as const
         ).map(([rotulo, n]) => (
           <div key={rotulo}>
-            <dt className="mb-[3px] text-[11px] text-v3-texto-3">{rotulo}</dt>
+            <dt className="mb-[3px] text-[0.8125rem] text-v3-texto-3">{rotulo}</dt>
             <dd className="m-0 font-dados text-[16px] text-v3-texto">{n}</dd>
           </div>
         ))}
         <div className="ml-auto text-right">
-          <dt className="mb-[3px] text-[11px] text-v3-texto-3">Horizonte</dt>
+          <dt className="mb-[3px] text-[0.8125rem] text-v3-texto-3">Horizonte</dt>
           <dd className="m-0 font-dados text-[13px] text-v3-acao">
             {r.horizonte.inicio}–{r.horizonte.fim}
           </dd>

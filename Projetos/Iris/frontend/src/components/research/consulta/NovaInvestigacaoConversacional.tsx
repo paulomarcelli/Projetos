@@ -379,7 +379,7 @@ export function NovaInvestigacaoConversacional({ rascunhoId, perguntaInicial = "
           {/* v4: o título de partículas é o único destaque animado desta tela; a estrela fica parada. Enquanto a pessoa
               escreve, o título termina no texto e para. */}
           <EstrelaIris tamanho={44} />
-          <ParticleTitle text="O que vamos explorar com prospectiva?" destaque="prospectiva" pausado={texto.trim().length > 0} className="-my-4 md:-my-5" />
+          <ParticleTitle text="O que vamos explorar com prospectiva?" destaque="prospectiva" pausado={texto.trim().length > 0} className="-mt-4 -mb-1 md:-mt-5 md:-mb-1" />
           <div className="w-full max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-20 max-md:bg-v3-fundo max-md:px-4 max-md:pt-2" style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))" }}>
             {caixa("Pergunte sobre um futuro: o que pode mudar, para quem e até quando?", "Pergunte sobre um futuro…")}
             {aviso && (

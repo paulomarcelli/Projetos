@@ -3,26 +3,28 @@
  * Entender / Futuros / Fundamentos) saiu: as três viram seções de uma só rolagem vertical, com títulos claros e âncoras
  * (#secao-entender, #secao-futuros, #secao-fundamentos). `?parada=` e as referências da conversa rolam até a âncora.
  *
- * Barra do topo (fixa dentro da área): "Análise" + a seção à vista (só informação, não navega) · Como foi feita? ·
+ * Barra do topo (fixa dentro da área): o índice das partes (links que rolam até a seção; a que está à vista fica
+ * marcada; com espaço, as letras A, B e C abrem o cenário) · Como foi feita? ·
  * Imprimir/PDF · no desktop, Expandir (esconde a conversa) e Fechar (volta a conversa para o centro).
  * O cenário aberto (exploração em módulos) ocupa a mesma área, com "← Futuros" para voltar.
  */
-import { FileText, Maximize2, MessageSquare, Minimize2, Printer, X } from "lucide-react";
+import { FileText, Info, Maximize2, MessageSquare, Minimize2, Printer, X } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { PREVIA } from "../../../config/env";
 import type { Conversa } from "../../../types/conversa";
 import { useResultado } from "../investigacao/contexto";
 import { PainelContextual } from "../investigacao/PainelContextual";
-import { reduzirMovimento } from "../../../utils/movimento";
+import { rolarAte } from "../../../utils/movimento";
 import { useEtapas } from "../conversa/motor";
 import { BarraDoTrecho, dataCurtaDaAnalise } from "./AnaliseDaInvestigacao";
 import { BotaoPolicyBrief } from "../exportacao/BotaoPolicyBrief";
 import { ModulosDoCenario } from "./ExploracaoDoCenario";
+import { IndiceDaAnalise } from "./IndiceDaAnalise";
 import { PainelMetodo } from "./pecas";
 import { ParadaEntender, ParadaFundamentos, ParadaFuturos } from "./paradas";
 import { etapasDoProgresso, PipelineDoMetodo } from "./progresso";
-import { PARADAS, type Parada } from "./prospectiva";
+import { type Parada } from "./prospectiva";
 import { useVisao } from "./visao";
 import { AvisoDeIA } from "./avisoDeIA";
 
@@ -120,7 +122,7 @@ export function PainelDaAnalise({
     const id = requestAnimationFrame(() => {
       const el = conteudo.current?.querySelector<HTMLElement>(`#secao-${p}`);
       if (p === "entender" || !el) conteudo.current?.scrollTo?.({ top: 0 });
-      else el.scrollIntoView?.({ behavior: reduzirMovimento() ? "auto" : "smooth", block: "start" });
+      else rolarAte(el);
     });
     return () => cancelAnimationFrame(id);
   }, [visao.rolarPara, visao.cenario]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -132,7 +134,7 @@ export function PainelDaAnalise({
     const saiu = !!cenarioAntes.current && !visao.cenario;
     cenarioAntes.current = visao.cenario;
     if (visao.destaque) return;
-    if (saiu) requestAnimationFrame(() => conteudo.current?.querySelector<HTMLElement>("#secao-futuros")?.scrollIntoView?.({ block: "start" }));
+    if (saiu) requestAnimationFrame(() => rolarAte(conteudo.current?.querySelector<HTMLElement>("#secao-futuros"), { suave: false }));
     else conteudo.current?.scrollTo?.({ top: 0 });
   }, [visao.cenario, visao.destaque]);
 
@@ -157,7 +159,7 @@ export function PainelDaAnalise({
     if (!visao.destaque) return;
     const id = requestAnimationFrame(() => {
       const el = conteudo.current?.querySelector<HTMLElement>("[data-citado]");
-      el?.scrollIntoView?.({ behavior: reduzirMovimento() ? "auto" : "smooth", block: estreito ? "start" : "center" });
+      rolarAte(el, { bloco: estreito ? "start" : "center" });
     });
     return () => cancelAnimationFrame(id);
   }, [visao.destaque, visao.cenario, estreito]);
@@ -173,8 +175,6 @@ export function PainelDaAnalise({
     };
   }, []);
 
-  const secaoAtual = visao.cenario ? `Cenário ${visao.cenario}` : (PARADAS.find((p) => p.id === visao.parada)?.nome ?? "Entender");
-
   return (
     <section
       aria-label="Análise"
@@ -186,25 +186,17 @@ export function PainelDaAnalise({
         }
       }}
     >
-      <header className={`flex shrink-0 items-center gap-1 border-b border-v3-linha bg-v3-fundo px-3 sm:px-5 print:hidden ${estreito ? "min-h-11" : "min-h-14"}`}>
-        <p className="m-0 flex min-w-0 flex-1 items-center gap-2 v3-legenda">
-          {estreito ? (
-            <span className="truncate font-medium text-v3-texto-2">
-              <span className="sr-only">Análise, seção à vista: </span>
-              {secaoAtual}
-            </span>
-          ) : (
-            <>
-              <FileText size={16} aria-hidden="true" className="shrink-0 text-v3-texto-3" />
-              <span className="shrink-0 font-semibold text-v3-texto">Análise</span>
-              <span aria-hidden="true" className="text-v3-texto-3">/</span>
-              <span className="truncate text-v3-texto-2">{secaoAtual}</span>
-            </>
-          )}
-          {/* o selo "exemplo" saiu da barra: a faixa da prévia (topo) e o aviso sob a pergunta já dizem isso */}
-        </p>
-        <button type="button" className="min-h-11 shrink-0 rounded-[10px] px-2.5 v3-link v3-legenda hover:bg-v3-recuo" aria-haspopup="dialog" onClick={() => setMetodo(true)}>
-          Como foi feita?
+      <header className={`flex shrink-0 items-center gap-1 border-b border-v3-linha @container bg-v3-fundo px-3 sm:px-5 print:hidden ${estreito ? "min-h-11" : "min-h-14"}`}>
+        <IndiceDaAnalise />
+        <button
+          type="button"
+          className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-[10px] px-2.5 v3-link v3-legenda hover:bg-v3-recuo"
+          aria-haspopup="dialog"
+          title="Como foi feita?"
+          onClick={() => setMetodo(true)}
+        >
+          <Info size={17} aria-hidden="true" className="@[640px]:hidden" />
+          <span className="@max-[640px]:sr-only">Como foi feita?</span>
         </button>
         <SlotExportarPolicyBrief>{exportar ?? <BotaoPolicyBrief />}</SlotExportarPolicyBrief>
         <BotaoDaBarra rotulo="Imprimir ou salvar a análise em PDF" onClick={() => window.print()} texto="PDF">
@@ -245,7 +237,7 @@ export function PainelDaAnalise({
                 {exemplo && <p className="m-0 w-fit rounded-[10px] bg-v3-atencao-suave px-3 py-2 v3-legenda text-v3-texto">Exemplo da prévia: esta análise não responde à sua pergunta.</p>}
               </header>
               <Secao id="entender" numero={1}>
-                <ParadaEntender />
+                <ParadaEntender semConversa={estreito || expandido} />
               </Secao>
               <Secao id="futuros" numero={2}>
                 <ParadaFuturos />

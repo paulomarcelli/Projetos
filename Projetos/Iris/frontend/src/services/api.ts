@@ -10,6 +10,7 @@ import { API_BASE, PREVIA } from "../config/env";
 import { fixtureDocumento, fixtureLista, fixturePaginas, modoDados } from "../dev/fixtures";
 
 import type {
+  BuscaNaBase,
   DocumentoDetalhe,
   DocumentoResumo,
   MetadadosUpload,
@@ -179,6 +180,11 @@ export function enviarDocumento(
 }
 
 // ------------------------------------------------------------------ base científica
+
+/** Busca híbrida dentro dos textos (documentos e notícias). Roda modelos no servidor: chame só quando a pessoa pedir. */
+export async function buscarNosTextos(q: string, sinal?: AbortSignal): Promise<BuscaNaBase> {
+  return pedir(`/search?${new URLSearchParams({ q })}`, { signal: sinal });
+}
 
 const STATUS: StatusDocumento[] = ["pending", "processing", "completed", "failed"];
 

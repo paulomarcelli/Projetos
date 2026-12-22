@@ -371,7 +371,7 @@ const PRINCIPIOS = [
 export function PaginaAjuda() {
   return (
     <>
-      <CabecalhoDePagina rotulo="Ajuda" titulo="Ajuda e metodologia">
+      <CabecalhoDePagina titulo="Ajuda e metodologia">
         Como a Iris monta uma investigação e as regras que ela segue.
       </CabecalhoDePagina>
       <div className="grid gap-10 lg:grid-cols-2">

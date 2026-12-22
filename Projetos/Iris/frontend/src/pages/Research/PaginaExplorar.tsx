@@ -7,11 +7,13 @@
 import { ChevronDown, CirclePlus, FileText, FileX, Loader2, Search } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router";
+import { BuscaNosTextos } from "../../components/research/base-cientifica/BuscaNosTextos";
 import { PainelBase } from "../../components/research/base-cientifica/PainelBase";
 import { CabecalhoDePagina } from "../../components/layout/CabecalhoDePagina";
 import { EstadoV3 } from "../../components/v3/primitivos";
 import { CaixaDeMarcar } from "../../components/ui/checkbox";
 import { useDados } from "../../hooks/useDados";
+import { PREVIA } from "../../config/env";
 import { ROTAS } from "../../config/rotas";
 import { listarDocumentos } from "../../services/api";
 import type { DocumentoResumo, StatusDocumento } from "../../types/api";
@@ -28,8 +30,20 @@ const SITUACAO: Record<StatusDocumento, { rotulo: string; ponto: string }> = {
   failed: { rotulo: "Falhou", ponto: "bg-v3-erro" },
 };
 
-function Situacao({ s }: { s: StatusDocumento }) {
-  const x = SITUACAO[s];
+/**
+ * A situação que importa a quem pesquisa: a Iris consegue ler e citar este documento? Um PDF escaneado termina o
+ * processamento ("completed") sem texto, e um em quarentena fica fora da busca: nenhum dos dois é "Indexado".
+ */
+export function situacaoDaFonte(d: Pick<DocumentoResumo, "status" | "text_extractable" | "review_status">): { rotulo: string; ponto: string } {
+  if (d.status === "completed" && d.text_extractable === false) return { rotulo: "Sem texto", ponto: "bg-v3-atencao" };
+  if (d.status === "completed" && d.review_status === "quarentena") return { rotulo: "Em quarentena", ponto: "bg-v3-atencao" };
+  return SITUACAO[d.status];
+}
+const indexado = (d: DocumentoResumo) => situacaoDaFonte(d) === SITUACAO.completed;
+
+function Situacao({ d }: { d: DocumentoResumo }) {
+  const s = d.status;
+  const x = situacaoDaFonte(d);
   return (
     <span className="inline-flex items-center gap-1.5 v3-legenda text-v3-texto-2 whitespace-nowrap">
       {s === "processing" ? <Loader2 size={13} className="v3-gira" aria-hidden="true" /> : <span aria-hidden="true" className={`inline-block size-2 rounded-full ${x.ponto}`} />}
@@ -71,7 +85,7 @@ function Fonte({ d }: { d: DocumentoResumo }) {
         <span className="hidden v3-legenda text-v3-texto-2 first-letter:uppercase md:block">{lingua ?? "—"}</span>
         <span className="hidden v3-legenda text-v3-texto-2 tabular-nums md:block">{d.page_count ? numero(d.page_count) : "—"}</span>
         <span className="col-start-2 md:col-start-auto">
-          <Situacao s={d.status} />
+          <Situacao d={d} />
         </span>
       </Link>
     </li>
@@ -82,7 +96,7 @@ function Fonte({ d }: { d: DocumentoResumo }) {
 function Resumo({ itens }: { itens: DocumentoResumo[] }) {
   const conta = (f: (d: DocumentoResumo) => boolean) => itens.filter(f).length;
   const partes: [string, number, string][] = [
-    ["Indexados", conta((d) => d.status === "completed"), "bg-v3-sucesso"],
+    ["Indexados", conta(indexado), "bg-v3-sucesso"],
     ["Em processamento", conta((d) => d.status === "processing" || d.status === "pending"), "border border-v3-texto-3"],
     ["Com falha", conta((d) => d.status === "failed"), "bg-v3-erro"],
     ["Sem texto extraível", conta((d) => d.text_extractable === false), "bg-v3-atencao"],
@@ -146,7 +160,6 @@ export function PaginaExplorar() {
   return (
     <div className="flex flex-col gap-8">
       <CabecalhoDePagina
-        rotulo="Base de conhecimento"
         titulo="Base de conhecimento"
         acoes={
           <Link to={ROTAS.acervo} className="v3-botao v3-botao-primario">
@@ -249,7 +262,11 @@ export function PaginaExplorar() {
             ) : (
               <p className="m-0 py-6 v3-corpo text-v3-texto-2">Nenhum documento corresponde à busca e aos filtros. Tente outro termo, um sobrenome ou um ano.</p>
             )}
-            <p className="m-0 mt-3 v3-legenda text-v3-texto-3">Busca nos metadados. A busca no texto completo e por evidências chega com a próxima fase (RAG híbrido).</p>
+            {PREVIA ? (
+              <p className="m-0 mt-3 v3-legenda text-v3-texto-3">Na prévia, a busca olha título, autoria e ano. A busca dentro dos textos precisa do servidor.</p>
+            ) : (
+              <BuscaNosTextos consulta={consulta} />
+            )}
           </section>
         </div>
         </div>

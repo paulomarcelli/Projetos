@@ -99,3 +99,21 @@ export interface ResumoDaBase {
   amostra: DocumentoResumo[];
   amostraCompleta: boolean;
 }
+
+/** Um trecho literal da base (`GET /search`); só os campos que a interface usa. */
+export interface TrechoDaBase {
+  chunk_id: number;
+  fonte_id: string;
+  tipo: string;
+  texto: string;
+  titulo: string;
+  veiculo: string;
+  url: string | null;
+  pagina: number | null;
+}
+
+export interface BuscaNaBase {
+  evidencia_suficiente: boolean;
+  fontes_distintas: number;
+  itens: TrechoDaBase[];
+}

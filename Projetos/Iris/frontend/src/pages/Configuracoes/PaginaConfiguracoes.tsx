@@ -131,7 +131,7 @@ export function PaginaConfiguracoes() {
   const { tema, texto, movimento, menu, chatPadrao } = usePreferencias();
   return (
     <div className="flex max-w-[60rem] flex-col gap-8">
-      <CabecalhoDePagina rotulo="Configurações" titulo="Configurações">
+      <CabecalhoDePagina titulo="Configurações">
         Aparência, leitura e preferências. Ficam guardadas neste navegador.
       </CabecalhoDePagina>
 
@@ -162,7 +162,7 @@ export function PaginaConfiguracoes() {
           <div className="w-full rounded-[8px] border border-v3-linha bg-v3-superficie p-4" role="group" aria-label="Prévia do tamanho do texto">
             <p className="m-0 mb-2 v3-rotulo text-v3-texto-3">Prévia</p>
             <p className="m-0 v3-sintese text-v3-texto">A integração tende a avançar por acordos setoriais.</p>
-            <p className="m-0 mt-1 v3-leitura text-v3-texto-2">Texto corrido em {texto === "padrao" ? 17 : texto === "confortavel" ? 19 : 21} px, títulos em Source Serif 4.</p>
+            <p className="m-0 mt-1 v3-leitura text-v3-texto-2">Texto corrido em {texto === "padrao" ? 17 : texto === "confortavel" ? 19 : 21} px. Os títulos crescem junto.</p>
           </div>
         </Linha>
         <Linha id="cfg-movimento" titulo="Movimento" descricao="Transições curtas explicam de onde as coisas vêm. Você pode desligar.">

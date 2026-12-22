@@ -278,3 +278,19 @@ function somDados(){
  o.connect(g).connect(c.destination);o.start(t);o.stop(t+.05)
  }
 }
+$('atalhos').onclick=e=>{const id=e.target.dataset.acao;if(id)$(id).click()}
+const fimAtalho=document.querySelector('[data-acao=passar]')
+const syncAtalhos=()=>{fimAtalho.disabled=$('passar').disabled}
+new MutationObserver(syncAtalhos).observe($('passar'),{attributes:true,attributeFilter:['disabled']})
+syncAtalhos()
+function ajustarLeque(){
+ const el=$('fan')
+ if(el.clientWidth)el.style.justifyContent=el.children.length*(innerWidth<616?71:89)>el.clientWidth-25?'start':'center'
+}
+new ResizeObserver(ajustarLeque).observe($('fan'))
+function moverNota(){
+ if(portal.hidden)$('abrirPortal').after(notaBotao)
+ else portal.before(notaBotao)
+}
+new MutationObserver(moverNota).observe(portal,{attributes:true,attributeFilter:['hidden']})
+moverNota()

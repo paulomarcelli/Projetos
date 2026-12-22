@@ -78,7 +78,7 @@ notaBotao.onclick=()=>{
 }
 </script>
 <div id="portal"><div class="moldura"></div><div class="poeira"></div><div class="folha" id="pagina"></div></div>
-<!--mesa--><main><div id="tabuleiro"><div id="faseAtual"></div><article><svg xmlns="http://www.w3.org/2000/svg" viewBox="100 34 694 952" id="mapa" aria-label="Mapa de Westeros">
+<!--mesa--><main><div id="tabuleiro"><div id="faseAtual"></div><nav id="atalhos"><button data-acao="abrirPortal">Menu</button><button data-acao="menos" aria-label="Diminuir mapa">−</button><button data-acao="mais" aria-label="Ampliar mapa">+</button><button data-acao="reset">Ajustar</button><button data-acao="passar">Fim do turno</button></nav><article><svg xmlns="http://www.w3.org/2000/svg" viewBox="100 34 694 952" id="mapa" aria-label="Mapa de Westeros">
 <defs>
 <radialGradient id="o"><stop stop-color="#295363"/><stop offset="1" stop-color="#0d202f"/></radialGradient>
 <pattern id="ondas" width="31" height="22" patternUnits="userSpaceOnUse"><path d="M1 4q5 -3 10 0t10 0M15 16q3 -2 7 0t7 0" stroke="#81acb1" opacity=".18" fill="none" stroke-width=".65"/></pattern>
@@ -789,7 +789,7 @@ document.addEventListener('click',e=>{
  mostrar(id,-1,naval||a.hasAttribute('data-p'))
 })
 document.addEventListener('keydown',e=>{if(e.key==='Escape')mostrar();if(e.target.matches('svg [role=button]')&&['Enter',' '].includes(e.key)){e.preventDefault();e.target.dispatchEvent(new MouseEvent('click',{bubbles:true}))}})
-function zoom(k){z=Math.min(4,Math.max(1,k));$('mapa').style.width=z*100+'%'}
+function zoom(k){const area=$('mapa').parentElement,px=area.clientWidth/2,py=area.clientHeight/2,old=z;z=Math.min(4,Math.max(1,k));$('mapa').style.width=z*100+'%';area.scrollTo((area.scrollLeft+px)*z/old-px,(area.scrollTop+py)*z/old-py)}
 $('mais').onclick=()=>zoom(z*1.35);$('menos').onclick=()=>zoom(z/1.35)
 $('reset').onclick=()=>{zoom(1);mostrar();$('mapa').parentElement.scrollTo(0,0)}
 $('mar').onclick=()=>mostrar(-1,-1,!naval)

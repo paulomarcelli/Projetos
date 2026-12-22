@@ -98,3 +98,141 @@
 #guias{filter:drop-shadow(0 1px 2px #000)}
 #portal .folha>label{background:#101923cf;border:1px solid #977447;padding:12px;width:min(310px,84vw);display:flex;justify-content:space-between}
 </style>
+<style>
+#atalhos{display:none}
+.cubo i{width:100%;height:100%;clip-path:none}
+.terraArt{width:100%;clip-path:none}
+@media(pointer:coarse),(max-width:1100px){
+ button,select,input{touch-action:manipulation}
+ button,select,#arena.real button,#baia button,#config select,#info button{min-height:44px}
+ #portal .folha{padding: max(64px,env(safe-area-inset-top)) 16px max(26px,env(safe-area-inset-bottom));gap:14px}
+ #portal .lista{max-width:100%}
+ #portal .marca{font-size:clamp(28px,7.6vw,85px);white-space:nowrap}
+ #portal .linha{font-size:12px;letter-spacing:.16em}
+ #portal .coroas{gap:1.7vw}
+ #portal .coroas svg{width:clamp(32px,10vw,74px)}
+ #portal .folha h2{font-size:clamp(26px,6vw,50px)}
+ #config{width:min(100%,680px)}
+ #config select,#pagina input{font-size:16px}
+ #config header label{display:flex;align-items:center;gap:5px}
+ #evDialog .parch{max-width:100%;flex-shrink:0}
+ #evDialog{max-height:94dvh;overscroll-behavior:contain}
+ #evDialog nav{position:sticky;bottom:0;background:#131a22;padding:6px;z-index:5}
+ #evList{max-width:100%}
+ #evList .parch{width:min(328px,86vw)}
+ #conselho{max-height:94dvh}
+ #conselho>button{min-width:45px}
+ #mao .fan{overscroll-behavior-x:contain;scroll-padding-inline:15px;padding-inline:10px}
+ #mao .mini{margin-inline:-6px}
+ #mao .mini.on{z-index:3}
+ #fan:has(.mini.on){padding-top:32px}
+ #mao button{font-size:14px}
+ #arena.real,#baia{width:min(98vw,980px);max-width:98vw;max-height:96dvh;overscroll-behavior:contain}
+ #baia #salva,#arena.real #rolarTerra{font-size:16px}
+ #tabuleiro>article{overscroll-behavior-x:contain;touch-action:pan-x pan-y pinch-zoom}
+ #tabuleiro>article:focus-within{outline:none}
+ #atalhos{display:flex;align-items:center;gap:4px;background:#0f1b27;padding:4px;border-inline:1px solid #896c40;margin:0;z-index:5}
+ #atalhos button{padding:6px;flex:1;white-space:nowrap;font-size:14px}
+ #atalhos [data-acao=mais],#atalhos [data-acao=menos]{font-size:22px;flex:0 0 44px}
+ #atalhos [data-acao=passar]{background:linear-gradient(#783727,#441d17);color:#ffe6b3}
+ #atalhos button:disabled{opacity:.55}
+ #faseAtual{position:static;font-size:15px}
+ #mao{padding:8px 3px}
+ #mao #noticia{font-size:14px}
+ #mao #recursos{font-size:15px}
+ main{display:grid;grid-template-columns:minmax(0,1fr) clamp(233px,29vw,310px);padding:10px;gap:10px;max-width:1190px}
+ main>aside{width:100%;min-width:0;padding:13px;top:6px;position:sticky;max-height:calc(100dvh - 12px);margin:0}
+ aside h1{font-size:clamp(23px,3vw,34px)}
+ #casas button{font-size:12px;gap:3px;padding:2px}
+ #casas button>svg{width:24px}
+ #reg{grid-template-columns:1fr}
+ #tabuleiro{width:100%;max-width:none}
+ #tabuleiro>article{max-height:calc(100dvh - 176px)}
+ #tabuleiro>article:has(#mapa[style]){scrollbar-width:thin}
+}
+@media(max-width:740px) and (orientation:portrait),(max-width:615px){
+ main{display:block;padding:4px}
+ main>aside{position:static;width:100%;max-height:none;margin-top:8px}
+ #faseAtual{padding:7px 4px;font-size:13px}
+ #atalhos{position:sticky;top:0}
+ #atalhos button{font-size:13px;padding:4px}
+ #tabuleiro>article{max-height:63dvh;border-width:3px}
+ #mao .mini{width:82px;height:121px;font-size:12px}
+ #mao .fan{padding-block:20px 13px}
+ #mao button{margin:2px;font-size:13px;padding:7px}
+ #reg{grid-template-columns:1fr 1fr}
+ #config>div{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px}
+ #config>div label{grid-column:1/-1;color:#e3be80;font-size:14px}
+ #config>header:nth-child(2){display:none}
+ #config>div select{width:100%;padding:4px}
+ #config>header{font-size:14px}
+ #conselho #oficiais{grid-template-columns:repeat(auto-fit,minmax(min(155px,100%),1fr))}
+ #oficiais .flip{width:100%}
+ #portal .folha{padding-inline:12px}
+ #portal .lista button{max-width:100%}
+ #arena .pares select{font-size:15px}
+ #arena.real .faixas{gap:2px}
+ #arena.real .faixas>div{font-size:17px}
+ #baia header span{font-size:12px}
+ #batalhaNome strong{font-size:14px;overflow-wrap:anywhere}
+}
+@media (orientation:landscape) and (max-height:560px) and (min-width:616px){
+ main{padding:4px;gap:5px;grid-template-columns:minmax(0,1fr) 240px}
+ #tabuleiro{display:contents}
+ #faseAtual{grid-area:1/1;padding:6px}
+ #atalhos{grid-area:2/1}
+ #tabuleiro>article{grid-area:3/1;max-height:calc(100dvh - 102px)}
+ #mao{grid-area:4/1}
+ main>aside{grid-area:1/2/5/3;top:4px}
+ #portal .coroas{margin:0}
+ #portal .coroas svg{width:48px}
+ #portal .folha{gap:8px;justify-content:safe center;padding-top:26px!important}
+ #portal .marca{font-size:12dvh}
+ #portal .folha h2{font-size:28px}
+}
+@media (orientation:landscape) and (max-height:560px){
+ #arena.real[open],#baia[open]{display:grid;grid-template-columns:minmax(0,1fr) minmax(176px,31%);gap:5px;align-content:center;height:98dvh;padding:5px;max-height:98dvh}
+ #arena.real .jogoReal{display:contents}
+ #arena.real canvas,#baia figure{grid-column:1;grid-row:2/7;align-self:center;width:100%;height:auto;max-height:calc(98dvh - 95px)!important}
+ #baia header,#batalhaNome{grid-area:1/1}
+ #batalhaNome section,#baia header span{font-size:11px;padding:3px;gap:2px}
+ #batalhaNome strong{font-size:13px}
+ #arena.real #dadosTerra,#baia #dadosMar{grid-area:2/2;min-height:36px}
+ #arena.real #fimTerra,#baia #fimMar{grid-area:1/2;align-self:center}
+ #veredito,#baia #relato{grid-area:3/2;font-size:12px;margin:1px;padding:0}
+ #arena.real #ocupacao{grid-area:4/2;font-size:0;padding:0}
+ #arena.real #ocupacao button{font-size:12px;padding:3px;margin:1px}
+ #arena.real #rolarTerra,#baia #salva{grid-area:5/2}
+ #arena.real .jogoReal>button:last-child,#baia #cais{grid-area:6/2}
+ #baia button,#arena.real button{margin:0;min-height:40px}
+ .cubo{width:clamp(21px,3.6vw,36px);padding:3px;margin:4px 1px}
+ .cubo.perde:after{font-size:20px}
+ .faixas{gap:2px}
+ .faixas>div{font-size:13px;letter-spacing:0;padding:3px 0}
+ .faixas small{font-size:11px!important}
+ .motivo{font-size:12px;padding:2px}
+ #baia #inimigo{display:none}
+}
+</style>
+<style>
+aside #nota{position:static!important;display:block;width:100%;margin:6px auto}
+@media(pointer:coarse),(max-width:1100px){
+ aside>nav:has(#mais),aside #abrirPortal{display:none}
+ #salaInfo{overflow-wrap:anywhere}
+ #atalhos button{min-width:0}
+ #mao .mini.on{transform:translateY(-10px)}
+ #mao .mini:not(.on):hover{transform:translateY(var(--y)) rotate(var(--a))}
+ #arena.real #ocupacao button{min-width:44px}
+}
+@media (orientation:landscape) and (max-height:560px){
+ #arena.real #ocupacao button{min-width:0;padding-inline:3px}
+ #arena.real #ocupacao{display:flex;justify-content:center}
+ #arena.real .jogoReal>button:last-child{min-height:40px}
+ #arena.real #fimTerra .motivo,#baia #fimMar .motivo{font-size:11px}
+}
+</style>
+<style>
+@media (min-height:561px) and (max-height:760px) and (orientation:landscape){
+ #arena.real:has(.faixas) canvas{max-height:32dvh}
+}
+</style>

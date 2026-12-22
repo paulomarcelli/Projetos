@@ -15,3 +15,7 @@ Os testes usam estados controlados, Chromium emulado e persistência simulada pa
 ## Capturas
 
 [Mapa](capturas/01-mapa.png) · [Repouso](capturas/02-repouso.png) · [Dados](capturas/03-dados.png) · [Vitória](capturas/04-vitoria.png) · [Derrota](capturas/05-derrota.png) · [Mar](capturas/06-mar.png) · [Naufrágio](capturas/07-naufragio.png) · [Celular](capturas/repouso-390.png)
+
+## Celular e tablet
+
+Execute `python3 testes/responsivo.py` após o build. O teste usa toque emulado no Chromium e alterna entre 320×568, 390×844, 844×390, 768×1024, 1024×768, 820×1180, 1180×820 e 1280×720. Foram conferidos o zoom, a largura do mapa, a abertura das duas arenas e a visibilidade dos botões com a faixa de resultado e as opções de ocupação. A altura final da batalha em 1280×720 foi ajustada e testada novamente. O teste de toque no arquivo autônomo também passou.

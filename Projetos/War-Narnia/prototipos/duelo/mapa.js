@@ -584,7 +584,7 @@ function abrirDuelo(de, para) {
     if(a.bot){
       if(conquistou)ocupar(p,de,para,maxOcupar(p,de));
       batalha=null;salvar();ctx.mostrar('mapa');
-      if(p.vencedor!=null)anunciar(a.nome+' venceu!');
+      if(p.vencedor!=null)celebrar();
       return;
     }
     if (conquistou) mostrarOcupar();
@@ -620,7 +620,7 @@ function confirmarOcupar() {
   batalha = null;
   salvar();
   ctx.mostrar('mapa');
-  if (p.vencedor !== null) anunciar(`${p.jogadores[p.vencedor].nome} venceu!`);
+  if (p.vencedor !== null) celebrar();
 }
 
 // ---------- guardar a partida neste navegador ----------
@@ -797,7 +797,9 @@ function frota(foco){
     atacar:'Desafie o bloqueio com um navio livre na outra ponta. Sem bloqueio, ataque pelo mapa.',
     remanejar:'Um navio livre leva até '+NAVAL.carga+' tropas entre portos aliados uma vez por turno.'
   };
-  d.innerHTML='<h2>Frota</h2><p>Reserva '+reserva(p,j)+' • Perdidos '+f.perdas[j]+'</p><p>'+dica[p.fase]+'</p>';
+  d.setAttribute('aria-labelledby','titulo-frota');
+  d.innerHTML='<h2 id="titulo-frota">Frota</h2><p class="contagem"><span><b>'+reserva(p,j)+'</b> na reserva</span><span><b>'+f.perdas[j]+'</b> perdidos</span></p><p>'+dica[p.fase]+'</p>';
+  const rotasNavais=document.createElement('div');rotasNavais.className='rotas-navais';d.append(rotasNavais);
   const meus=PORTOS.map((_,i)=>i).filter(i=>p.dono[PORTOS[i].territorio]===j);
   if(!meus.length)d.insertAdjacentHTML('beforeend','<p>Conquiste um território com porto para operar sua frota.</p>');
   for(const i of meus.sort((a,b)=>Number(b===foco)-Number(a===foco))){
@@ -806,7 +808,7 @@ function frota(foco){
     linha.innerHTML='<span>'+TERRITORIOS[a].nome+' → '+TERRITORIOS[b].nome+'<br><small>'+
       (f.navios[i]==null?'Sem navio':f.usados.includes(i)?'Navio usado':'Navio pronto')+' • '+
       (p.dono[b]===j?'Aliado':f.navios[i^1]!=null?'Bloqueio inimigo':'Entrada livre')+'</small></span>';
-    d.append(linha);
+    if(cmd){linha.className='pode';rotasNavais.prepend(linha)}else rotasNavais.append(linha);
     if(!cmd)continue;
     const n=cmd==='Transportar'?Math.min(NAVAL.carga,p.podeMover[a],p.exercitos[a]-1):1;
     for(let k=1;k<=n;k++){
@@ -828,7 +830,7 @@ function frota(foco){
       };
     }
   }
-  d.insertAdjacentHTML('beforeend','<button>VOLTAR</button>');
+  d.insertAdjacentHTML('beforeend','<button class="primario">VOLTAR AO MAPA</button>');
   d.lastChild.onclick=()=>d.close();d.showModal();
 }
 $('treino-mar').onclick=()=>{
@@ -836,12 +838,17 @@ $('treino-mar').onclick=()=>{
   arena(lado('ataque'),lado('defesa'));
 };
 
+/** Fim da partida: anuncia e abre a tela de vitória. */
+function celebrar(){
+  anunciar(p.jogadores[p.vencedor].nome+' venceu!');
+  abrirCronica(p.vitoriaObjetivo?'vitoria':'conquista');
+}
 function abrirCronica(tipo){
   const dlg=$('cronica'),conteudo=$('conteudo-cronica'),ver=$('revelar-meta');
   const j=jogadorDaVez(p),nome=p.jogadores[j].nome;
   const evento=tipo==='evento',privado=tipo==='objetivo';
   dlg.dataset.tipo=tipo;
-  $('tipo-cronica').textContent=evento?'Evento · Rodada '+p.rodada:privado?'Objetivo secreto':'Vitória por objetivo';
+  $('tipo-cronica').textContent=evento?'Evento · Rodada '+p.rodada:privado?'Objetivo secreto':tipo==='conquista'?'Vitória por conquista':'Vitória por objetivo';
   ver.hidden=!privado;
   const pintar=(indice,titulo,miolo)=>{
     const especial=evento&&p.evento>=24;
@@ -868,7 +875,13 @@ function abrirCronica(tipo){
       <p>${regra}</p><ul>${itens}</ul>
       <footer>${privado?'Cumpra as duas metas ao fim do turno, a partir da 2ª rodada.':esc(nome)+' venceu!'}</footer>`);
   }
-  if(evento){
+  if(tipo==='conquista'){
+    const v=p.vencedor,jog=p.jogadores[v],ts=territoriosDe(p,v),art='cair-paravel';
+    conteudo.innerHTML=`<div class="gravura" style="background-image:url(artes/${art}.webp);background-size:cover;background-position:center"></div>
+      <h2 tabindex="-1">${esc(jog.nome)} venceu</h2><div class="arabesco" aria-hidden="true">✦</div>
+      <p>${FACCOES[jog.faccao].nome} derrotou todos os outros exércitos.</p>
+      <ul class="feitos"><li><b>${ts.length}</b>territórios</li><li><b>${ts.reduce((s,t)=>s+p.exercitos[t],0)}</b>exércitos</li><li><b>${p.rodada}</b>rodadas</li></ul>`;
+  }else if(evento){
     const [titulo,efeito]=EVENTOS[p.evento];
     pintar(6+p.evento,titulo,'<p>'+efeito+'</p><footer>Até o fim da rodada '+p.rodada+'</footer>');
   }else if(privado){
@@ -900,6 +913,6 @@ function programarBot(){
       passoBot(p);avancar();return;
     }
     salvar();desenharMapa();
-    if(p.vencedor!=null)anunciar(p.jogadores[p.vencedor].nome+' venceu!');
+    if(p.vencedor!=null)celebrar();
   },780);
 }

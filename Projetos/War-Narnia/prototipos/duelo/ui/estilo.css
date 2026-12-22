@@ -501,3 +501,106 @@ body.em-partida #tela-batalha>.linha{display:none}
  #suporte #cronicas button{font-size:.83rem}
  #suporte .mao-cartas{padding-top:3.6rem}
 }
+
+
+/* ==================== TELAS ==================== */
+/* Escudos abaixo do nome do território, sem o quadro antigo atrás dos alvos. */
+#marcadores button.marcador[data-reino]{--dx:-50%;--dy:-4%;transform:translate(var(--dx),var(--dy))}
+#marcadores button.marcador[data-reino]:not([aria-disabled=true]){outline:none;box-shadow:none}
+#marcadores button.marcador[data-reino]:is(.alvo,.selecionado,.amigo,:focus-visible,:hover):not([aria-disabled=true]){transform:translate(var(--dx),var(--dy)) scale(1.16);outline:none;box-shadow:none}
+#marcadores button.marcador[data-reino]:is(.alvo,.selecionado,.amigo):not([aria-disabled=true]){filter:drop-shadow(0 0 1px #fff) drop-shadow(0 0 2px var(--luz)) drop-shadow(0 0 4px var(--luz)) drop-shadow(0 0 7px var(--luz))}
+#marcadores button.marcador[data-t=terebintia]{--dx:-112%}
+#marcadores button.marcador[data-t=montanhas-ocidentais]{--dx:18%;--dy:-22%}
+#marcadores button.marcador[data-t=porta-subterranea]{--dy:-10%}
+#rotas line{transform:translateY(26px)}
+
+/* Montes: a miniatura não cobre mais o número de cartas. */
+#suporte .monte{display:flex;align-items:center;justify-content:center;gap:14px}
+#suporte .monte .carta.mini{flex:none;box-shadow:0 2px 5px #1a0a04aa}
+#suporte .monte>span:last-child{text-align:left}
+#suporte .monte b{font-size:1.25rem}
+
+/* Títulos e textos longe da moldura. */
+.cartao p,#dlg-compras p,#painel-frota p{text-wrap:pretty}
+#tela-opcoes .cartao{gap:1.1rem}
+.volume{display:grid;grid-template-columns:9rem minmax(0,1fr);align-items:center;gap:1rem;font-size:1.05rem}
+input[type=range],input[type=checkbox]{accent-color:#8a4a18}
+.volume input{width:100%;height:1.8rem}
+.opcao{justify-content:start}
+
+/* Sorteio: a moldura fica parada e só as cartas rolam. */
+#tela-sorteio{height:100dvh;justify-content:center}
+#tela-sorteio .cartao{width:min(100%,76rem);height:min(100%,58rem);padding:clamp(2.6rem,5.4vh,4rem) clamp(2.4rem,5vw,5rem);gap:.6rem;text-align:center}
+#tela-sorteio .cartao>p{max-width:62ch;margin-inline:auto;line-height:1.45}
+#sorteio-ordem{font-weight:bold;color:#672811}
+#sorteio-maos{flex:1;min-height:0;overflow:auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,24rem),1fr));gap:12px;align-content:start;scrollbar-width:thin;scrollbar-color:#a8743a transparent;border-block:1px solid #a8743a66;padding:10px 2px}
+#sorteio-maos .mao{padding:.7rem .8rem .9rem}
+#sorteio-maos h3{margin:0 0 .6rem;text-align:left;font-size:1rem;color:#4a2414}
+#sorteio-maos .cartas{gap:.4rem;justify-content:start;display:grid;grid-template-columns:repeat(auto-fill,minmax(5.2rem,1fr))}
+#sorteio-maos .carta.mini{width:100%}
+#tela-sorteio .linha{position:static}
+
+/* Frota */
+#painel-frota[open]{width:min(94vw,46rem);max-height:94dvh;overflow:hidden;text-align:center;display:flex;flex-direction:column;align-items:center;padding:clamp(2.6rem,5vw,3.6rem) clamp(1.5rem,5vw,4rem)}
+#painel-frota h2{margin:0;text-align:center}
+#painel-frota>p{margin:.4rem auto;max-width:52ch;line-height:1.45}
+.contagem{display:flex;justify-content:center;gap:2rem}
+.contagem b{font-size:1.5rem;color:#782d10;margin-right:.3rem}
+#painel-frota>.rotas-navais{width:100%;flex:0 1 auto;min-height:0;overflow:auto;align-items:stretch;padding:2px 4px;border:0;scrollbar-width:thin;scrollbar-color:#a8743a transparent;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));gap:8px;margin:1rem 0;text-align:left}
+#painel-frota .rotas-navais>div{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin:0;padding:9px 13px;border:1px solid #a8743a77;border-radius:6px;background:#fff3d34d;line-height:1.3}
+#painel-frota .rotas-navais>.pode{background:#fff6dcd9;border-color:#94501e;box-shadow:0 1px 5px #6b3a1240}
+#painel-frota .rotas-navais small{color:#6a4630;font-size:.88rem}
+#painel-frota .rotas-navais button{min-height:38px;padding:.35rem .9rem;font-size:.92rem}
+#painel-frota>.rotas-navais:empty{display:none}
+#painel-frota>button{position:static;flex:none;margin-top:.6rem}
+
+/* Compras */
+#dlg-compras{padding:clamp(3rem,5vw,4.2rem) clamp(1.6rem,5vw,4.6rem)}
+#dlg-compras>p{text-align:center;max-width:64ch;margin-inline:auto}
+#compras-almas{font-weight:bold}
+#cronica .feitos{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#cronica .feitos li{display:block;text-align:center;border:0;padding:6px 0;background:#fff3d366;border-radius:6px}
+#cronica .feitos b{display:block;font-size:1.7rem;color:#782d10}
+
+/* Computador: a tela tem altura fixa e o mapa ocupa o que a tábua deixar. */
+@media(min-width:1001px) and (min-height:600px){
+ #tela-mapa{height:100dvh;min-height:0;margin:0 auto;padding:12px;overflow:hidden}
+ #tela-mapa .mesa{flex:1;min-height:0;margin:0;grid-template-columns:minmax(0,1fr) clamp(290px,22vw,390px);grid-template-rows:minmax(0,1fr);align-items:stretch}
+ #tela-mapa .principal{min-height:0;height:100%}
+ #tela-mapa .lateral{position:static;min-height:0;max-height:100%;overflow:auto;align-self:start;scrollbar-width:thin;scrollbar-color:#a8743a transparent}
+ #aba-mapa{flex:1;min-height:0;position:relative;container-type:size;display:grid;place-items:center}
+ .mapa-caixa{width:min(100cqw,calc(100cqh*16/9));height:auto;max-height:none;aspect-ratio:16/9}
+ .mapa{min-width:0}
+ .zoom{position:absolute;right:calc((100cqw - min(100cqw,100cqh*16/9))/2 + 10px);top:calc((100cqh - min(100cqh,100cqw*9/16))/2 + 10px);z-index:6;margin:0;flex-direction:column;gap:4px}
+ .zoom button{width:36px;min-width:0;height:34px;min-height:0;padding:0;font-size:1.1rem}
+ #ajustar{font-size:0;order:3}
+ #ajustar::before{content:"⤢";font-size:1.1rem}
+ #proxima,#frota{font-size:.88rem;padding-inline:.4rem}
+ .principal #suporte{flex:none;margin-top:10px;padding:8px 12px}
+ .principal #suporte .prateleira{padding:0;margin:0}
+ #suporte .mao-cartas{padding:2.7rem 1rem .5rem;min-height:0}
+ #suporte .mao-cartas .carta.grande{width:clamp(5rem,12.5vh,7rem)}
+ #suporte .mao-cartas .ver{min-height:24px;padding:1px 10px;font-size:.76rem}
+ #suporte .tabua{display:none}
+ #suporte #invocacoes:not([hidden]){padding:1.5rem 1rem .4rem}
+ #suporte .mao-cartas li:not(.vazio):is(:hover,:focus-within,:has(.marcada)){transform:translateY(-10px) scale(1.04)}
+ #suporte #invocacoes li:not(.vazio){width:clamp(6rem,15.5vh,10rem)}
+ #invocacoes .virar-texto{padding:.15rem 0}
+ .turno h2{font-size:clamp(1rem,1.35vw,1.35rem);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:2.6rem}
+}
+
+/* Celular: turno compacto e mais mapa. */
+@media(max-width:1000px){
+ .turno{padding-block:1rem}
+ .turno #frota,.turno #proxima{min-height:44px;padding:.35rem .5rem}
+}
+@media(max-width:600px){
+ .turno{grid-template-columns:1fr 1.5fr;gap:6px;padding:1rem 1.1rem}
+ .turno>#dica{grid-column:1/-1}
+ .turno #frota,.turno #proxima{font-size:.82rem;white-space:normal;line-height:1.15}
+ .mapa-caixa{max-height:47svh}
+ #tela-sorteio .cartao{padding:2.6rem 1.5rem}
+ #sorteio-maos .cartas{grid-template-columns:repeat(auto-fill,minmax(4.4rem,1fr))}
+ #tela-sorteio .cartao>p:not(#sorteio-ordem){display:none}
+ .volume{grid-template-columns:6.4rem minmax(0,1fr)}
+}

@@ -38,3 +38,9 @@ Ponto local com a introdução anterior em b2dae60. O pacote atual usa exclusiva
 - Passaram abertura, interface, falha, falha-mar, portos, offline, cronicas, mao-duelo, ambiente, artes, retratos e paisagens. O primeiro teste de falha-mar detectou a limitação indevida a 1600 pixels. Corrigido o cálculo, o teste de retorno e nova tentativa passou em DPR 2. Os erros de rede provocados em falha são intencionais.
 - Perfil em 1440 × 900. A amostra inicial teve 57,0 FPS, pico de 50,1 ms e dois intervalos acima de 50 ms. A execução com 50 aberturas mediu 56,2 FPS no percurso inicial e pico de 66,7 ms. Três repetições finais com navegador.py 0 mediram 54,7 / 55,3 / 55,1 FPS, picos de 149,9 / 99,9 / 100 ms e 1 / 2 / 2 intervalos acima de 50 ms. Todos os intervalos passaram de 16 ms. O gráfico usa a execução final de FPS mediano. Não há ganho comprovado nesta revisão. Sem teste em hardware físico.
 - As imagens de referência das arenas, personagens e tábua são as anteriores à rodada naval original. O comparativo do mar parte da primeira versão naval. Os retratos foram capturados em 1920 × 1080, 2560 × 1440 e 390 × 844 em DPR 2 no celular simulado. As arenas foram capturadas no percurso de 1440 × 900.
+
+## Telas de dezembro de 2026
+
+- No computador a mesa tem altura fixa e o mapa ocupa o espaço que a tábua deixar. Conferido sem rolagem em 1024 × 700, 1280 × 720, 1440 × 900 e 1920 × 1080, com a mão fechada, de território e de invocações.
+- Os escudos ficam abaixo dos nomes dos 42 territórios. A arte do mapa não mudou.
+- O sorteio rola só as cartas, a frota mostra primeiro as rotas com ação, e a vitória por conquista ganhou tela própria, conferida com uma conquista real em 1440 × 900 e 390 × 844.

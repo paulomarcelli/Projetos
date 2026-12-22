@@ -366,8 +366,8 @@
   <section id="tela-opcoes" class="tela" hidden aria-labelledby="t-opcoes">
     <div class="cartao">
       <h2 id="t-opcoes">OPÇÕES</h2>
-      <label>Música <input id="musica" type="range" min="0" max="1" step=".01" value=".32"></label>
-      <label>Efeitos sonoros <input id="efeitos" type="range" min="0" max="1" step=".01" value=".52"></label>
+      <label class="volume"><span>Música</span><input id="musica" type="range" min="0" max="1" step=".01" value=".32"></label>
+      <label class="volume"><span>Efeitos sonoros</span><input id="efeitos" type="range" min="0" max="1" step=".01" value=".52"></label>
       <fieldset class="tamanhos">
         <legend>Tamanho da letra</legend>
         <label><input type="radio" name="escala" value="0.9" />PEQUENA</label>
@@ -403,7 +403,7 @@
         <button type="button" data-n-jogadores="4" aria-pressed="false">4</button>
       </div>
       <div id="lista-jogadores"></div>
-      <label><input type="checkbox" id="navios" checked> Navios e bloqueios marítimos</label>
+      <label class="opcao"><input type="checkbox" id="navios" checked> Navios e bloqueios marítimos</label>
       <p class="aviso-erro" id="aviso-nova" role="alert"></p>
       <div class="linha"><button class="primario" id="comecar-partida">SORTEAR OS TERRITÓRIOS</button></div>
       <div class="linha"><button class="voltar" data-ir="menu">← MENU</button></div>
@@ -414,10 +414,9 @@
   <section id="tela-sorteio" class="tela" hidden aria-labelledby="t-sorteio">
     <div class="cartao">
       <h2 id="t-sorteio">SORTEIO DOS TERRITÓRIOS</h2>
-      <p>As 42 cartas de território foram embaralhadas e distribuídas. Cada carta é um território seu no mapa, com 1 exército. Depois do sorteio as cartas voltam para o baralho: nas trocas, você ganha cartas conquistando territórios.</p>
       <p class="dados-auto" id="sorteio-ordem"></p>
-      <p>Objetivos secretos distribuídos. Consulte o seu no mapa. A partir da segunda rodada, um evento afeta todos os jogadores.</p>
-      <div id="sorteio-maos" style="display:flex;flex-direction:column;gap:.9rem"></div>
+      <p>Cada carta é um território seu no mapa, com 1 exército. Depois do sorteio elas voltam para o baralho. Seu objetivo secreto espera por você na mesa.</p>
+      <div id="sorteio-maos" tabindex="0" role="region" aria-label="Territórios de cada jogador"></div>
       <div class="linha"><button class="primario" id="ir-mapa">IR PARA O MAPA</button></div>
     </div>
   </section>

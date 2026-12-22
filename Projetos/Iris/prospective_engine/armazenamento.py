@@ -3,7 +3,7 @@
 Ciclo: `criar` (estado `gerando`) → `concluir` (`pronta` ou `evidencia_insuficiente`) ou `falhar`
 (`falhou`, com um código fixo). Cada passo é uma transação curta: se o processo morrer no meio da
 geração, a linha fica em `gerando`, e quem lê a vê como `falhou` (`tempo_esgotado`) passados
-`PRAZO_DA_GERACAO`. Nada é apagado.
+`PRAZO_DA_GERACAO`. Só o dono apaga uma análise (`excluir`).
 """
 
 from __future__ import annotations
@@ -12,7 +12,7 @@ import uuid
 from dataclasses import asdict
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import func, select, update
+from sqlalchemy import delete, func, or_, select, update
 from sqlalchemy.orm import Session, load_only
 
 from database.models import ProspectiveAnalysis
@@ -79,6 +79,7 @@ def listar(
             p.id,
             p.owner,
             p.question,
+            p.scope,
             p.status,
             p.error_code,
             p.cost_usd,
@@ -102,6 +103,23 @@ def listar(
             sessao.expunge(linha)
             linha.status, linha.error_code = "falhou", "tempo_esgotado"
     return linhas
+
+
+def excluir(sessao: Session, ident: uuid.UUID, dono: str) -> bool:
+    """Apaga a análise se ela é de `dono` e não está gerando (a vencida pode ser apagada).
+
+    Apagar uma em andamento soltaria a vaga com o modelo ainda rodando. Quem chama faz o commit."""
+    p = ProspectiveAnalysis
+    apagada = sessao.scalar(
+        delete(p)
+        .where(
+            p.id == ident,
+            p.owner == dono,
+            or_(p.status != "gerando", p.created_at < _agora() - PRAZO_DA_GERACAO),
+        )
+        .returning(p.id)
+    )
+    return apagada is not None
 
 
 def em_andamento(sessao: Session) -> int:

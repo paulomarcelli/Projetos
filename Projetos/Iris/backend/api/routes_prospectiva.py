@@ -3,6 +3,7 @@
     POST /prospective/analyses          registra o pedido e gera em segundo plano → 202
     GET  /prospective/analyses/{id}     estado e resultado (?formato=prospectiva|frontend)
     GET  /prospective/analyses          lista as mais recentes (sem o resultado)
+    DELETE /prospective/analyses/{id}   apaga uma análise da própria conta
 
 SEGURANÇA: sem autenticação, como as demais. O POST gasta crédito do provedor de IA: há um teto
 por análise (`PROSPECTIVE_MAX_USD`), um limite de análises ao mesmo tempo
@@ -33,6 +34,7 @@ from database.models import ProspectiveAnalysis
 from ingestion import errors
 from ingestion.errors import ErroDocumento
 from optimizer.cache import CacheNoBanco
+from optimizer.orcamento import ANONIMO
 from optimizer.token_guard import OrcamentoExcedido
 from prospective_engine import armazenamento, servico
 from prospective_engine.esquema import AnaliseProspectiva, Delimitacao
@@ -87,6 +89,8 @@ class ResumoDaAnalise(BaseModel):
     criada_em: datetime
     concluida_em: datetime | None
     custo_usd: float
+    # Ano-limite do horizonte pedido; null nas linhas antigas sem ele.
+    horizonte_fim: int | None
 
 
 def _erro(linha: ProspectiveAnalysis) -> Erro | None:
@@ -209,8 +213,31 @@ def listar(
             criada_em=x.created_at,
             concluida_em=x.finished_at,
             custo_usd=round(x.cost_usd or 0.0, 6),
+            horizonte_fim=((x.scope or {}).get("horizonte") or {}).get("fim"),
         )
         for x in armazenamento.listar(
             sessao, limite=limite, deslocamento=deslocamento, dono=None if admin else usuario
         )
     ]
+
+
+@router.delete(
+    "/prospective/analyses/{ident}",
+    status_code=204,
+    responses=ERROS | {401: ERROS[422], 409: ERROS[422]},
+    summary="Apaga uma análise da própria conta (não tem volta)",
+)
+def excluir(sessao: SessaoDep, ident: uuid.UUID, usuario: UsuarioDep) -> None:
+    """Pede uma conta: sem sessão, quem está no mesmo IP divide o dono (`anonimo@<ip>`), e um
+    apagaria a análise do outro. A de outra pessoa dá 404, como se não existisse."""
+    if usuario.startswith(f"{ANONIMO}@") or usuario == ANONIMO:
+        raise ErroDocumento(401, "login_required", "Entre na sua conta para apagar uma análise.")
+    if armazenamento.excluir(sessao, ident, usuario):
+        sessao.commit()
+        return
+    linha = armazenamento.obter(sessao, ident)
+    if linha is None or linha.owner != usuario:
+        raise ErroDocumento(404, "analysis_not_found", "Análise não encontrada.")
+    raise ErroDocumento(
+        409, "analysis_in_progress", "A análise ainda está sendo gerada. Espere ela terminar."
+    )

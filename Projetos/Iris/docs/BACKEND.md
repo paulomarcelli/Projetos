@@ -310,7 +310,8 @@ plausibilidade sai só em palavras. Como funciona, mapeamento para o frontend e 
 |---|---|
 | `POST /prospective/analyses` | Corpo = `Delimitacao` (`pergunta` 10–500, `horizonte` {inicio, fim}, `regiao` [ids], `atores` [até 12]). Registra e gera em segundo plano → **202** com o envelope em `gerando`. 422 pedido inválido (inclusive pergunta com probabilidade em número); 429 `too_many_analyses` (mais que `PROSPECTIVE_MAX_SIMULTANEOUS` gerando); 503 `llm_not_configured`. **Gasta crédito.** |
 | `GET /prospective/analyses/{id}` | O envelope. `?formato=prospectiva` (padrão: `AnaliseProspectiva`) ou `frontend` (`ResultadoDeInvestigacao`). 404 `analysis_not_found`; 422 id ou formato inválido. |
-| `GET /prospective/analyses` | As mais recentes primeiro (`limite` 1–100, `deslocamento`), sem o resultado. |
+| `GET /prospective/analyses` | As mais recentes primeiro (`limite` 1–100, `deslocamento`), sem o resultado; traz `horizonte_fim`. |
+| `DELETE /prospective/analyses/{id}` | Apaga a análise da própria conta, sem volta → **204**. 401 `login_required` sem conta; 404 se não existe ou é de outra pessoa; 409 `analysis_in_progress` enquanto gera. |
 
 Envelope:
 

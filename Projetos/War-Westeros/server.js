@@ -3,6 +3,7 @@ function equip(s){
  s.order??=[0,1,2,3,4,5]
  s.souls??=casas.map(()=>0)
  s.hands??=casas.map(()=>[])
+ if(s.moved&&!s.available)s.available=s.exercitos.map(()=>0)
  s.trades??=0;s.pool??=0
  return s
 }
@@ -33,7 +34,7 @@ function play(s,p,q){
  check(s.local||h%s.players.length===p,'Aguarde a sua vez.')
  check(s.winner==null,'Partida encerrada.')
  if(s.pool)check(['deploy','trade','buy'].includes(q.kind),'Distribua os reforços primeiro.')
- if(s.moved)check(q.kind==='pass','Encerre seu turno.')
+ if(s.moved)check(['move','pass','transport'].includes(q.kind),'Encerre seu turno.')
  const i=q.i,j=q.j
  s.last={kind:q.kind,i,j}
  if(s.pick<6){
@@ -61,12 +62,14 @@ function play(s,p,q){
  if(won){b.casa=h;b.tropas=1;a.tropas--;retirar(j)}
  before[i].tropas-=Number(won)
  Object.assign(s.last,{red,blue,la,lb,won,h,def})
+ }else if(q.kind==='maneuver'){
+ s.moved=true;s.available=exercitos.map(e=>e.casa===h?Math.max(0,e.tropas-1):0)
  }else if(q.kind==='move'){
  const [to,num]=j
- check(Number.isInteger(i)&&Number.isInteger(to)&&Number.isInteger(num)&&num>=1&&vizinhos[i].has(to)&&exercitos[i].casa===h&&exercitos[to].casa===h&&exercitos[to].tropas&&exercitos[i].tropas>num)
- exercitos[i].tropas-=num;exercitos[to].tropas+=num;s.moved=true
+ check(Number.isInteger(i)&&Number.isInteger(to)&&s.moved&&s.available[i]>0&&num===1&&vizinhos[i].has(to)&&exercitos[i].casa===h&&exercitos[to].casa===h&&exercitos[to].tropas&&exercitos[i].tropas>num)
+ exercitos[i].tropas-=num;exercitos[to].tropas+=num;s.available[i]--
  }else if(q.kind==='pass'){
- s.moved=false
+ s.moved=false;s.available=null
  check(!s.pool,'Distribua os reforços primeiro.')
  for(let step=0;step<size;step++){s.turno++;if(aliados(active()).length)break}
  supply(s)

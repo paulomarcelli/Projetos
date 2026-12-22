@@ -41,5 +41,5 @@ s.hands[0]=[0,1,2,3,6]
 assert.throws(()=>run('trade',[0,1,3]))
 assert(validSet([0,3,6]))
 run('trade',[0,1,2]);assert.equal(s.pool,4)
-run('deploy',0,4);run('move',0,[j,1]);assert.throws(()=>run('land',0,j))
+run('deploy',0,4);run('maneuver');run('move',0,[j,1]);assert.throws(()=>run('move',j,[0,1]));assert.throws(()=>run('land',0,j))
 console.log('OK',rev)

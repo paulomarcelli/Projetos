@@ -65,6 +65,14 @@ function agirBot(){
 }
 function combinar(a){for(let i=0;i<a.length;i++)for(let j=0;j<i;j++)for(let k=0;k<j;k++){const t=[a[i],a[j],a[k]];if(motor.validSet(t))return t}}
 let marcadas=[],comprando=false,ultimaMao=-1
+let fonte=-1
+$('manobra').onclick=()=>sendNet('maneuver')
+function toqueTropa(){
+ if(!sonsAtivos||!window.AudioContext)return
+ const c=somCtx??=new AudioContext(),o=c.createOscillator(),g=c.createGain(),t=c.currentTime;c.resume()
+ o.frequency.setValueAtTime(420,t);o.frequency.exponentialRampToValueAtTime(130,t+.11);g.gain.setValueAtTime(.08,t);g.gain.exponentialRampToValueAtTime(.001,t+.11)
+ o.connect(g).connect(c.destination);o.start();o.stop(t+.12)
+}
 function mao(){
  const s=online,h=active()
  if(!s?.started||s.pick<6)return
@@ -72,10 +80,12 @@ function mao(){
  if(ultimaMao!==turno){marcadas=[];comprando=false;ultimaMao=turno}
  const a=s.hands[h],pode=minhaVez()&&!botVez()&&s.winner==null
  $('recursos').textContent=casas[h][0]+'　·　'+s.pool+' reforços　·　'+s.souls[h]+'/6 almas'
+ $('manobra').hidden=!pode||!!s.pool||!!s.moved
+ if(s.moved&&s.available?.[fonte]===0)fonte=-1
  $('lojaBtn').disabled=!pode||s.moved
  $('passar').disabled||=!!s.pool
  $('passar').textContent=s.pool?'Distribua os reforços':'Encerrar turno'
- $('noticia').textContent=s.winner!=null?'Vitória da Casa '+casas[s.winner][0]:!pode?'Aguardando '+casas[h][0]:s.pool?'Clique em um território seu para reforçar.':s.moved?'Remanejamento concluído. Encerre o turno.':'Toque em um território inimigo para atacar ou em um seu para remanejar.'
+ $('noticia').textContent=s.winner!=null?'Vitória da Casa '+casas[s.winner][0]:!pode?'Aguardando '+casas[h][0]:s.pool?'Clique em um território seu para reforçar.':s.moved?'Remanejamento · escolha uma origem e toque em vizinhos aliados.':'Ataque · escolha um território seu com 2 ou mais tropas.'
  $('fan').innerHTML=pode?a.map((id,k)=>{
  const v=(k-(a.length-1)/2)/Math.max(1,(a.length-1)/2)
  return '<button data-card="'+id+'" class="mini '+(marcadas.includes(id)?'on':'')+'" style="--a:'+v*7+'deg;--y:'+v*v*9+'px">'+nome(id)+'<i class="terraArt" style="background-image:url(cenarios/'+Math.floor(id%12/4)+'.webp);background-position:'+id%2*100+'% '+Math.floor(id%4/2)*100+'%"></i><b>'+['♞','⚔','♜'][id%3]+'</b></button>'
@@ -105,24 +115,13 @@ function cancelarCompra(){comprando=false;els.forEach(e=>e.classList.remove('com
 function mapaAcao(id){
  const s=online,h=active(),e=exercitos[id]
  if(comprando){if(id in portas&&e.casa===h&&e.tropas){cancelarCompra();sendNet('buy',id)}return}
- const box=$('decisoes')
- $('alvoNome').textContent=nome(id)
- box.textContent=casas[e.casa][0]+' · '+e.tropas+' tropa(s)'
- const button=(label,fn)=>{const b=document.createElement('button');b.textContent=label;b.onclick=()=>{$('ordemMapa').close();fn()};box.append(b)}
- if(s.pool){
- if(e.casa!==h||!e.tropas){box.textContent='Distribua seus reforços em território próprio primeiro.'}
- else{button('Colocar 1',()=>sendNet('deploy',id,1));if(s.pool>1)button('Colocar todos · '+s.pool,()=>sendNet('deploy',id,s.pool))}
- }else if(!e.tropas){for(const j of ocupantes(id))button('Ocupar de '+nome(j),()=>sendNet('occupy',id,j))}
- else if(!s.moved&&e.casa!==h){
- for(const j of vizinhos[id])if(exercitos[j].casa===h&&exercitos[j].tropas>1)button('Atacar de '+nome(j)+' · '+exercitos[j].tropas,()=>arenaReal(j,id))
- if(!box.children.length)box.append(' · Sem vizinhos seus com 2 ou mais tropas.')
- }else if(!s.moved&&e.casa===h&&e.tropas>1){
- const sel=document.createElement('select')
- for(let k=1;k<e.tropas;k++)sel.add(new Option(k+' tropa(s)',k))
- box.append(document.createElement('br'),sel,' · Encerra seus ataques')
- for(const j of vizinhos[id])if(exercitos[j].casa===h&&exercitos[j].tropas)button('Mover para '+nome(j),()=>sendNet('move',id,[j,+sel.value]))
+ if(s.pool){if(e.casa===h&&e.tropas){toqueTropa();sendNet('deploy',id,1)}return}
+ if(fonte===id){fonte=-1;mostrar();return}
+ if(fonte>=0&&vizinhos[fonte].has(id)){
+ if(s.moved&&e.casa===h&&e.tropas&&s.available[fonte]){toqueTropa();sendNet('move',fonte,[id,1]);return}
+ if(!s.moved&&e.casa!==h){if(e.tropas)arenaReal(fonte,id);else if(ocupantes(id).includes(fonte))sendNet('occupy',id,fonte);return}
  }
- $('ordemMapa').showModal()
+ if(e.casa===h&&e.tropas>1&&(!s.moved||s.available[id])){fonte=id;mostrar(id)}
 }
 let somCtx
 function efeitoSonoro(tipo){

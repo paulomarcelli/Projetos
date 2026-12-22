@@ -236,12 +236,13 @@ export function AvisoV3({ tipo = "alerta", titulo, children }: { tipo?: "alerta"
   );
 }
 
-/** Título de bloco dentro de uma página (Inter 20, v4). */
-export function TituloDeBloco({ children, id, numero, apoio, nivel = 2 }: { children: ReactNode; id?: string; numero?: string; apoio?: ReactNode; nivel?: 2 | 3 }) {
+/** Título de bloco dentro de uma página (Inter 20, v4). `discreto`: só reúne itens que têm título próprio e maior (os
+ *  grupos de cenários), numa linha com o apoio, para o nome do cenário vencer. */
+export function TituloDeBloco({ children, id, numero, apoio, nivel = 2, discreto = false }: { children: ReactNode; id?: string; numero?: string; apoio?: ReactNode; nivel?: 2 | 3; discreto?: boolean }) {
   const H = nivel === 2 ? "h2" : "h3";
   return (
-    <div className="flex flex-col gap-1">
-      <H id={id} className="m-0 flex items-baseline gap-2.5 v3-secao text-v3-texto">
+    <div className={discreto ? "flex flex-wrap items-baseline gap-x-3" : "flex flex-col gap-1"}>
+      <H id={id} className={`m-0 flex items-baseline gap-2.5 text-v3-texto ${discreto ? "v3-corpo font-semibold" : "v3-secao"}`}>
         {numero && <span className="v3-numeral text-v3-texto-3">{numero}</span>}
         {children}
       </H>

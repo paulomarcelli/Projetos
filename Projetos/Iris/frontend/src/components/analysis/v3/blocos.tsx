@@ -3,9 +3,10 @@
  * variável estratégica (3:81), cartão de incerteza crítica e linha de marcos (linha do tempo hipotética).
  */
 import { ArrowDown, ArrowUp, Minus, TrendingDown, TrendingUp, Waves } from "lucide-react";
-import type { CenarioId, IncertezaCritica, Variavel } from "../../../types/cenario";
+import type { Cenario, CenarioId, IncertezaCritica, Variavel } from "../../../types/cenario";
 import type { Sinal } from "../../../types/evento";
-import { ChipEpistemico, MarcaCenario } from "../../v3/primitivos";
+import { useResultado } from "../investigacao/contexto";
+import { ChipEpistemico, LetraCenario, MarcaCenario } from "../../v3/primitivos";
 import { useChatDaAnalise } from "./chatContexto";
 import { VerEvidencia } from "./pecas";
 import { CLASSE_CITADO, SeloCitado, useCitado } from "./visao";
@@ -148,8 +149,31 @@ export function CartaoVariavel({ v, codigo, todas }: { v: Variavel; codigo: stri
 
 // ------------------------------------------------------------------ incerteza crítica
 
+/** Um polo da incerteza e, embaixo, os cenários que nascem dele: a escolha e o futuro que ela abre na mesma caixa. */
+function Polo({ texto, cenarios }: { texto: string; cenarios: Cenario[] }) {
+  return (
+    <div className="flex flex-col justify-between gap-2.5 rounded-[10px] bg-v3-recuo px-3 py-2.5">
+      <span className="v3-legenda font-medium text-v3-texto">{texto}</span>
+      {cenarios.length > 0 && (
+        <span className="flex items-center gap-1.5">
+          <span className="sr-only">Leva ao cenário </span>
+          {cenarios.map((c) => (
+            <span key={c.id} title={`Cenário ${c.id}: ${c.nome}`}>
+              <LetraCenario id={c.id} tamanho={24} />
+              <span className="sr-only">{c.id} </span>
+            </span>
+          ))}
+        </span>
+      )}
+    </div>
+  );
+}
+
 export function CartaoIncerteza({ i, codigo, detalhada = false }: { i: IncertezaCritica; codigo: string; detalhada?: boolean }) {
   const { focar } = useChatDaAnalise();
+  const { r } = useResultado();
+  const no = (polo: 0 | 1) => r.cenarios.filter((c) => c.posicao[i.id] === polo);
+  const soltos = r.cenarios.filter((c) => c.posicao[i.id] === null);
   // v4: a incerteza é marcada pela cor de atenção (o mesmo token de hipótese, separada pela forma: ≈) e os dois polos
   // ficam lado a lado em caixas iguais, para a escolha ler como escolha.
   return (
@@ -164,21 +188,26 @@ export function CartaoIncerteza({ i, codigo, detalhada = false }: { i: Incerteza
         {detalhada && <p className="m-0 v3-corpo text-v3-texto-2">{i.pergunta}</p>}
       </div>
       <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-stretch gap-2">
-        <span className="rounded-[10px] bg-v3-recuo px-3 py-2 v3-legenda text-v3-texto">{i.polos[0]}</span>
+        <Polo texto={i.polos[0]} cenarios={no(0)} />
         <span aria-hidden="true" className="self-center v3-dados text-v3-texto-3">
           ou
         </span>
-        <span className="rounded-[10px] bg-v3-recuo px-3 py-2 v3-legenda text-v3-texto">{i.polos[1]}</span>
+        <Polo texto={i.polos[1]} cenarios={no(1)} />
       </div>
-      {detalhada && (
-        <div className="flex flex-wrap items-baseline gap-x-2 v3-legenda text-v3-texto-2">
-          <span>{i.porQue.texto}</span>
-          {i.porQue.evidencias?.length ? <VerEvidencia evidencias={i.porQue.evidencias} rotulo="Fonte" /> : null}
-        </div>
+      {soltos.length > 0 && (
+        <p className="m-0 v3-legenda text-v3-texto-2">
+          {soltos.length === 1 ? `O cenário ${soltos[0].id} não depende desta escolha.` : `Os cenários ${soltos.map((c) => c.id).join(" e ")} não dependem desta escolha.`}
+        </p>
       )}
-      <button type="button" onClick={() => focar({ tipo: "fator", rotulo: `${codigo} ${i.nome}` })} className="mt-auto min-h-11 w-fit v3-legenda text-v3-texto-3 hover:text-v3-acao hover:underline print:hidden">
-        Perguntar sobre esta incerteza
-      </button>
+      {detalhada && (
+        <p className="m-0 v3-legenda text-v3-texto-2">{i.porQue.texto}</p>
+      )}
+      <div className="mt-auto flex flex-wrap items-center gap-x-5 gap-y-1">
+        {detalhada && i.porQue.evidencias?.length ? <VerEvidencia evidencias={i.porQue.evidencias} rotulo="Fonte" /> : null}
+        <button type="button" onClick={() => focar({ tipo: "fator", rotulo: `${codigo} ${i.nome}` })} className="hz-alvo v3-legenda text-v3-texto-2 hover:text-v3-acao hover:underline print:hidden">
+          Perguntar sobre esta incerteza
+        </button>
+      </div>
     </li>
   );
 }

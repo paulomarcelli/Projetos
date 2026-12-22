@@ -44,8 +44,8 @@ export const SECOES: Record<Parada, { titulo: string; apoio: string }> = {
 function Secao({ id, numero, children }: { id: Parada; numero: number; children: ReactNode }) {
   const s = SECOES[id];
   return (
-    <section id={`secao-${id}`} aria-labelledby={`titulo-${id}`} data-parada={id} className={`scroll-mt-4 ${numero > 1 ? "border-t border-v3-linha pt-12" : ""}`}>
-      <header className="mb-8 flex flex-col gap-2">
+    <section id={`secao-${id}`} aria-labelledby={`titulo-${id}`} data-parada={id} className={`scroll-mt-4 ${numero > 1 ? "border-t border-v3-linha pt-10 sm:pt-12" : ""}`}>
+      <header className="mb-6 flex flex-col gap-2">
         <h2 id={`titulo-${id}`} className="m-0 hz-titulo-secao text-v3-texto">
           {s.titulo}
         </h2>
@@ -230,7 +230,7 @@ export function PainelDaAnalise({
               <AvisoDeIA className="mt-12" />
             </div>
           ) : (
-            <div className="flex flex-col gap-16">
+            <div className="flex flex-col gap-12 sm:gap-14">
               <header className="flex flex-col gap-3">
                 <p className="m-0 v3-legenda text-v3-texto-3">
                   Investigação prospectiva · horizonte {r.horizonte.inicio}–{r.horizonte.fim} · atualizada em {dataCurtaDaAnalise(r.atualizadoEm)}

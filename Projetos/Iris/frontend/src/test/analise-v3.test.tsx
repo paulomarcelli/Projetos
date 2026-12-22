@@ -303,7 +303,7 @@ describe("exploração do cenário (camadas 2 e 3)", () => {
 
   it("o cenário de referência diz que é a referência e lista as tendências que continuam", () => {
     cenario(cenarioDeReferencia(r)!.id);
-    expect(screen.getByText("Cenário de referência · continuidade das tendências")).toBeInTheDocument();
+    expect(screen.getByText("Cenário de referência · tendencial")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /Tendências pesadas que continuam/ })).toBeInTheDocument();
   });
 

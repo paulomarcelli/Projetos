@@ -26,6 +26,7 @@ import {
   impactosPorDimensao,
   marcosDoCenario,
   papelDoCenario,
+  poloCurto,
   rompeComReferencia,
   sinaisDoCenario,
 } from "./prospectiva";
@@ -38,10 +39,20 @@ function MiniMatriz({ r, c }: { r: ResultadoDeInvestigacao; c: Cenario }) {
   const naCelula = (x: 0 | 1, y: 0 | 1) =>
     r.cenarios.filter((k) => (k.posicao[i1.id] === null || k.posicao[i1.id] === x) && (k.posicao[i2.id] === null || k.posicao[i2.id] === y)).map((k) => k.id);
   return (
-    <figure className="m-0 flex flex-col gap-1.5" aria-label={`Matriz das incertezas ${i1.nome} e ${i2.nome}`}>
-      <div className="grid grid-cols-2 gap-1.5">
-        {([0, 1] as const).flatMap((y) =>
-          ([0, 1] as const).map((x) => {
+    <figure className="m-0 flex w-fit flex-col gap-2" aria-label={`Matriz das incertezas ${i1.nome} e ${i2.nome}`}>
+      {/* cada eixo leva o próprio polo: não é preciso decifrar "colunas: I1 · linhas: I2" */}
+      <div className="grid grid-cols-[auto_5rem_5rem] items-center gap-1.5">
+        <span />
+        {([0, 1] as const).map((x) => (
+          <span key={x} className="v3-legenda text-v3-texto-2">
+            {poloCurto(i1.polos[x])}
+          </span>
+        ))}
+        {([0, 1] as const).flatMap((y) => [
+          <span key={`l${y}`} className="pr-1.5 v3-legenda text-v3-texto-2">
+            {poloCurto(i2.polos[y])}
+          </span>,
+          ...([0, 1] as const).map((x) => {
             const ids = naCelula(x, y);
             const meu = ids.includes(c.id);
             return (
@@ -58,11 +69,9 @@ function MiniMatriz({ r, c }: { r: ResultadoDeInvestigacao; c: Cenario }) {
               </div>
             );
           }),
-        )}
+        ])}
       </div>
-      <figcaption className="max-w-[10.5rem] v3-legenda text-v3-texto-3">
-        Colunas: I1 · linhas: I2. Cenário que ignora um eixo ocupa a linha ou coluna inteira.
-      </figcaption>
+      <figcaption className="v3-legenda text-v3-texto-2">Colunas: I1. Linhas: I2.</figcaption>
     </figure>
   );
 }
@@ -100,8 +109,8 @@ function Consequencias({ r, c }: { r: ResultadoDeInvestigacao; c: Cenario }) {
         const lista = impactos[d.id];
         const [principal, ...resto] = lista;
         const linha = (
-          <div className="grid items-baseline gap-x-6 gap-y-1 py-3.5 sm:grid-cols-[12rem_minmax(0,1fr)_auto]">
-            <span className="v3-rotulo text-v3-texto-3">{d.nome}</span>
+          <div className="grid items-baseline gap-x-6 gap-y-1 py-3 sm:grid-cols-[12rem_minmax(0,1fr)_auto]">
+            <span className="v3-legenda font-medium text-v3-texto-2">{d.nome}</span>
             <span className="v3-corpo text-v3-texto">{principal ? principal.texto : <span className="text-v3-texto-3">Sem mudança identificada na análise.</span>}</span>
             {resto.length > 0 && (
               <span className="flex items-center gap-1 v3-legenda text-v3-texto-3">
@@ -160,19 +169,19 @@ function Atores({ r, c }: { r: ResultadoDeInvestigacao; c: Cenario }) {
                   aria-pressed={ativo}
                   onClick={() => focar({ tipo: "ator", rotulo: a.nome, cenario: c.id })}
                   className={`grid w-full gap-x-4 gap-y-1 px-4 py-3 text-left sm:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_minmax(0,1.4fr)] ${
-                    ativo ? "border-l-[3px] border-v3-acao bg-v3-acao-suave" : "hover:bg-v3-recuo"
+                    ativo ? "bg-v3-acao-suave" : "hover:bg-v3-recuo"
                   }`}
                 >
-                  <span className="v3-legenda font-medium text-v3-texto">{a.nome}</span>
-                  <span className="v3-legenda text-v3-texto-2">{a.papel}</span>
-                  <span className="v3-legenda text-v3-texto">{a.implicacoes[c.id]}</span>
+                  <span className="v3-corpo font-medium text-v3-texto">{a.nome}</span>
+                  <span className="v3-legenda text-v3-texto-2 sm:pt-0.5">{a.papel}</span>
+                  <span className="v3-corpo text-v3-texto">{a.implicacoes[c.id]}</span>
                 </button>
               </li>
             );
           })}
         </ul>
       </div>
-      <p className="m-0 v3-legenda text-v3-texto-3">Clique numa linha para levá-la ao chat como contexto.</p>
+      <p className="m-0 v3-legenda text-v3-texto-2">Escolha um ator para perguntar sobre ele no chat.</p>
     </>
   );
 }
@@ -198,12 +207,12 @@ export function ModulosDoCenario({ id }: { id: CenarioId }) {
     <article className="flex flex-col gap-8" data-cenario={c.id}>
       <nav aria-label="Trilha do cenário" className="flex flex-wrap items-center gap-2 v3-legenda">
         {visao ? (
-          <button type="button" onClick={visao.voltarFuturos} className="inline-flex min-h-11 items-center gap-1 v3-link md:min-h-0">
+          <button type="button" onClick={visao.voltarFuturos} className="inline-flex min-h-11 items-center gap-1 v3-link md:min-h-6">
             <ChevronLeft size={16} aria-hidden="true" />
             Futuros
           </button>
         ) : (
-          <Link to={ROTAS.parada(r.id, "futuros")} className="inline-flex items-center gap-1 v3-link">
+          <Link to={ROTAS.parada(r.id, "futuros")} className="inline-flex min-h-11 items-center gap-1 v3-link md:min-h-6">
             <ChevronLeft size={16} aria-hidden="true" />
             Futuros
           </Link>
@@ -221,14 +230,20 @@ export function ModulosDoCenario({ id }: { id: CenarioId }) {
         <p className="m-0 flex flex-wrap items-center gap-2.5">
           <LetraCenario id={c.id} />
           <span className={`v3-rotulo ${COR_CENARIO[c.id].texto}`}>
-            Cenário {c.id} · {papelDoCenario(r, c)}
+            {papelDoCenario(r, c)}
           </span>
         </p>
         {/* h1 desta visão (M6): no lugar do cenário, o cabeçalho editorial da investigação não aparece. */}
-        <h1 tabIndex={-1} data-titulo-cenario className="m-0 v3-titulo text-v3-texto outline-none">
+        <h1 tabIndex={-1} data-titulo-cenario className="m-0 hz-titulo-secao text-v3-texto outline-none">
           <span className="sr-only">Cenário {c.id} ·</span> {c.nome}
         </h1>
-        <p className="m-0 v3-leitura text-v3-texto-2">{c.sintese}</p>
+        <p className="m-0 max-w-[var(--v4-leitura,68ch)] v3-leitura text-v3-texto">{c.sintese}</p>
+        {/* O papel do cenário numa frase (antes, uma caixa com fio lateral repetia o rótulo de cima). */}
+        <p className="m-0 max-w-[var(--v4-leitura,68ch)] v3-corpo text-v3-texto-2">
+          {referencia
+            ? "Os cenários alternativos partem daqui e mostram o que se rompe."
+            : `${ref ? `Rompe com o cenário de referência (${ref.id} · ${ref.nome}). ` : ""}É uma hipótese construída a partir das incertezas críticas, não uma previsão.`}
+        </p>
         <p className="m-0 flex flex-wrap gap-x-4 gap-y-1">
           <Plausibilidade c={c} />
           {c.incertezas.length > 0 && <span className="v3-legenda text-v3-texto-2">Depende de: {c.incertezas.join("; ")}</span>}
@@ -252,23 +267,7 @@ export function ModulosDoCenario({ id }: { id: CenarioId }) {
         </nav>
       </header>
 
-      <div className="flex max-w-[48rem] flex-col gap-0.5 border-l-2 border-v3-linha-forte pl-4">
-        {referencia ? (
-          <>
-            <p className="m-0 v3-corpo font-medium text-v3-texto">Cenário de referência · continuidade das tendências</p>
-            <p className="m-0 v3-legenda text-v3-texto-2">Os cenários alternativos partem daqui e mostram o que se rompe.</p>
-          </>
-        ) : ref ? (
-          <>
-            <p className="m-0 v3-corpo font-medium text-v3-texto">Futuro alternativo: rompe com o cenário de referência ({ref.id} · {ref.nome})</p>
-            <p className="m-0 v3-legenda text-v3-texto-2">É uma hipótese construída a partir das incertezas críticas, não uma previsão.</p>
-          </>
-        ) : (
-          <p className="m-0 v3-legenda text-v3-texto-2">É uma hipótese construída a partir das incertezas críticas, não uma previsão.</p>
-        )}
-      </div>
-
-      <div ref={corpo} className="flex flex-col gap-10">
+      <div ref={corpo} className="flex flex-col gap-8 sm:gap-9">
         <Modulo id="origem" titulo="De onde vem este cenário" apoio="Combinação de hipóteses sobre as incertezas críticas.">
           <div className="flex flex-col gap-5 md:flex-row md:items-start">
             <ul className="m-0 flex flex-1 list-none flex-col gap-2 p-0">
@@ -287,37 +286,49 @@ export function ModulosDoCenario({ id }: { id: CenarioId }) {
 
         <Modulo id="rompe" apoio={referencia ? apoioComTipo("O que segue igual no cenário de referência.", tipoUnico(c.tendencias)) : undefined} titulo={referencia ? "Tendências pesadas que continuam" : ref ? `O que se rompe em relação ao tendencial (${ref.id})` : "O que se rompe: sem cenário tendencial marcado"}>
           {referencia ? (
-            <ul className="m-0 flex list-none flex-col gap-4 p-0">
+            <ul className="m-0 flex list-none flex-col gap-2 p-0">
               {c.tendencias.map((t) => (
                 <li key={t.texto}>
-                  <AfirmacaoComEvidencia a={t} semTipo={!!tipoUnico(c.tendencias)} />
+                  <AfirmacaoComEvidencia a={t} semTipo={!!tipoUnico(c.tendencias)} emLinha />
                 </li>
               ))}
             </ul>
           ) : rompe.length ? (
-            <div className="overflow-x-auto rounded-[14px] border border-v3-linha">
-              <table className="w-full min-w-[34rem] border-collapse text-left">
-                <thead className="bg-v3-recuo">
-                  <tr>
-                    <th scope="col" className="px-4 py-2.5 v3-rotulo font-medium text-v3-texto-3">
+            <div className="@container">
+              {/* mesma peça da comparação por região: no painel estreito, as linhas viram blocos e a coluna deste cenário
+                  não fica escondida atrás da rolagem lateral */}
+              <table role="table" className="hz-comparacao">
+                <thead role="rowgroup">
+                  <tr role="row">
+                    <th role="columnheader" scope="col">
                       Elemento
                     </th>
-                    <th scope="col" className="px-4 py-2.5 v3-rotulo font-medium text-v3-texto-3">
+                    <th role="columnheader" scope="col">
                       No tendencial ({ref?.id})
                     </th>
-                    <th scope="col" className={`px-4 py-2.5 v3-rotulo font-medium ${COR_CENARIO[c.id].texto}`}>
-                      Neste cenário ({c.id})
+                    <th role="columnheader" scope="col">
+                      <span className={COR_CENARIO[c.id].texto}>Neste cenário ({c.id})</span>
                     </th>
                   </tr>
                 </thead>
-                <tbody>
+                <tbody role="rowgroup">
                   {rompe.map((x) => (
-                    <tr key={x.elemento + x.cenario} className="border-t border-v3-linha align-top">
-                      <th scope="row" className="px-4 py-3 v3-legenda font-normal text-v3-texto">
+                    <tr key={x.elemento + x.cenario} role="row">
+                      <th role="rowheader" scope="row">
                         {x.elemento}
                       </th>
-                      <td className="px-4 py-3 v3-legenda text-v3-texto-2">{x.referencia}</td>
-                      <td className="px-4 py-3 v3-legenda font-medium text-v3-texto">{x.cenario}</td>
+                      <td role="cell" className="hz-comparacao-base">
+                        <span aria-hidden="true" className={`hz-comparacao-letra ${ref ? COR_CENARIO[ref.id].texto : ""}`}>
+                          {ref?.id}
+                        </span>
+                        {x.referencia}
+                      </td>
+                      <td role="cell">
+                        <span aria-hidden="true" className={`hz-comparacao-letra ${COR_CENARIO[c.id].texto}`}>
+                          {c.id}
+                        </span>
+                        {x.cenario}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -329,10 +340,10 @@ export function ModulosDoCenario({ id }: { id: CenarioId }) {
         </Modulo>
 
         <Modulo id="premissas" titulo="Premissas" apoio={apoioComTipo("O que este cenário supõe verdadeiro.", tipoUnico(c.premissas))}>
-          <ul className="m-0 flex list-none flex-col gap-4 p-0">
+          <ul className="m-0 flex list-none flex-col gap-2 p-0">
             {c.premissas.map((p) => (
               <li key={p.texto}>
-                <AfirmacaoComEvidencia a={p} semTipo={!!tipoUnico(c.premissas)} />
+                <AfirmacaoComEvidencia a={p} semTipo={!!tipoUnico(c.premissas)} emLinha />
               </li>
             ))}
           </ul>

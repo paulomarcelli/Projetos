@@ -160,6 +160,13 @@ export function impactosPorDimensao(r: ResultadoDeInvestigacao, c: Cenario): Rec
   return saida;
 }
 
+/** As regiões de que pelo menos dois cenários falam, na ordem em que aparecem: só elas dão comparação lado a lado. */
+export function regioesComparaveis(r: ResultadoDeInvestigacao): string[] {
+  const vezes = new Map<string, number>();
+  for (const c of r.cenarios) for (const g of new Set(c.consequencias.map((q) => q.regiao))) vezes.set(g, (vezes.get(g) ?? 0) + 1);
+  return [...vezes].filter(([, n]) => n > 1).map(([g]) => g);
+}
+
 // ------------------------------------------------------------------ evidências e fontes
 
 export interface Indices {

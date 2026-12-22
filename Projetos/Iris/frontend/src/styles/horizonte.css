@@ -925,3 +925,130 @@
   font-weight: 500;
   line-height: 1.2;
 }
+
+/* ==================================================================
+   Rodada de hierarquia e densidade (Sofia, 22/12/2026; design-system-v3 §31)
+   ================================================================== */
+
+/* ---- Barra do topo: a trilha começa na mesma linha vertical do conteúdo (coluna de 75rem + margens da página) */
+.iris-v3 .hz-topo-alinhado {
+  padding-left: max(1rem, env(safe-area-inset-left));
+  padding-right: max(1rem, env(safe-area-inset-right));
+}
+@media (min-width: 1024px) {
+  .iris-v3 .hz-topo-alinhado {
+    padding-inline: max(3rem, calc((100% - var(--container-editorial)) / 2 + 2rem));
+  }
+}
+
+/* ---- Alvo dos links curtos: 24 px de altura sempre e, no toque, ~44 px de área sem empurrar o texto */
+.iris-v3 .hz-alvo {
+  position: relative;
+  min-height: 24px;
+}
+@media (pointer: coarse) {
+  .iris-v3 .hz-alvo::after {
+    content: "";
+    position: absolute;
+    inset: -10px -6px;
+  }
+}
+
+/* ---- Nome do cenário: 24 px, entre a seção (30) e o bloco (20). É o que a pessoa veio ler. */
+.iris-v3 .hz-nome-cenario {
+  font-family: var(--font-interface);
+  font-size: calc(1.5rem * var(--escala-titulo));
+  font-weight: 560;
+  line-height: 1.2;
+  letter-spacing: -0.022em;
+  text-wrap: balance;
+}
+
+/* ---- Linha de par: o que identifica (data, ator) e o que se lê, na mesma grade em toda lista da análise */
+.iris-v3 .hz-linha-par {
+  display: grid;
+  grid-template-columns: minmax(0, 12.5rem) minmax(0, 1fr);
+  align-items: baseline;
+  gap: 2px 24px;
+  padding-block: 10px;
+  border-top: 1px solid var(--color-v3-linha);
+}
+@media (max-width: 639px) {
+  .iris-v3 .hz-linha-par {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ---- Os futuros lado a lado, por região */
+.iris-v3 .hz-comparacao {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  text-align: left;
+  font-size: calc(0.9375rem * var(--escala-texto));
+  line-height: 1.5;
+}
+.iris-v3 .hz-comparacao th,
+.iris-v3 .hz-comparacao td {
+  padding: 12px 20px 12px 0;
+  border-top: 1px solid var(--color-v3-linha);
+  vertical-align: top;
+  color: var(--color-v3-texto);
+  font-weight: 400;
+}
+.iris-v3 .hz-comparacao thead th {
+  border-top: 0;
+  font-weight: 600;
+  color: var(--color-v3-texto-2);
+}
+.iris-v3 .hz-comparacao thead th:first-child {
+  width: 20%;
+  vertical-align: middle;
+}
+.iris-v3 .hz-comparacao tbody th {
+  font-weight: 600;
+}
+.iris-v3 .hz-comparacao tbody td.hz-comparacao-base {
+  color: var(--color-v3-texto-2);
+}
+.iris-v3 .hz-comparacao tbody tr:last-child > * {
+  border-bottom: 1px solid var(--color-v3-linha);
+}
+.iris-v3 .hz-comparacao-letra {
+  display: none;
+}
+@container (max-width: 639px) {
+  .iris-v3 .hz-comparacao,
+  .iris-v3 .hz-comparacao tbody {
+    display: block;
+  }
+  .iris-v3 .hz-comparacao thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .iris-v3 .hz-comparacao tbody tr {
+    display: block;
+    padding-block: 14px;
+    border-top: 1px solid var(--color-v3-linha);
+  }
+  .iris-v3 .hz-comparacao tbody th,
+  .iris-v3 .hz-comparacao tbody td,
+  .iris-v3 .hz-comparacao tbody tr:last-child > * {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    padding: 0;
+    border: 0;
+  }
+  .iris-v3 .hz-comparacao tbody td,
+  .iris-v3 .hz-comparacao tbody tr:last-child > td {
+    grid-template-columns: 1.5rem minmax(0, 1fr);
+    margin-top: 6px;
+  }
+  .iris-v3 .hz-comparacao-letra {
+    display: block;
+    font-weight: 600;
+  }
+}

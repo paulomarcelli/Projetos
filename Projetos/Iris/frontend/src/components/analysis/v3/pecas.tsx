@@ -206,7 +206,7 @@ export function VerEvidencia({ evidencias, rotulo = "Ver evidência", perguntar 
   const fontes = numerosDasFontes(ix, evidencias);
   return (
     <>
-      <button type="button" aria-expanded={aberto} aria-controls={id} onClick={() => setAberto((v) => !v)} className="inline-flex items-center gap-1 v3-link v3-legenda">
+      <button type="button" aria-expanded={aberto} aria-controls={id} onClick={() => setAberto((v) => !v)} className="hz-alvo inline-flex items-center gap-1 v3-link v3-legenda">
         {rotulo}
         {fontes.length > 0 && <span className="v3-dados">{fontes.map((f) => `[${f.n}]`).join(" ")}</span>}
         <ChevronDown size={14} aria-hidden="true" className={`transition-transform duration-150 ${aberto ? "rotate-180" : ""}`} />
@@ -253,8 +253,17 @@ export function VerEvidencia({ evidencias, rotulo = "Ver evidência", perguntar 
 }
 
 /** Uma afirmação com o chip epistêmico e a evidência inline. */
-/** `semTipo`: quando o bloco já diz o tipo de todas (ex.: "são inferências da análise"), o selo não se repete em cada item. */
-export function AfirmacaoComEvidencia({ a, numero, semTipo = false }: { a: Afirmacao; numero?: string; semTipo?: boolean }) {
+/** `emLinha`: com largura, a evidência fica à direita da frase, na mesma linha (listas longas ocupam metade da altura).
+ *  `semTipo`: quando o bloco já diz o tipo de todas (ex.: "são inferências da análise"), o selo não se repete em cada item. */
+export function AfirmacaoComEvidencia({ a, numero, semTipo = false, emLinha = false }: { a: Afirmacao; numero?: string; semTipo?: boolean; emLinha?: boolean }) {
+  const evidencia = a.evidencias?.length ? <VerEvidencia evidencias={a.evidencias} perguntar={{ rotulo: a.texto.slice(0, 80) }} /> : null;
+  if (emLinha && semTipo)
+    return (
+      <div className="flex flex-wrap items-baseline gap-x-6 gap-y-1">
+        <p className="m-0 min-w-[min(100%,22rem)] flex-1 v3-corpo text-v3-texto">{a.texto}</p>
+        {evidencia}
+      </div>
+    );
   return (
     <div className="flex gap-3">
       {numero && <span className="w-6 shrink-0 pt-1 v3-numeral text-v3-texto-3">{numero}</span>}
@@ -262,7 +271,7 @@ export function AfirmacaoComEvidencia({ a, numero, semTipo = false }: { a: Afirm
         <p className="m-0 v3-corpo text-v3-texto">{a.texto}</p>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           {!semTipo && <ChipEpistemico tipo={a.tipo} />}
-          {a.evidencias?.length ? <VerEvidencia evidencias={a.evidencias} perguntar={{ rotulo: a.texto.slice(0, 80) }} /> : null}
+          {evidencia}
         </div>
       </div>
     </div>

@@ -18,6 +18,7 @@ import { useChatDaAnalise } from "./chatContexto";
 import { CLASSE_CITADO, SeloCitado, useCitado, useVisao } from "./visao";
 import { atoresCentrais } from "../conversa/complementos";
 import { rolarAte } from "../../../utils/movimento";
+import { ComparacaoPorRegiao } from "./ComparacaoPorRegiao";
 import { AfirmacaoComEvidencia, ConfiancaEHorizonte, Expansivel, Plausibilidade, VerEvidencia } from "./pecas";
 import {
   cenarioDeReferencia,
@@ -26,6 +27,7 @@ import {
   geradoPor,
   papelDoCenario,
   poloCurto,
+  regioesComparaveis,
   rompeComReferencia,
 } from "./prospectiva";
 
@@ -44,7 +46,7 @@ export function ParadaEntender({ semConversa = false }: { semConversa?: boolean 
   const tipoUnico = achados.length > 0 && achados.every((a) => a.tipo === achados[0].tipo) ? achados[0].tipo : null;
   const alertas = r.limitacoes.slice(0, 2);
   return (
-    <div className="flex flex-col gap-12">
+    <div className="flex flex-col gap-10 sm:gap-12">
       <section aria-labelledby="em-jogo" className="v3-destaque-conclusao flex flex-col gap-4 rounded-[16px] border border-v3-linha-forte bg-v3-superficie p-5 sm:p-7">
         <p className="m-0 flex flex-wrap items-center gap-3">
           <span id="em-jogo" className="v3-rotulo text-v3-acao">
@@ -90,8 +92,8 @@ export function ParadaEntender({ semConversa = false }: { semConversa?: boolean 
           </TituloDeBloco>
           <ol className="m-0 flex list-none flex-col divide-y divide-v3-linha border-y border-v3-linha p-0">
             {achados.map((a) => (
-              <li key={a.texto} className="py-4">
-                <AfirmacaoComEvidencia a={a} semTipo={tipoUnico === "inferencia"} />
+              <li key={a.texto} className="py-3.5">
+                <AfirmacaoComEvidencia a={a} semTipo={tipoUnico === "inferencia"} emLinha />
               </li>
             ))}
           </ol>
@@ -135,44 +137,46 @@ function ConjunturaEAtores() {
       <TituloDeBloco id="conjuntura" nivel={3} apoio="O ponto de partida: o que já aconteceu e quem pode mudar o rumo.">
         Conjuntura e atores
       </TituloDeBloco>
-      <div className="grid gap-x-10 gap-y-8 md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
-        <div className="flex flex-col gap-4">
-          {r.avisoDeContexto?.texto && (
-            <div className="flex flex-col gap-2">
-              <p className="m-0 v3-leitura text-v3-texto">{r.avisoDeContexto.texto}</p>
-              {r.avisoDeContexto.evidencias?.length ? <VerEvidencia evidencias={r.avisoDeContexto.evidencias} rotulo="Fonte" /> : null}
-            </div>
-          )}
-          {recentes.length > 0 && (
-            <ol aria-label="Acontecimentos recentes" className="m-0 flex list-none flex-col p-0">
-              {recentes.map((e) => (
-                <li key={e.id} className="grid grid-cols-[5.5rem_minmax(0,1fr)] gap-x-3 border-t border-v3-linha py-2.5">
-                  <span className="v3-dados text-v3-texto-3">{e.data}</span>
-                  <span className="v3-legenda text-v3-texto-2">{e.texto}</span>
-                </li>
-              ))}
-            </ol>
-          )}
+      {r.avisoDeContexto?.texto && (
+        <div className="flex max-w-[var(--v4-leitura,68ch)] flex-col items-start gap-1">
+          <p className="m-0 v3-leitura text-v3-texto">{r.avisoDeContexto.texto}</p>
+          {r.avisoDeContexto.evidencias?.length ? <VerEvidencia evidencias={r.avisoDeContexto.evidencias} rotulo="Fonte" /> : null}
         </div>
-        {atores.length > 0 && (
-          <div className="flex flex-col gap-2">
-            <p className="m-0 v3-rotulo text-v3-texto-3">Atores mais envolvidos</p>
-            <ul className="m-0 flex list-none flex-col p-0">
-              {atores.map((a) => (
-                <li key={a.id} className="flex flex-col gap-0.5 border-t border-v3-linha py-2.5">
-                  <span className="v3-corpo font-medium text-v3-texto">{a.nome}</span>
-                  <span className="line-clamp-2 v3-legenda text-v3-texto-2">{a.papel}</span>
-                </li>
-              ))}
-            </ul>
+      )}
+      {/* Datas e atores na mesma grade: o que identifica à esquerda, o que se lê à direita, uma linha por item. */}
+      {recentes.length > 0 && (
+        <div className="flex flex-col gap-1.5">
+          <p className="m-0 v3-rotulo text-v3-texto-2">Acontecimentos recentes</p>
+          <ol aria-label="Acontecimentos recentes" className="m-0 flex list-none flex-col p-0">
+            {recentes.map((e) => (
+              <li key={e.id} className="hz-linha-par">
+                <span className="v3-legenda text-v3-texto-2 tabular-nums">{e.data}</span>
+                <span className="v3-corpo text-v3-texto">{e.texto}</span>
+              </li>
+            ))}
+          </ol>
+        </div>
+      )}
+      {atores.length > 0 && (
+        <div className="flex flex-col gap-1.5">
+          <div className="flex items-end justify-between gap-4">
+            <p className="m-0 v3-rotulo text-v3-texto-2">Atores mais envolvidos</p>
             {r.atores.length > atores.length && (
-              <button type="button" className="w-fit min-h-11 v3-link v3-legenda print:hidden" onClick={abrirSistema}>
+              <button type="button" className="hz-alvo v3-link v3-legenda print:hidden" onClick={abrirSistema}>
                 Ver os {r.atores.length} atores
               </button>
             )}
           </div>
-        )}
-      </div>
+          <ul className="m-0 flex list-none flex-col p-0">
+            {atores.map((a) => (
+              <li key={a.id} className="hz-linha-par">
+                <span className="v3-corpo font-medium text-v3-texto">{a.nome}</span>
+                <span className="line-clamp-2 v3-corpo text-v3-texto-2">{a.papel}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       <Suspense fallback={<p className="m-0 v3-legenda text-v3-texto-3">Carregando o mapa de relações…</p>}>
         <MapaDeRelacoes />
       </Suspense>
@@ -217,7 +221,7 @@ function LinkCenario({ c, className, children, rotulo }: { c: Cenario; className
 
 function LinkExplorar({ c, texto = "Explorar" }: { c: Cenario; texto?: string }) {
   return (
-    <LinkCenario c={c} className="inline-flex items-center gap-1 v3-link v3-legenda" rotulo={`${texto}: cenário ${c.id}, ${c.nome}`}>
+    <LinkCenario c={c} className="hz-alvo inline-flex items-center gap-1 v3-link v3-corpo" rotulo={`${texto}: cenário ${c.id}, ${c.nome}`}>
       {texto}
       <ChevronRight size={16} aria-hidden="true" />
     </LinkCenario>
@@ -228,6 +232,8 @@ function LinkExplorar({ c, texto = "Explorar" }: { c: Cenario; texto?: string })
  * Um cenário, sempre com a mesma anatomia (FutuRI Lab, 04/12/2026), para os três se compararem em sequência:
  * o papel (referência ou alternativo) e a plausibilidade em palavras · o nome e a narrativa · por que este caminho
  * (as tendências que continuam, ou o que rompe com a referência) · sinais a observar · implicações.
+ * Quando dois ou mais cenários falam das mesmas regiões, os efeitos por região saem do cartão e vão para a comparação
+ * no fim de Futuros (ComparacaoPorRegiao): lado a lado se comparam; em três cartões, não.
  * Saíram do cartão: o selo de hipótese (a legenda da seção já diz que são caminhos, não previsões), a linha do tempo
  * (mora no cenário aberto), a borda colorida e os ícones de seta.
  */
@@ -241,7 +247,7 @@ function CartaoCenario({ c, referencia = false }: { c: Cenario; referencia?: boo
   const origem = geradoPor(r, c).filter((g) => g.polo);
   const sinais = r.sinais.filter((s) => s.favorece.includes(c.id));
   const sinaisVisiveis = sinais.filter((s, i) => i < 3 || s.id === citado?.id);
-  const implicacoes = c.consequencias.slice(0, 3);
+  const implicacoes = regioesComparaveis(r).length ? [] : c.consequencias.slice(0, 3);
   return (
     <article
       aria-labelledby={`cen-${c.id}`}
@@ -258,25 +264,24 @@ function CartaoCenario({ c, referencia = false }: { c: Cenario; referencia?: boo
           </p>
           {n ? <SeloCitado n={n} /> : c.plausibilidade ? <Plausibilidade c={c} /> : null}
         </div>
-        <h3 id={`cen-${c.id}`} className="m-0 v3-secao text-v3-texto">
+        <h3 id={`cen-${c.id}`} className="m-0 hz-nome-cenario text-v3-texto">
           {c.nome}
         </h3>
-        <p className="m-0 max-w-[var(--v4-leitura,68ch)] v3-leitura text-v3-texto-2">{c.sintese || c.ideia}</p>
+        <p className="m-0 max-w-[var(--v4-leitura,68ch)] v3-leitura text-v3-texto">{c.sintese || c.ideia}</p>
       </div>
 
       {referencia && c.tendencias.length > 0 ? (
         <div className="flex flex-col gap-1">
-          <p className="m-0 v3-rotulo text-v3-texto-3">Tendências pesadas que continuam</p>
-          <ul className="m-0 flex list-disc flex-col gap-0.5 pl-4 v3-legenda text-v3-texto marker:text-v3-texto-3">
+          <p className="m-0 v3-rotulo text-v3-texto-2">Tendências pesadas que continuam</p>
+          <ul className="m-0 flex list-disc flex-col gap-0.5 pl-4 v3-corpo text-v3-texto marker:text-v3-texto-3">
             {c.tendencias.map((t) => (
               <li key={t.texto}>{t.texto}</li>
             ))}
           </ul>
         </div>
       ) : principal ? (
-        <p className="m-0 v3-legenda text-v3-texto">
-          <span className="v3-rotulo text-v3-texto-3">Rompe com a referência</span>
-          <br />
+        <p className="m-0 v3-corpo text-v3-texto">
+          <span className="mb-1 block v3-rotulo text-v3-texto-2">Rompe com a referência</span>
           <span className="font-medium">{principal.elemento}</span> → {principal.cenario}
         </p>
       ) : origem.length > 0 ? (
@@ -287,7 +292,7 @@ function CartaoCenario({ c, referencia = false }: { c: Cenario; referencia?: boo
 
       <div className="grid gap-x-8 gap-y-5 border-t border-v3-linha pt-4 md:grid-cols-2">
         <div className="flex flex-col gap-1.5">
-          <p className="m-0 v3-rotulo text-v3-texto-3">Sinais a observar</p>
+          <p className="m-0 v3-rotulo text-v3-texto-2">Sinais a observar</p>
           {sinaisVisiveis.length ? (
             <ul className="m-0 flex list-none flex-col gap-1 p-0">
               {sinaisVisiveis.map((s) => {
@@ -297,7 +302,7 @@ function CartaoCenario({ c, referencia = false }: { c: Cenario; referencia?: boo
                     key={s.id}
                     data-sinal={s.id}
                     data-citado={m ?? undefined}
-                    className={`-mx-2 flex items-start gap-2 rounded-[10px] border border-transparent px-2 py-1 v3-legenda text-v3-texto ${m ? CLASSE_CITADO : ""}`}
+                    className={`-mx-2 flex items-start gap-2 rounded-[10px] border border-transparent px-2 py-1 v3-corpo text-v3-texto ${m ? CLASSE_CITADO : ""}`}
                   >
                     <span className="flex-1">{s.sinal}</span>
                     {m && <SeloCitado n={m} />}
@@ -310,8 +315,8 @@ function CartaoCenario({ c, referencia = false }: { c: Cenario; referencia?: boo
           )}
         </div>
         <div className="flex flex-col gap-1.5">
-          <p className="m-0 v3-rotulo text-v3-texto-3">Implicações</p>
-          <p className="m-0 v3-legenda text-v3-texto">{c.impacto}</p>
+          <p className="m-0 v3-rotulo text-v3-texto-2">Implicações</p>
+          <p className="m-0 py-1 v3-corpo text-v3-texto">{c.impacto}</p>
           {implicacoes.length > 0 && (
             <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
               {implicacoes.map((q) => (
@@ -344,8 +349,8 @@ export function ParadaFuturos() {
     );
   const semPlausibilidade = r.cenarios.every((c) => !c.plausibilidade);
   return (
-    <div className="flex flex-col gap-12">
-      <p className="m-0 -mt-6 v3-legenda text-v3-texto-3">
+    <div className="flex flex-col gap-10">
+      <p className="m-0 -mt-4 v3-legenda text-v3-texto-2">
         São caminhos possíveis, não previsões.{semPlausibilidade ? " A análise não atribuiu plausibilidade a nenhum cenário." : ""}
       </p>
 
@@ -364,7 +369,7 @@ export function ParadaFuturos() {
 
       {ref ? (
         <section aria-labelledby="se-continuar" className="flex flex-col gap-4">
-          <TituloDeBloco id="se-continuar" nivel={3} apoio="O cenário de referência: o ponto de partida para comparar os outros.">
+          <TituloDeBloco id="se-continuar" nivel={3} discreto apoio="O cenário de referência: o ponto de partida para comparar os outros.">
             Se as tendências continuarem
           </TituloDeBloco>
           <CartaoCenario c={ref} referencia />
@@ -378,7 +383,7 @@ export function ParadaFuturos() {
 
       {alternativos.length > 0 && (
         <section aria-labelledby="alternativos" className="flex flex-col gap-4">
-          <TituloDeBloco id="alternativos" nivel={3} apoio={ref ? "Cada um nasce de uma incerteza que vira para o outro lado." : undefined}>
+          <TituloDeBloco id="alternativos" nivel={3} discreto apoio={ref ? "Cada um nasce de uma incerteza que vira para o outro lado." : undefined}>
             {ref ? "Se algo romper: os futuros alternativos" : "Os futuros possíveis"}
           </TituloDeBloco>
           <div className="flex flex-col gap-5">
@@ -389,6 +394,7 @@ export function ParadaFuturos() {
         </section>
       )}
 
+      <ComparacaoPorRegiao />
     </div>
   );
 }
@@ -430,7 +436,7 @@ export function ParadaFundamentos({ inicial }: { inicial?: BlocoFundamento | nul
   const codigos = r.incertezas.map((_, n) => `I${n + 1}`).join(" e ");
   const observados = r.linhaDoTempo.filter((e) => e.categoria === "observado").sort((a, b) => a.ano - b.ano);
   // FutuRI Lab (04/12/2026): os cinco blocos viram uma lista com fios entre eles, não cinco caixas empilhadas.
-  const cartao = "border-b border-v3-linha py-5 first:border-t scroll-mt-[calc(var(--altura-topo,0px)+1rem)]";
+  const cartao = "border-b border-v3-linha py-4 first:border-t scroll-mt-[calc(var(--altura-topo,0px)+1rem)]";
 
   return (
     <div className="flex flex-col">

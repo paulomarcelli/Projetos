@@ -82,8 +82,7 @@ export function Cabecalho({ ref, desktop, gavetaAberta, aoAbrirGaveta }: Props) 
   return (
     <header
       ref={ref}
-      className={`hz-topo sticky top-0 z-30 flex h-16 items-center gap-3 border-b print:hidden max-md:h-14 ${barraLimpa ? "border-transparent" : "border-v3-linha"}`}
-      style={{ paddingLeft: "max(1rem, env(safe-area-inset-left))", paddingRight: "max(1rem, env(safe-area-inset-right))" }}
+      className={`hz-topo hz-topo-alinhado sticky top-0 z-30 flex h-16 items-center gap-3 border-b print:hidden max-md:h-14 ${barraLimpa ? "border-transparent" : "border-v3-linha"}`}
     >
       {!desktop && (
         <button
@@ -102,7 +101,7 @@ export function Cabecalho({ ref, desktop, gavetaAberta, aoAbrirGaveta }: Props) 
           <MarcaDaPlataforma altura={24} />
         </Link>
       )}
-      <nav aria-label="Trilha" className={`min-w-0 flex-1 lg:pl-4 ${painel && !painel.aberto ? "max-md:invisible" : ""}`}>
+      <nav aria-label="Trilha" className={`min-w-0 flex-1 ${painel && !painel.aberto ? "max-md:invisible" : ""}`}>
         <ol className="m-0 flex min-w-0 list-none items-center gap-2 p-0 v3-legenda">
           {itens.map((it, i) => {
             const fim = i === itens.length - 1;

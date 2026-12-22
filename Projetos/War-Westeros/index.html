@@ -831,7 +831,7 @@ document.addEventListener('click',e=>{
  anotar(pendente.nome+' · '+nome(id));cancelar();desenharCasas();atualizarTurno()
  if(proxima()<oficiais.length)painel()
  }else if(alvoProibido(id,ship)){aviso.firstChild.textContent='Alvo protegido ou vazio. Escolha outro. '}
- else if(ship||exercitos[id].tropas){cancelar();incendiar(id,ship)}
+ else if(ship||exercitos[id].tropas){cancelar();incendiar(id,ship,+el.dataset.port)}
  else aviso.firstChild.textContent='Território vazio. Escolha outro. '
 },true)
 
@@ -924,37 +924,47 @@ const oceano=new Image(),baia=$('baia'),agua=$('agua').getContext('2d'),fx=$('ti
 oceano.src='cenarios/mar.webp'
 let combate,ondaFrame
 const intacto=i=>navios[i].el.style.display!=='none'
-function abrirMar(alvo,assistir=false){
- $('dadosMar').innerHTML=$('fimMar').textContent='' 
- if(!assistir&&online&&(!minhaVez()||online.pick<6||online.pool||online.moved))return
- if(regra()==='bloqueio'){anotar('Batalhas navais suspensas nesta rodada.');return}
- const eu=active(),op=navios.map((_,i)=>i).filter(i=>i!==eu&&aptoMar(i))
- if(regra()==='sinos'&&(!aptoMar(eu)||!op.length)){anotar('Sem duelo válido. São necessários dois navios com pelo menos 2 pontos de casco.');return}
- if(!intacto(eu)||!op.length){const msg=!intacto(eu)?'Compre um navio no estaleiro por 1 alma.':'Não há navios rivais no mar.';anotar(msg);$('noticia').textContent=msg;if(!intacto(eu))$('lojaBtn').click();return}
- cancelar()
- $('inimigo').innerHTML=op.map(i=>'<option value="'+i+'">'+casas[i][0]+'</option>').join('')
- if(op.includes(alvo))$('inimigo').value=alvo
- $('inimigo').onchange=()=>{
-  combate={ids:[eu,+$('inimigo').value],inicio:null}
-  $('velas').innerHTML=combate.ids.map(i=>'<g>'+miniaturaNaval(i)+'</g>').join('')
-  $('relato').textContent=(regra()==='bruma'?'O menor':'O maior')+' dado acerta. Empates favorecem '+(regra()==='mare'?'o ataque.':'a defesa.')+(regra()==='corrente'?' Dano dobrado.':'')
-  placarMar()
+function barcosMapa(s){
+ document.querySelectorAll('#mapa .postoNaval').forEach(n=>n.remove())
+ for(const n of navios){n.el.style.display='none';n.vida=0}
+ for(const [port,ship] of Object.entries(s.ships)){
+ const [a,b]=portas[port],x=a+(a<410?-39:36),y=b+10,h=ship.h,n=navios[h]
+ const el=n.vida? n.el.cloneNode(true):n.el
+ if(n.vida){el.classList.add('postoNaval');$('mapa').append(el)}
+ else Object.assign(n,{x,y,vida:ship.hp,built:true,port:+port})
+ el.dataset.port=port;el.style.display='';el.setAttribute('transform','translate('+x+' '+y+')')
+ el.onclick=()=>{const match=duelosMar().find(pair=>pair.includes(+port));if(match)abrirMar(...match);else $('noticia').textContent=nome(+port)+' · Sem desafio disponível.'}
  }
- $('inimigo').onchange();$('inimigo').disabled=$('salva').disabled=false
+}
+async function abrirMar(i,j,last){
+ if(!last&&(!minhaVez()||!motor.challenge(online,i,j)))return
+ const h=last?.h??active(),d=last?.def??online.ships[j].h
+ const breach=last?.breach??motor.challenge(online,i,j)==='Romper'
+ cancelar()
+ combate={ids:[h,d],i,j,inicio:null,breach}
+ $('dadosMar').innerHTML=$('fimMar').textContent=''
+ $('inimigo').hidden=true
+ $('velas').innerHTML=combate.ids.map(n=>'<g>'+miniaturaNaval(n)+'</g>').join('')
+ $('relato').textContent=breach?'Romper bloqueio · 1 dado por lado':'Três pares · vitória por maioria'
+ for(const [k,id] of ['bombordo','estibordo'].entries()){
+ const port=k?j:i
+ $(id).textContent=(k?'DEFESA':'ATAQUE')+' · '+casas[combate.ids[k]][0]+' · '+nome(port)+' · '+exercitos[port].tropas+' tropas · '+(breach?1:3)+' dados'
+ }
+ $('cais').disabled=$('salva').disabled=!!last
  baia.showModal();cancelAnimationFrame(ondaFrame);ondas(performance.now())
 }
-function placarMar(){
- combate.ids.forEach((i,k)=>{$(k?'estibordo':'bombordo').textContent=casas[i][0]+'　'+'◆'.repeat(navios[i].vida)+'◇'.repeat(3-navios[i].vida)})
+$('frota').onclick=()=>{
+ const pair=duelosMar()[0]
+ if(pair)abrirMar(...pair)
+ else $('noticia').textContent='Sem desafio em rota tracejada. Selecione seu porto ou compre um navio.'
 }
-$('frota').onclick=()=>abrirMar()
 $('cais').onclick=()=>baia.close()
 baia.oncancel=e=>{if($('cais').disabled)e.preventDefault()}
 baia.onclose=()=>cancelAnimationFrame(ondaFrame)
 $('salva').onclick=()=>{
- if(online)return sendNet('sea',combate.ids[1]);const c=combate,a=1+Math.floor(Math.random()*6),b=1+Math.floor(Math.random()*6)
- c.alvo=((regra()==='bruma'?a<b:a>b)||a===b&&regra()==='mare')?1:0;c.inicio=performance.now();c.aplicado=false
- $('relato').textContent=a+' × '+b+' · '+casas[c.ids[1-c.alvo]][0]+' dispara!'
- $('salva').disabled=$('cais').disabled=$('inimigo').disabled=true
+ if($('salva').disabled)return
+ $('salva').disabled=$('cais').disabled=true
+ sendNet('sea',combate.i,combate.j)
 }
 function ondas(now){
  if(!baia.open)return
@@ -968,15 +978,10 @@ function ondas(now){
  }
  fx.clearRect(0,0,960,540)
  const hit=c.ids[c.alvo]
- if(u>=.84&&!c.aplicado){
-  c.aplicado=true;navios[hit].vida=Math.max(0,navios[hit].vida-(regra()==='corrente'?2:1));placarMar()
-  if(!navios[hit].vida&&regra()==='pirata'){navios[c.ids[1-c.alvo]].vida=3;placarMar()}
-  if(!navios[hit].vida){navios[hit].el.style.display='none';anotar('Navio afundado · '+casas[hit][0]);$('relato').textContent=$('historico').textContent}
- }
  c.ids.forEach((i,k)=>{
-  const p=t*2.1+k*2.8,x=202+k*556,y=321+9*sin(p),sink=navios[i].vida?0:Math.min(1,Math.max(0,u-1))
-  const el=$('velas').children[k]
-  el.setAttribute('transform',`translate(${x} ${y+sink*147}) rotate(${4*cos(p)+sink*(k?-36:36)}) scale(${k?-5:5} 5)`)
+  const p=t*2.1+k*2.8,x=202+k*556,y=321+9*sin(p),sink=c.alvo===k&&c.res?.sunk?Math.min(1,Math.max(0,u-1)):0
+  const el=$('velas').children[k];if(c.done&&c.alvo===k){el.style.opacity=0;return}
+  el.setAttribute('transform',`translate(${x+(c.alvo===k&&!c.res?.sunk?(k?1:-1)*Math.max(0,u-1)*140:0)} ${y+sink*147}) rotate(${4*cos(p)+sink*(k?-36:36)}) scale(${k?-5:5} 5)`)
   el.style.opacity=1-sink
   for(let j=0;j<55;j++){
    const v=(t*1.2+j*.63)%1
@@ -1005,9 +1010,12 @@ function ondas(now){
    }
    fx.restore()
   }
-  if(u>=(navios[hit].vida?1.76:2.2)){
-   if(online)renderNet(online);if(c.espectador)setTimeout(()=>baia.close(),480);c.inicio=null;$('cais').disabled=false
-   $('salva').disabled=c.espectador||!aptoMar(hit);if(regra()==='sinos'&&!aptoMar(hit))$('inimigo').disabled=true
+  if(u>=2.2){
+   const r=c.res
+   c.inicio=null;c.done=true
+   faixa('fimMar',r.h,r.def,r.win,r.breach&&!r.win?'Bloqueio mantido · uma tropa perdida':r.sunk?'Navio de '+casas[r.win?r.def:r.h][0]+' afundado':'Navio recolhido')
+   $('cais').disabled=false;renderNet(online)
+   if(c.espectador)setTimeout(()=>{if(combate===c)baia.close()},1600)
   }
  }
  ondaFrame=requestAnimationFrame(ondas)
@@ -1555,11 +1563,11 @@ function somDragao(i){
  for(let j=0;j<32;j++)layer(1.18+Math.random()*1.68,.03+Math.random()*.07,1800+Math.random()*3100,510,.08)
 }
 
-function incendiar(id,navio=false){
+function incendiar(id,navio=false,port){
  if(alvoProibido(id,navio))return
  const c=atual()
  if(!c||queimando||proxima()<oficiais.length||impedeVoo()||rod()<5||c.uso===rod()||c.local<0||(navio?navios[id].el.style.display==='none':!exercitos[id].tropas))return
- if(online)return sendNet('fire',id,navio)
+ if(online)return sendNet('fire',id,navio,port)
  try{somDragao(c.montaria)}catch(err){console.warn(err)}
  c.uso=rod();queimando=true;$('sortear').disabled=true;atualizarTurno()
  $('mapa').append(palco)
@@ -1623,7 +1631,7 @@ function lobby(){
  $('sairNet').onclick=()=>location.assign('/')
 }
 const fila=[]
-async function sendNet(kind,i,j){
+async function sendNet(kind,i,j,port){
  if(busyNet){
  if(['deploy','move','land','sea'].includes(kind))fila.push({kind,i,j,t:turno})
  return
@@ -1632,11 +1640,11 @@ async function sendNet(kind,i,j){
  try{
  let r
  if(online?.local){
- r=structuredClone(online);motor.play(r,0,{kind,i,j});r.rev++
+ r=structuredClone(online);motor.play(r,0,{kind,i,j,port});r.rev++
  }else{
   const key=localStorage.warKey||=crypto.randomUUID()
  if($('apelido'))localStorage.warName=$('apelido').value.trim()||'Jogador'
- const res=await fetch('/room',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({kind,key,i,j,name:localStorage.warName,code:online?.code||$('codigo')?.value.trim().toUpperCase(),rev:online?.rev}),signal:AbortSignal.timeout(10000)})
+ const res=await fetch('/room',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({kind,key,i,j,port,name:localStorage.warName,code:online?.code||$('codigo')?.value.trim().toUpperCase(),rev:online?.rev}),signal:AbortSignal.timeout(10000)})
  r=await res.json()
  }
  if(r.error)throw Error(r.error)
@@ -1649,7 +1657,7 @@ async function sendNet(kind,i,j){
  if(prev?.started&&prev.rev+1===r.rev&&last?.kind==='fire'){
  const id=last.i,navio=last.j
  queimando=true;$('mapa').append(palco)
- voo={id,i:last.dragon,inicio:performance.now(),navio,alvo:navio?[navios[id].x,navios[id].y]:postos[id]}
+ voo={id,i:last.dragon,inicio:performance.now(),navio,alvo:navio?[portas[last.port][0]+(portas[last.port][0]<410?-39:36),portas[last.port][1]+10]:postos[id]}
  try{somDragao(last.dragon)}catch{}agendar()
  return
  }
@@ -1657,22 +1665,21 @@ async function sendNet(kind,i,j){
  await arenaReal(last.i,last.j,last);renderNet(prev);return
  }
  if(last?.kind==='sea'&&prev?.rev+1===r.rev){
- if(!baia.open)abrirMar(last.i,true)
+ if(!baia.open)await abrirMar(last.i,last.j,last)
  if(!baia.open){renderNet(prev);return}
- await rolarFaces($('dadosMar'),[last.a],[last.b],()=>last.win);$('fimMar').textContent=''
- const w=last.win?last.h:last.i,l=last.win?last.i:last.h
- efeitoSonoro(r.navios[l].vida?'mar':'afundar')
- setTimeout(()=>$('fimMar').textContent=resultado(w,l)+(r.navios[l].vida?'':' · Navio afundado'),900)
- if(!minhaVez())combate.espectador=true
- combate.alvo=last.win?1:0;combate.inicio=performance.now();combate.aplicado=false
- $('relato').textContent=last.a+' × '+last.b+' · '+casas[last.win?last.h:last.i][0]+' dispara!'
- $('salva').disabled=$('cais').disabled=$('inimigo').disabled=true
+ combate.res=last
+ await rolarFaces($('dadosMar'),last.red,last.blue,(a,b,k)=>last.wins[k])
+ const score=last.wins.filter(Boolean).length
+ $('relato').textContent='ATAQUE '+score+' · DEFESA '+(last.red.length-score)
+ efeitoSonoro(last.sunk?'afundar':'mar')
+ combate.espectador=!minhaVez()
+ combate.alvo=last.win?1:0;combate.inicio=performance.now()
  return
  }
  renderNet(prev)
  }catch(err){const msg=err.message==='Failed to fetch'?'Falha de conexão. Tente novamente.':err.message
  if($('netError'))$('netError').textContent=msg
- if(online?.started){$('salaInfo').textContent=msg;if($('arena').open){travarTerra(false);$('veredito').textContent=msg;$('rolarTerra').disabled=false}if(botVez())agirBot()}
+ if(online?.started){if(baia.open){$('cais').disabled=false;$('salva').disabled=false;$('relato').textContent=msg}$('salaInfo').textContent=msg;if($('arena').open){travarTerra(false);$('veredito').textContent=msg;$('rolarTerra').disabled=false}if(botVez())agirBot()}
  }finally{
  busyNet=false
  while(fila.length){
@@ -1688,9 +1695,7 @@ function renderNet(prev){
  resumo='Em vigor até o fim da rodada '+rod()+'.'
  oficiais.forEach((c,i)=>Object.assign(c,s.oficiais[i]))
  exercitos.splice(0,36,...s.exercitos.map(e=>({...e})))
- navios.forEach((n,i)=>{Object.assign(n,{vida:s.navios[i].vida,built:s.navios[i].built,port:s.navios[i].port})
- if(n.port!=null){const [x,y]=portas[n.port];n.x=x+(x<410?-39:36);n.y=y+10;n.el.setAttribute('transform','translate('+n.x+' '+n.y+')')}
- n.el.style.display=n.vida?'':'none'})
+ motor.equip(s);barcosMapa(s)
  incendios.clear()
  for(const f of s.fires){const [x,y]=postos[f.i];incendios.set(f.i,{x,y,fim:f.end,tipo:f.d,path:new Path2D(els[f.i].getAttribute('d'))})}
  agendar();desenharCasas();mostrar();atualizarTurno()

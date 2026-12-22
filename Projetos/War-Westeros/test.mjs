@@ -36,10 +36,33 @@ let before=structuredClone(s.exercitos);s.exercitos[0].tropas=2;losses(s,before)
 assert.equal(s.souls[0],6)
 run('buy',0);assert.equal(s.navios[0].vida,3);assert.equal(s.souls[0],5)
 assert.throws(()=>run('buy',0))
-s.navios[1].vida=3;run('sea',1);assert.equal(s.navios[0].vida+s.navios[1].vida,5)
+s.exercitos[25].casa=1;s.ships[25]={h:1,hp:3};run('sea',0,25);assert.equal(Object.keys(s.ships).length,1);assert.throws(()=>run('sea',0,25))
 s.hands[0]=[0,1,2,3,6]
 assert.throws(()=>run('trade',[0,1,3]))
 assert(validSet([0,3,6]))
 run('trade',[0,1,2]);assert.equal(s.pool,4)
 run('deploy',0,4);run('maneuver');run('move',0,[j,1]);assert.throws(()=>run('move',j,[0,1]));assert.throws(()=>run('land',0,j))
 console.log('OK',rev)
+function fleetGame(){
+ const s=equip(fresh());Object.assign(s,{local:true,pick:6,turno:6,missoes:[]})
+ s.exercitos[0]={casa:0,tropas:6};s.exercitos[25]={casa:1,tropas:1}
+ s.ships={0:{h:0,hp:3},25:{h:1,hp:3}}
+ return s
+}
+for(const [values,win,sunk] of [[[6,5,1,5,4,3],true,false],[[3,3,3,3,3,3],false,true],[[6,6,6,1,1,1],true,true]]){
+ const game=fleetGame()
+ Math.random=()=>(values.shift()-.5)/6
+ assert.throws(()=>play(game,0,{kind:'land',i:0,j:25}))
+ play(game,0,{kind:'sea',i:0,j:25})
+ assert.equal(game.last.win,win);assert.equal(game.last.sunk,sunk)
+ assert.equal(game.lost[+win],+sunk)
+ assert.throws(()=>play(game,0,{kind:'sea',i:0,j:25}))
+ Math.random=old
+}
+const load=fleetGame();load.exercitos[25].casa=0;delete load.ships[25]
+play(load,0,{kind:'maneuver'})
+for(let i=0;i<3;i++)play(load,0,{kind:'move',i:0,j:[25,1]})
+assert.throws(()=>play(load,0,{kind:'move',i:0,j:[25,1]}))
+const breach=fleetGame();delete breach.ships[0];breach.lost[0]=5
+Math.random=()=>0;play(breach,0,{kind:'sea',i:0,j:25});Math.random=old
+assert.equal(breach.exercitos[0].tropas,5);assert.throws(()=>play(breach,0,{kind:'sea',i:0,j:25}))

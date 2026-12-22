@@ -1,5 +1,29 @@
 const check=(v,m='Ação indisponível.')=>{if(!v)throw Error(m)}
+function fleet(s){
+ if(!s.ships){
+ s.ships={}
+ s.navios.forEach((n,h)=>{if(n.vida&&n.port in portas)s.ships[n.port]={h,hp:n.vida}})
+ }
+ s.lost??=casas.map(()=>0);s.used??=[];s.tried??=[]
+}
+function spare(s,h){return 5-s.lost[h]-Object.values(s.ships).filter(n=>n.h===h).length}
+function route(i,j){return rotas.some(([a,b])=>a===i&&b===j||b===i&&a===j)}
+function challenge(s,i,j){
+ const a=s.exercitos[i],b=s.exercitos[j],h=s.order[s.turno%s.order.length],enemy=s.ships[j],mine=s.ships[i],rule=eventos[s.ultimo]?.[3]
+ if(!route(i,j)||a.casa!==h||!a.tropas||b.casa===h||!enemy||s.pool||s.moved||s.turno<s.order.length||s.used.includes(i)||rule==='bloqueio'||rule==='sinos'&&(enemy.hp===1||mine?.hp===1))return ''
+ if(mine?.h===h)return 'Desafiar'
+ if(s.lost[h]===5&&a.tropas>1&&!s.tried.includes(i))return 'Romper'
+ return ''
+}
+function syncShips(s){
+ s.navios.forEach((n,h)=>{
+ const k=Object.keys(s.ships).find(k=>s.ships[k].h===h)
+ n.vida=k==null?0:s.ships[k].hp
+ if(k!=null){n.port=+k;n.built=true}
+ })
+}
 function equip(s){
+ fleet(s)
  s.order??=[0,1,2,3,4,5]
  s.souls??=casas.map(()=>0)
  s.hands??=casas.map(()=>[])
@@ -33,7 +57,7 @@ function play(s,p,q){
  const h=s.pick<6?s.pick:active()
  check(s.local||h%s.players.length===p,'Aguarde a sua vez.')
  check(s.winner==null,'Partida encerrada.')
- if(s.pool)check(['deploy','trade','buy'].includes(q.kind),'Distribua os reforços primeiro.')
+ if(s.pool)check(['deploy','trade','buy','recall'].includes(q.kind),'Distribua os reforços primeiro.')
  if(s.moved)check(['move','pass','transport'].includes(q.kind),'Encerre seu turno.')
  const i=q.i,j=q.j,prior=s.last
  s.last={kind:q.kind,i,j}
@@ -45,14 +69,16 @@ function play(s,p,q){
  check(Number.isInteger(i)&&exercitos[i]?.casa===h&&exercitos[i].tropas&&Number.isInteger(j)&&j>0&&j<=s.pool)
  exercitos[i].tropas+=j;s.pool-=j
  }else if(q.kind==='buy'){
- check(Number.isInteger(i)&&i in portas&&exercitos[i]?.casa===h&&exercitos[i].tropas&&!intacto(h)&&s.souls[h]>0)
- s.souls[h]--;navios[h].vida=3;navios[h].port=i;navios[h].built=true
+ check(Number.isInteger(i)&&i in portas&&exercitos[i]?.casa===h&&exercitos[i].tropas&&!s.ships[i]&&spare(s,h)>0&&s.souls[h]>0)
+ s.souls[h]--;s.ships[i]={h,hp:3};s.built=true
+ }else if(q.kind==='recall'){
+ check(s.ships[i]?.h===h&&!s.built);delete s.ships[i]
  }else if(q.kind==='trade'){
  check(Array.isArray(i)&&validSet(i)&&i.every(x=>s.hands[h].includes(x)))
  s.hands[h]=s.hands[h].filter(x=>!i.includes(x));s.pool+=bonusCartas(s.trades++)
  }else if(q.kind==='land'){
  const a=exercitos[i],b=exercitos[j]
- check(Number.isInteger(i)&&Number.isInteger(j)&&a?.casa===h&&a.tropas>1&&b?.tropas&&b.casa!==h&&vizinhos[i].has(j))
+ check(Number.isInteger(i)&&Number.isInteger(j)&&a?.casa===h&&a.tropas>1&&b?.tropas&&b.casa!==h&&(vizinhos[i].has(j)||route(i,j)&&!s.ships[j]))
  const dice=n=>Array.from({length:Math.min(3,n)},()=>1+Math.floor(Math.random()*6)).sort((x,y)=>y-x)
  const red=dice(a.tropas-1),blue=dice(b.tropas),def=b.casa
  let la=0,lb=0
@@ -69,10 +95,11 @@ function play(s,p,q){
  exercitos[i].tropas-=j-1;exercitos[prior.j].tropas+=j-1
  }else if(q.kind==='move'){
  const [to,num]=j
- check(Number.isInteger(i)&&Number.isInteger(to)&&s.moved&&s.available[i]>0&&num===1&&vizinhos[i].has(to)&&exercitos[i].casa===h&&exercitos[to].casa===h&&exercitos[to].tropas&&exercitos[i].tropas>num)
+ check(Number.isInteger(i)&&Number.isInteger(to)&&s.moved&&s.available[i]>0&&num===1&&(vizinhos[i].has(to)||route(i,to)&&s.ships[i]?.h===h&&!s.used.includes(i))&&exercitos[i].casa===h&&exercitos[to].casa===h&&exercitos[to].tropas&&exercitos[i].tropas>num)
+ if(route(i,to)){s.load??={};s.load[i]=(s.load[i]||0)+1;if(s.load[i]>=3)s.used.push(i)}
  exercitos[i].tropas-=num;exercitos[to].tropas+=num;s.available[i]--
  }else if(q.kind==='pass'){
- s.moved=false;s.available=null
+ s.moved=false;s.available=null;s.built=false;s.used=[];s.tried=[];s.load={}
  check(!s.pool,'Distribua os reforços primeiro.')
  for(let step=0;step<size;step++){s.turno++;if(aliados(active()).length)break}
  supply(s)
@@ -86,33 +113,52 @@ function play(s,p,q){
  check(temOrdem()&&ordemUsada!==turno)
  const o=opcoesOrdem().find(o=>o.i===i&&o.j===j);check(o)
  s.last.result=o.fn()||o.msg;s.ordemUsada=turno
+ const n=navios[h]
+ if(['casco','ouro'].includes(regra())&&n.port in portas&&exercitos[n.port].casa===h){
+ if(!s.ships[n.port]&&spare(s,h)<=0&&s.lost[h])s.lost[h]--
+ s.ships[n.port]={h,hp:n.vida}
+ }
  }else if(q.kind==='occupy'){
  check(ocupantes(i).includes(j));exercitos[j].tropas--;exercitos[i]={casa:h,tropas:1};retirar(i)
  }else if(q.kind==='fire'){
  const c=atual()
  check(turno>=4*size&&c.local>=0&&c.uso!==Math.floor(turno/size)+1&&!impedeVoo()&&Number.isInteger(i)&&!alvoProibido(i,j))
  c.uso=Math.floor(turno/size)+1;s.last.dragon=c.montaria
- if(j){check(intacto(i));navios[i].vida=0}
+ if(j){const port=q.port??navios[i].port;check(s.ships[port]?.h===i);delete s.ships[port];s.lost[i]++;s.last.port=port}
  else{
  const e=exercitos[i];e.tropas=Math.max(regra()==='brasas'?1:0,e.tropas-danoVoo())
  if(!e.tropas)retirar(i)
  s.fires=s.fires.filter(f=>f.i!==i);s.fires.push({i,end:turno+size,d:c.montaria})
  }
  }else if(q.kind==='sea'){
- check(regra()!=='bloqueio'&&Number.isInteger(i)&&i!==h&&aptoMar(i)&&aptoMar(h))
- const a=1+Math.floor(Math.random()*6),b=1+Math.floor(Math.random()*6)
- const win=(regra()==='bruma'?a<b:a>b)||(a===b&&regra()==='mare'),hit=win?i:h
- navios[hit].vida=Math.max(0,navios[hit].vida-(regra()==='corrente'?2:1))
- if(!intacto(hit)&&regra()==='pirata')navios[win?h:i].vida=3
- Object.assign(s.last,{a,b,win,h})
+ const cmd=challenge(s,i,j);check(cmd)
+ const breach=cmd==='Romper',def=s.ships[j].h
+ const dice=()=>Array.from({length:breach?1:3},()=>1+Math.floor(Math.random()*6)).sort((a,b)=>b-a)
+ const red=dice(),blue=dice()
+ const wins=red.map((x,k)=>x===blue[k]?regra()==='mare':regra()==='bruma'?x<blue[k]:x>blue[k])
+ const count=wins.filter(Boolean).length,win=count>red.length/2,hit=win?j:i
+ const sunk=!breach&&(count===0||count===3||regra()==='corrente'&&s.ships[hit].hp<=2)
+ ;(breach?s.tried:s.used).push(i)
+ if(breach&&!win){exercitos[i].tropas--;s.souls[h]=Math.min(6,s.souls[h]+1)}
+ else{
+ if(sunk){s.lost[s.ships[hit].h]++;if(regra()==='pirata')s.ships[win?i:j].hp=3}
+ delete s.ships[hit]
+ }
+ Object.assign(s.last,{red,blue,wins,win,h,def,breach,sunk})
  }else check(false)
  if(['land','fire','occupy','order'].includes(q.kind)){
  if(q.kind==='occupy')before[j].tropas--
  if(q.kind==='order'&&['rio','banco','muralha','casco','marco'].includes(regra()))before[i].tropas=exercitos[i].tropas
+ for(const k of Object.keys(s.ships)){
+ const e=exercitos[k]
+ if(!e.tropas)delete s.ships[k]
+ else if(s.ships[k].h!==e.casa){delete s.ships[k];if(spare(s,e.casa)>0){s.ships[k]={h:e.casa,hp:3};s.used.push(+k)}}
+ }
  losses(s,before)
  const winner=s.order.find(x=>missoes[x]?.slice(1).every(t=>exercitos[t].casa===x&&exercitos[t].tropas)||aliados(x).length&&s.order.every(k=>k===x||!aliados(k).length))
  if(winner!=null){s.winner=winner;s.pool=0}
  }
+ syncShips(s)
 }
 function fresh(){
  let exercitos=Array.from({length:36},(_,i)=>({casa:i%6,tropas:1}))

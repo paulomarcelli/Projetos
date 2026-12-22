@@ -1,6 +1,6 @@
 const motor=(()=>{const baseOficiais=oficiais
 /*motor*/
-return {fresh,play,equip,bonusCartas,validSet}})()
+return {fresh,play,equip,bonusCartas,validSet,spare,route,challenge}})()
 function preparar(){
  portal.className='preparo'
  const opts=(n,start=0)=>Array.from({length:n},(_,i)=>'<option>'+Number(start+i)+'</option>').join('')
@@ -47,10 +47,10 @@ function agirBot(){
  if(!portal.hidden||queimando||document.querySelector('dialog[open]'))return agirBot()
  const h=active(),s=online,ids=aliados(h),ataques=ids.flatMap(i=>[...vizinhos[i]].filter(j=>exercitos[j].casa!==h).map(j=>[i,j])).sort(([a,b],[c,d])=>(exercitos[c].tropas-exercitos[d].tropas)-(exercitos[a].tropas-exercitos[b].tropas))
  if(botTurn!==turno){botTurn=turno;botHits=0}
- const porto=ids.find(i=>i in portas)
+ const porto=ids.find(i=>i in portas&&!s.ships[i])
  if(!ids.length)return sendNet('pass')
  if(s.pool&&ids.length)return sendNet('deploy',ataques[0]?.[0]??ids[0],s.pool)
- if(porto!=null&&!intacto(h)&&s.souls[h])return sendNet('buy',porto)
+ if(porto!=null&&motor.spare(s,h)>0&&s.souls[h])return sendNet('buy',porto)
  const trio=combinar(s.hands[h]);if(trio)return sendNet('trade',trio)
  if(temOrdem()&&s.ordemUsada!==turno){const o=sorte(opcoesOrdem());if(o)return sendNet('order',o.i,o.j)}
  if(rod()>=5&&!impedeVoo()&&atual()?.uso!==rod()&&atual()?.local>=0){
@@ -59,7 +59,8 @@ function agirBot(){
  }
  const par=ataques.find(([a,b])=>exercitos[a].tropas>1&&(exercitos[b].tropas||ocupantes(b).includes(a)))
  if(par&&botHits++<3){const [a,b]=par;return exercitos[b].tropas?sendNet('land',a,b):sendNet('occupy',b,a)}
- if(!s.navalBot&&aptoMar(h)&&regra()!=='bloqueio'){const alvo=s.order.find(j=>j!==h&&aptoMar(j));if(alvo!=null){s.navalBot=true;return sendNet('sea',alvo)}}
+ const parMar=duelosMar()[0]
+ if(!s.navalBot&&parMar){s.navalBot=true;return sendNet('sea',...parMar)}
  s.navalBot=false;sendNet('pass')
  },1050)
 }
@@ -101,27 +102,30 @@ function mao(){
  $('fan').querySelectorAll('[data-card]').forEach(b=>b.onclick=()=>{let i=+b.dataset.card;if(marcadas.includes(i))marcadas=marcadas.filter(x=>x!==i);else if(marcadas.length<3)marcadas.push(i);mao()})
  $('trocaBtn').onclick=()=>{const trio=marcadas;marcadas=[];sendNet('trade',trio)}
  $('lojaBtn').onclick=()=>{
- const ports=aliados(h).filter(i=>i in portas)
- $('loja').innerHTML='<svg viewBox="-40 -35 80 70" style="width:135px;margin:auto">'+miniaturaNaval(h)+'</svg><p>Navio da Casa '+casas[h][0]+' · 1 alma</p><p>'+(intacto(h)?'Seu navio já está no mar.':!s.souls[h]?'Você ganha uma alma por exército perdido.':!ports.length?'Conquiste um porto para construir seu navio.':'Escolha um porto iluminado no mapa.')+'</p>'
- if(ports.length&&s.souls[h]&&!intacto(h)){
+ const ports=aliados(h).filter(i=>i in portas&&!s.ships[i])
+ $('loja').innerHTML='<svg viewBox="-40 -35 80 70" style="width:135px;margin:auto">'+miniaturaNaval(h)+'</svg><p>Navio da Casa '+casas[h][0]+' · 1 alma</p><p>'+(!motor.spare(s,h)?'Sem navios na reserva.':!s.souls[h]?'Você ganha uma alma por exército perdido.':!ports.length?'Conquiste um porto para construir seu navio.':'Escolha um porto iluminado no mapa.')+'</p>'
+ if(ports.length&&s.souls[h]&&motor.spare(s,h)>0){
  const btn=document.createElement('button');btn.textContent='Escolher porto';btn.onclick=()=>{
  $('compra').close();comprando=true;fonte=-1;guias();mostrar()
  ports.forEach(i=>els[i].classList.add('compravel'))
  $('noticia').innerHTML='Escolha um porto iluminado. <button id="desistir">Cancelar</button>';$('desistir').onclick=cancelarCompra
  $('mapa').scrollIntoView({block:'center'})};$('loja').append(btn)}
+ if(!s.built)for(const k of Object.keys(s.ships))if(s.ships[k].h===h){
+ const b=document.createElement('button');b.textContent='Recolher · '+nome(+k);b.onclick=()=>{$('compra').close();sendNet('recall',+k)};$('loja').append(b)}
  $('compra').showModal()}
 }
 function cancelarCompra(){comprando=false;els.forEach(e=>e.classList.remove('compravel'));mao()}
 function mapaAcao(id){
  const s=online,h=active(),e=exercitos[id]
- if(comprando){if(id in portas&&e.casa===h&&e.tropas){cancelarCompra();sendNet('buy',id)}return}
+ if(comprando){if(id in portas&&e.casa===h&&e.tropas&&!s.ships[id]){cancelarCompra();sendNet('buy',id)}return}
  if(s.pool){if(e.casa===h&&e.tropas){toqueTropa();sendNet('deploy',id,1)}return}
  if(fonte===id){fonte=-1;mostrar();guias();return}
- if(fonte>=0&&vizinhos[fonte].has(id)){
+ if(fonte>=0&&destinosDaFonte(s,fonte).includes(id)){
+ if(motor.challenge(s,fonte,id)){abrirMar(fonte,id);return}
  if(s.moved&&e.casa===h&&e.tropas&&s.available[fonte]){toqueTropa();sendNet('move',fonte,[id,1]);return}
  if(!s.moved&&e.casa!==h){if(e.tropas)arenaReal(fonte,id);else if(ocupantes(id).includes(fonte))sendNet('occupy',id,fonte);return}
  }
- if(e.casa===h&&e.tropas>1&&(!s.moved||s.available[id])){fonte=id;mostrar(id);guias()}
+ if(e.casa===h&&(e.tropas>1||duelosMar().some(([k])=>k===id))&&(!s.moved||s.available[id])){fonte=id;mostrar(id);guias()}
 }
 let somCtx
 function efeitoSonoro(tipo){
@@ -163,7 +167,7 @@ async function rolarFaces(box,a,b,vence=(x,y)=>x>y){
  }))
  for(let i=0;i<Math.min(a.length,b.length);i++){
  await pausa(145)
- const w=vence(lados[0][i],lados[1][i])?0:1
+ const w=vence(lados[0][i],lados[1][i],i)?0:1
  pares[w][i].classList.add('ganha');pares[1-w][i].classList.add('perde')
  }
  await pausa(170)
@@ -215,15 +219,26 @@ async function arenaReal(i,j,last){
  if(botVez()||!minhaVez())setTimeout(()=>{if(a.open&&a.classList.contains('real'))a.close()},1750)
 }
 $('arena').addEventListener('close',()=>$('arena').classList.remove('real'))
+function duelosMar(){return rotas.flatMap(([i,j])=>[[i,j],[j,i]]).filter(([i,j])=>motor.challenge(online,i,j))}
 function destinosDaFonte(s,i){
- if(i<0||s.pool||s.winner!=null||s.exercitos[i].tropas<2||s.moved&&!s.available[i])return []
- return [...vizinhos[i]].filter(j=>s.moved?s.exercitos[j].casa===active()&&s.exercitos[j].tropas:s.exercitos[j].casa!==active()&&(s.exercitos[j].tropas||ocupantes(j).includes(i)))
+ if(i<0||s.pool||s.winner!=null||s.moved&&!s.available[i])return []
+ const a=s.exercitos[i],targets=new Set()
+ if(a.tropas>1)for(const j of vizinhos[i]){
+ const b=s.exercitos[j]
+ if(s.moved?b.casa===active()&&b.tropas:b.casa!==active()&&(b.tropas||ocupantes(j).includes(i)))targets.add(j)
+ }
+ for(const [x,y] of rotas){
+ const j=i===x?y:i===y?x:-1;if(j<0)continue
+ const b=s.exercitos[j]
+ if(s.moved?b.casa===active()&&b.tropas&&s.ships[i]&&!s.used.includes(i):motor.challenge(s,i,j)||a.tropas>1&&b.tropas&&b.casa!==active()&&!s.ships[j])targets.add(j)
+ }
+ return [...targets]
 }
 function guias(){
  const s=online,g=$('guias')
  g.replaceChildren()
  els.forEach(el=>el.classList.remove('hostil','aliado','selecionado'))
- if(fonte<0||!s||s.pool||!minhaVez()||s.exercitos[fonte].tropas<2||s.winner!=null){fonte=-1;return}
+ if(fonte<0||!s||s.pool||!minhaVez()||s.exercitos[fonte].tropas<2&&!duelosMar().some(([k])=>k===fonte)||s.winner!=null){fonte=-1;return}
  els[fonte].classList.add('selecionado')
  const cor=s.moved?'#45f092':'#ff312a'
  const [x,y]=postos[fonte]

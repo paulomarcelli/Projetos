@@ -1580,3 +1580,32 @@ parada e completa. Sem números de marketing nem probabilidade.
 
 **Figma.** Página "10 · Landing: problema e solução", quadro "Landing v8 · tom do app + movimento (08/12/2026)", com as
 capturas da página inteira nos dois temas e a nota dos tokens de movimento.
+
+## 31. Hierarquia e densidade em todas as telas (Sofia, 22/12/2026)
+
+**Ideia.** Os futuros comandam a leitura; o resto recua. A direção "Noite clara/Horizonte" e as cores não mudam.
+**Ainda não está no Figma:** esta rodada foi feita só no código.
+
+**Barra da análise (decisão do Paulo, 22/12/2026).** Só informa: "Análise / seção à vista" no desktop e a seção no
+celular, com "Como foi feita?" por extenso. Sem índice, abas ou menu das partes, em nenhum tamanho.
+
+**Escala na análise.** Pergunta 36/28 → seção 30/26 → **nome do cenário 24** (`.hz-nome-cenario`, peso 560) → bloco 20 →
+leitura 17 → corpo 16 → legenda 14. O título que só reúne cenários ("Se as tendências continuarem") usa
+`TituloDeBloco discreto`: 16 px, na linha do apoio. Conteúdo é 16 px em `texto`; 14 px fica para apoio e metadado.
+
+| Peça | O que é | Estados e larguras |
+|---|---|---|
+| `Polo` (em `CartaoIncerteza`) | o polo e, embaixo, as letras dos cenários que nascem dele | sem cenário: só o texto; cenário que ignora a incerteza: frase embaixo |
+| `ComparacaoPorRegiao` + `.hz-comparacao` | os cenários lado a lado, por região (só regiões citadas por 2 ou mais) | contêiner até 639 px: um bloco por linha, com as letras; sem dado: "A análise não diz."; sem região em comum: não aparece, e os cartões voltam a listar os efeitos |
+| `.hz-comparacao` em "O que se rompe" | a mesma tabela, com a coluna da referência em `texto-2` | não rola mais de lado no celular |
+| `.hz-linha-par` | data ou ator à esquerda, texto à direita | até 639 px: empilha |
+| `AfirmacaoComEvidencia emLinha` | a evidência à direita da frase | sem espaço: desce |
+| `.hz-alvo` | link curto com 24 px de altura; no toque, mais 10 px de área acima e abaixo | hover e foco do `v3-link` |
+| `.hz-topo-alinhado` | a trilha começa na mesma linha do conteúdo | abaixo de 1024 px: margem da página |
+
+**Outras telas.** Linha do tempo: o resumo abre pelos números e o desenho ocupa a largura. Base: a busca é a peça
+principal, "Enviar documento" é secundário e contagens em zero não aparecem. Minhas investigações: filtro só quando
+separa alguma coisa, com a contagem. Configurações: três grupos. Landing: menos vazio entre seções; o herói não mudou.
+
+**Movimento.** Só se move o que diz algo: saíram os três pontos pulsantes de "Hoje" e o ponto do cabeçalho da linha do
+tempo. Destaque nunca é borda grossa de um lado só.

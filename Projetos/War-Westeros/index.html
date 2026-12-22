@@ -76,7 +76,7 @@ body:has(#portal:not([hidden])){overflow:hidden}body:has(#portal[hidden]) #nota{
 <g id="pico"><path d="M-10 1L0 -12 9 1 2 -2 -2 0Z" fill="#30251e" stroke="#1a1b12" stroke-width=".6"/><path d="M-9 0L0 -12 -2 -4 -4 -5Z" fill="#fff3c9"/></g>
 <g id="torre" stroke="#261e15" stroke-width=".9"><path fill="#f6db9b" d="M-6 2V-6H-3V-3H-2V-10L0 -14 2 -10V-3H3V-6H6V2Z"/><path d="M-1 2V-1Q0 -3 1 -1V2" fill="#291b12"/></g>
 </defs><rect x="100" y="34" width="694" height="952" fill="url(#o)"/><rect x="100" y="34" width="694" height="952" fill="url(#ondas)"/>
-<g id="base"></g><g id="terra"></g><g class="deco" id="relevo"></g><rect class="deco" x="100" y="34" width="694" height="952" filter="url(#papel)" opacity=".17" style="mix-blend-mode:soft-light"/><g id="rotas"></g><g id="nomes"></g><g id="tropas"></g><g id="portos"></g>
+<g id="base"></g><g id="terra"></g><g class="deco" id="relevo"></g><rect class="deco" x="100" y="34" width="694" height="952" filter="url(#papel)" opacity=".17" style="mix-blend-mode:soft-light"/><g id="rotas"></g><g id="guias" pointer-events="none"></g><g id="nomes"></g><g id="tropas"></g><g id="portos"></g>
 </svg></article><section id="mao" hidden><strong id="recursos"></strong><div id="noticia"></div><button id="manobra">Remanejar</button><button id="lojaBtn">Comprar</button><button id="trocaBtn">Trocar</button><div class="fan" id="fan"></div><div style="font-size:13px;color:#cebc98">Uma carta por conquista · Troque três símbolos iguais ou três diferentes</div></section></div>
 <aside><style>#pagina input{font:18px Georgia;padding:13px;background:#f6e6c8;border:2px solid #c2a169;color:#231817;width:min(310px,84vw)}#salaInfo{padding:10px;background:#462a21;text-align:center;margin-bottom:8px}#participantes p{margin:4px}#conteudoMeta .parch{width:100%;white-space:normal}#segredo:has(.parch){width:min(96vw,380px)!important;padding:6px}#conteudoMeta:has(.parch){margin:0 0 6px!important}</style><div id="salaInfo" hidden></div><button id="abrirPortal">☰　Menu</button><small>W A R　·　GAME OF THRONES</small><h1>Westeros</h1>
 <nav><button id="reset">Mapa inteiro</button><button id="menos" aria-label="Diminuir">−</button><button id="mais" aria-label="Ampliar">＋</button></nav>
@@ -802,7 +802,7 @@ function painel(){
  })
  $('conselho').showModal()
 }
-function mirar(msg){
+function mirar(msg){fonte=-1;guias();
  mostrar();mirando=true;aviso.innerHTML=msg+' <button>Cancelar</button>';aviso.hidden=false
  aviso.lastChild.onclick=cancelar;$('mapa').parentElement.scrollIntoView({block:'center'})
 }

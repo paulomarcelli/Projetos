@@ -81,7 +81,7 @@ function mao(){
  const a=s.hands[h],pode=minhaVez()&&!botVez()&&s.winner==null
  $('recursos').textContent=casas[h][0]+'　·　'+s.pool+' reforços　·　'+s.souls[h]+'/6 almas'
  $('manobra').hidden=!pode||!!s.pool||!!s.moved
- if(s.moved&&s.available?.[fonte]===0)fonte=-1
+ if(s.moved&&s.available?.[fonte]===0)fonte=-1;guias()
  $('lojaBtn').disabled=!pode||s.moved
  $('passar').disabled||=!!s.pool
  $('passar').textContent=s.pool?'Distribua os reforços':'Encerrar turno'
@@ -105,7 +105,7 @@ function mao(){
  $('loja').innerHTML='<svg viewBox="-40 -35 80 70" style="width:135px;margin:auto">'+miniaturaNaval(h)+'</svg><p>Navio da Casa '+casas[h][0]+' · 1 alma</p><p>'+(intacto(h)?'Seu navio já está no mar.':!s.souls[h]?'Você ganha uma alma por exército perdido.':!ports.length?'Conquiste um porto para construir seu navio.':'Escolha um porto iluminado no mapa.')+'</p>'
  if(ports.length&&s.souls[h]&&!intacto(h)){
  const btn=document.createElement('button');btn.textContent='Escolher porto';btn.onclick=()=>{
- $('compra').close();comprando=true;mostrar()
+ $('compra').close();comprando=true;fonte=-1;guias();mostrar()
  ports.forEach(i=>els[i].classList.add('compravel'))
  $('noticia').innerHTML='Escolha um porto iluminado. <button id="desistir">Cancelar</button>';$('desistir').onclick=cancelarCompra
  $('mapa').scrollIntoView({block:'center'})};$('loja').append(btn)}
@@ -116,12 +116,12 @@ function mapaAcao(id){
  const s=online,h=active(),e=exercitos[id]
  if(comprando){if(id in portas&&e.casa===h&&e.tropas){cancelarCompra();sendNet('buy',id)}return}
  if(s.pool){if(e.casa===h&&e.tropas){toqueTropa();sendNet('deploy',id,1)}return}
- if(fonte===id){fonte=-1;mostrar();return}
+ if(fonte===id){fonte=-1;mostrar();guias();return}
  if(fonte>=0&&vizinhos[fonte].has(id)){
  if(s.moved&&e.casa===h&&e.tropas&&s.available[fonte]){toqueTropa();sendNet('move',fonte,[id,1]);return}
  if(!s.moved&&e.casa!==h){if(e.tropas)arenaReal(fonte,id);else if(ocupantes(id).includes(fonte))sendNet('occupy',id,fonte);return}
  }
- if(e.casa===h&&e.tropas>1&&(!s.moved||s.available[id])){fonte=id;mostrar(id)}
+ if(e.casa===h&&e.tropas>1&&(!s.moved||s.available[id])){fonte=id;mostrar(id);guias()}
 }
 let somCtx
 function efeitoSonoro(tipo){
@@ -169,3 +169,23 @@ async function arenaReal(i,j,last){
  if(botVez()||!minhaVez())setTimeout(()=>{if(a.open&&a.classList.contains('real'))a.close()},2100)
 }
 $('arena').addEventListener('close',()=>$('arena').classList.remove('real'))
+function destinosDaFonte(s,i){
+ if(i<0||s.pool||s.winner!=null||s.exercitos[i].tropas<2||s.moved&&!s.available[i])return []
+ return [...vizinhos[i]].filter(j=>s.moved?s.exercitos[j].casa===active()&&s.exercitos[j].tropas:s.exercitos[j].casa!==active()&&(s.exercitos[j].tropas||ocupantes(j).includes(i)))
+}
+function guias(){
+ const s=online,g=$('guias')
+ g.replaceChildren()
+ els.forEach(el=>el.classList.remove('hostil','aliado','selecionado'))
+ if(fonte<0||!s||s.pool||!minhaVez()||s.exercitos[fonte].tropas<2||s.winner!=null){fonte=-1;return}
+ els[fonte].classList.add('selecionado')
+ const cor=s.moved?'#45f092':'#ff312a'
+ const [x,y]=postos[fonte]
+ for(const id of destinosDaFonte(s,fonte)){
+ const [a,b]=postos[id]
+ els[id].classList.add(s.moved?'aliado':'hostil')
+ const rota=rotas.find(r=>r.includes(id)&&r.includes(fonte))
+ const d=rota?rota[2]:'M'+x+' '+y+'L'+a+' '+b
+ g.insertAdjacentHTML('beforeend','<g data-alvo="'+id+'" stroke-linecap="round" fill="none" '+(rota?'stroke-dasharray="7 7"':'')+'><path d="'+d+'" stroke="#24111d" stroke-width="6"/><path d="'+d+'" stroke="'+cor+'" stroke-width="3.5"/></g>')
+ }
+}

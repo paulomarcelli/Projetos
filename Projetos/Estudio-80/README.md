@@ -109,7 +109,7 @@ Se o navegador ou o formato não permitir a conversão (WebM, por exemplo), o ap
 
 A mesma página, embalada para funcionar sem internet, com as letras dentro. O código fica em `apps/`.
 
-**Baixar a versão 1.1:** [Android (APK, 4 MB)](https://github.com/paulomarcelli/Projetos/releases/download/estudio-80-v1.1/Estudio-80.apk) · [Windows (EXE, 22 MB)](https://github.com/paulomarcelli/Projetos/releases/download/estudio-80-v1.1/Estudio-80.exe)
+**Baixar a versão 1.1:** [Android (APK, 4 MB)](https://paulomarcelli.github.io/Projetos/Projetos/Estudio-80/baixar/Estudio-80.apk) · [Windows (EXE, 22 MB)](https://paulomarcelli.github.io/Projetos/Projetos/Estudio-80/baixar/Estudio-80.exe)
 
 | | Android (APK) | Windows (EXE) |
 |---|---|---|
@@ -182,6 +182,7 @@ Estudio-80/
 ├── estilo.css      # cores, tipografia e layout responsivo
 ├── app.js          # efeitos (WebGL2), recomendação, data e botões
 ├── video.js        # leitura, conversão e montagem do MP4
+├── baixar/         # APK e EXE prontos
 ├── ia/             # recorte de pessoa (MediaPipe) e licenças
 ├── apps/           # aplicativos de Android e Windows
 ├── assets/         # ícone e imagem de compartilhamento

@@ -1,0 +1,143 @@
+<div align="center">
+
+# 📼 Estúdio 80
+
+**Fotos e vídeos com cara de anos 80, direto no navegador, sem enviar nada para lugar nenhum.**
+
+[![Abrir o estúdio](https://img.shields.io/badge/ABRIR_O_EST%C3%9ADIO-131218?style=for-the-badge&logo=githubpages&logoColor=d98299)](https://paulomarcelli.github.io/Projetos/Projetos/Estudio-80/)
+
+![HTML5](https://img.shields.io/badge/HTML5-201e28?style=flat-square&logo=html5&logoColor=d98299)
+![CSS3](https://img.shields.io/badge/CSS3-201e28?style=flat-square&logo=css3&logoColor=d98299)
+![JavaScript](https://img.shields.io/badge/JavaScript-201e28?style=flat-square&logo=javascript&logoColor=d98299)
+![WebGL2](https://img.shields.io/badge/WebGL2-201e28?style=flat-square&logo=webgl&logoColor=d98299)
+![WebCodecs](https://img.shields.io/badge/WebCodecs-201e28?style=flat-square&logoColor=d98299)
+
+<br>
+
+<img src="docs/hero.webp" alt="Tela do Estúdio 80: cortina de cetim com cerejas, uma TV rosa mostrando uma estrada no deserto com a data 14 JUN 1987, e os quatro estilos em polaroides" width="860">
+
+<sub>A imagem dentro da TV é a cena de exemplo do próprio app, desenhada em código.</sub>
+
+</div>
+
+<br>
+
+> [!NOTE]
+> Projeto **de fã**, sem vínculo oficial com artistas ou marcas. O visual se inspira na estética retrô da Sabrina Carpenter e na capa de *Una Noche Más*. Os estilos foram medidos a partir de imagens de referência; não são os filtros usados pela equipe dela.
+
+## ✨ Como usar
+
+1. Toque em **Abrir arquivo** e escolha uma foto ou um vídeo.
+2. O app lê as cores e marca o estilo recomendado com **★ Melhor**. Dá para trocar tocando em outro.
+3. Se quiser, ligue a **Data** e escolha o dia, ou corte em **4:3**. **Original** mostra a imagem sem efeito enquanto estiver pressionado.
+4. Toque em **Salvar**. A foto sai em JPG e o vídeo, com o som.
+
+Não há controles de ajuste: cada estilo já vem com as medidas fechadas.
+
+## 🎞️ Os quatro estilos
+
+<p align="center"><img src="docs/estilos.webp" alt="A cena de exemplo nos quatro estilos: Fita VHS, TV de tubo, Polaroid e Noite azul" width="800"></p>
+
+| Estilo | Aparência | O que é feito |
+|---|---|---|
+| **Fita VHS** (em cima, à esquerda) | Sombras lavadas e altas-luzes creme | Cor borrada e deslocada para o lado, contorno realçado, tremor leve e riscos de fita |
+| **TV de tubo** (em cima, à direita) | Pretos fundos e brilho magenta | Linhas da tela a cada 2,133 px com 20% de força, cor separada nas bordas, vinheta |
+| **Polaroid** (embaixo, à esquerda) | Sombras azuladas e pele quente | Foco suave, luz creme e vinheta leve |
+| **Noite azul** (embaixo, à direita) | Tudo puxado para o azul | Sombras anil, reflexo magenta na borda de baixo e pontos de poeira |
+
+As medidas em pixels valem para um lado menor de 576 px e crescem junto com a imagem, para o efeito ter o mesmo peso em qualquer resolução.
+
+**Data:** branca, em letra de videocassete, na Fita VHS e na TV de tubo; em dígitos laranja de câmera na Polaroid e na Noite azul.
+
+## 🎨 Como o app recomenda
+
+A imagem é reduzida a 48 × 48 pontos (no vídeo, primeiro o quadro inicial e depois outros cinco momentos, lidos enquanto ele já toca). O app mede quanto dela é escuro, claro, quente, frio, neutro ou neon e dá uma nota a cada estilo:
+
+| Cena | Tendência |
+|---|---|
+| Quente e com luz do dia | Fita VHS |
+| Escura, com cores fortes | TV de tubo |
+| Clara, neutra ou fria | Polaroid |
+| Escura e azulada | Noite azul |
+
+São regras escritas à mão, não inteligência artificial. Nas 20 imagens de referência, o app escolheu o estilo esperado em 18. São as mesmas imagens usadas na calibração, então o número não mede o acerto em fotos novas.
+
+## 🎬 Vídeos longos e áudio
+
+A primeira versão gravava a tela enquanto o vídeo tocava, o que falhava em vídeos longos. Agora o caminho principal é outro (`video.js`):
+
+1. lê o MP4 ou MOV **por partes**, sem carregar o arquivo inteiro na memória;
+2. decodifica cada quadro, aplica o efeito e codifica de novo com **WebCodecs**;
+3. **copia o áudio original sem recomprimir** e monta um MP4 comum.
+
+A tela mostra a porcentagem e o tempo que falta, e dá para cancelar. Vídeos acima de 30 quadros por segundo saem a 30. Até 1 min 30 s, o lado maior vai a 1920 px; acima disso, a 1280 px, para a conversão andar mais rápido.
+
+Se o navegador ou o formato não permitir a conversão (WebM, por exemplo), o app volta a gravar em tempo real, também com áudio. Nesse caso um vídeo de 3 minutos leva 3 minutos, e a tela precisa ficar aberta.
+
+## 🔒 Privacidade
+
+Fotos e vídeos **não saem do aparelho**: não há servidor, conta nem estatística de uso. A única conexão externa é com o Google Fonts, para carregar as letras.
+
+## 🖌️ Visual
+
+| Cor | | Uso |
+|---|---|---|
+| Noite | `#131218` | Fundo |
+| Rosa | `#D98299` | TV, títulos e botão principal |
+| Ameixa | `#734958` | Cortina de cetim |
+| Azul | `#3B3FC4` | Sombra dos títulos |
+| Laranja | `#C4512C` | Segunda sombra dos títulos |
+| Céu | `#C0DEED` | Botão de abrir |
+| Papel | `#D9D8D2` | Polaroides |
+
+Fontes: **Goldman** nos títulos, **Aldrich** nos textos e **VT323** na data.
+
+<p align="center">
+  <img src="docs/celular.webp" alt="O Estúdio 80 no celular, com a TV em cima, os quatro estilos e os botões fixos embaixo" width="300"><br>
+  <sub><b>No celular</b>: os botões de abrir e salvar ficam sempre à mão</sub>
+</p>
+
+## 🛠️ Como rodar
+
+Não precisa instalar nada. Na pasta do projeto:
+
+```bash
+python3 -m http.server 8000
+```
+
+Depois abra `http://localhost:8000`.
+
+**Testes** (precisam de Node e do pacote `playwright`):
+
+```bash
+node testes/estudio.cjs
+```
+
+Eles conferem 10 tamanhos de tela, a recomendação, a data nos quatro estilos, o download da foto e do vídeo e se o áudio do vídeo salvo é idêntico ao original.
+
+## ⚠️ Limites
+
+- Precisa de um navegador com **WebGL2**. A conversão de vídeo foi testada no Chromium; Safari e Firefox ainda não foram testados.
+- O tempo de conversão depende do aparelho e da resolução.
+- Vídeos em HEVC (H.265) só abrem se o aparelho souber decodificar.
+- HDR vira cor comum, e os metadados do arquivo original (local, câmera) não são copiados.
+
+## 📁 Estrutura
+
+```text
+Estudio-80/
+├── index.html      # a página
+├── estilo.css      # cores, tipografia e layout responsivo
+├── app.js          # efeitos (WebGL2), recomendação, data e botões
+├── video.js        # leitura, conversão e montagem do MP4
+├── assets/         # ícone e imagem de compartilhamento
+├── testes/         # teste automático e um clipe sintético com som
+└── docs/           # imagens deste README
+```
+
+<div align="center">
+<br>
+
+Feito com 🍒 por **Paulo Marcelli** · ADS · FECAP
+
+</div>

@@ -162,6 +162,16 @@ Os sites são publicados sozinhos no GitHub Pages a cada atualização na `main`
       <a href="https://paulomarcelli.github.io/Projetos/Projetos/Escritorio-do-Paulo/"><b>Abrir o escritório ↗</b></a> · <a href="Projetos/Escritorio-do-Paulo">Código</a> · <a href="https://www.figma.com/design/JFyZCMHbS1ASDzSdbGu6pC">Design System</a>
     </td>
   </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="https://paulomarcelli.github.io/Projetos/Projetos/Estudio-80/"><img src="docs/capas/estudio-80.webp" alt="Estúdio 80: cortina de cetim, cerejas e uma TV rosa mostrando uma estrada no deserto com efeito de fita VHS"></a>
+      <h3>📼 Estúdio 80</h3>
+      Fotos e vídeos com cara de anos 80: lê as cores, recomenda o melhor de quatro estilos, põe a data retrô e salva o vídeo com o som original. Tudo no próprio aparelho.<br>
+      <sub>JavaScript · WebGL2 · WebCodecs · sem biblioteca externa</sub><br><br>
+      <a href="https://paulomarcelli.github.io/Projetos/Projetos/Estudio-80/"><b>Abrir o estúdio ↗</b></a> · <a href="Projetos/Estudio-80">Código e documentação</a>
+    </td>
+    <td width="50%" valign="top"></td>
+  </tr>
 </table>
 
 ## 🗂️ Todos os projetos
@@ -184,6 +194,7 @@ Os sites são publicados sozinhos no GitHub Pages a cada atualização na `main`
 | [Aurora: O Dízimo da Lua](Projetos/Aurora-Jogo) · [jogar ↗](https://paulomarcelli.github.io/Projetos/Projetos/Aurora/) | JavaScript · PixiJS 8 · Python (ferramentas de arte) | 🟡 Em desenvolvimento (protótipo jogável) |
 | [Escritório do Paulo](Projetos/Escritorio-do-Paulo) · [abrir ↗](https://paulomarcelli.github.io/Projetos/Projetos/Escritorio-do-Paulo/) | Node · Claude Code (agentes e ganchos) · Figma | 🟢 Publicado (conecta ao escritório no computador) |
 | [Sofia Carson · a voz](Projetos/Sofia-Carson) · [abrir ↗](https://paulomarcelli.github.io/Projetos/Projetos/Sofia-Carson/) | Vite · JavaScript · Lenis · ffmpeg | 🟢 Publicado |
+| [Estúdio 80](Projetos/Estudio-80) · [abrir ↗](https://paulomarcelli.github.io/Projetos/Projetos/Estudio-80/) | JavaScript · WebGL2 · WebCodecs | 🟢 Publicado |
 
 > 🤖 **Para a próxima IA:** leia [`PARA-A-PROXIMA-IA.md`](PARA-A-PROXIMA-IA.md) (como o usuário trabalha, estado dos projetos e próximos passos).
 
@@ -254,6 +265,12 @@ Projetos/
 │   ├── script.js
 │   ├── images.jpg
 │   ├── cenicienta.mp4
+│   └── README.md
+├── Estudio-80/
+│   ├── index.html, estilo.css
+│   ├── app.js                    (efeitos, recomendação de estilo e tela)
+│   ├── video.js                  (conversão de vídeo com WebCodecs)
+│   ├── testes/, docs/
 │   └── README.md
 ├── Una-Noche-Mas/
 │   ├── index.html

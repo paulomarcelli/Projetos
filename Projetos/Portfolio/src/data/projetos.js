@@ -11,6 +11,7 @@ export const filtros = [
 ]
 
 export const projetos = [
+  ['dez. 2026', 'Estúdio 80', 'Editor de foto e vídeo', 'Publicado', 'sites', 'estudio80', `${pages}/Projetos/Estudio-80/`],
   ['nov. 2026', 'F.R.E.Y.A.', 'Inteligência artificial', 'Código no GitHub', 'ia', 'freya', `${codigo}/FREYA`],
   ['nov. 2026', 'Iris', 'IA em desenvolvimento', 'Prévia publicada', 'ia', 'iris', `${pages}/Projetos/Iris/`],
   ['out. 2026', 'KFKA', 'Projeto Interdisciplinar', 'Protótipo publicado', 'faculdade', 'kfka', `${pages}/Projetos/KFKA/`],

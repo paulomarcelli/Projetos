@@ -15,15 +15,39 @@ test('sorteio, progresso, vitória e salvamento dos 30 objetivos',()=>{
   m.proximaFase(s);assert.equal(s.vencedor,j);assert.ok(s.vitoriaObjetivo);
  }
 });
-test('40 eventos em ordem aleatória sem repetição, uma vez por rodada',()=>{
+test('40 eventos em ordem aleatória sem repetição, a cada 3 rodadas',()=>{
  const p=nova(),cartas=new Set();
  for(let i=0;i<40;i++){
-  p.vez=1;p.rodada=1;p.reforco=0;p.fase='reforcar';
+  p.vez=1;p.rodada=2;p.objetivos=null;p.fase='remanejar';
   m.proximaFase(p);cartas.add(p.evento);
   assert.ok(m.EVENTOS[p.evento]);assert.ok(p.reforco>=1);
   assert.ok(Object.values(p.exercitos).every(n=>n>=1));
  }
  assert.equal(cartas.size,40);assert.equal(p.eventos.length,0);
+});
+const passar=p=>{p.reforco=0;p.fase='reforcar';if(p.rodada===1)return m.proximaFase(p);for(const t=p.vez;p.vez===t;)m.proximaFase(p)};
+test('evento de rodada sai nas rodadas 3, 6 e 9 e vale por uma volta',()=>{
+ const p=nova(3);p.objetivos=null;
+ while(p.rodada<10){
+  assert.equal(p.evento!=null,p.rodada%3===0,'rodada '+p.rodada);
+  passar(p);
+ }
+});
+test('toda troca sorteia um evento, que vale até a vez voltar a quem trocou',()=>{
+ for(let i=0;i<40;i++){
+  const p=nova(3);p.objetivos=null;p.rodada=4;p.vez=1;p.reforco=5;p.eventos=[i,(i+1)%40];
+  const j=m.jogadorDaVez(p);p.jogadores[j].cartas=['coringa-1','coringa-2',Object.keys(p.dono)[0]];
+  assert.ok(m.trocar(p,[...p.jogadores[j].cartas]));
+  assert.equal(p.evento,i);assert.ok(p.reforco>=1);
+  assert.ok(Object.values(p.exercitos).every(n=>n>=1));
+  passar(p);assert.equal(p.evento,i);passar(p);assert.equal(p.evento,i);
+  passar(p);assert.equal(m.jogadorDaVez(p),j);assert.equal(p.evento,null);
+ }
+});
+test('evento da rodada substitui o de uma troca, e jogo salvo antigo não trava',()=>{
+ const p=nova(2);p.objetivos=null;p.rodada=2;p.vez=1;p.evento=7;p.eventoFim=999;p.eventos=[8,9];
+ passar(p);assert.equal(p.evento,8);
+ const v=nova(2);v.objetivos=null;v.evento=7;delete v.eventoFim;passar(v);assert.equal(v.evento,null);
 });
 test('Aurora aplica o bônus só na primeira conquista',()=>{
  const p=nova();p.evento=5;

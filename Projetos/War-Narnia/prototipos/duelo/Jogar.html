@@ -1514,6 +1514,7 @@ for (const [lista, tipo] of [[TERRA, 'terra'], [MAR, 'mar']]) {
 }
 
 const REGRAS = {
+  rodadasPorEvento: 3, // além de um evento a cada troca de cartas
   minimoReforco: 3,
   territoriosPorExercito: 2,
   maxOcupar: 3,
@@ -1577,6 +1578,7 @@ function novaPartida(jogadores, aleatorio = Math.random) {
     objetivos:embaralhar(OBJETIVOS.map((_,i)=>i),aleatorio).slice(0,jogadores.length),
     eventos:embaralhar(EVENTOS.map((_,i)=>i),aleatorio),
     evento:null,
+    eventoFim:null, // vez (contada desde o início) em que o evento deixa de valer
   };
   p.reforco = calcularReforco(p, jogadorDaVez(p));
   if(p.frota) turnoNaval(p);
@@ -1659,7 +1661,9 @@ function passarVez(p) {
   p.conquistouNoTurno = false;
   do {
     p.vez = (p.vez + 1) % p.ordem.length;
-    if (p.vez === 0){p.rodada++;if(p.eventos)sortearEvento(p);}
+    if (p.vez === 0) p.rodada++;
+    if (p.evento!=null && vezAtual(p) >= (p.eventoFim??0)) {p.evento=null;p.eventoFim=null;}
+    if (p.vez === 0 && p.eventos && p.rodada % REGRAS.rodadasPorEvento === 0) sortearEvento(p);
   } while (!p.jogadores[jogadorDaVez(p)].vivo);
   p.fase = 'reforcar';
   p.reforco = calcularReforco(p, jogadorDaVez(p))+bonusEvento(p,jogadorDaVez(p));
@@ -1750,6 +1754,11 @@ function trocar(p, cartas) {
     p.descarte.push(c);
     // +2 direto no território da carta, se ele for seu
     if (!c.startsWith('coringa') && p.dono[c] === j) p.exercitos[c] += REGRAS.bonusCartaNoTerritorio;
+  }
+  // toda troca revela um evento, e quem trocou já sente o efeito
+  if (p.eventos) {
+    sortearEvento(p);
+    p.reforco = Math.max(1, p.reforco + bonusEvento(p, j));
   }
   return true;
 }
@@ -1960,6 +1969,9 @@ function progressoObjetivo(p,j){
     Object.entries(REGIOES).map(([id,r])=>[r.nome,meus.filter(t=>TERRITORIOS[t].regiao===id).length>=2]);
   return {nome,tipo,minimo,total:meus.length,requisitos,completo:meus.length>=minimo&&requisitos.every(r=>r[1])};
 }
+const vezAtual=p=>p.rodada*p.ordem.length+p.vez;
+const proximaRodadaDeEvento=p=>(Math.floor(p.rodada/REGRAS.rodadasPorEvento)+1)*REGRAS.rodadasPorEvento;
+/** O evento vale por uma volta completa na mesa: cada jogador passa por ele uma vez. */
 function sortearEvento(p){
   if(!p.eventos.length){
     p.eventos=embaralhar(EVENTOS.map((_,i)=>i));
@@ -1967,6 +1979,7 @@ function sortearEvento(p){
     if(p.eventos[0]===p.evento)[p.eventos[0],p.eventos[fim]]=[p.eventos[fim],p.eventos[0]];
   }
   p.evento=p.eventos.shift();
+  p.eventoFim=vezAtual(p)+p.ordem.length;
   anotar(p,'Rodada '+p.rodada+' · '+EVENTOS[p.evento][0]);
 }
 function bonusEvento(p,j){
@@ -2015,7 +2028,7 @@ function bonusEvento(p,j){
   return 0;
 }
 
-return {FACCOES,REGIOES,LARGURA_MAPA,ALTURA_MAPA,TERRITORIOS,VIZINHOS,ROTAS,REGRAS,embaralhar,sortearFaccoes,novaPartida,jogadorDaVez,territoriosDe,regioesDominadas,calcularReforco,colocar,podeAtacarDe,alvosDe,podeAtacar,proximaFase,remanejar,registrarRolada,maxOcupar,ocupar,simboloDe,trocaValida,valorDaTroca,trocar,trocaObrigatoria,PORTOS,NAVAL,porto,bloqueado,ativarNavios,reserva,ordemNaval,estaleiro,transportar,combateNaval,desafiar,OBJETIVOS,EVENTOS,progressoObjetivo};})();
+return {FACCOES,REGIOES,LARGURA_MAPA,ALTURA_MAPA,TERRITORIOS,VIZINHOS,ROTAS,REGRAS,embaralhar,sortearFaccoes,novaPartida,jogadorDaVez,territoriosDe,regioesDominadas,calcularReforco,colocar,podeAtacarDe,alvosDe,podeAtacar,proximaFase,remanejar,registrarRolada,maxOcupar,ocupar,simboloDe,trocaValida,valorDaTroca,trocar,trocaObrigatoria,PORTOS,NAVAL,porto,bloqueado,ativarNavios,reserva,ordemNaval,estaleiro,transportar,combateNaval,desafiar,OBJETIVOS,EVENTOS,progressoObjetivo,proximaRodadaDeEvento};})();
 const lib_naval=(()=>{
 const { som, trilha } = lib_som;
 const { FACCOES, combateNaval } = lib_partida;
@@ -2378,7 +2391,7 @@ const { arena, nau } = lib_naval;
 const { PODERES, comprarInvocacao } = lib_regras;
 // Telas da partida offline: montar os jogadores, sorteio das cartas, o mapa e a ponte com o duelo.
 const {
-  OBJETIVOS, EVENTOS, progressoObjetivo, NAVAL, PORTOS, porto, reserva, ativarNavios, ordemNaval, estaleiro, transportar, desafiar, bloqueado, FACCOES, REGIOES, TERRITORIOS, VIZINHOS, ROTAS, LARGURA_MAPA, ALTURA_MAPA,
+  OBJETIVOS, EVENTOS, proximaRodadaDeEvento, progressoObjetivo, NAVAL, PORTOS, porto, reserva, ativarNavios, ordemNaval, estaleiro, transportar, desafiar, bloqueado, FACCOES, REGIOES, TERRITORIOS, VIZINHOS, ROTAS, LARGURA_MAPA, ALTURA_MAPA,
   sortearFaccoes, novaPartida, jogadorDaVez, territoriosDe, regioesDominadas, colocar, podeAtacarDe, alvosDe,
   proximaFase, remanejar, registrarRolada, maxOcupar, ocupar, trocaValida, valorDaTroca, trocar, trocaObrigatoria, simboloDe,
 } = lib_partida;
@@ -2543,7 +2556,7 @@ function desenharMapa(mudou=null) {
   $('meu-objetivo').disabled=cpu;
   programarBot();
   $('ver-evento').disabled=p.evento==null;
-  $('ver-evento').textContent=p.evento==null?'Evento na 2ª rodada':EVENTOS[p.evento][0];
+  $('ver-evento').textContent=p.evento==null?`Evento na rodada ${proximaRodadaDeEvento(p)} ou numa troca`:EVENTOS[p.evento][0];
   $('abrir-compras').disabled=p.vencedor!=null;
   const f = FACCOES[p.jogadores[j].faccao];
   $('vez').innerHTML = `<span class="ficha" style="background:${f.cor}"></span>VEZ DE ${esc(p.jogadores[j].nome.toUpperCase())} <small>${f.nome} · rodada ${p.rodada}</small>`;
@@ -2645,8 +2658,12 @@ function clicarTerritorio(id) {
   document.querySelector(`.marcador[data-t="${id}"]`)?.focus();
 }
 
+/** Diz se saiu um evento novo desde a foto tirada antes da jogada. */
+const fotoEvento = () => p.evento+'/'+p.eventoFim;
+const saiuEvento = (antes) => p.evento!=null&&antes!==fotoEvento();
+
 function avancar() {
-  const rodada=p.rodada;
+  const eventoAntes=fotoEvento();
   const antes = jogadorDaVez(p);
   if (!proximaFase(p)) return;
   selecionado = null;
@@ -2657,7 +2674,7 @@ function avancar() {
   desenharMapa();
   if(p.vitoriaObjetivo)return abrirCronica('vitoria');
   if (jogadorDaVez(p) === antes) return;
-  const vez = () => rodada!==p.rodada&&p.evento!=null?abrirCronica('evento'):anunciar(`Vez de ${p.jogadores[jogadorDaVez(p)].nome}`);
+  const vez = () => saiuEvento(eventoAntes)?abrirCronica('evento'):anunciar(`Vez de ${p.jogadores[jogadorDaVez(p)].nome}`);
   if (ganhou&&!p.jogadores[antes].bot) revelarCarta(ganhou, vez);
   else vez();
 }
@@ -3069,11 +3086,13 @@ function ligarMapa(contexto) {
     desenharCartas(true);
   });
   $('trocar-cartas').addEventListener('click', () => {
+    const eventoAntes=fotoEvento();
     if (trocar(p, [...escolhidas])) {
     som('troca');
       escolhidas = new Set();
       salvar();
       desenharMapa();
+      if(saiuEvento(eventoAntes))abrirCronica('evento');
     }
   });
   $('recuar').addEventListener('click', () => {
@@ -3257,7 +3276,7 @@ function abrirCronica(tipo){
       <ul class="feitos"><li><b>${ts.length}</b>territórios</li><li><b>${ts.reduce((s,t)=>s+p.exercitos[t],0)}</b>exércitos</li><li><b>${p.rodada}</b>rodadas</li></ul>`;
   }else if(evento){
     const [titulo,efeito]=EVENTOS[p.evento];
-    pintar(6+p.evento,titulo,'<p>'+efeito+'</p><footer>Até o fim da rodada '+p.rodada+'</footer>');
+    pintar(6+p.evento,titulo,'<p>'+efeito+'</p><footer>Vale por uma volta completa: cada jogador passa por ele uma vez.</footer>');
   }else if(privado){
     conteudo.innerHTML='<div class="segredo"></div><p>Somente <b>'+esc(nome)+'</b> deve olhar.</p>';
     ver.onclick=mostrarMeta;
@@ -3281,6 +3300,7 @@ function programarBot(){
     if($('tela-mapa').hidden||p.vencedor!=null)return;
     if(document.hidden||document.querySelector('dialog[open]'))return programarBot();
     if(p.fase==='reforcar'&&!p.reforco){avancar();return}
+    const eventoAntes=fotoEvento();
     const alvo=passoBot(p);
     if(alvo){salvar();abrirDuelo(alvo.de,alvo.para);return}
     if(p.fase==='remanejar'){
@@ -3288,6 +3308,7 @@ function programarBot(){
     }
     salvar();desenharMapa();
     if(p.vencedor!=null)celebrar();
+    else if(saiuEvento(eventoAntes))abrirCronica('evento');
   },780);
 }
 

@@ -140,6 +140,7 @@ for (const [lista, tipo] of [[TERRA, 'terra'], [MAR, 'mar']]) {
 }
 
 export const REGRAS = {
+  rodadasPorEvento: 3, // além de um evento a cada troca de cartas
   minimoReforco: 3,
   territoriosPorExercito: 2,
   maxOcupar: 3,
@@ -203,6 +204,7 @@ export function novaPartida(jogadores, aleatorio = Math.random) {
     objetivos:embaralhar(OBJETIVOS.map((_,i)=>i),aleatorio).slice(0,jogadores.length),
     eventos:embaralhar(EVENTOS.map((_,i)=>i),aleatorio),
     evento:null,
+    eventoFim:null, // vez (contada desde o início) em que o evento deixa de valer
   };
   p.reforco = calcularReforco(p, jogadorDaVez(p));
   if(p.frota) turnoNaval(p);
@@ -285,7 +287,9 @@ function passarVez(p) {
   p.conquistouNoTurno = false;
   do {
     p.vez = (p.vez + 1) % p.ordem.length;
-    if (p.vez === 0){p.rodada++;if(p.eventos)sortearEvento(p);}
+    if (p.vez === 0) p.rodada++;
+    if (p.evento!=null && vezAtual(p) >= (p.eventoFim??0)) {p.evento=null;p.eventoFim=null;}
+    if (p.vez === 0 && p.eventos && p.rodada % REGRAS.rodadasPorEvento === 0) sortearEvento(p);
   } while (!p.jogadores[jogadorDaVez(p)].vivo);
   p.fase = 'reforcar';
   p.reforco = calcularReforco(p, jogadorDaVez(p))+bonusEvento(p,jogadorDaVez(p));
@@ -376,6 +380,11 @@ export function trocar(p, cartas) {
     p.descarte.push(c);
     // +2 direto no território da carta, se ele for seu
     if (!c.startsWith('coringa') && p.dono[c] === j) p.exercitos[c] += REGRAS.bonusCartaNoTerritorio;
+  }
+  // toda troca revela um evento, e quem trocou já sente o efeito
+  if (p.eventos) {
+    sortearEvento(p);
+    p.reforco = Math.max(1, p.reforco + bonusEvento(p, j));
   }
   return true;
 }
@@ -586,6 +595,9 @@ export function progressoObjetivo(p,j){
     Object.entries(REGIOES).map(([id,r])=>[r.nome,meus.filter(t=>TERRITORIOS[t].regiao===id).length>=2]);
   return {nome,tipo,minimo,total:meus.length,requisitos,completo:meus.length>=minimo&&requisitos.every(r=>r[1])};
 }
+const vezAtual=p=>p.rodada*p.ordem.length+p.vez;
+export const proximaRodadaDeEvento=p=>(Math.floor(p.rodada/REGRAS.rodadasPorEvento)+1)*REGRAS.rodadasPorEvento;
+/** O evento vale por uma volta completa na mesa: cada jogador passa por ele uma vez. */
 function sortearEvento(p){
   if(!p.eventos.length){
     p.eventos=embaralhar(EVENTOS.map((_,i)=>i));
@@ -593,6 +605,7 @@ function sortearEvento(p){
     if(p.eventos[0]===p.evento)[p.eventos[0],p.eventos[fim]]=[p.eventos[fim],p.eventos[0]];
   }
   p.evento=p.eventos.shift();
+  p.eventoFim=vezAtual(p)+p.ordem.length;
   anotar(p,'Rodada '+p.rodada+' · '+EVENTOS[p.evento][0]);
 }
 function bonusEvento(p,j){

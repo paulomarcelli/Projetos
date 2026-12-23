@@ -4,7 +4,7 @@ import { arena, nau } from './naval.js';
 import { PODERES, comprarInvocacao } from './regras.js';
 // Telas da partida offline: montar os jogadores, sorteio das cartas, o mapa e a ponte com o duelo.
 import {
-  OBJETIVOS, EVENTOS, progressoObjetivo, NAVAL, PORTOS, porto, reserva, ativarNavios, ordemNaval, estaleiro, transportar, desafiar, bloqueado, FACCOES, REGIOES, TERRITORIOS, VIZINHOS, ROTAS, LARGURA_MAPA, ALTURA_MAPA,
+  OBJETIVOS, EVENTOS, proximaRodadaDeEvento, progressoObjetivo, NAVAL, PORTOS, porto, reserva, ativarNavios, ordemNaval, estaleiro, transportar, desafiar, bloqueado, FACCOES, REGIOES, TERRITORIOS, VIZINHOS, ROTAS, LARGURA_MAPA, ALTURA_MAPA,
   sortearFaccoes, novaPartida, jogadorDaVez, territoriosDe, regioesDominadas, colocar, podeAtacarDe, alvosDe,
   proximaFase, remanejar, registrarRolada, maxOcupar, ocupar, trocaValida, valorDaTroca, trocar, trocaObrigatoria, simboloDe,
 } from './partida.js';
@@ -169,7 +169,7 @@ function desenharMapa(mudou=null) {
   $('meu-objetivo').disabled=cpu;
   programarBot();
   $('ver-evento').disabled=p.evento==null;
-  $('ver-evento').textContent=p.evento==null?'Evento na 2ª rodada':EVENTOS[p.evento][0];
+  $('ver-evento').textContent=p.evento==null?`Evento na rodada ${proximaRodadaDeEvento(p)} ou numa troca`:EVENTOS[p.evento][0];
   $('abrir-compras').disabled=p.vencedor!=null;
   const f = FACCOES[p.jogadores[j].faccao];
   $('vez').innerHTML = `<span class="ficha" style="background:${f.cor}"></span>VEZ DE ${esc(p.jogadores[j].nome.toUpperCase())} <small>${f.nome} · rodada ${p.rodada}</small>`;
@@ -271,8 +271,12 @@ function clicarTerritorio(id) {
   document.querySelector(`.marcador[data-t="${id}"]`)?.focus();
 }
 
+/** Diz se saiu um evento novo desde a foto tirada antes da jogada. */
+const fotoEvento = () => p.evento+'/'+p.eventoFim;
+const saiuEvento = (antes) => p.evento!=null&&antes!==fotoEvento();
+
 function avancar() {
-  const rodada=p.rodada;
+  const eventoAntes=fotoEvento();
   const antes = jogadorDaVez(p);
   if (!proximaFase(p)) return;
   selecionado = null;
@@ -283,7 +287,7 @@ function avancar() {
   desenharMapa();
   if(p.vitoriaObjetivo)return abrirCronica('vitoria');
   if (jogadorDaVez(p) === antes) return;
-  const vez = () => rodada!==p.rodada&&p.evento!=null?abrirCronica('evento'):anunciar(`Vez de ${p.jogadores[jogadorDaVez(p)].nome}`);
+  const vez = () => saiuEvento(eventoAntes)?abrirCronica('evento'):anunciar(`Vez de ${p.jogadores[jogadorDaVez(p)].nome}`);
   if (ganhou&&!p.jogadores[antes].bot) revelarCarta(ganhou, vez);
   else vez();
 }
@@ -695,11 +699,13 @@ export function ligarMapa(contexto) {
     desenharCartas(true);
   });
   $('trocar-cartas').addEventListener('click', () => {
+    const eventoAntes=fotoEvento();
     if (trocar(p, [...escolhidas])) {
     som('troca');
       escolhidas = new Set();
       salvar();
       desenharMapa();
+      if(saiuEvento(eventoAntes))abrirCronica('evento');
     }
   });
   $('recuar').addEventListener('click', () => {
@@ -883,7 +889,7 @@ function abrirCronica(tipo){
       <ul class="feitos"><li><b>${ts.length}</b>territórios</li><li><b>${ts.reduce((s,t)=>s+p.exercitos[t],0)}</b>exércitos</li><li><b>${p.rodada}</b>rodadas</li></ul>`;
   }else if(evento){
     const [titulo,efeito]=EVENTOS[p.evento];
-    pintar(6+p.evento,titulo,'<p>'+efeito+'</p><footer>Até o fim da rodada '+p.rodada+'</footer>');
+    pintar(6+p.evento,titulo,'<p>'+efeito+'</p><footer>Vale por uma volta completa: cada jogador passa por ele uma vez.</footer>');
   }else if(privado){
     conteudo.innerHTML='<div class="segredo"></div><p>Somente <b>'+esc(nome)+'</b> deve olhar.</p>';
     ver.onclick=mostrarMeta;
@@ -907,6 +913,7 @@ function programarBot(){
     if($('tela-mapa').hidden||p.vencedor!=null)return;
     if(document.hidden||document.querySelector('dialog[open]'))return programarBot();
     if(p.fase==='reforcar'&&!p.reforco){avancar();return}
+    const eventoAntes=fotoEvento();
     const alvo=passoBot(p);
     if(alvo){salvar();abrirDuelo(alvo.de,alvo.para);return}
     if(p.fase==='remanejar'){
@@ -914,5 +921,6 @@ function programarBot(){
     }
     salvar();desenharMapa();
     if(p.vencedor!=null)celebrar();
+    else if(saiuEvento(eventoAntes))abrirCronica('evento');
   },780);
 }

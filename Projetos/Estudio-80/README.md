@@ -67,12 +67,14 @@ Não há controles de ajuste: cada estilo já vem com as medidas fechadas.
 
 | Estilo | Aparência | O que é feito |
 |---|---|---|
-| **Fita VHS** (em cima, à esquerda) | Sombras lavadas e altas-luzes creme | Cor borrada e deslocada para o lado, contorno realçado, tremor leve e riscos de fita |
-| **TV de tubo** (em cima, à direita) | Pretos fundos e brilho magenta | Linhas da tela a cada 2,133 px com 20% de força, cor separada nas bordas, vinheta |
-| **Polaroid** (embaixo, à esquerda) | Sombras azuladas e pele quente | Foco suave, luz creme e vinheta leve |
-| **Noite azul** (embaixo, à direita) | Tudo puxado para o azul | Sombras anil, reflexo magenta na borda de baixo e pontos de poeira |
+| **Fita VHS** (em cima, à esquerda) | Sombras lavadas e altas-luzes creme | Cor borrada e deslocada para o lado, imagem macia, ondas irregulares, riscos e a faixa torta na borda de baixo, como numa fita gasta |
+| **TV de tubo** (em cima, à direita) | Pretos fundos e brilho magenta | Vidro curvo com cantos arredondados e reflexo leve, linhas da tela a cada 2,133 px com 20% de força, cor separada nas bordas |
+| **Polaroid** (embaixo, à esquerda) | Sombras azuladas e pele quente | Foco suave, luz creme e a química do filme: manchas largas, bordas lavadas e poeira, diferentes em cada arquivo |
+| **Noite azul** (embaixo, à direita) | Foto com flash numa noite azul | O flash clareia o assunto e o fundo cai para o azul, com reflexo magenta embaixo e pontos de neve |
 
 As medidas em pixels valem para um lado menor de 576 px e crescem junto com a imagem, para o efeito ter o mesmo peso em qualquer resolução.
+
+**Onde o flash aponta:** o app procura a área com mais tons de pele perto do centro. Sem pele na imagem, usa o centro. É uma conta de cores, sem reconhecimento de rosto; roupa ou parede de cor parecida pode desviar a luz.
 
 **Data:** branca, em letra de videocassete, na Fita VHS e na TV de tubo; em dígitos laranja de câmera na Polaroid e na Noite azul.
 

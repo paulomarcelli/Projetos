@@ -23,11 +23,38 @@
 <br>
 
 > [!NOTE]
-> Projeto **de fã**, sem vínculo oficial com artistas ou marcas. O visual se inspira na estética retrô da Sabrina Carpenter e na capa de *Una Noche Más*. Os estilos foram medidos a partir de imagens de referência; não são os filtros usados pela equipe dela.
+> Projeto **de fã**, sem vínculo oficial com artistas ou marcas. Os estilos foram medidos a partir de imagens de referência; não são os filtros usados pela equipe dela.
+
+## 💋 O que me inspirou
+
+O que me inspirou foi o estilo da **Sabrina Carpenter**: as cores de filme, a TV antiga, a cortina, as cerejas, o batom e as letras de comercial dos anos 80. Cada estilo do app nasceu de uma destas referências:
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/inspiracao/fita-vhs.webp" alt="Trecho de um vídeo com a abertura de Manchild: estrada no deserto ao entardecer, com letras cursivas amarelas"></td>
+    <td width="50%"><img src="docs/inspiracao/tv-de-tubo.webp" alt="Trecho de um vídeo com cenas da Sabrina Carpenter e imagens noturnas numa TV antiga"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub><b>Fita VHS</b>: vídeo de @juno__guy no TikTok</sub></td>
+    <td align="center"><sub><b>TV de tubo</b>: vídeo de @sugatalk1ng no TikTok</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/inspiracao/polaroid.webp" alt="Sabrina Carpenter de casaco claro apoiada numa cerca, com montanhas nevadas ao fundo" width="260"></td>
+    <td align="center"><img src="docs/inspiracao/noite-azul.webp" alt="Sabrina Carpenter de roupa branca de neve com capuz, numa noite azul" width="260"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub><b>Polaroid</b>: foto publicada por @umusicuk</sub></td>
+    <td align="center"><sub><b>Noite azul</b>: foto publicada por @umusicuk</sub></td>
+  </tr>
+</table>
+
+As cores e as letras largas da tela vêm da capa de [*Una Noche Más*](../Una-Noche-Mas), de Alan Navarro e Karol Sevilla.
+
+<sub>Imagens e vídeos pertencem aos seus autores e aparecem aqui só como referência, em trechos curtos e sem som.</sub>
 
 ## ✨ Como usar
 
-1. Toque em **Abrir arquivo** e escolha uma foto ou um vídeo.
+1. Toque em **Escolher foto** e escolha uma foto ou um vídeo.
 2. O app lê as cores e marca o estilo recomendado com **★ Melhor**. Dá para trocar tocando em outro.
 3. Se quiser, ligue a **Data** e escolha o dia, ou corte em **4:3**. **Original** mostra a imagem sem efeito enquanto estiver pressionado.
 4. Toque em **Salvar**. A foto sai em JPG e o vídeo, com o som.
@@ -90,7 +117,7 @@ Fotos e vídeos **não saem do aparelho**: não há servidor, conta nem estatís
 | Céu | `#C0DEED` | Botão de abrir |
 | Papel | `#D9D8D2` | Polaroides |
 
-Fontes: **Goldman** nos títulos, **Aldrich** nos textos e **VT323** na data.
+Fontes: **Goldman** nos títulos, **Aldrich** nos textos, **VT323** na data e **Yellowtail** na assinatura.
 
 <p align="center">
   <img src="docs/celular.webp" alt="O Estúdio 80 no celular, com a TV em cima, os quatro estilos e os botões fixos embaixo" width="300"><br>
@@ -132,7 +159,7 @@ Estudio-80/
 ├── video.js        # leitura, conversão e montagem do MP4
 ├── assets/         # ícone e imagem de compartilhamento
 ├── testes/         # teste automático e um clipe sintético com som
-└── docs/           # imagens deste README
+└── docs/           # imagens deste README e referências (inspiracao/)
 ```
 
 <div align="center">

@@ -220,7 +220,15 @@ $('tocar').onclick=()=>{if(gravando)return;vid.paused?vid.play():vid.pause();$('
 // Dentro do claude.ai o download passa pelo aplicativo; em qualquer outro endereço é o download comum do navegador.
 const noClaude=!!window.claude?.use;let baixar=null
 if(noClaude)window.claude.use('downloads').then(d=>baixar=d).catch(()=>{})
-function baixarDireto(nome,data){const a=document.createElement('a');a.href=URL.createObjectURL(data);a.download=nome;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);aviso('Pronto: '+nome);return true}
+// No aplicativo de Android, o arquivo vai em pedaços para a galeria (a página não consegue baixar sozinha).
+const celular=window.Estudio80Android
+async function salvarNaGaleria(nome,data){
+ const id=celular.abrir(nome,data.type||'application/octet-stream');if(id<0){aviso('Não consegui criar o arquivo na galeria.');return}
+ try{for(let i=0;i<data.size;i+=786432){const u=new Uint8Array(await data.slice(i,i+786432).arrayBuffer());let t='';for(let k=0;k<u.length;k+=32768)t+=String.fromCharCode(...u.subarray(k,k+32768));if(!celular.parte(id,btoa(t)))throw 0}
+  if(!celular.fechar(id,true))throw 0;aviso('Salvo na galeria: '+nome);return true
+ }catch{celular.fechar(id,false);aviso('Não consegui salvar. Veja se há espaço livre no celular.')}
+}
+function baixarDireto(nome,data){if(celular)return salvarNaGaleria(nome,data);const a=document.createElement('a');a.href=URL.createObjectURL(data);a.download=nome;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);aviso('Pronto: '+nome);return true}
 async function entregar(filename,data){
  if(!noClaude)return baixarDireto(filename,data)
  if(!baixar){aviso('O download não está disponível aqui. Abra esta página no claude.ai com a sua conta.');return}
@@ -241,7 +249,7 @@ $('salvar').onclick=async()=>{
 const taxa=d=>{const b=Math.max(25e5,w*hh*5);return Math.round(noClaude&&d?Math.max(8e5,Math.min(b,18e7*8/d-2e5)):b)}
 const manterTela=async()=>{try{return await navigator.wakeLock.request('screen')}catch{return null}}
 const falta=x=>{const s=Math.max(1,Math.round(x));return s<60?`${s} s`:`${Math.floor(s/60)} min ${String(s%60).padStart(2,'0')} s`}
-function ocupar(v,trava){for(const k of ['arquivo','dia'])$(k).disabled=v;$('barra').hidden=!v;$('barra').value=0;if(v){original=false;$('salvar').textContent='Cancelar'}else{gravando=false;trava?.release().catch(()=>{});$('tocar').textContent='Tocar'}}
+function ocupar(v,trava){celular?.tela(v);for(const k of ['arquivo','dia'])$(k).disabled=v;$('barra').hidden=!v;$('barra').value=0;if(v){original=false;$('salvar').textContent='Cancelar'}else{gravando=false;trava?.release().catch(()=>{});$('tocar').textContent='Tocar'}}
 function terminar(nomeArq,blob){pronto=[nomeArq,blob];$('salvar').textContent='Baixar vídeo pronto';aviso(`Vídeo pronto (${Math.max(1,Math.round(blob.size/1e6))} MB). Toque em "Baixar vídeo pronto".`)}
 async function converter(dados,base){
  let cancelar=false,ini=performance.now(),ult=0;gravando={stop(){cancelar=true}};vid.pause();const trava=await manterTela();ocupar(true);aviso('Convertendo o vídeo…')

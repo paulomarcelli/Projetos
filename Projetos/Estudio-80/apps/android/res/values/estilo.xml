@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="fundo">#131218</color>
+    <color name="cortina">#734958</color>
+    <color name="rosa">#eea3b6</color>
+    <style name="Tema" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/fundo</item>
+        <item name="android:statusBarColor">@color/cortina</item>
+        <item name="android:navigationBarColor">@color/fundo</item>
+    </style>
+</resources>

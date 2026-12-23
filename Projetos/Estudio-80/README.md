@@ -103,9 +103,26 @@ A tela mostra a porcentagem e o tempo que falta, e dá para cancelar. Vídeos ac
 
 Se o navegador ou o formato não permitir a conversão (WebM, por exemplo), o app volta a gravar em tempo real, também com áudio. Nesse caso um vídeo de 3 minutos leva 3 minutos, e a tela precisa ficar aberta.
 
+## 📲 Aplicativos
+
+A mesma página, embalada para funcionar sem internet, com as letras dentro. O código fica em `apps/`.
+
+| | Android (APK) | Windows (EXE) |
+|---|---|---|
+| **Precisa de** | Android 10 ou mais novo, com o WebView atualizado | Windows 10 ou 11, com Edge ou Chrome |
+| **Como funciona** | Abre a galeria e salva em *Pictures* ou *Movies*, na pasta *Estudio 80* | Abre em janela própria e salva em *Downloads* |
+| **Internet** | O aplicativo nem pede essa permissão | Não usa |
+
+Os dois não estão nas lojas nem têm certificado pago, então o sistema mostra um aviso de "fonte desconhecida" ao instalar.
+
+```bash
+apps/windows/montar.sh Estudio-80.exe     # precisa de Go e Python
+apps/android/montar.sh Estudio-80.apk     # precisa do Java e das ferramentas do Android (veja o topo do arquivo)
+```
+
 ## 🔒 Privacidade
 
-Fotos e vídeos **não saem do aparelho**: não há servidor, conta nem estatística de uso. A única conexão externa é com o Google Fonts, para carregar as letras.
+Fotos e vídeos **não saem do aparelho**: não há servidor, conta nem estatística de uso. No site, a única conexão externa é com o Google Fonts, para carregar as letras.
 
 ## 🖌️ Visual
 
@@ -159,6 +176,7 @@ Estudio-80/
 ├── estilo.css      # cores, tipografia e layout responsivo
 ├── app.js          # efeitos (WebGL2), recomendação, data e botões
 ├── video.js        # leitura, conversão e montagem do MP4
+├── apps/           # aplicativos de Android e Windows
 ├── assets/         # ícone e imagem de compartilhamento
 ├── testes/         # teste automático e um clipe sintético com som
 └── docs/           # imagens deste README e referências (inspiracao/)

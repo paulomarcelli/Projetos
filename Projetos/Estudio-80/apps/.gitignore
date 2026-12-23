@@ -1,0 +1,7 @@
+windows/web/
+windows/*.syso
+windows/*.exe
+android/saida/
+*.apk
+*.jks
+*.keystore

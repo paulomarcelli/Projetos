@@ -111,6 +111,27 @@ assert.throws(()=>run('trade',[0,1,3]))
 assert(validSet([0,3,6]))
 run('trade',[0,1,2]);assert.equal(s.pool,4)
 run('deploy',0,4);run('maneuver');run('move',0,[j,1]);assert.throws(()=>run('move',j,[0,1]));assert.throws(()=>run('land',0,j))
+// eventos: um a cada troca e um a cada 3 rodadas, valendo por uma volta
+for(const n of [2,3,6]){
+ const g=equip(fresh());Object.assign(g,{local:true,pick:6,turno:n,missoes:[],order:[0,1,2,3,4,5].slice(0,n)})
+ g.exercitos.forEach((e,i)=>e.casa=i%n)
+ const passa=()=>{g.pool=0;play(g,0,{kind:'pass'})}
+ while(g.turno<n*12){
+ const rodada=1+Math.floor(g.turno/n)
+ assert.equal(g.ultimo>=0,rodada%3===0,'rodada '+rodada);passa()
+ }
+ const vistos=new Set()
+ for(let k=0;k<29;k++){
+ while(Math.floor(g.turno/n)%3)passa()
+ const h=g.order[g.turno%n],vez=g.turno
+ g.ordemUsada=vez;g.hands[h]=[0,1,2];play(g,0,{kind:'trade',i:[0,1,2]})
+ assert(g.ultimo>=0);assert.equal(g.ordemUsada,-1);vistos.add(g.ultimo)
+ const carta=g.ultimo
+ while(g.turno<vez+n-1){passa();assert.equal(g.ultimo,carta)}
+ passa();assert.equal(g.ultimo,-1)
+ }
+ assert(vistos.size>12)
+}
 console.log('OK',rev,'ataques online,',vitorias,'vitórias')
 function fleetGame(){
  const s=equip(fresh());Object.assign(s,{local:true,pick:6,turno:6,missoes:[]})

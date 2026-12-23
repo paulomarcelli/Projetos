@@ -97,7 +97,7 @@ notaBotao.onclick=()=>{
 <aside><style>#pagina input{font:18px Georgia;padding:13px;background:#f6e6c8;border:2px solid #c2a169;color:#231817;width:min(310px,84vw)}#salaInfo{padding:10px;background:#462a21;text-align:center;margin-bottom:8px}#participantes p{margin:4px}#conteudoMeta .parch{width:100%;white-space:normal}#segredo:has(.parch){width:min(96vw,380px)!important;padding:6px}#conteudoMeta:has(.parch){margin:0 0 6px!important}</style><div id="salaInfo" hidden></div><button id="abrirPortal">☰　Menu</button>
 <span id="rodada" hidden></span><section id="info" aria-live="polite"></section>
 <div class="grupo"><h3>Sua casa</h3><button id="meta">♚　Meu objetivo secreto</button><button hidden id="espia">Espiar próximo jogador</button><button id="comando">♛　Escolher comandante</button><button id="chama"></button></div>
-<div class="grupo"><h3>Evento da rodada</h3><button id="evBtn">♜　Eventos · 30 cartas</button><div id="lei"></div><button id="acao" hidden></button></div>
+<div class="grupo"><h3>Evento</h3><button id="evBtn">♜　Eventos · 30 cartas</button><div id="lei"></div><button id="acao" hidden></button></div>
 <div class="grupo"><h3>Mar</h3><button id="frota">⚔　Batalha naval</button><button id="mar">⚓　Rotas de navios</button></div>
 <div id="historico" aria-live="polite"></div>
 <nav hidden><button id="reset">Mapa inteiro</button><button id="menos" aria-label="Diminuir">−</button><button id="mais" aria-label="Ampliar">＋</button></nav>
@@ -1200,11 +1200,11 @@ for(let i=0;i<22000;i++){ctxEv.fillStyle=i%2?'#432a1510':'#ffffff28';ctxEv.fillR
 $('evList').style.setProperty('--fibres','url('+fibra.toDataURL()+')')
 function cartaEv(i){
  const [titulo,frase,regra,chave]=eventos[i]
- return '<article class="parch"><b>WAR</b><small>GAME OF THRONES</small><em>◆ EVENTO ◆</em><strong>'+titulo+'</strong><i>'+frase+'</i><span>'+regra+'</span><footer style="letter-spacing:1px">'+(passivas.includes(chave)?'RODADA':'1 VEZ POR TURNO')+'　✦　'+String(i+1).padStart(2,'0')+' / 30　✦</footer></article>'
+ return '<article class="parch"><b>WAR</b><small>GAME OF THRONES</small><em>◆ EVENTO ◆</em><strong>'+titulo+'</strong><i>'+frase+'</i><span>'+regra+'</span><footer style="letter-spacing:1px">'+(passivas.includes(chave)?'UMA VOLTA':'1 VEZ POR TURNO')+'　✦　'+String(i+1).padStart(2,'0')+' / 30　✦</footer></article>'
 }
 function exibirEv(todas){
  $('evList').innerHTML=todas?eventos.map((_,i)=>cartaEv(i)).join(''):cartaEv(ultimo)
- $('evResult').textContent=todas?'Da 2ª rodada em diante, uma carta por rodada. As regras temporárias expiram ao fim da rodada. Cada casa decide se usa a ação no próprio turno. As mudanças no mapa permanecem.':resumo
+ $('evResult').textContent=todas?'Sai uma carta a cada troca de cartas e a cada 3 rodadas. Ela vale por uma volta na mesa, então cada casa joga uma vez com ela. Cada casa decide se usa a ação no próprio turno. As mudanças no mapa permanecem.':resumo
  $('evAll').hidden=todas
  if(!$('evDialog').open)$('evDialog').showModal()
  $('evDialog').scrollTop=0
@@ -1216,7 +1216,7 @@ function sortearEv(){
  if(!pilha.length)pilha=eventos.map((_,i)=>i)
  const validos=pilha.filter(i=>rod()>=5||!['gelo','escorpiao','furia','nevoa','brasas','fogo','paz'].includes(eventos[i][3]))
  ultimo=sorte(validos);pilha.splice(pilha.indexOf(ultimo),1)
- resumo='Em vigor até o fim da rodada '+rod()+'.'+(temOrdem()?' Cada casa pode usar a ação uma vez no próprio turno.':'');desenharCasas()
+ resumo='Em vigor por uma volta na mesa.'+(temOrdem()?' Cada casa pode usar a ação uma vez no próprio turno.':'');desenharCasas()
  $('evBtn').textContent='♜　'+eventos[ultimo][0]
  anotar(eventos[ultimo][0]+' · '+resumo);exibirEv(false)
 }
@@ -1241,7 +1241,7 @@ function atualizarTurno(){
 }
 atualizarTurno()
 $('passar').onclick=()=>{
- if(queimando)return;cancelar();if(online)return sendNet('pass');turno++;if(turno%numCasas()===0)sortearEv();atualizarTurno()
+ if(queimando)return;cancelar();if(online)return sendNet('pass');turno++;if(turno%numCasas()===0){ultimo=-1;resumo='';if(rod()%3===0)sortearEv()}atualizarTurno()
  for(const [id,f] of incendios)if(f.fim<=turno)incendios.delete(id)
  mostrar();agendar()
 }
@@ -1825,18 +1825,19 @@ function renderNet(prev){
  const s=online
  if(prev?.turno!==s.turno||prev?.moved!==s.moved){fonte=-1;espionou=-1;comprando=false;els.forEach(e=>e.classList.remove('compravel'))}
  turno=s.turno;ordemUsada=s.ordemUsada;ultimo=s.ultimo;missoes=s.missoes
- resumo='Em vigor até o fim da rodada '+rod()+'.'
+ resumo=ultimo>=0?'Em vigor por uma volta na mesa.':''
  oficiais.forEach((c,i)=>Object.assign(c,s.oficiais[i]))
  exercitos.splice(0,36,...s.exercitos.map(e=>({...e})))
  motor.equip(s);barcosMapa(s);if(s.local)try{localStorage.conselhoLocal=JSON.stringify(s)}catch{}
  incendios.clear()
  for(const f of s.fires){const [x,y]=postos[f.i];incendios.set(f.i,{x,y,fim:f.end,tipo:f.d,path:new Path2D(els[f.i].getAttribute('d'))})}
  agendar();desenharCasas();mostrar();atualizarTurno()
- if(ultimo>=0)$('evBtn').textContent='♜ '+eventos[ultimo][0]
+ $('evBtn').textContent=ultimo>=0?'♜ '+eventos[ultimo][0]:'♜ Eventos · 30 cartas'
+ if(ultimo<0&&$('evDialog').open&&$('evList').children.length===1)$('evDialog').close()
  if(s.last?.kind==='order')anotar(s.last.result)
  if(s.last?.kind==='sea')anotar('Batalha naval · '+s.last.a+' × '+s.last.b)
  if(s.pick<6&&minhaVez()&&!$('conselho').open)painel()
- if(ultimo>=0&&prev?.ultimo!==ultimo&&portal.hidden){exibirEv(false);if(botVez())setTimeout(()=>$('evDialog').close(),2800)}
+ if(ultimo>=0&&(prev?.sorteios!==s.sorteios||!prev)&&portal.hidden){exibirEv(false);if(botVez())setTimeout(()=>$('evDialog').close(),2800)}
 }
 function lockNet(){
  if(!online?.started)return

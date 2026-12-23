@@ -37,7 +37,7 @@ O visual dos menus, da mesa e das janelas fica em `telas.css`, que a montagem co
 
 Escolha Jogar offline e configure os participantes. Toque em território aliado para reforçar. Selecione uma origem e um destino destacado. Use Remanejar para mover uma unidade por clique. Para sair da seleção, toque outra vez na origem. Remanejar encerra os ataques daquele turno.
 
-Cada baixa rende uma alma, até seis. Comprar permite construir por uma alma em porto próprio, um navio por porto, com cinco vagas por casa incluindo perdas definitivas. Uma vitória naval por maioria recolhe o navio adversário, uma vitória unânime o afunda. A frota esgotada pode romper o bloqueio uma vez por porto e turno. O transporte consome uma unidade por toque, até três por porto. As cartas podem mudar essas regras. O evento de empate naval favorece o ataque e a névoa inverte a comparação. Em terra o empate sempre favorece a defesa.
+Cada baixa rende uma alma, até seis. Comprar permite construir por uma alma em porto próprio, um navio por porto, com cinco vagas por casa incluindo perdas definitivas. Uma vitória naval por maioria recolhe o navio adversário, uma vitória unânime o afunda. A frota esgotada pode romper o bloqueio uma vez por porto e turno. O transporte consome uma unidade por toque, até três por porto. Uma carta de evento sai a cada troca de cartas e a cada 3 rodadas (3, 6, 9...) e vale por uma volta na mesa. As cartas podem mudar essas regras. O evento de empate naval favorece o ataque e a névoa inverte a comparação. Em terra o empate sempre favorece a defesa.
 
 ## Verificações
 

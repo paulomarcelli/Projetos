@@ -37,6 +37,14 @@ function supply(s){
  const h=s.order[s.turno%s.order.length],n=s.exercitos.filter(e=>e.tropas&&e.casa===h).length
  s.pool=Math.floor(n/2)
 }
+// Uma carta a cada troca e uma a cada 3 rodadas. Vale por uma volta: cada casa passa por ela uma vez.
+function sortearEvento(s){
+ const n=s.order.length,serve=i=>s.turno>=4*n||!['gelo','escorpiao','furia','nevoa','brasas','fogo','paz'].includes(eventos[i][3])
+ if(!s.deck?.some(serve))s.deck=eventos.map((_,i)=>i).filter(i=>i!==s.ultimo)
+ const podem=s.deck.filter(serve)
+ s.ultimo=podem[Math.floor(Math.random()*podem.length)];s.deck.splice(s.deck.indexOf(s.ultimo),1)
+ s.evFim=s.turno+n;s.sorteios=(s.sorteios||0)+1;s.ordemUsada=-1
+}
 function losses(s,before){
  before.forEach((e,i)=>{
  const now=s.exercitos[i],lost=e.tropas-(now.casa===e.casa?now.tropas:0)
@@ -81,7 +89,7 @@ function play(s,p,q){
  check(s.ships[i]?.h===h&&!s.built);delete s.ships[i]
  }else if(q.kind==='trade'){
  check(Array.isArray(i)&&validSet(i)&&i.every(x=>s.hands[h].includes(x)))
- s.hands[h]=s.hands[h].filter(x=>!i.includes(x));s.pool+=bonusCartas(s.trades++)
+ s.hands[h]=s.hands[h].filter(x=>!i.includes(x));s.pool+=bonusCartas(s.trades++);sortearEvento(s)
  }else if(q.kind==='land'){
  const a=exercitos[i],b=exercitos[j]
  check(Number.isInteger(i)&&Number.isInteger(j)&&a?.casa===h&&a.tropas>1&&b?.tropas&&b.casa!==h&&(vizinhos[i].has(j)||route(i,j)&&!s.ships[j]))
@@ -109,11 +117,9 @@ function play(s,p,q){
  check(!s.pool,'Distribua os reforços primeiro.')
  for(let step=0;step<size;step++){s.turno++;if(aliados(active()).length&&!s.fora?.includes(active()))break}
  supply(s)
- if(Math.floor(s.turno/size)>Math.floor(turno/size)){
- if(!s.deck.length)s.deck=eventos.map((_,i)=>i)
- s.ultimo=sorte(s.deck.filter(i=>s.turno>=4*size||!['gelo','escorpiao','furia','nevoa','brasas','fogo','paz'].includes(eventos[i][3])))
- s.deck.splice(s.deck.indexOf(s.ultimo),1)
- }
+ if(s.ultimo>=0&&s.turno>=(s.evFim??0))s.ultimo=-1
+ const volta=Math.floor(s.turno/size)
+ if(volta>Math.floor(turno/size)&&(volta+1)%3===0)sortearEvento(s)
  s.fires=s.fires.filter(f=>f.end>s.turno)
  }else if(q.kind==='order'){
  check(temOrdem()&&ordemUsada!==turno)

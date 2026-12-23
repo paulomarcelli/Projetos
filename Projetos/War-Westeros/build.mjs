@@ -1,7 +1,7 @@
 import fs from 'node:fs'
 const html=fs.readFileSync('index.html','utf8')
 const cut=(a,b)=>{let i=html.indexOf(a),j=html.indexOf(b,i);if(i<0||j<0)throw Error(a);return html.slice(i,j)}
-const common=cut('const dados=',"let formas=")+'\ndados.forEach((d,i)=>contorno(d[3],i))\n'+cut('const eventos=',"let pilha=")+cut("const casas=[","const perfil=")+cut("const oficiais=","const registro=").replace('const oficiais','const baseOficiais')
+const common=html.match(/bonus=\[[\d,]+\]/)[0].replace(/^/,'const ')+'\n'+cut('const dados=',"let formas=")+'\ndados.forEach((d,i)=>contorno(d[3],i))\n'+cut('const eventos=',"let pilha=")+cut("const casas=[","const perfil=")+cut("const oficiais=","const registro=").replace('const oficiais','const baseOficiais')
 const logic=cut("const aliados=","function anotar")+cut("function retirar(","function seloComando")+cut("function ocupantes(","function ocuparLivre")+cut("const sorte=a","let espionou")+cut("function distribuirMetas()","\ndistribuirMetas()")+cut("const passivas=","function usarOrdem(")
 fs.mkdirSync('dist/server',{recursive:true})
 fs.mkdirSync('dist/client',{recursive:true})

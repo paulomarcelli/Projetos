@@ -96,9 +96,12 @@ aside #abrirPortal,aside #nota{font-size:15px!important;padding:8px!important;ma
 #mao{border:1px solid var(--ouro-2)}
 #recursos{display:flex;align-items:center;justify-content:center;gap:7px;font-weight:normal;color:var(--osso);margin:0;font-size:16px}
 #recursos b{font-size:22px;color:#ffd88c}
-.almas{display:inline-flex;gap:3px;margin-left:12px}
-.almas i{clip-path:none;width:10px;height:15px;border-radius:50% 50% 45% 45%;border:1px solid #7c939d;background:none}
-.almas i.cheia{background:#8fd8ee;border-color:#d5f6ff;box-shadow:0 0 6px #62c7e5}
+.almas{display:inline-flex;gap:1px;margin-left:8px;vertical-align:middle}
+.alma{width:15px;height:20px;flex:none;vertical-align:-4px;overflow:visible;fill:#0b141c;stroke:#54707e;stroke-width:1.6;stroke-linejoin:round}
+.alma.cheia{fill:url(#brilhoAlma);stroke:#d9faff;stroke-width:1;filter:drop-shadow(0 0 4px #54cdf5)}
+.alma.cheia path{fill:#0c3550;stroke:none}
+#almasInvocacoes .almas{margin:0 0 6px;gap:5px}#almasInvocacoes .alma{width:27px;height:36px}
+@media(pointer:coarse),(max-width:1100px){.alma{width:18px;height:24px}}
 #mao button{border-radius:3px}
 #mao .acoes #passar:not(:disabled){background:linear-gradient(#8d3a27,#571f16);border-color:#e6b169;color:#fff0d2}
 #mao .mini{display:flex;flex-direction:column;align-items:center;justify-content:space-between;border:0;padding:7px 6px 6px;border-radius:5px}
@@ -188,10 +191,6 @@ dialog::backdrop{background:#04090fd9!important}
 #batalhaNome section strong{margin:0;justify-self:inherit;font-size:clamp(17px,2.2vw,25px);line-height:1.1}
 #arena.real #batalhaNome small{font-size:14px;letter-spacing:0}
 #arena.real,#baia{padding:0 0 12px}
-#dadosTerra,#dadosMar{background:#0a121a}
-#dadosTerra:empty,#dadosMar:empty{display:grid;grid-template-columns:1fr;place-items:center}
-#dadosTerra:empty::before{content:"Até três dados de cada lado. Empate favorece a defesa.";font-size:15px;color:#a9b6ba}
-#dadosMar:empty::before{content:"Os dados dos dois lados aparecem aqui.";font-size:15px;color:#a9b6ba}
 #arena.real canvas{border-inline:0;border-color:#5a4c33}
 #veredito,#relato{margin:9px 0 5px!important}
 #arena.real #rolarTerra,#baia #salva{padding:11px 30px;font-size:17px;border-radius:3px}
@@ -218,7 +217,7 @@ dialog::backdrop{background:#04090fd9!important}
 /* estaleiro */
 #compra{padding:0 0 16px;overflow:hidden}
 #compra h2{margin:0;padding:14px;border-bottom:1px solid var(--ouro-2)}
-#loja svg{width:100%!important;height:170px;margin:0!important;background:linear-gradient(#0000 60%,#0b131b),url(cenarios/mar.webp) center 60%/cover}
+#loja>svg{width:100%!important;height:170px;margin:0!important;background:linear-gradient(#0000 60%,#0b131b),url(cenarios/mar.webp) center 60%/cover}
 #loja p{margin:10px 18px}
 #compra #loja button{background:linear-gradient(#8d3a27,#571f16);border-color:#e6b169}
 #compra button{padding:10px 18px;border-radius:3px}
@@ -324,3 +323,118 @@ dialog::backdrop{background:#04090fd9!important}
 #sairSala button{min-height:44px;padding:9px 26px;margin:8px 5px 0;color:#f6dfab;border:1px solid #957548;border-radius:3px;background:#1b2c3b}
 #confirmarSaida{background:linear-gradient(#8d3a27,#571f16)!important}
 @media(max-width:620px){body:has(#portal.sala:not([hidden])) #nota{display:none}#portal #participantes{grid-template-columns:1fr}#participantes .vaga+.vaga{display:none}.escolhaCasa{grid-template-columns:repeat(3,1fr)}.convite{grid-template-columns:1fr}#portal .botoesConvite button{width:auto;min-width:130px;flex:1}}
+
+/* ---------- facilidade de jogo ---------- */
+/* Peças: o número de tropas é o que mais importa no mapa. */
+.numero{font:bold 19px Georgia,serif;font-variant-numeric:lining-nums;fill:#fff}
+#nomes{pointer-events:none}
+#mapa .terra.golpeada{fill:#ffd06f!important}
+#avisoFogo{z-index:60;border-radius:4px;background:#3b1c14f5;font-size:16px}
+#avisoFogo button{margin-left:8px;min-height:36px;padding:4px 14px}
+/* regiões */
+#reg button strong{display:flex;gap:9px;align-items:baseline}
+#reg button strong small{letter-spacing:0;font:13px Georgia;color:var(--cinza)}
+#reg .completa{background:#4a2a1c;box-shadow:inset 3px 0 #ffcf73}
+/* barra de ações */
+#mao .acoes #todas{grid-column:1/-1;padding:12px;font-size:16px;background:linear-gradient(#8d3a27,#571f16);border-color:#e6b169;color:#fff0d2;max-width:330px;line-height:1.15}
+#mao .acoes #todas:disabled{background:none;border-style:dashed;border-color:#5c6a70;color:var(--cinza);opacity:1}
+#mao .acoes .chama{border-color:#ffd06f;box-shadow:0 0 0 1px #ffd06f;color:#ffe7b0}
+#mao #cEvento.vigor{outline:2px solid #ffd06f}
+#mao .rapido{display:none}
+#info:empty{display:none}
+#info:not(:empty){padding-bottom:4px}
+/* o resultado entra no lugar do cabeçalho, sem empurrar a batalha */
+#arena.real:has(#fimTerra .faixas) #batalhaNome,#baia:has(#fimMar .faixas) header{display:none!important}
+.faixas>div{padding:13px 0 9px}
+.motivo{font-size:16px;background:#0a121a;padding:7px 6px 8px}
+#baia header span{display:grid;gap:4px}
+#baia header b{font-weight:normal;color:#ecd6b0}
+#baia header strong{font-size:clamp(17px,2.2vw,25px);line-height:1.1;color:#fff6df}
+#baia header small{padding:0;letter-spacing:0;font-size:14px;color:#ffe1ae}
+#arena.real #batalhaNome small{padding:0}
+#relato{text-align:center;font-size:16px}
+/* cartas de evento */
+.parch{min-height:390px}
+#evDialog nav{justify-content:center}
+#evDialog nav button{padding:11px 20px;border-radius:3px}
+/* como jogar */
+.guia{list-style:none;counter-reset:p;display:grid;grid-template-columns:repeat(3,1fr);gap:10px;width:min(960px,94vw);margin:0;padding:0;text-align:left}
+.guia li{counter-increment:p;background:#0a141ee8;border:1px solid var(--ouro-2);padding:14px 16px;text-shadow:none}
+.guia b{display:block;font-size:19px;font-weight:normal;color:#ffdd9c;margin-bottom:5px}
+.guia b::before{content:counter(p);color:var(--ouro);margin-right:9px;font-weight:bold}
+.guia span{font-size:16px;line-height:1.4;color:var(--osso)}
+@media(max-width:900px){.guia{grid-template-columns:1fr 1fr}}
+@media(max-width:560px){.guia{grid-template-columns:1fr;gap:7px}.guia li{padding:10px 13px}}
+@media(pointer:fine) and (min-width:1101px){
+ #mao #abrirPortal{margin:0}
+ #mao .acoes{min-width:270px}
+}
+@media(pointer:coarse),(max-width:1100px){
+ #mao .rapido:not([hidden]){display:block;background:linear-gradient(#7d2f1d,#3f1712);border-color:#d99a55}
+ #mao .acoes #todas{flex:1 1 100%;max-width:420px;min-height:48px}
+ #noticia{font-size:15px!important}
+ #arena>form button{min-width:44px;min-height:44px}
+}
+#mapa.longe .nomeTerra{display:none}
+#mapa.longe .peca{transform:scale(1.28)}
+
+/* nome do território sob o dedo ou o mouse */
+#dica{position:sticky;top:0;left:0;width:100%;height:0;z-index:3;pointer-events:none;text-align:center}
+#dica span{display:inline-block;margin-top:8px;padding:6px 14px;background:#0c151ef2;border:1px solid var(--ouro);border-radius:4px;color:#fff0cf;font-size:17px;white-space:nowrap}
+#mapa{display:block;margin-inline:auto}
+#baia header span strong{justify-self:start;float:none;margin:0;text-align:inherit}
+#baia header span+span strong{justify-self:end}
+/* Celular e tablet deitados: mapa parado à esquerda, comandos rolam à direita. */
+@media (orientation:landscape) and (min-width:616px) and (max-width:1100px),(orientation:landscape) and (min-width:616px) and (pointer:coarse){
+ main{padding:4px;gap:5px;max-width:none;grid-template-columns:minmax(0,1fr) clamp(256px,28vw,330px);align-items:start}
+ #tabuleiro{display:contents}
+ #tabuleiro>article{grid-area:1/1/6/2;position:sticky;top:4px;height:calc(100dvh - 8px);max-height:none;border-width:1px}
+ #faseAtual{grid-area:1/2;grid-template-columns:1fr;gap:5px}
+ #atalhos{grid-area:2/2;flex-wrap:wrap;position:sticky;top:0}
+ #atalhos [data-acao=passar]{flex:1 1 100%}
+ #mao{grid-area:3/2;width:auto;min-width:0}
+ main>aside{grid-area:4/2;position:static;max-height:none}
+ #painelCasas{grid-area:5/2}
+ #mao .ordem,#mao .acoes{width:100%}
+}
+@media (orientation:landscape) and (max-height:560px){
+ #arena.real #batalhaNome,#baia header{grid-area:1/1/2/3}
+ #arena.real #fimTerra,#baia #fimMar{grid-area:1/1/2/3;align-self:stretch}
+ #arena.real #fimTerra:empty,#baia #fimMar:empty{display:none}
+ #arena.real #ocupacao{display:block;font-size:15px;padding:6px 0}
+ #arena.real #ocupacao button{font-size:14px;padding:8px;margin:3px}
+ .faixas>div{padding:5px 0;font-size:17px}
+}
+@media (orientation:landscape) and (max-height:560px){
+ #evDialog:not(:has(.parch+.parch)) .parch{width:min(600px,88vw);min-height:0;padding:16px 26px}
+ #evDialog:not(:has(.parch+.parch)) :is(.parch b,.parch small){display:none}
+ .parch em{margin:4px 0 6px}.parch i{margin:7px 0}.parch footer{margin-top:9px}
+ #evResult{margin:6px auto;max-width:560px}#evDialog nav{margin:4px auto}
+ #vitoria{padding:12px 20px;width:min(92vw,600px)}
+ #brasaoVitoria svg{width:62px}
+ #vitoria small{margin-top:2px}#vitoria h2{font-size:27px;margin:2px 0}
+ #feitos{margin:9px 0;padding:7px 0}#feitos b{font-size:23px}
+}
+
+/* Dados dentro da cena, acima de quem os lança. */
+.palco{position:relative;overflow:hidden}
+#arena.real .palco canvas{display:block}
+#arena:not(.real) #dadosTerra{display:none}
+#arena.real #dadosTerra,#baia #dadosMar{position:absolute;inset:4% 0 auto;width:100%;height:auto;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:0;overflow:visible;background:none;box-shadow:none;border:0;text-align:center;pointer-events:none}
+#dadosTerra>div+div,#dadosMar>div+div{border:0}
+.palco .cubo,#dadosMar .cubo{width:clamp(28px,5.2vw,56px);margin:3px 3px;box-shadow:0 3px 8px #000b}
+.palco .cubo.girando,#dadosMar .cubo.girando{box-shadow:none}
+.palco .cubo.espera,#dadosMar .cubo.espera{filter:none;opacity:.88}
+@media(min-height:561px){#arena.real canvas,#arena.real:has(.faixas) canvas{max-height:50dvh}#baia figure,#baia:has(.faixas) figure{max-height:50dvh}}
+@media(min-width:900px) and (min-height:561px){#arena.real{width:min(96vw,980px,calc(50dvh*2.18))}#baia{width:min(96vw,980px,calc(50dvh*1.78))}}
+@media(max-height:560px) and (orientation:landscape){
+ .palco{grid-column:1;grid-row:2/8;align-self:center}
+ .palco .cubo,#dadosMar .cubo{width:clamp(26px,4.4vw,38px)}
+}
+
+.alma{display:inline-block!important;margin:0!important}
+@media(pointer:fine) and (min-width:1101px){#mao .acoes{grid-column:3}}
+@media(max-height:560px) and (orientation:landscape){
+ #compra h2{padding:7px}#loja>svg{height:100px}#loja p{margin:5px 14px}
+ #compra{padding-bottom:8px}#compra button{padding:7px 18px;margin:3px}
+}

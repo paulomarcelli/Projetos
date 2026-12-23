@@ -26,6 +26,10 @@ Os cinco testes de navegador e o do motor passaram depois da reforma das telas. 
 
 A batalha mostra dados 3D, vermelhos no ataque e amarelos na defesa, que rolam e param no resultado sorteado pelo motor. As esperas de `interface.py` cresceram para acompanhar a animação, e `repouso.py` passou a aceitar os dados parados antes da rolagem. O botão Invocações abre a janela das cartas, ainda vazia: elas entram na lista `invocacoes` de `partida.js`, e o efeito na batalha ainda precisa ser criado.
 
+## Revisão de todas as telas
+
+`testes/telas.cjs` (Playwright do Node.js) percorre oito tamanhos, de 360×640 a 1920×1080: guia, preparo, mesa, reforço, evento, batalha e vitória. Ele falha se um botão sair da tela, se uma janela não couber, se peças ou nomes do mapa se cobrirem, se a casa lutar com o soldado errado ou se o derrotado voltar a aparecer. `test.mjs` confere o reforço mínimo e o bônus das regiões. Os testes em Python não foram executados nesta revisão.
+
 ## Online de 2 a 6 pessoas
 
 `test.mjs` usa um banco SQLite em memória e um relógio simulado: sala, casas repetidas, sétima pessoa recusada, segredo das cartas e dos objetivos, jogadas em série com 2, 3, 4, 5 e 6 pessoas, vez pulada em 60 segundos, saída em 10 minutos e duas jogadas ao mesmo tempo.

@@ -77,23 +77,25 @@ notaBotao.onclick=()=>{
  notaBotao.textContent=off?'♫ Ativar música':'♫ Silenciar'
 }
 </script>
-<div id="portal"><div class="moldura"></div><div class="poeira"></div><div class="folha" id="pagina"></div></div>
-<!--mesa--><main><div id="tabuleiro"><div id="faseAtual"></div><nav id="atalhos"><button data-acao="abrirPortal">Menu</button><button data-acao="menos" aria-label="Diminuir mapa">−</button><button data-acao="mais" aria-label="Ampliar mapa">+</button><button data-acao="reset">Ajustar</button><button data-acao="passar">Fim do turno</button></nav><article><svg xmlns="http://www.w3.org/2000/svg" viewBox="100 34 694 952" id="mapa" aria-label="Mapa de Westeros">
+<div id="avisoFogo" role="status" hidden></div><div id="portal"><div class="moldura"></div><div class="poeira"></div><div class="folha" id="pagina"></div></div>
+<!--mesa--><main><div id="tabuleiro"><div id="faseAtual"></div><nav id="atalhos"><button data-acao="abrirPortal">Menu</button><button data-acao="menos" aria-label="Diminuir mapa">−</button><button data-acao="mais" aria-label="Ampliar mapa">+</button><button data-acao="reset">Ajustar</button><button data-acao="passar">Fim do turno</button></nav><article><div id="dica" hidden><span></span></div><svg xmlns="http://www.w3.org/2000/svg" viewBox="100 34 694 952" id="mapa" aria-label="Mapa de Westeros">
 <defs>
 <radialGradient id="o"><stop stop-color="#295363"/><stop offset="1" stop-color="#0d202f"/></radialGradient>
 <pattern id="ondas" width="31" height="22" patternUnits="userSpaceOnUse"><path d="M1 4q5 -3 10 0t10 0M15 16q3 -2 7 0t7 0" stroke="#81acb1" opacity=".18" fill="none" stroke-width=".65"/></pattern>
 <filter id="papel"><feTurbulence type="fractalNoise" baseFrequency=".52" numOctaves="3" stitchTiles="stitch"/></filter>
 <g id="pin"><path d="M0 1V-5M-3 0L0 -8 3 0Z" fill="#2b291d" stroke="#211d13" stroke-width=".5"/><path d="M0 -7L-2 -1 0 -2" fill="#e9e1b3"/></g>
 <g id="pico"><path d="M-10 1L0 -12 9 1 2 -2 -2 0Z" fill="#30251e" stroke="#1a1b12" stroke-width=".6"/><path d="M-9 0L0 -12 -2 -4 -4 -5Z" fill="#fff3c9"/></g>
+<radialGradient id="brilhoAlma" cx=".5" cy=".66" r=".62"><stop stop-color="#fff"/><stop offset=".45" stop-color="#a5f0ff"/><stop offset="1" stop-color="#2f9fd0"/></radialGradient>
+<path id="chamaAlma" d="M13 1C14 7 21 10 21 18C21 23 18.500 25 18 29.500C16 27.500 14 28 12 31C10 28 8 27.500 6 29.500C5.500 25 3 23 3 18C3 13 6.500 11.500 7.500 7.500C9 9 9.800 10 10.200 11.500C12.500 8.500 13.500 5 13 1Z"/>
 <g id="torre" stroke="#261e15" stroke-width=".9"><path fill="#f6db9b" d="M-6 2V-6H-3V-3H-2V-10L0 -14 2 -10V-3H3V-6H6V2Z"/><path d="M-1 2V-1Q0 -3 1 -1V2" fill="#291b12"/></g>
 </defs><rect x="100" y="34" width="694" height="952" fill="url(#o)"/><rect x="100" y="34" width="694" height="952" fill="url(#ondas)"/>
 <g id="base"></g><g id="terra"></g><g class="deco" id="relevo"></g><rect class="deco" x="100" y="34" width="694" height="952" filter="url(#papel)" opacity=".17" style="mix-blend-mode:soft-light"/><g id="rotas"></g><g id="guias" pointer-events="none"></g><g id="nomes"></g><g id="tropas"></g><g id="portos"></g>
 </svg></article><section id="mao" aria-label="Suas cartas e ações" hidden><div class="ordem"><strong id="recursos"></strong><div id="noticia" role="status"></div></div>
 <div class="fan" id="fan"></div>
-<div class="acoes"><button id="manobra">Remanejar</button><button id="lojaBtn">Comprar</button><button id="trocaBtn" title="Uma carta por conquista. Troque três símbolos iguais ou três diferentes.">Trocar</button><button id="passar">Encerrar turno</button></div></section></div>
+<div class="acoes"><button id="manobra">Remanejar</button><button id="lojaBtn">Comprar</button><button id="trocaBtn" title="Uma carta por conquista. Troque três símbolos iguais ou três diferentes.">Trocar</button><button class="rapido" id="dragaoRapido" hidden>▲ Dragão</button><button class="rapido" id="eventoRapido" hidden>✦ Usar evento</button><button id="todas" hidden></button><button id="passar">Encerrar turno</button></div></section></div>
 <section id="painelCasas"><h3>Casas</h3><div id="casas"></div><button id="sortear">Sortear territórios</button>
-<h3>Bônus por região</h3><div id="reg"></div>
-<h3>Exércitos por troca</h3><p class="tabelaTroca">4 · 6 · 8 · 10 · 12 · 15 · 20<br>Depois, 25 e mais 5 por troca.</p></section>
+<h3>Região completa rende</h3><div id="reg"></div>
+<h3>Tropas por troca de cartas</h3><p class="tabelaTroca">4 · 6 · 8 · 10 · 12 · 15 · 20, depois +5</p></section>
 <aside><style>#pagina input{font:18px Georgia;padding:13px;background:#f6e6c8;border:2px solid #c2a169;color:#231817;width:min(310px,84vw)}#salaInfo{padding:10px;background:#462a21;text-align:center;margin-bottom:8px}#participantes p{margin:4px}#conteudoMeta .parch{width:100%;white-space:normal}#segredo:has(.parch){width:min(96vw,380px)!important;padding:6px}#conteudoMeta:has(.parch){margin:0 0 6px!important}</style><div id="salaInfo" hidden></div><button id="abrirPortal">☰　Menu</button>
 <span id="rodada" hidden></span><section id="info" aria-live="polite"></section>
 <div class="grupo"><h3>Sua casa</h3><button id="meta">♚　Meu objetivo secreto</button><button hidden id="espia">Espiar próximo jogador</button><button id="comando">♛　Escolher comandante</button><button id="chama"></button></div>
@@ -189,7 +191,6 @@ notaBotao.onclick=()=>{
 
 
 
-<div id="avisoFogo" role="status" hidden></div>
 <style>
 #baia{padding:0;width:min(960px,97vw);max-width:98vw;background:#101925;border:1px solid #ca995c;color:#ffdfa7;text-align:center}
 #baia::backdrop{background:#050816e8}
@@ -202,14 +203,14 @@ notaBotao.onclick=()=>{
 #relato{padding:8px 4px 0;font-size:15px}
 </style>
 <dialog id="baia"><div id="fimMar"></div><header><span id="bombordo"></span><span id="estibordo"></span></header>
-<figure><canvas id="agua" width="960" height="540"></canvas><svg viewBox="0 0 960 540" id="velas"></svg><canvas id="tiros" width="960" height="540"></canvas></figure>
-<div id="dadosMar"></div><div id="relato" aria-live="polite"></div><select id="inimigo" aria-label="Navio adversário"></select><button id="salva">ROLAR DADOS</button><button id="cais">Voltar ao mapa</button></dialog>
+<figure><canvas id="agua" width="960" height="540"></canvas><svg viewBox="0 0 960 540" id="velas"></svg><canvas id="tiros" width="960" height="540"></canvas><div id="dadosMar"></div></figure>
+<div id="relato" aria-live="polite"></div><select id="inimigo" aria-label="Navio adversário"></select><button id="salva">ROLAR DADOS</button><button id="cais">Voltar ao mapa</button></dialog>
 
 <button id="treinar" hidden>⚔　Duelo entre casas</button>
 <dialog id="arena"><form method="dialog"><button aria-label="Fechar">×</button></form><small>WESTEROS　·　CAMPO DE TREINO</small>
 <div class="pares"><select id="esq" aria-label="Soldado à esquerda"></select><span>⚔</span><select id="dir" aria-label="Soldado à direita"></select></div>
 <div class="lugares"><button id="anterior" aria-label="Cenário anterior">‹</button><select id="local" aria-label="Cenário de batalha"></select><button id="proximo" aria-label="Próximo cenário">›</button></div>
-<div class="jogoReal"><div id="fimTerra"></div><h2 id="batalhaNome"></h2><div id="dadosTerra"></div></div><canvas id="luta" width="960" height="440"></canvas>
+<div class="jogoReal"><div id="fimTerra"></div><h2 id="batalhaNome"></h2></div><div class="palco"><canvas id="luta" width="960" height="440"></canvas><div id="dadosTerra"></div></div>
 <div class="jogoReal"><div id="ocupacao"></div><div id="veredito"></div><button id="rolarTerra">ROLAR DADOS</button> <button id="invocar" aria-haspopup="dialog">INVOCAÇÕES</button> <button onclick="$('arena').close()">Voltar ao mapa</button></div><nav><button id="golpe">Atacar</button><button id="bloqueio">Defender</button><button id="auto" aria-pressed="true">Automático</button></nav>
 </dialog>
 <style>
@@ -353,6 +354,7 @@ function fundo(ms){
  }
 }
 const clamp=x=>Math.max(0,Math.min(1,x)),ease=x=>(1-Math.cos(Math.PI*clamp(x)))/2
+const caiu=()=>dlg.classList.contains('real')&&dlg.dataset.queda==='1'
 function quadro(t,a,b,rev,idle=false){
  g.imageSmoothingEnabled=false
  const u=idle?0:Math.min(t,1919),hit=u-800
@@ -373,16 +375,16 @@ function quadro(t,a,b,rev,idle=false){
   if(flip&&ferido&&hit>=0){
    const queda=dlg.dataset.queda==='1'?ease(hit/600):0
    g.rotate(-.85*queda-.12*Math.sin(Math.min(1,hit/440)*Math.PI))
-   g.globalAlpha=1-queda*.75
+   g.globalAlpha=1-queda
    if(hit<150)g.filter='brightness(170%)'
   }
   caixa(-43,-1,90,4,'#130f20a3');caixa(-32,3,65,2,'#24132169')
-  const ar=f===0?Math.round(Math.sin(t/270+id)*1.4):0
+  const ar=0
   g.drawImage(atlas,f*288,id*168,288,168,-144,-160+ar,288,168-ar)
   pintarBrasao(id,f,ar,flip)
   g.restore()
  }
- desenha(b,defender,360+recuo,true)
+ if(!idle||!caiu())desenha(b,defender,360+recuo,true)
  desenha(a,atacar,120+avance,false)
  const y=[128,128,131,126,126,126][a]
  if(!reduz.matches&&hit>=-135&&hit<100){
@@ -487,17 +489,20 @@ function contorno(txt,id){
  return [a,...(linha.a===a?linha.p:[...linha.p].reverse())].join('L')
  }).join('L')+'Z'
 }
+const plural=(n,s)=>n+' '+s+(n===1?'':'s')
 const reg=i=>Math.floor(i/6),nome=i=>dados[i][0].replace('|',' ')
 let formas='',labels='',arte=''
 function texto(x,y,t,tam=11,cor='#fff3d3',extra=''){
  return '<text x="'+x+'" y="'+y+'" fill="'+cor+'" text-anchor="middle" style="font:bold '+tam+'px Georgia,serif;paint-order:stroke;stroke:#151b21;stroke-width:2.2;stroke-linejoin:round;'+extra+'">'+t+'</text>'
 }
-dados.forEach(([n,x,y,p],i)=>{
+// Peça e nome de cada território, calculados para nada se cobrir. testes/telas.cjs confere.
+const postos=[[261,248],[373,209],[534,166],[546,298],[362,307],[364,379],[405,461],[299,567],[407,563],[474,547],[418,627],[485,615],[582,441],[485,465],[627,492],[523,537],[582,572],[658,552],[570,620],[641,632],[529,672],[513,763],[575,756],[644,753],[305,637],[273,689],[398,674],[387,728],[248,763],[291,819],[386,787],[505,824],[332,886],[233,916],[472,880],[619,874]]
+const rotulos=[[1,11.5,"STONY SHORE"],[1,11.5,"THE WOLFSWOOD"],[1,11.5,"WINTERFELL"],[1,11.5,"WHITE HARBOR"],[1,11.5,"THE BARROWLANDS"],[1,11.5,"CAPE KRAKEN"],[1,10,"THE TWINS"],[1,10,"THE CRAG"],[1,10,"RIVERRUN"],[1,8.4,"THE|TRIDENT"],[-1,9.2,"PINKMAIDEN"],[1,10,"HARRENHAL"],[1,10,"THE FINGERS"],[1,10,"WEST|VALE"],[1,10,"THE EYRIE"],[-1,8.4,"THE MOUNTAINS|OF THE MOON"],[1,10,"SALTPANS"],[-1,9.2,"GULLTOWN"],[1,9.2,"DUSKENDALE"],[-1,8.4,"CRACKCLAW POINT"],[1,10,"KING’S LANDING"],[1,9.2,"TUMBLETON"],[-1,10,"KINGSWOOD"],[1,10,"SHARP|POINT"],[1,10,"CASTERLY ROCK"],[1,10,"LANNISPORT"],[1,10,"STONEY SEPT"],[1,10,"SILVERHILL"],[1,10,"CORNFIELD"],[1,10,"OLD OAK"],[1,10,"GOLDEN GROVE"],[1,10,"SUMMERHALL"],[1,10,"HIGHGARDEN"],[1,10,"OLDTOWN"],[1,10,"BLACKHAVEN"],[1,10,"CAPE WRATH"]]
+dados.forEach(([,,,p],i)=>{
  const d=contorno(p,i)
  formas+='<path class="terra" role="button" tabindex="0" aria-label="'+nome(i)+'" data-id="'+i+'" fill="'+colors[reg(i)]+'" stroke="#17202a" stroke-width="1.6" stroke-linejoin="round" d="'+d+'"/>'
- let lines=n.split('|'),size=[9,10,11,15,18,21,23].includes(i)?8.4:i<6?12:10
- lines.forEach((l,j)=>labels+=texto(x,y+3+(j-(lines.length-1)/2)*10,l.toUpperCase(),size))
- if([2,8,14,20,24,32].includes(i))labels+='<use href="#torre" x="'+x+'" y="'+(y-9)+'"/>'
+ const [px,py]=postos[i],[lado,tam,txt]=rotulos[i],lines=txt.split('|')
+ lines.forEach((l,j)=>labels+=texto(px,(lado>0?py+13.5+(j+.86)*(tam+.6):py-14.5-(lines.length-1-j)*(tam+.6)).toFixed(1),l,tam,undefined,'').replace('<text','<text class="nomeTerra"'))
 })
 $('terra').innerHTML=formas
 for(const p of ['404 90 394 61 459 35 601 35 608 75 510 80','221 956 284 936 372 911 422 903 467 911 507 917 458 957 583 986 208 986','310 79 333 65 351 79 343 93 333 80 320 96','203 502 224 489 220 507 243 506 226 523 211 517','250 514 274 501 291 503 283 522 266 526','227 531 251 523 243 539','244 493 269 483 263 493']){
@@ -505,10 +510,10 @@ for(const p of ['404 90 394 61 459 35 601 35 608 75 510 80','221 956 284 936 372
 }
 const els=[...document.querySelectorAll('.terra')]
 for(const [i,el] of els.entries()){
- const b=el.getBBox(),[,x,y]=dados[i]
+ const b=el.getBBox(),[x,y]=postos[i]
  for(let k=0;k<b.width*b.height/90;k++){
  const u=Math.round(b.x+rnd()*b.width),v=Math.round(b.y+rnd()*b.height)
- if(!el.isPointInFill(new DOMPoint(u,v))||Math.abs(v-y)<13&&Math.abs(u-x)<47)continue
+ if(!el.isPointInFill(new DOMPoint(u,v))||Math.abs(v-y)<30&&Math.abs(u-x)<40)continue
  const icon=rnd()<.2?'pico':'pin'
  arte+='<use href="#'+icon+'" transform="translate('+u+' '+v+') scale('+(rnd()*.55+.4).toFixed(2)+')" opacity=".4"/>'
  }
@@ -535,7 +540,6 @@ const perfil='M-20 -18Q0 -23 20 -18V-1Q19 15 0 24Q-19 15 -20 -1Z'
 const defs=document.querySelector('#mapa defs')
 defs.insertAdjacentHTML('beforeend',`<image id="atlasCasas" href="sprites/brasoes.webp" width="1254" height="1881"/>
 <clipPath id="corteEscudo"><path d="${perfil}"/></clipPath>`)
-const postos=[[250,226],[357,181],[526,133],[551,278],[363,289],[365,397],[415,437],[305,585],[413,580],[478,565],[411,642],[488,637],[565,457],[489,450],[592,520],[530,507],[580,586],[706,529],[560,645],[622,624],[528,701],[507,779],[571,736],[643,786],[318,645],[270,707],[389,693],[376,719],[251,776],[287,838],[365,815],[488,817],[344,862],[219,938],[478,904],[616,892]]
 
 const exercitos=dados.map((_,i)=>({casa:[0,1,3,2,4,5][i%casas.length],tropas:1}))
 for(const [a,b] of [[2,5],[24,27],[35,34]]){
@@ -579,7 +583,7 @@ function retirar(id){for(const c of oficiais){if(c.casa<0||c.local>=0&&c.local!=
 function seloComando(id){
  const grupo=oficiais.filter(c=>c.local===id)
  if(!grupo.length)return ''
- return '<g transform="translate(-10 -9)" stroke="#28180e" stroke-width="1.2"><path d="M-7 -5L-3 -2 0 -8 3 -2 7 -5 5 3H-5Z" fill="#ffe08b"/></g>'
+ return '<g transform="translate(-8 -13)" stroke="#28180e" stroke-width="1.2"><path d="M-7 -5L-3 -2 0 -8 3 -2 7 -5 5 3H-5Z" fill="#ffe08b"/></g>'
 }
 
 
@@ -711,10 +715,13 @@ function desenharCasas(){
  $('casas').innerHTML=naMesa.map(h=>{
  const [n,,,s]=casas[h],terras=exercitos.filter(e=>e.casa===h),daVez=online?.started&&activeNet()===h
  return '<button aria-pressed="false" class="'+(daVez?'daVez':'')+(terras.length?'':' caiu')+'" title="'+s+'" data-casa="'+h+'"><svg viewBox="-22 -23 44 50">'+escudo(h)+'</svg><span>'+n+(online?.started?'<small>'+escapar(online.players[ownerNet(h)]??'')+' · '+terras.reduce((t,e)=>t+e.tropas,0)+' tropas</small>':'')+'</span><strong title="Territórios">'+terras.length+'</strong></button>'}).join('')
+ const eu=online?.started?minhaCasa():-1
+ document.querySelectorAll('#reg button').forEach((b,r)=>{const n=exercitos.filter((e,i)=>reg(i)===r&&e.casa===eu&&e.tropas).length;b.classList.toggle('completa',n===6);b.lastChild.innerHTML=(eu<0?'':'<small>'+n+' de 6</small>')+'+'+bonus[r]})
  $('tropas').innerHTML=exercitos.map(({casa,tropas},i)=>{
  const [x,y]=postos[i]
  els[i].setAttribute('aria-label',nome(i)+', Casa '+casas[casa][0]+', '+tropas+' exército')
- return '<g transform="translate('+x+' '+y+') scale('+(i===17||i===19||i===27||i===22?.72:1)+')"><g transform="scale(.58)">'+escudo(casa)+'</g>'+seloComando(i)+'<circle cx="11" cy="9" r="6.5" stroke="#f6d693" fill="#131c22"/>'+texto(11,12.5,tropas,10)+'</g>'
+ const larga=tropas>9?27:20
+ return '<g transform="translate('+x+' '+y+')"><g class="peca"><rect x="-6" y="-11" width="'+(larga+6)+'" height="22" rx="5" fill="#10181f" stroke="#f0cd86" stroke-width="1.4"/><g transform="translate(-8 0) scale(.54)">'+escudo(casa)+'</g>'+seloComando(i)+'<text class="numero" x="'+(larga/2+1.5)+'" y="6" text-anchor="middle">'+tropas+'</text></g></g>'
  }).join('')
 }
 desenharCasas()
@@ -773,7 +780,7 @@ function mostrar(id=-1,r=-1,mar=false){
  document.querySelectorAll('.porto').forEach(el=>el.classList.toggle('destino',destinos.includes(+el.dataset.p)))
  document.querySelectorAll('#reg button').forEach((b,i)=>b.classList.toggle('on',i===r))
  $('mar').classList.toggle('on',mar)
- $('info').innerHTML=id>=0?'<h2>'+nome(id)+'</h2><p>Casa '+casas[exercitos[id].casa][0]+' · '+exercitos[id].tropas+ ' tropa(s)'+(typeof fogoInfo==='function'?fogoInfo(id):'')+'</p><p>'+regions[reg(id)]+' · +'+bonus[reg(id)]+' exércitos pela região</p>'+(!mar?'<h3>FRONTEIRAS</h3>'+links([...vizinhos[id]]):'')+(destinos.length?'<h3>DESTINOS POR MAR</h3>'+links(destinos)+(mar?'<p>Toque em um destino para navegar.</p>':''):''):r>=0?'<h2>'+regions[r]+'</h2>'+links(dados.map((_,i)=>i).filter(i=>reg(i)===r)):mar?'<h2>Sete portos</h2><p>Selecione uma âncora para ver os destinos pelo tracejado.</p>'+links(Object.keys(portas).map(Number)):'<h2>36 territórios</h2><p>Selecione um território para consultar suas fronteiras ou uma região para destacar suas terras.</p>'
+ $('info').innerHTML=id>=0?'<h2>'+nome(id)+'</h2><p>Casa '+casas[exercitos[id].casa][0]+' · '+plural(exercitos[id].tropas,'tropa')+(typeof fogoInfo==='function'?fogoInfo(id):'')+'</p><p>'+regions[reg(id)]+' · +'+bonus[reg(id)]+' tropas com a região completa</p>'+(mar&&destinos.length?'<h3>Destinos por mar</h3>'+links(destinos)+(mar?'<p>Toque em um destino para navegar.</p>':''):''):r>=0?'<h2>'+regions[r]+'</h2>'+links(dados.map((_,i)=>i).filter(i=>reg(i)===r)):mar?'<h2>Sete portos</h2><p>Selecione uma âncora para ver os destinos pelo tracejado.</p>'+links(Object.keys(portas).map(Number)):''
  if(id>=0&&!mar){
   for(const c of oficiais.filter(c=>c.local===id)){
    const btn=document.createElement('button');btn.textContent='♛ '+c.nome+' · '+c.titulo;btn.onclick=()=>$('comando').click();$('info').append(btn)
@@ -795,14 +802,22 @@ document.addEventListener('click',e=>{
  mostrar(id,-1,naval||a.hasAttribute('data-p'))
 })
 document.addEventListener('keydown',e=>{if(e.key==='Escape')mostrar();if(e.target.matches('svg [role=button]')&&['Enter',' '].includes(e.key)){e.preventDefault();e.target.dispatchEvent(new MouseEvent('click',{bubbles:true}))}})
-function zoom(k){const area=$('mapa').parentElement,px=area.clientWidth/2,py=area.clientHeight/2,old=z;z=Math.min(4,Math.max(1,k));$('mapa').style.width=z*100+'%';$('mapa').style.setProperty('--z',z);area.scrollTo((area.scrollLeft+px)*z/old-px,(area.scrollTop+py)*z/old-py)}
+// Menor ampliação em que o mapa inteiro cabe na janela dele.
+function inteiro(){const k=$('mapa').parentElement.clientHeight/($('mapa').getBoundingClientRect().height/z);return k>.97||!k?1:k}
+// Mapa pequeno mostra só as peças, maiores. O nome aparece ao tocar ou aproximar.
+new ResizeObserver(([e])=>$('mapa').classList.toggle('longe',e.contentRect.width<416)).observe($('mapa'))
+let dicaId
+function dica(id){dicaId=id;const e=exercitos[id];$('dica').hidden=!e;if(e)$('dica').firstChild.textContent=nome(id)+' · '+casas[e.casa][0]+' · '+plural(e.tropas,'tropa')}
+$('mapa').addEventListener('pointerover',e=>dica(e.target.closest('.terra')?.dataset.id))
+$('mapa').addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')dica()})
+function zoom(k){const area=$('mapa').parentElement,px=area.clientWidth/2,py=area.clientHeight/2,old=z;z=Math.min(4,Math.max(inteiro(),k));$('mapa').style.width=z*100+'%';$('mapa').style.setProperty('--z',z);area.scrollTo((area.scrollLeft+px)*z/old-px,(area.scrollTop+py)*z/old-py)}
 $('mais').onclick=()=>zoom(z*1.35);$('menos').onclick=()=>zoom(z/1.35)
-$('reset').onclick=()=>{zoom(1);mostrar();$('mapa').parentElement.scrollTo(0,0)}
+$('reset').onclick=()=>{zoom(0);mostrar();$('mapa').parentElement.scrollTo(0,0)}
 $('mar').onclick=()=>mostrar(-1,-1,!naval)
 mostrar()
 let mirando=false,pendente=null,queimando=false
 const aviso=$('avisoFogo'),proxima=()=>online?.pick===6?6:oficiais.filter(c=>c.casa>=0).length
-const atual=()=>oficiais.find(c=>c.casa===active()),rod=()=>1+Math.floor(turno/numCasas())
+const atual=()=>oficiais.find(c=>c.casa===active()),rod=()=>Math.floor(turno/numCasas())+(online?.started?0:1)
 function statusCarta(c){
  if(impedeVoo())return 'Voos suspensos nesta rodada'
  if(rod()<5)return 'Disponível na 5ª rodada'
@@ -895,7 +910,7 @@ const dragoes=[
  ['Caraxes','#ed4337','#5e081b','#ffc162',1.35]
 
 ]
-function fogoInfo(id){return incendios.has(id)?' · Em chamas por mais '+(incendios.get(id).fim-turno)+' turno(s)':''}
+function fogoInfo(id){return incendios.has(id)?' · Em chamas por mais '+plural(incendios.get(id).fim-turno,'turno'):''}
 let dragao=0,turno=0,voo=null,raf=0
 const incendios=new Map()
 const palco=document.createElementNS('http://www.w3.org/2000/svg','foreignObject')
@@ -963,10 +978,10 @@ async function abrirMar(i,j,last){
  $('fimMar').textContent='';$('dadosMar').innerHTML='';if(!last)dadosEmEspera($('dadosMar'),breach?1:3,breach?1:3)
  $('inimigo').hidden=true
  $('velas').innerHTML=combate.ids.map(n=>'<g>'+miniaturaNaval(n)+'</g>').join('')
- $('relato').textContent=breach?'Romper bloqueio · 1 dado por lado':'Três pares · vitória por maioria'
+ $('relato').textContent=breach?'Romper o bloqueio: 1 dado de cada lado':'Vence quem ganhar 2 dos 3 dados. Com 3 a 0, o navio afunda.'
  for(const [k,id] of ['bombordo','estibordo'].entries()){
  const port=k?j:i
- $(id).textContent=(k?'DEFESA':'ATAQUE')+' · '+casas[combate.ids[k]][0]+' · '+nome(port)+' · '+exercitos[port].tropas+(exercitos[port].tropas===1?' tropa · ':' tropas · ')+(breach?1:3)+' dados'
+ $(id).innerHTML=lutador(k,combate.ids[k],port,plural(breach?1:3,'dado'))
  }
  $('cais').disabled=$('salva').disabled=!!last
  baia.showModal();cancelAnimationFrame(ondaFrame);ondas(performance.now())
@@ -1000,7 +1015,7 @@ function ondas(now){
   const p=t*2.1+k*2.8,x=202+k*556,y=321+9*sin(p),sink=c.alvo===k&&c.res?.sunk?Math.min(1,Math.max(0,u-1)):0
   const el=$('velas').children[k];if(c.done&&c.alvo===k){el.style.opacity=0;return}
   el.setAttribute('transform',`translate(${x+(c.alvo===k&&!c.res?.sunk?(k?1:-1)*Math.max(0,u-1)*140:0)} ${y+sink*147}) rotate(${4*cos(p)+sink*(k?-36:36)}) scale(${k?-5:5} 5)`)
-  el.style.opacity=1-sink
+  el.style.opacity=c.alvo===k&&!c.res?.sunk?1-Math.min(1,Math.max(0,(u-1.4)/.75)):1-sink
   for(let j=0;j<55;j++){
    const v=(t*1.2+j*.63)%1
    fx.fillStyle='rgba(196,248,255,'+(1-v)*.74+')'
@@ -1072,12 +1087,12 @@ const eventos=[["A Longa Noite", "Os mortos não dormem.", "Sacrifique 1 tropa s
 ["Fogo e sangue", "Os céus ardem de costa a costa.", "Nesta rodada, cada ataque de dragão elimina até 4 exércitos ou destrói 1 navio.", "furia"],
 ["Os passarinhos de Varys", "As paredes da Fortaleza Vermelha têm ouvidos.", "Uma vez em seu turno nesta rodada, cada jogador pode espiar em segredo o objetivo do próximo jogador.", "espia"],
 ["O último dragão", "Uma coroa não vale um reino de cinzas.", "O fogo dos dragões sempre poupa a última tropa. Guarnições de 1 tropa ficam protegidas nesta rodada.", "brasas"],
-["Os piratas dos Degraus", "As velas rasgadas viram prêmio.", "Nesta rodada, quem afundar um navio em batalha naval recupera todo o casco do próprio navio.", "pirata"],
+["Os piratas dos Degraus", "As velas rasgadas viram prêmio.", "Enquanto valer, quem vencer uma batalha naval ganha 1 alma.", "pirata"],
 ["A frota de contrabandistas", "Sob a névoa, até uma frota desaparece.", "Nesta rodada, dragões só podem atacar territórios. Batalhas navais continuam permitidas.", "nevoa"],
 ["Os escorpiões de Qyburn", "Dardos de aço cruzam os céus.", "Nesta rodada, ataques de dragão eliminam apenas 1 exército. Navios continuam vulneráveis.", "escorpiao"],
-["Os sinos de Porto Real", "A cidade se rende antes do disparo.", "Nesta rodada, navios com apenas 1 ponto de casco não podem iniciar nem sofrer ataques navais.", "sinos"],
+["Os sinos de Porto Real", "A cidade se rende antes do disparo.", "Enquanto valer, nenhum navio afunda em batalha naval. O derrotado volta para a reserva.", "sinos"],
 ["Tormenta na Baía dos Naufrágios", "Até os capitães mais ousados recolhem as velas.", "Nesta rodada, nenhuma casa pode iniciar batalhas navais. Os navios ainda podem ser atingidos por dragões.", "bloqueio"],
-["A corrente de Tyrion", "Uma armadilha se fecha na foz do rio.", "Nesta rodada, cada acerto em batalha naval causa 2 pontos de dano ao casco.", "corrente"],
+["A corrente de Tyrion", "Uma armadilha se fecha na foz do rio.", "Enquanto valer, todo navio derrotado em batalha naval afunda, mesmo por 2 a 1.", "corrente"],
 ["A bênção do Deus Afogado", "O que está morto não pode morrer.", "Nesta rodada, empates nos dados das batalhas navais favorecem quem ataca.", "mare"],
 ["A paz do rei", "Os corvos levam o decreto a todos os castelos.", "Durante esta rodada, nenhuma casa pode ocupar territórios vazios.", "paz"],
 ["A névoa do Gargalo", "O vento desvia os disparos.", "Nesta rodada, o menor dado vence nas batalhas navais. Empates favorecem a defesa.", "bruma"]]
@@ -1204,6 +1219,7 @@ function cartaEv(i){
 }
 function exibirEv(todas){
  $('evList').innerHTML=todas?eventos.map((_,i)=>cartaEv(i)).join(''):cartaEv(ultimo)
+ $('evClose').textContent=portal.hidden?'Voltar ao mapa':'Voltar ao menu'
  $('evResult').textContent=todas?'Sai uma carta a cada troca de cartas e a cada 3 rodadas. Ela vale por uma volta na mesa, então cada casa joga uma vez com ela. Cada casa decide se usa a ação no próprio turno. As mudanças no mapa permanecem.':resumo
  $('evAll').hidden=todas
  if(!$('evDialog').open)$('evDialog').showModal()
@@ -1229,7 +1245,7 @@ function atualizarTurno(){
  $('acao').textContent=ordemUsada===turno?'Ação já usada':'Usar carta de evento'
  $('meta').disabled=!ok
  $('espia').hidden=!ok||regra()!=='espia'||espionou===turno
- $('lei').textContent=ultimo>=0&&resumo.startsWith('Em vigor')?eventos[ultimo][2]:''
+ $('lei').textContent=ultimo>=0&&resumo.startsWith('Em vigor')?eventos[ultimo][2]:online?.started?'O próximo sai na rodada '+(Math.floor(rod()/3)+1)*3+' ou numa troca de cartas.':''
  $('frota').disabled=regra()==='bloqueio'
  $('frota').textContent=$('frota').disabled?'Mar fechado nesta rodada':'⚔　Batalha naval'
  $('passar').disabled=!ok||queimando
@@ -1555,7 +1571,7 @@ function pintar(now){
    const sinal=voo.navio?'−1 ⚓':'−'+voo.perda;ctx.strokeText(sinal,x-12,y-29-u*9);ctx.fillText(sinal,x-12,y-29-u*9)
   }
   if(u>=3.85){
-   aviso.textContent=dragoes[i][0]+' · '+(voo.navio?'Navio destruído':nome(id)+' · −'+voo.perda+' · 1 rodada de fogo')
+   aviso.textContent=dragoes[i][0]+(voo.navio?' destruiu um navio':' queimou '+nome(id)+': '+plural(voo.perda,'tropa')+' a menos')
    aviso.hidden=false;setTimeout(()=>{if(!mirando)aviso.hidden=true},2600)
    voo=null;queimando=false;if(online)renderNet(online);$('sortear').disabled=false;atualizarTurno();$('mapa').insertBefore(palco,$('nomes'))
   }
@@ -1621,8 +1637,9 @@ function telaPortal(k){
  const topo=x=>linha('WESTEROS')+'<h2>'+x+'</h2>'
  $('pagina').innerHTML=({
  capa:linha('SEIS CASAS')+'<div class="marca"><b>WAR</b>GAME <span>OF</span> THRONES</div>'+escudos()+botoes(['menu','Entrar em Westeros']),
- menu:topo('Mesa de guerra')+botoes((partidaAberta||localStorage.conselhoLocal)&&['voltar','Continuar partida','A mesa está como você deixou'],(!online||online.local)&&['preparo','Jogar offline','De 2 a 6 casas neste aparelho, com bots'],[online?'exit':'online',online?(online.local?'Sair da partida':'Sair da sala'):'Jogar online',online?'':'Sala com código, de 2 a 6 pessoas'],['treino','Duelo entre casas','Treino livre, sem partida'],['cartas','Cartas de evento','As 30 cartas e seus efeitos'],['ajuste','Opções'],['capa','Voltar ao início']),
+ menu:topo('Mesa de guerra')+botoes((partidaAberta||localStorage.conselhoLocal)&&['voltar','Continuar partida','A mesa está como você deixou'],(!online||online.local)&&['preparo','Jogar offline','De 2 a 6 casas neste aparelho, com bots'],[online?'exit':'online',online?(online.local?'Sair da partida':'Sair da sala'):'Jogar online',online?'':'Sala com código, de 2 a 6 pessoas'],['treino','Duelo entre casas','Treino livre, sem partida'],['cartas','Cartas de evento','As 30 cartas e seus efeitos'],['ajuda','Como jogar','O turno em um minuto'],['ajuste','Opções'],['capa','Voltar ao início']),
  preparo:topo('Conselho das casas')+escudos(true)+'<p>Seis jogadores no mesmo dispositivo. Cada casa recebe um objetivo secreto. Escolham os comandantes e posicionem cada um no mapa.</p>'+(partidaAberta?'<p>Iniciar outra partida encerra a atual.</p>':'')+botoes(['iniciar',partidaAberta?'Encerrar e iniciar outra':'Escolher comandantes'],['menu','Voltar']),
+ ajuda:topo('Como jogar')+'<ol class="guia">'+[['Vença','Cumpra o seu objetivo secreto ou seja a última casa de pé.'],['Reforce','Você ganha 1 tropa a cada 2 territórios, no mínimo 3, e mais o bônus de cada região completa. Toque nos seus territórios para colocar.'],['Ataque','Toque num território seu com 2 ou mais tropas e depois num vizinho em vermelho. O maior dado vence, e o empate é da defesa.'],['Remaneje','Mova tropas entre vizinhos seus. Depois disso, não dá mais para atacar no turno.'],['Use as cartas','Cada conquista rende uma carta. Três iguais ou três diferentes viram tropas e revelam um evento.'],['Mar e dragão','Tropas perdidas viram almas, e 1 alma compra um navio. A partir da 5ª rodada, o dragão ataca uma vez por rodada.']].map(([a,b])=>'<li><b>'+a+'</b><span>'+b+'</span></li>').join('')+'</ol>'+botoes(['menu','Voltar ao menu']),
  ajuste:topo('Opções')+'<label>Música <input type="range" min="0" max="1" step=".01" value="'+(localStorage.musVolume??.36)+'" oninput="localStorage.musVolume=value;if(canal)canal.gain.value=+value"></label><label>Efeitos <input type="range" min="0" max="1" step=".01" value="'+volumeFx()+'" oninput="localStorage.fxVolume=value"></label><label class="marcar"><input type="checkbox" '+(reduzir.matches?'checked':'')+' onchange="localStorage.poucoMovimento=checked?1:0;document.body.classList.toggle(&quot;pouco&quot;,checked)"> Reduzir movimento</label>'+botoes(['som','Efeitos de batalha · '+(sonsAtivos?'Ligado':'Desligado')],['poeira','Partículas do menu · '+(particulas?'Sim':'Não')],['menu','Voltar ao menu'])
  })[k]
 }
@@ -1804,6 +1821,7 @@ async function receber(r){
  try{somDragao(last.dragon)}catch{}agendar()
  return
  }
+ if(nova&&['land','sea','occupy'].includes(last?.kind)&&soBots(last)){narrarBots(last);renderNet(prev);return}
  if(last?.kind==='land'&&nova){
  await arenaReal(last.i,last.j,last);renderNet(prev);return
  }
@@ -1835,7 +1853,7 @@ function renderNet(prev){
  $('evBtn').textContent=ultimo>=0?'♜ '+eventos[ultimo][0]:'♜ Eventos · 30 cartas'
  if(ultimo<0&&$('evDialog').open&&$('evList').children.length===1)$('evDialog').close()
  if(s.last?.kind==='order')anotar(s.last.result)
- if(s.last?.kind==='sea')anotar('Batalha naval · '+s.last.a+' × '+s.last.b)
+ if(s.last?.kind==='sea')anotar('Batalha naval · '+nome(s.last.i)+' × '+nome(s.last.j))
  if(s.pick<6&&minhaVez()&&!$('conselho').open)painel()
  if(ultimo>=0&&(prev?.sorteios!==s.sorteios||!prev)&&portal.hidden){exibirEv(false);if(botVez())setTimeout(()=>$('evDialog').close(),2800)}
 }

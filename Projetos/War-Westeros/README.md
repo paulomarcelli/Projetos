@@ -35,7 +35,9 @@ O visual dos menus, da mesa e das janelas fica em `telas.css`, que a montagem co
 
 ## Jogar
 
-Escolha Jogar offline e configure os participantes. Toque em território aliado para reforçar. Selecione uma origem e um destino destacado. Use Remanejar para mover uma unidade por clique. Para sair da seleção, toque outra vez na origem. Remanejar encerra os ataques daquele turno.
+Escolha Jogar offline e configure os participantes. Como jogar, no menu, resume o turno. Cada turno rende uma tropa a cada dois territórios, no mínimo três, e mais o bônus de cada região completa. Toque em território aliado para reforçar, ou coloque o restante de uma vez pelo botão da barra. Selecione uma origem e um destino destacado. Use Remanejar para mover uma unidade por clique. Para sair da seleção, toque outra vez na origem. Remanejar encerra os ataques daquele turno.
+
+O fogo de dragão fica disponível na 5ª rodada. Ataques entre bots aparecem no mapa e na barra, sem abrir a batalha.
 
 Cada baixa rende uma alma, até seis. Comprar permite construir por uma alma em porto próprio, um navio por porto, com cinco vagas por casa incluindo perdas definitivas. Uma vitória naval por maioria recolhe o navio adversário, uma vitória unânime o afunda. A frota esgotada pode romper o bloqueio uma vez por porto e turno. O transporte consome uma unidade por toque, até três por porto. Uma carta de evento sai a cada troca de cartas e a cada 3 rodadas (3, 6, 9...) e vale por uma volta na mesa. As cartas podem mudar essas regras. O evento de empate naval favorece o ataque e a névoa inverte a comparação. Em terra o empate sempre favorece a defesa.
 
@@ -50,6 +52,7 @@ python3 testes/repouso.py
 python3 testes/extra.py
 python3 testes/toque.py
 node testes/online.cjs
+node testes/telas.cjs
 ```
 
 [Comparação com Nárnia](docs/COMPARACAO-NARNIA.md) · [Resultados](docs/TESTES.md)

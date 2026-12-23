@@ -1,6 +1,6 @@
 import fs from 'node:fs'
 import assert from 'node:assert/strict'
-const {room,play,fresh,equip,vizinhos,losses,validSet}=await import('data:text/javascript;base64,'+Buffer.from(fs.readFileSync('dist/server/index.js','utf8')+'\nexport {room,play,fresh,equip,vizinhos,losses,validSet}').toString('base64'))
+const {room,supply,play,fresh,equip,vizinhos,losses,validSet}=await import('data:text/javascript;base64,'+Buffer.from(fs.readFileSync('dist/server/index.js','utf8')+'\nexport {room,supply,play,fresh,equip,vizinhos,losses,validSet}').toString('base64'))
 const {DatabaseSync}=await import('node:sqlite')
 const base=new DatabaseSync(':memory:')
 for(const f of fs.readdirSync('drizzle').sort())base.exec(fs.readFileSync('drizzle/'+f,'utf8'))
@@ -117,12 +117,12 @@ for(const n of [2,3,6]){
  g.exercitos.forEach((e,i)=>e.casa=i%n)
  const passa=()=>{g.pool=0;play(g,0,{kind:'pass'})}
  while(g.turno<n*12){
- const rodada=1+Math.floor(g.turno/n)
+ const rodada=Math.floor(g.turno/n)
  assert.equal(g.ultimo>=0,rodada%3===0,'rodada '+rodada);passa()
  }
  const vistos=new Set()
  for(let k=0;k<29;k++){
- while(Math.floor(g.turno/n)%3)passa()
+ while(Math.floor(g.turno/n)%3!==1)passa()
  const h=g.order[g.turno%n],vez=g.turno
  g.ordemUsada=vez;g.hands[h]=[0,1,2];play(g,0,{kind:'trade',i:[0,1,2]})
  assert(g.ultimo>=0);assert.equal(g.ordemUsada,-1);vistos.add(g.ultimo)
@@ -133,6 +133,14 @@ for(const n of [2,3,6]){
  assert(vistos.size>12)
 }
 console.log('OK',rev,'ataques online,',vitorias,'vitórias')
+// Reforço: um a cada dois territórios, no mínimo três, e o bônus de cada região completa.
+{
+ const s=equip(fresh());Object.assign(s,{local:true,pick:6,turno:6,order:[0,1],missoes:[]})
+ const reforco=meus=>{s.exercitos.forEach((e,i)=>{e.casa=meus.includes(i)?0:1;e.tropas=1});supply(s);return s.pool}
+ assert.equal(reforco([0,7]),3);assert.equal(reforco([0,7,8,9,13,14,19,20]),4)
+ assert.equal(reforco([0,1,2,3,4,5]),3+3);assert.equal(reforco([12,13,14,15,16,17,0]),3+5)
+ assert.equal(reforco([0,1,2,3,4,5,12,13,14,15,16,17]),6+8);assert.equal(reforco([]),0)
+}
 function fleetGame(){
  const s=equip(fresh());Object.assign(s,{local:true,pick:6,turno:6,missoes:[]})
  s.exercitos[0]={casa:0,tropas:6};s.exercitos[25]={casa:1,tropas:1}

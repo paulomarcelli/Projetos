@@ -10,7 +10,7 @@ function spare(s,h){return 5-s.lost[h]-Object.values(s.ships).filter(n=>n.h===h)
 function route(i,j){return rotas.some(([a,b])=>a===i&&b===j||b===i&&a===j)}
 function challenge(s,i,j){
  const a=s.exercitos[i],b=s.exercitos[j],h=s.order[s.turno%s.order.length],enemy=s.ships[j],mine=s.ships[i],rule=eventos[s.ultimo]?.[3]
- if(!route(i,j)||a.casa!==h||!a.tropas||b.casa===h||!enemy||s.pool||s.moved||s.turno<s.order.length||s.used.includes(i)||rule==='bloqueio'||rule==='sinos'&&(enemy.hp===1||mine?.hp===1))return ''
+ if(!route(i,j)||a.casa!==h||!a.tropas||b.casa===h||!enemy||s.pool||s.moved||s.turno<s.order.length||s.used.includes(i)||rule==='bloqueio')return ''
  if(mine?.h===h)return 'Desafiar'
  if(s.lost[h]===5&&a.tropas>1&&!s.tried.includes(i))return 'Romper'
  return ''
@@ -35,11 +35,12 @@ function bonusCartas(n){return [4,6,8,10,12,15][n]??20+5*(n-6)}
 function validSet(cards){return cards.length===3&&new Set(cards).size===3&&new Set(cards.map(i=>i%3)).size!==2}
 function supply(s){
  const h=s.order[s.turno%s.order.length],n=s.exercitos.filter(e=>e.tropas&&e.casa===h).length
- s.pool=Math.floor(n/2)
+ const meus=i=>s.exercitos[i].tropas&&s.exercitos[i].casa===h
+ s.pool=n?Math.max(3,Math.floor(n/2))+bonus.reduce((t,b,r)=>t+([0,1,2,3,4,5].every(k=>meus(r*6+k))?b:0),0):0
 }
 // Uma carta a cada troca e uma a cada 3 rodadas. Vale por uma volta: cada casa passa por ela uma vez.
 function sortearEvento(s){
- const n=s.order.length,serve=i=>s.turno>=4*n||!['gelo','escorpiao','furia','nevoa','brasas','fogo','paz'].includes(eventos[i][3])
+ const n=s.order.length,serve=i=>s.turno>=5*n||!['gelo','escorpiao','furia','nevoa','brasas','fogo','paz'].includes(eventos[i][3])
  if(!s.deck?.some(serve))s.deck=eventos.map((_,i)=>i).filter(i=>i!==s.ultimo)
  const podem=s.deck.filter(serve)
  s.ultimo=podem[Math.floor(Math.random()*podem.length)];s.deck.splice(s.deck.indexOf(s.ultimo),1)
@@ -119,7 +120,7 @@ function play(s,p,q){
  supply(s)
  if(s.ultimo>=0&&s.turno>=(s.evFim??0))s.ultimo=-1
  const volta=Math.floor(s.turno/size)
- if(volta>Math.floor(turno/size)&&(volta+1)%3===0)sortearEvento(s)
+ if(volta>Math.floor(turno/size)&&volta%3===0)sortearEvento(s)
  s.fires=s.fires.filter(f=>f.end>s.turno)
  }else if(q.kind==='order'){
  check(temOrdem()&&ordemUsada!==turno)
@@ -134,8 +135,8 @@ function play(s,p,q){
  check(ocupantes(i).includes(j));exercitos[j].tropas--;exercitos[i]={casa:h,tropas:1};retirar(i)
  }else if(q.kind==='fire'){
  const c=atual()
- check(turno>=4*size&&c.local>=0&&c.uso!==Math.floor(turno/size)+1&&!impedeVoo()&&Number.isInteger(i)&&!alvoProibido(i,j))
- c.uso=Math.floor(turno/size)+1;s.last.dragon=c.montaria
+ check(turno>=5*size&&c.local>=0&&c.uso!==Math.floor(turno/size)&&!impedeVoo()&&Number.isInteger(i)&&!alvoProibido(i,j))
+ c.uso=Math.floor(turno/size);s.last.dragon=c.montaria
  if(j){const port=q.port??navios[i].port;check(s.ships[port]?.h===i);delete s.ships[port];s.lost[i]++;s.last.port=port}
  else{
  const e=exercitos[i];e.tropas=Math.max(regra()==='brasas'?1:0,e.tropas-danoVoo())
@@ -149,11 +150,12 @@ function play(s,p,q){
  const red=dice(),blue=dice()
  const wins=red.map((x,k)=>x===blue[k]?regra()==='mare':regra()==='bruma'?x<blue[k]:x>blue[k])
  const count=wins.filter(Boolean).length,win=count>red.length/2,hit=win?j:i
- const sunk=!breach&&(count===0||count===3||regra()==='corrente'&&s.ships[hit].hp<=2)
+ const sunk=!breach&&regra()!=='sinos'&&(count===0||count===3||regra()==='corrente')
  ;(breach?s.tried:s.used).push(i)
  if(breach&&!win){exercitos[i].tropas--;s.souls[h]=Math.min(6,s.souls[h]+1)}
  else{
- if(sunk){s.lost[s.ships[hit].h]++;if(regra()==='pirata')s.ships[win?i:j].hp=3}
+ if(sunk)s.lost[s.ships[hit].h]++
+ if(regra()==='pirata'){const v=win?h:def;s.souls[v]=Math.min(6,s.souls[v]+1)}
  delete s.ships[hit]
  }
  Object.assign(s.last,{red,blue,wins,win,h,def,breach,sunk})

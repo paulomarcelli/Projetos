@@ -31,7 +31,7 @@ vec3 cor(vec3 c){
 }
 vec2 base(){return uv;}
 // Recorte da pessoa: a máscara é pequena, então as bordas seguem as cores da própria imagem.
-float pessoa(vec2 u){vec3 c=texture(T,u).rgb;float s=0.,w=.0001;for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++){vec2 v=u+vec2(i,j)/200.;vec3 d=texture(T,v).rgb-c;float k=exp(-dot(d,d)*40.);s+=k*texture(G,v).r;w+=k;}return smoothstep(.3,.7,s/w);}
+float pessoa(vec2 u){vec3 c=texture(T,u).rgb;float s=0.,w=.0001;for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++){vec2 v=u+vec2(i,j)/200.;vec3 d=texture(T,v).rgb-c;float k=exp(-dot(d,d)*40.);s+=k*texture(G,v).r;w+=k;}return smoothstep(.12,.5,s/w);}
 float sombraDe(vec2 u,float asp){float s=0.;for(int i=0;i<10;i++){float a=float(i)*2.4,r=.004+.0032*float(i);s+=texture(G,u+vec2(cos(a)/max(asp,1.),sin(a)*min(asp,1.))*r).r;}return s/10.;}
 void main(){
  vec2 uv=base();vec3 or=texture(T,uv).rgb;float vidro=1.;
@@ -60,7 +60,8 @@ void main(){
  c=pow(max(c,0.),vec3(expo));
  if(E==3){ // flash da câmera: clareia o assunto e deixa o fundo cair para o azul
   lampejo=exp(-pow(length(df*vec2(1.,.72))/.56,2.))*(1.+.10*n(uv*3.));
-  lampejo=mix(lampejo,mix(lampejo*.30,.72+.28*lampejo,M),gente);float ex=mix(.55,1.10,lampejo)*(1.-.42*sb*gente);c*=ex;c=min(c,.68+(c-.68)*.42);
+  float tp=(or.r-or.b)/(or.r+.04),pele=smoothstep(.14,.28,tp)*(1.-smoothstep(.62,.75,tp))*step(or.g,or.r)*step(or.b,or.g)*smoothstep(.22,.42,dot(or,Y)); // tom de pele que escapou do recorte não fica no escuro
+  lampejo=mix(lampejo,mix(mix(lampejo*.30,.62,pele*.8),.72+.28*lampejo,M),gente);float ex=mix(.55,1.10,lampejo)*(1.-.42*sb*gente);c*=ex;c=min(c,.68+(c-.68)*.42);
   float y=dot(c,Y);c=mix(c,vec3(y),.55*(1.-lampejo));}
  if(E==2)c*=mix(1.,mix(.86,1.05,M)*(1.-.30*sb),gente);
  c=clamp(c,0.,1.);c=cor(c);
@@ -143,14 +144,41 @@ const carregarIA=()=>iaVem??=(async()=>{try{
  const u=n=>new URL('ia/'+n,document.baseURI).href,m=await import(u('visao.js'))
  ia=await m.ImageSegmenter.createFromOptions({wasmLoaderPath:u('vision_wasm_internal.js'),wasmBinaryPath:u('vision_wasm_internal.wasm')},{baseOptions:{modelAssetPath:u('selfie_segmenter.tflite'),delegate:'CPU'},runningMode:'IMAGE',outputConfidenceMasks:true,outputCategoryMask:false})
  return true}catch(e){console.info('Recorte de pessoa indisponível:',e?.message||e);return false}})()
+// Uma olhada da IA em um pedaço da imagem (x, y, largura e altura de 0 a 1), esticado ou na proporção certa.
+function olhar(x,y,a,b,proporcao){
+ const [X,Y,W,H]=corte.r,sw=W*a,sh=H*b,k=LADO/Math.max(sw,sh),dw=proporcao?sw*k:LADO,dh=proporcao?sh*k:LADO,ox=(LADO-dw)/2,oy=(LADO-dh)/2
+ gg.fillStyle='#000';gg.fillRect(0,0,LADO,LADO);gg.drawImage(fonte,X+W*x,Y+H*y,sw,sh,ox,oy,dw,dh)
+ const r=ia.segment(gcv),v=r.confidenceMasks[0].getAsFloat32Array(),inteiro=!proporcao&&a===1&&b===1,m=inteiro?v.slice():new Float32Array(LADO*LADO);r.close();let s=0,du=0
+ for(const q of v){s+=q>.5;du+=q>.15&&q<.85}
+ if(!inteiro)for(let j=0;j<LADO;j++){const fy=oy+((j+.5)/LADO-y)/b*dh-.5;if(fy<oy-.5||fy>oy+dh-.5)continue
+  for(let i=0;i<LADO;i++){const fx=ox+((i+.5)/LADO-x)/a*dw-.5;if(fx<ox-.5||fx>ox+dw-.5)continue
+   const x0=Math.min(254,Math.max(0,Math.floor(fx))),y0=Math.min(254,Math.max(0,Math.floor(fy))),p=Math.min(1,Math.max(0,fx-x0)),q=Math.min(1,Math.max(0,fy-y0)),o=y0*LADO+x0
+   m[j*LADO+i]=(v[o]*(1-p)+v[o+1]*p)*(1-q)+(v[o+LADO]*(1-p)+v[o+LADO+1]*p)*q}}
+ return {m,s,d:du/(s+1)}
+}
+// Região onde a primeira olhada viu gente, com folga: serve para foto pequena no meio de uma captura de tela.
+function ondeHaGente(m,corte=.4){const cx=new Uint32Array(LADO),cy=new Uint32Array(LADO);let n=0;m.forEach((v,i)=>{if(v>corte){n++;cx[i%LADO]++;cy[i/LADO|0]++}});if(n<200)return null
+ const lim=c=>{let s=0,a=0,b=LADO-1;for(let i=0;i<LADO;i++){s+=c[i];if(s<n*.03)a=i+1;if(s<n*.97)b=i+1}const f=(b-a)*.2;return [Math.max(0,a-f)/LADO,Math.min(LADO,b+f)/LADO]},[x0,x1]=lim(cx),[y0,y1]=lim(cy);return [x0,y0,x1-x0,y1-y0]}
+const contar=m=>{let n=0;for(const v of m)n+=v>.5;return n}
+// Fecha o quadro aos poucos até a dúvida cair, sem aceitar um recorte que perca gente já encontrada.
+function aproximar(r){
+ const visto=contar(r.m);let atual=r
+ for(let v=0;v<3&&atual.d>.12;v++){let melhor=atual
+  for(const c of [.4,.75]){const z=ondeHaGente(atual.m,c);if(!z||z[2]*z[3]>.9)continue
+   for(const pr of [false,true]){const q=olhar(...z,pr);if(q.d<melhor.d*.95&&contar(q.m)>=visto*.75)melhor=q}}
+  if(melhor===atual)break;atual=melhor}
+ return atual}
+let modo=false
 function recortar(tempo){
  if(!ia||est<2)return
  const video=tipo==='video',k=trocas+'|'+corte.r.map(Math.round)+'|'+(video?tempo:'');if(k===marca)return
  const seguido=video&&tempo>=ultimoT&&tempo-ultimoT<.25;if(seguido&&!gravando&&tempo-ultimoT<.06)return // na prévia, um quadro sim, outro não
  marca=k;ultimoT=tempo
- try{gg.drawImage(fonte,...corte.r,0,0,LADO,LADO);const r=ia.segment(gcv),m=r.confidenceMasks[0].getAsFloat32Array();let s=0,du=0
-  for(let i=0;i<gm.length;i++){gm[i]=seguido?gm[i]*.35+m[i]*.65:m[i];s+=gm[i]>.5;du+=m[i]>.15&&m[i]<.85;gb[i]=gm[i]*255}
-  r.close();duvida=du/(s+1) // recorte incerto (cena tremida, gente cortada): volta ao flash redondo
+ try{let r=olhar(0,0,1,1,seguido&&modo),s=0
+  if(!seguido){modo=false;if(r.d>.2){const p=olhar(0,0,1,1,true);if(p.d<r.d){r=p;modo=true}
+   if(!video&&r.d>.2)r=aproximar(r)}}
+  const m=r.m;for(let i=0;i<gm.length;i++){gm[i]=seguido?gm[i]*.35+m[i]*.65:m[i];s+=gm[i]>.5;gb[i]=gm[i]*255}
+  duvida=r.d // recorte incerto (cena tremida, gente cortada): volta ao flash redondo
   const q=Math.min(1,Math.max(0,(s/gm.length-.012)/.02))*Math.min(1,Math.max(0,(.34-duvida)/.12));gente=seguido?gente*.8+q*.2:q
   gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,texG);gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,LADO,LADO,0,gl.RED,gl.UNSIGNED_BYTE,gb);gl.pixelStorei(gl.UNPACK_ALIGNMENT,4)
  }catch(e){console.info('Recorte falhou:',e?.message||e);ia=null;gente=0}

@@ -7,7 +7,9 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.provider.MediaStore;
 import android.util.Base64;
+import android.view.ViewGroup;
 import android.view.WindowManager;
+import android.webkit.RenderProcessGoneDetail;
 import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
@@ -16,6 +18,7 @@ import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.Toast;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.OutputStream;
@@ -27,6 +30,8 @@ public class Principal extends Activity {
     // Endereço reservado pelo Android para arquivos locais; nada aqui passa pela rede.
     private static final String CASA = "appassets.androidplatform.net";
     private static final int ESCOLHER = 80;
+    private static long primeiraQueda;
+    private static int quedas;
     private WebView web;
     private ValueCallback<Uri[]> esperando;
 
@@ -48,6 +53,26 @@ public class Principal extends Activity {
     }
 
     private class Local extends WebViewClient {
+        /** O motor da página caiu (falta de memória, por exemplo): reabre a tela em vez de fechar o aplicativo. */
+        @Override
+        public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) {
+            if (v != web) return true;
+            ((ViewGroup) v.getParent()).removeView(v);
+            v.destroy();
+            web = null;
+            esperando = null;
+            long agora = android.os.SystemClock.elapsedRealtime();
+            if (agora - primeiraQueda > 60000) { primeiraQueda = agora; quedas = 0; }
+            if (++quedas > 3) { // não fica reabrindo sem fim
+                Toast.makeText(Principal.this, "O app não conseguiu abrir. Feche outros apps e tente de novo.", Toast.LENGTH_LONG).show();
+                finish();
+                return true;
+            }
+            Toast.makeText(Principal.this, "O app precisou recomeçar. Escolha o arquivo de novo.", Toast.LENGTH_LONG).show();
+            recreate();
+            return true;
+        }
+
         @Override
         public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
             Uri u = r.getUrl();
@@ -105,7 +130,7 @@ public class Principal extends Activity {
 
     @Override
     protected void onDestroy() {
-        web.destroy();
+        if (web != null) web.destroy();
         super.onDestroy();
     }
 

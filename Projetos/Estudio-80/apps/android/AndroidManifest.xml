@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Sem permissão de internet: as fotos e os vídeos não têm como sair do celular por este aplicativo. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="io.github.paulomarcelli.estudio80"
-    android:versionCode="2" android:versionName="1.1">
+    android:versionCode="3" android:versionName="1.2">
     <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="34" />
     <application android:label="Estúdio 80" android:icon="@mipmap/icone" android:theme="@style/Tema"
         android:allowBackup="false" android:largeHeap="true" android:hardwareAccelerated="true">
         <activity android:name=".Principal" android:exported="true"
-            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|uiMode|density">
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|touchscreen|uiMode|density|fontScale|fontWeightAdjustment|locale|layoutDirection|colorMode">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />

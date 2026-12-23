@@ -46,6 +46,9 @@ const confere = (nome, ok, extra = '') => { if (!ok) erros++; console.log((ok ? 
   const rec = () => q.evaluate(() => { estudio80.escolher(3); estudio80.desenhar(1.2); return estudio80.recorte() }), vazio = await rec()
   await q.setInputFiles('#arquivo', path.join(raiz, 'docs/inspiracao/polaroid.webp')); await q.waitForFunction(() => document.getElementById('exemplo').hidden && !document.getElementById('aviso').textContent); const cheio = await rec()
   confere('recorte separa a pessoa e ignora cena vazia', vazio.gente === 0 && cheio.gente > .9, `sem ninguém ${vazio.gente}, com pessoa ${cheio.gente}`)
+  // captura de tela: foto pequena no meio de uma tela alta
+  const tela = await q.evaluate(async b => { const i = new Image(); i.src = 'data:image/webp;base64,' + b; await i.decode(); const c = document.createElement('canvas'); c.width = 1080; c.height = 2400; const g = c.getContext('2d'); g.fillStyle = '#1c2333'; g.fillRect(0, 0, 1080, 2400); g.drawImage(i, 190, 500, 700, 700 * i.height / i.width); estudio80.usar(c, 'foto', 'tela'); estudio80.escolher(3); estudio80.desenhar(1.2); return estudio80.recorte() }, fs.readFileSync(path.join(raiz, 'docs/inspiracao/polaroid.webp')).toString('base64'))
+  confere('recorte acha a foto dentro de uma captura de tela', tela.gente > .9, `pessoa ${tela.gente}, dúvida ${tela.duvida.toFixed(2)}`)
   confere('estatísticas da biblioteca removidas', !/odml|v1\/log/.test(fs.readFileSync(path.join(raiz, 'ia/visao.js'), 'utf8')))
   confere('página não consegue enviar dados para fora', await q.evaluate(() => fetch('https://example.com/', { mode: 'no-cors' }).then(() => false, () => true)) && fora.length === 0, fora.join(' '))
   await nav.close(); srv.close(); console.log(erros ? erros + ' erro(s)' : 'Tudo certo'); process.exit(erros ? 1 : 0)

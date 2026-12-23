@@ -74,7 +74,7 @@ Não há controles de ajuste: cada estilo já vem com as medidas fechadas.
 
 As medidas em pixels valem para um lado menor de 576 px e crescem junto com a imagem, para o efeito ter o mesmo peso em qualquer resolução.
 
-**Recorte de pessoa:** na Polaroid e na Noite azul, um modelo pequeno de inteligência artificial (249 KB) separa quem aparece do fundo. Ele roda **dentro do aparelho**, sem API e sem custo, e não reconhece ninguém. Na primeira vez que um desses estilos é usado no site, o navegador baixa cerca de 4 MB. Se o recorte ficar em dúvida (cena tremida, gente muito cortada) ou não abrir, o app usa um flash redondo, apontado para a área com mais tons de pele.
+**Recorte de pessoa:** na Polaroid e na Noite azul, um modelo pequeno de inteligência artificial (249 KB) separa quem aparece do fundo. Ele roda **dentro do aparelho**, sem API e sem custo, e não reconhece ninguém. Na primeira vez que um desses estilos é usado no site, o navegador baixa cerca de 4 MB. Quando a foto está pequena dentro de uma captura de tela, o app aproxima a área com gente e olha de novo. Se o recorte ainda ficar em dúvida (cena tremida, gente muito cortada) ou não abrir, o app usa um flash redondo, apontado para a área com mais tons de pele.
 
 **Exposição:** foto estourada escurece um pouco e foto muito escura abre um pouco antes do efeito. Nas outras, nada muda.
 
@@ -109,7 +109,7 @@ Se o navegador ou o formato não permitir a conversão (WebM, por exemplo), o ap
 
 A mesma página, embalada para funcionar sem internet, com as letras dentro. O código fica em `apps/`.
 
-**Baixar a versão 1.1:** [Android (APK, 4 MB)](https://paulomarcelli.github.io/Projetos/Projetos/Estudio-80/baixar/Estudio-80.apk) · [Windows (EXE, 22 MB)](https://paulomarcelli.github.io/Projetos/Projetos/Estudio-80/baixar/Estudio-80.exe)
+**Baixar a versão 1.2:** [Android (APK, 4 MB)](https://paulomarcelli.github.io/Projetos/Projetos/Estudio-80/baixar/Estudio-80.apk) · [Windows (EXE, 22 MB)](https://paulomarcelli.github.io/Projetos/Projetos/Estudio-80/baixar/Estudio-80.exe)
 
 | | Android (APK) | Windows (EXE) |
 |---|---|---|

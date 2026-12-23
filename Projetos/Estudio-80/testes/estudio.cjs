@@ -2,7 +2,7 @@
 // Uso: node testes/estudio.cjs   (precisa do pacote playwright; não usa nenhuma foto pessoal)
 const { chromium } = require('playwright'), path = require('path'), fs = require('fs'), http = require('http'), os = require('os')
 const raiz = path.join(__dirname, '..'), saida = fs.mkdtempSync(path.join(os.tmpdir(), 'estudio80-'))
-const tipos = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.jpg': 'image/jpeg' }
+const tipos = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.jpg': 'image/jpeg', '.wasm': 'application/wasm' }
 let erros = 0
 const confere = (nome, ok, extra = '') => { if (!ok) erros++; console.log((ok ? 'ok   ' : 'ERRO ') + nome + (extra ? '  ' + extra : '')) }
 ;(async () => {
@@ -40,5 +40,13 @@ const confere = (nome, ok, extra = '') => { if (!ok) erros++; console.log((ok ? 
   f = await baixar(); const antes = await lerSom(); await p.evaluate(b => { window.saida80 = new Blob([Uint8Array.from(atob(b), c => c.charCodeAt(0))]) }, fs.readFileSync(f).toString('base64')); fonteSom = null; const depois = await lerSom()
   confere('vídeo sai com o som original', antes.som === depois.som && antes.amostras > 50, depois.amostras + ' amostras')
   confere('vídeo mantém quadros e duração', antes.quadros === depois.quadros && Math.abs(antes.dur - depois.dur) < .05, `${depois.quadros} quadros, ${depois.dur.toFixed(2)} s`)
+  // recorte de pessoa: acha gente na foto de referência, não acha na cena sem ninguém e não conversa com a internet
+  const q = await nav.newPage(), fora = []; q.on('request', r => { if (!r.url().startsWith(url) && !/^(blob|data):|^https:\/\/fonts\.(googleapis|gstatic)\.com\//.test(r.url())) fora.push(r.url()) }); await q.goto(url)
+  confere('recorte de pessoa carrega', await q.evaluate(() => estudio80.carregarIA()))
+  const rec = () => q.evaluate(() => { estudio80.escolher(3); estudio80.desenhar(1.2); return estudio80.recorte() }), vazio = await rec()
+  await q.setInputFiles('#arquivo', path.join(raiz, 'docs/inspiracao/polaroid.webp')); await q.waitForFunction(() => document.getElementById('exemplo').hidden && !document.getElementById('aviso').textContent); const cheio = await rec()
+  confere('recorte separa a pessoa e ignora cena vazia', vazio.gente === 0 && cheio.gente > .9, `sem ninguém ${vazio.gente}, com pessoa ${cheio.gente}`)
+  confere('estatísticas da biblioteca removidas', !/odml|v1\/log/.test(fs.readFileSync(path.join(raiz, 'ia/visao.js'), 'utf8')))
+  confere('página não consegue enviar dados para fora', await q.evaluate(() => fetch('https://example.com/', { mode: 'no-cors' }).then(() => false, () => true)) && fora.length === 0, fora.join(' '))
   await nav.close(); srv.close(); console.log(erros ? erros + ' erro(s)' : 'Tudo certo'); process.exit(erros ? 1 : 0)
 })()

@@ -9,7 +9,7 @@ precision highp float;in vec2 uv;out vec4 o;uniform sampler2D T;uniform vec2 d;u
 void main(){vec3 s=vec3(0.);float w=0.;for(int i=-8;i<=8;i+=2){float g=exp(-float(i*i)/28.);vec3 c=texture(T,uv+d*float(i)).rgb;if(corte>=0.)c=max(c-corte,0.)/(1.-corte);s+=c*g;w+=g;}o=vec4(s/w,1.);}`
 const FS=`#version 300 es
 precision highp float;in vec2 uv;out vec4 o;
-uniform sampler2D T,B,D;uniform vec2 R;uniform int E;uniform float t,forca,sem;uniform vec2 foco;
+uniform sampler2D T,B,D,G;uniform vec2 R;uniform int E;uniform float t,forca,sem,gente,expo;uniform vec2 foco;
 const vec3 Y=vec3(.299,.587,.114);
 #define C(r,g,b) (vec3(r,g,b)/255.)
 float h(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
@@ -22,20 +22,24 @@ vec3 cor(vec3 c){
  if(E==1){float z=clamp(pow(y,1.18)*1.12,0.,1.);
   return rampa(z,C(15,13,10),C(40,35,41),C(104,98,110),C(166,162,175),C(202,202,217),vec3(.09,.34,.7))+k*1.4*clamp(z/(y+.03),.3,1.);}
  if(E==2){float z=pow(y,.68),s=smoothstep(.14,.36,m)*smoothstep(.12,.3,y);
-  vec3 a=rampa(z,C(6,20,12),C(30,46,78),C(84,96,126),C(168,158,172),C(233,212,203),vec3(.2,.4,.6))+k*.6;
-  a=mix(a,rampa(z,C(6,20,12),C(30,46,78),C(84,96,126),C(224,206,206),C(233,212,203),vec3(.2,.4,.8))+k*.6,step(.6,z)*.5);
+  vec3 a=rampa(z,C(6,20,12),C(16,43,45),C(84,96,126),C(168,158,172),C(233,212,203),vec3(.2,.4,.6))+k*.6;
+  a=mix(a,rampa(z,C(6,20,12),C(16,43,45),C(84,96,126),C(224,206,206),C(233,212,203),vec3(.2,.4,.8))+k*.6,step(.6,z)*.5);
   return mix(a,rampa(z,C(34,24,22),C(112,78,72),C(204,164,148),C(232,204,188),C(234,212,196),vec3(.3,.6,.85))+k*.38,s*.85);}
  float z=clamp(pow(y,.8)*1.08,0.,1.),s=smoothstep(.19,.38,m)*smoothstep(.12,.3,y);
  vec3 a=rampa(z,C(42,42,92),C(70,82,153),C(132,146,198),C(190,212,234),C(210,238,243),vec3(.27,.58,.78))+k*.35;
  return mix(a,rampa(z,C(54,46,62),C(118,92,90),C(202,170,150),C(240,220,202),C(246,238,222),vec3(.3,.6,.85))+k*.28,s*.8);
 }
 vec2 base(){return uv;}
+// Recorte da pessoa: a máscara é pequena, então as bordas seguem as cores da própria imagem.
+float pessoa(vec2 u){vec3 c=texture(T,u).rgb;float s=0.,w=.0001;for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++){vec2 v=u+vec2(i,j)/200.;vec3 d=texture(T,v).rgb-c;float k=exp(-dot(d,d)*40.);s+=k*texture(G,v).r;w+=k;}return smoothstep(.3,.7,s/w);}
+float sombraDe(vec2 u,float asp){float s=0.;for(int i=0;i<10;i++){float a=float(i)*2.4,r=.004+.0032*float(i);s+=texture(G,u+vec2(cos(a)/max(asp,1.),sin(a)*min(asp,1.))*r).r;}return s/10.;}
 void main(){
  vec2 uv=base();vec3 or=texture(T,uv).rgb;float vidro=1.;
  if(E==1){ // vidro curvo da TV: as bordas dobram e os cantos somem
   vec2 q=uv*2.-1.;q*=1.+q.yx*q.yx*vec2(.030,.042);uv=q*.5+.5;
   vec2 b=(abs(q)-1.)*R/min(R.x,R.y)+.09;vidro=1.-smoothstep(-.012,.004,length(max(b,0.))-.09);}
- vec2 px=1./R;float s=min(R.x,R.y)/576.,f=floor(t*30.);vec2 g=uv*R/s;vec3 c=or;float asp=R.x/R.y;vec2 df=(uv-foco)*(asp>1.?vec2(asp,1.):vec2(1.,1./asp));float perto=length(df),lampejo=0.;
+ vec2 px=1./R;float s=min(R.x,R.y)/576.,f=floor(t*30.);vec2 g=uv*R/s;vec3 c=or;float asp=R.x/R.y;vec2 df=(uv-foco)*(asp>1.?vec2(asp,1.):vec2(1.,1./asp));float perto=length(df),lampejo=0.,M=0.,sb=0.;
+ if(E>1&&gente>0.){M=pessoa(uv);sb=sombraDe(uv+vec2(-.022/max(asp,1.),.030*min(asp,1.)),asp)*(1.-M);}
  {
   vec2 u=uv;float lin=floor(g.y);
   if(E==0)u.x+=((h(vec2(lin*.5,f))-.5)*.12+n(vec2(g.y*.03,t*3.))*.8)*s*px.x;
@@ -53,14 +57,17 @@ void main(){
    if(E==1){float d=1.5*s*px.x;c.r+=dot(texture(T,u-vec2(d,0.)).rgb,Y)-dot(c0,Y);c.b+=dot(texture(T,u+vec2(d,0.)).rgb,Y)-dot(c0,Y);}
   }else{vec3 a=vec3(0.);for(int i=0;i<8;i++){float z=float(i)*.785;a+=texture(T,uv+vec2(cos(z),sin(z))*px*s*(E==2?1.1:1.4)).rgb;}c=mix(or,a/8.,.65*1.);}
  }
+ c=pow(max(c,0.),vec3(expo));
  if(E==3){ // flash da câmera: clareia o assunto e deixa o fundo cair para o azul
-  lampejo=exp(-pow(length(df*vec2(1.,.72))/.56,2.))*(1.+.10*n(uv*3.));float ex=mix(.55,1.10,lampejo);c*=ex;c=min(c,.68+(c-.68)*.42);
+  lampejo=exp(-pow(length(df*vec2(1.,.72))/.56,2.))*(1.+.10*n(uv*3.));
+  lampejo=mix(lampejo,mix(lampejo*.30,.72+.28*lampejo,M),gente);float ex=mix(.55,1.10,lampejo)*(1.-.42*sb*gente);c*=ex;c=min(c,.68+(c-.68)*.42);
   float y=dot(c,Y);c=mix(c,vec3(y),.55*(1.-lampejo));}
+ if(E==2)c*=mix(1.,mix(.86,1.05,M)*(1.-.30*sb),gente);
  c=clamp(c,0.,1.);c=cor(c);
  if(E==3){float y=dot(c,Y);c=mix(c,y*vec3(.74,.84,1.42)+vec3(.0,.01,.07),.62*(1.-lampejo));}
  if(E==0){float y=dot(c,Y);c=mix(c,y+(c-y)*.80,1.)+vec3(.012,-.004,.006);}
  {
-  vec3 b=texture(B,uv).rgb;
+  vec3 b=texture(B,uv).rgb*min(1.,1.5/expo-.5);
   vec3 tb=E==0?vec3(.20,.15,.15):E==1?vec3(.62,.36,.58):E==2?vec3(.30,.26,.26):vec3(.22,.29,.36);
   c=1.-(1.-clamp(c,0.,1.))*(1.-clamp(b*tb,0.,.9));
   vec2 ps=vec2(f*17.3,f*9.7);float gr=n(g*1.05+ps)+.6*n(g*.45-ps);vec3 gc=vec3(n(g*.3+ps),n(g*.3+ps+40.),n(g*.3+ps+80.));
@@ -75,7 +82,7 @@ void main(){
   if(E==2){c=1.-(1.-c)*(1.-clamp((uv.y-.55)/.45,0.,1.)*vec3(.03,.06,.08));c+=clamp((.4-uv.y)/.4,0.,1.)*vec3(.016,.006,-.004);
    vec2 q=(uv-.5)*vec2(1.1,1.);c*=1.-smoothstep(.45,.85,length(q))*.16;c+=gr*.016;
    // química do filme: manchas largas, borda mais lavada de um lado e pontos de poeira, diferentes em cada arquivo
-   vec2 z=uv*vec2(asp,1.)*1.5+sem*37.;float m1=n(z)+.5*n(z*2.3+5.),m2=n(z*.8+11.),livre=.35+.65*smoothstep(.12,.42,perto),y=dot(c,Y);
+   vec2 z=uv*vec2(asp,1.)*1.5+sem*37.;float m1=n(z)+.5*n(z*2.3+5.),m2=n(z*.8+11.),livre=mix(.35+.65*smoothstep(.12,.42,perto),1.-.75*M,gente),y=dot(c,Y);
    c*=1.+m1*.19*livre;c+=m2*vec3(.075,.010,-.070)*livre*(.4+.6*y);
    float ld=sem<.5?uv.x:1.-uv.x,al=sem*2.-floor(sem*2.)<.5?uv.y:1.-uv.y,bo=exp(-ld*7.)*(.55+.9*n(vec2(uv.y*3.,sem*19.)))+.7*exp(-al*10.)*(.6+.8*n(vec2(uv.x*3.,sem*29.)));
    c=1.-(1.-clamp(c,0.,1.))*(1.-clamp(bo,0.,1.)*vec3(.27,.17,.09));
@@ -87,13 +94,13 @@ void main(){
  o=vec4(mix(or,clamp(c,0.,1.),forca),1.);
 }`
 const gl=cv.getContext('webgl2',{preserveDrawingBuffer:true,antialias:false})
-let P,PB,tex,texD,carimbo='',alvo=[],est=0,fonte=null,tipo='foto',nome='exemplo',w=0,hh=0,quatro=false,original=false,gravando=false,audio=null,pronto=null,arquivo=null
+let P,PB,tex,texD,texG,carimbo='',alvo=[],est=0,fonte=null,tipo='foto',nome='exemplo',w=0,hh=0,quatro=false,original=false,gravando=false,audio=null,pronto=null,arquivo=null
 const aviso=t=>$('aviso').textContent=t
 if(!gl)aviso('Este navegador não abriu o editor de imagem (WebGL 2). Tente no Chrome atualizado.')
 function programa(fs){const p=gl.createProgram();for(const [k,s] of [[gl.VERTEX_SHADER,VS],[gl.FRAGMENT_SHADER,fs]]){const x=gl.createShader(k);gl.shaderSource(x,s);gl.compileShader(x);if(!gl.getShaderParameter(x,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(x));gl.attachShader(p,x)}
  gl.bindAttribLocation(p,0,'p');gl.linkProgram(p);const u={};for(let i=0;i<gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);i++){const n=gl.getActiveUniform(p,i).name;u[n]=gl.getUniformLocation(p,n)}return {p,u}}
 function textura(){const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);for(const [k,v] of [[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE],[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR]])gl.texParameteri(gl.TEXTURE_2D,k,v);return t}
-if(gl){P=programa(FS);PB=programa(FB);tex=textura();texD=textura();gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true)}
+if(gl){P=programa(FS);PB=programa(FB);tex=textura();texD=textura();texG=textura();gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true)}
 const corte=document.createElement('canvas'),cc=corte.getContext('2d')
 // Ajusta o tamanho de trabalho; em 4:3 corta o centro. A prévia usa uma versão menor; "cheio" é o tamanho de salvar.
 function medir(cheio=false){
@@ -121,16 +128,39 @@ function filme(){
  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,dcv);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false)
 }
 // Onde o flash aponta: média dos tons de pele mais centrais (não reconhece ninguém); sem pele, fica perto do centro.
-let semente=.31,foco=[.5,.45]
-function focar(px){let X=0,Y=0,S=0;px.forEach(([r,g,b],i)=>{i%=2304;const x=(i%48+.5)/48,y=(Math.floor(i/48)+.5)/48,k=r-b,p=r>60&&r>g&&g>b&&k>.14*r&&k<.68*r&&(r-g)<.45*r&&(r-g)>.08*r?1:0,v=p*Math.exp(-((x-.5)**2+(y-.42)**2)/.17);X+=v*x;Y+=v*y;S+=v})
+let semente=.31,foco=[.5,.45],expo=1
+function focar(px){
+ // Foto estourada escurece e foto muito escura abre um pouco, antes do efeito; no meio, nada muda.
+ const md=px.reduce((s,[r,g,b])=>s+.299*r+.587*g+.114*b,0)/px.length/255;expo=md>.5?1+Math.min(.9,(md-.5)*3.2):md<.16?1-Math.min(.28,(.16-md)*2.6):1
+ let X=0,Y=0,S=0;px.forEach(([r,g,b],i)=>{i%=2304;const x=(i%48+.5)/48,y=(Math.floor(i/48)+.5)/48,k=r-b,p=r>60&&r>g&&g>b&&k>.14*r&&k<.68*r&&(r-g)<.45*r&&(r-g)>.08*r?1:0,v=p*Math.exp(-((x-.5)**2+(y-.42)**2)/.17);X+=v*x;Y+=v*y;S+=v})
  const c=Math.min(1,S/(px.length*.03)),lim=(v,a,b)=>Math.min(b,Math.max(a,v));foco=S?[lim(.5+(X/S-.5)*1.15*c,.16,.84),lim(.45+(Y/S-.45)*c,.28,.62)]:[.5,.45]
  let h=7;for(let i=0;i<px.length;i+=37)h=(h*31+px[i][0]+px[i][1]*3+px[i][2]*7)%99991;return h/99991}
 function focoTela(){const W=fonte.videoWidth||fonte.displayWidth||fonte.width,H=fonte.videoHeight||fonte.displayHeight||fonte.height,[x,y,a,b]=corte.r;return [(foco[0]*W-x)/a,1-(foco[1]*H-y)/b]}
+// Recorte de pessoa, no próprio aparelho: separa quem aparece do fundo para o flash e a sombra. Não reconhece ninguém.
+const LADO=256,gcv=document.createElement('canvas'),gg=gcv.getContext('2d',{willReadFrequently:true}),gm=new Float32Array(LADO*LADO),gb=new Uint8Array(LADO*LADO);gcv.width=gcv.height=LADO
+let ia=null,iaVem=null,gente=0,duvida=0,marca='',ultimoT=-9,trocas=0
+const carregarIA=()=>iaVem??=(async()=>{try{
+ const u=n=>new URL('ia/'+n,document.baseURI).href,m=await import(u('visao.js'))
+ ia=await m.ImageSegmenter.createFromOptions({wasmLoaderPath:u('vision_wasm_internal.js'),wasmBinaryPath:u('vision_wasm_internal.wasm')},{baseOptions:{modelAssetPath:u('selfie_segmenter.tflite'),delegate:'CPU'},runningMode:'IMAGE',outputConfidenceMasks:true,outputCategoryMask:false})
+ return true}catch(e){console.info('Recorte de pessoa indisponível:',e?.message||e);return false}})()
+function recortar(tempo){
+ if(!ia||est<2)return
+ const video=tipo==='video',k=trocas+'|'+corte.r.map(Math.round)+'|'+(video?tempo:'');if(k===marca)return
+ const seguido=video&&tempo>=ultimoT&&tempo-ultimoT<.25;if(seguido&&!gravando&&tempo-ultimoT<.06)return // na prévia, um quadro sim, outro não
+ marca=k;ultimoT=tempo
+ try{gg.drawImage(fonte,...corte.r,0,0,LADO,LADO);const r=ia.segment(gcv),m=r.confidenceMasks[0].getAsFloat32Array();let s=0,du=0
+  for(let i=0;i<gm.length;i++){gm[i]=seguido?gm[i]*.35+m[i]*.65:m[i];s+=gm[i]>.5;du+=m[i]>.15&&m[i]<.85;gb[i]=gm[i]*255}
+  r.close();duvida=du/(s+1) // recorte incerto (cena tremida, gente cortada): volta ao flash redondo
+  const q=Math.min(1,Math.max(0,(s/gm.length-.012)/.02))*Math.min(1,Math.max(0,(.34-duvida)/.12));gente=seguido?gente*.8+q*.2:q
+  gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,texG);gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,LADO,LADO,0,gl.RED,gl.UNSIGNED_BYTE,gb);gl.pixelStorei(gl.UNPACK_ALIGNMENT,4)
+ }catch(e){console.info('Recorte falhou:',e?.message||e);ia=null;gente=0}
+}
 function desenhar(tempo=0,forca=original?0:1){
  if(!gl||!fonte)return
  // vídeo sem corte nem data vai direto para a placa de vídeo, sem passar por outro canvas
  const data=est<2&&!original&&partes(),direto=tipo==='video'&&corte.todo&&!data
  if(!direto)cc.drawImage(fonte,...corte.r,0,0,w,hh)
+ if(!original)recortar(tempo)
  if(data)filmadora()
  else if(est>1)filme()
  gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,direto?fonte:corte)
@@ -139,7 +169,7 @@ function desenhar(tempo=0,forca=original?0:1){
  for(let i=0;i<4;i++){const a=alvo[i%2],r=(i<2?1.1:2.6)*s;gl.bindFramebuffer(gl.FRAMEBUFFER,a.f);gl.viewport(0,0,a.x,a.y);gl.bindTexture(gl.TEXTURE_2D,i?alvo[1-i%2].t:tex);gl.uniform2f(PB.u.d,i%2?0:r/w,i%2?r/hh:0);gl.uniform1f(PB.u.corte,i?-1:est===1?.45:.6);gl.drawArrays(gl.TRIANGLES,0,3)}
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,w,hh);gl.useProgram(P.p)
  gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,alvo[1].t);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex)
- const u=P.u;gl.uniform1i(u.T,0);gl.uniform1i(u.B,1);gl.uniform1i(u.D,2);gl.uniform2f(u.R,w,hh);gl.uniform1i(u.E,est);gl.uniform1f(u.t,tempo);gl.uniform1f(u.forca,forca);gl.uniform1f(u.sem,semente);gl.uniform2f(u.foco,...focoTela())
+ const u=P.u;gl.uniform1i(u.T,0);gl.uniform1i(u.B,1);gl.uniform1i(u.D,2);gl.uniform2f(u.R,w,hh);gl.uniform1i(u.E,est);gl.uniform1f(u.t,tempo);gl.uniform1f(u.forca,forca);gl.uniform1f(u.sem,semente);gl.uniform2f(u.foco,...focoTela());gl.uniform1f(u.expo,expo);gl.uniform1f(u.gente,ia?gente:0);gl.uniform1i(u.G,3);gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,texG);gl.activeTexture(gl.TEXTURE0)
  gl.drawArrays(gl.TRIANGLES,0,3)
 }
 const atualizar=()=>{if(tipo==='foto'||vid.paused)desenhar(tipo==='video'?vid.currentTime:1.2)}
@@ -147,7 +177,7 @@ const atualizar=()=>{if(tipo==='foto'||vid.paused)desenhar(tipo==='video'?vid.cu
 let volta=0
 function laco(v=++volta){if(v!==volta||tipo!=='video'||vid.paused)return;desenhar(vid.currentTime);vid.requestVideoFrameCallback?vid.requestVideoFrameCallback(()=>laco(v)):requestAnimationFrame(()=>laco(v))}
 vid.addEventListener('play',()=>laco())
-function usar(f,t,n){fonte=f;tipo=t;nome=n;medir();$('salvar').textContent=t==='video'?'Salvar vídeo':'Salvar foto';$('tocar').hidden=t!=='video';atualizar()}
+function usar(f,t,n){trocas++;gente=0;fonte=f;tipo=t;nome=n;medir();$('salvar').textContent=t==='video'?'Salvar vídeo':'Salvar foto';$('tocar').hidden=t!=='video';atualizar()}
 function exemplo(){const c=document.createElement('canvas');c.width=1200;c.height=900;const g=c.getContext('2d'),G=(a,b,...s)=>{const x=g.createLinearGradient(0,a,0,b);s.forEach((v,i)=>x.addColorStop(i/(s.length-1),v));return x}
  g.fillStyle=G(0,520,'#3d6fc4','#9fb4e2','#ffd2a0','#ff9d62');g.fillRect(0,0,1200,520);g.fillStyle='#fff3cf';g.beginPath();g.arc(860,410,64,0,7);g.fill()
  const m=(y,a,cor,q)=>{g.fillStyle=cor;g.beginPath();g.moveTo(0,560);for(let x=0;x<=1200;x+=12)g.lineTo(x,y-a*Math.abs(Math.sin(x*.004+q)+.5*Math.sin(x*.013+q*2)+.16*Math.sin(x*.05)));g.lineTo(1200,560);g.fill()};m(500,95,'#6f6c9c',1);m(526,60,'#6b4a50',3)
@@ -180,7 +210,7 @@ async function lerCores(vez){
 }
 // O arquivo já convertido deixa de valer quando algo muda.
 const mudou=()=>{if(pronto){pronto=null;$('salvar').textContent=tipo==='video'?'Salvar vídeo':'Salvar foto';aviso('')}}
-const escolher=i=>{if(i!==est)mudou();est=i;[...$('estilos').children].forEach((x,k)=>x.setAttribute('aria-pressed',k===i));atualizar()}
+const escolher=i=>{if(i!==est)mudou();est=i;[...$('estilos').children].forEach((x,k)=>x.setAttribute('aria-pressed',k===i));atualizar();if(i>1&&!ia&&!escolher.pediu){escolher.pediu=true;carregarIA().then(ok=>{if(ok&&!gravando)refazer()})}}
 // Lê as cores do original (px: lista de [r,g,b]) e pontua os quatro estilos.
 function analisar(px){
  let esc=0,cla=0,qte=0,fri=0,neon=0,neu=0
@@ -238,6 +268,7 @@ $('salvar').onclick=async()=>{
  if(gravando){gravando.stop();return}
  if(pronto)return entregar(...pronto)
  const base=nome+'-'+ESTILOS[est][0]
+ if(est>1&&!ia){aviso('Preparando o recorte…');$('salvar').disabled=true;await Promise.race([carregarIA(),new Promise(r=>setTimeout(r,20000))]);$('salvar').disabled=false;aviso('')}
  if(tipo==='foto'){medir(true);desenhar(1.2);return cv.toBlob(b=>{medir();desenhar(1.2);b?entregar(base+'.jpg',b):aviso('Faltou memória para salvar. Tente uma foto menor.')},'image/jpeg',.95)}
  // Caminho principal: converte quadro a quadro. Se o aparelho ou o formato não permitir, grava em tempo real.
  let dados=null
@@ -287,5 +318,5 @@ async function gravar(base){
 }
 for(const i of ['estilos','arquivo','quadro','data','dia'])for(const k of ['click','input','change'])$(i).addEventListener(k,()=>{if(pronto){pronto=null;$('salvar').textContent=tipo==='video'?'Salvar vídeo':'Salvar foto';aviso('')}})
 if(gl){usar(exemplo(),'foto','exemplo');recomendar(amostra(fonte))}
-window.estudio80={desenhar,escolher,analisar,amostra,usar,cv}
+window.estudio80={carregarIA,recorte:()=>({ia:!!ia,gente,duvida,expo}),desenhar,escolher,analisar,amostra,usar,cv}
 }

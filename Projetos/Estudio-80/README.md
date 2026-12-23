@@ -69,12 +69,14 @@ Não há controles de ajuste: cada estilo já vem com as medidas fechadas.
 |---|---|---|
 | **Fita VHS** (em cima, à esquerda) | Sombras lavadas e altas-luzes creme | Cor borrada e deslocada para o lado, imagem macia, ondas irregulares, riscos e a faixa torta na borda de baixo, como numa fita gasta |
 | **TV de tubo** (em cima, à direita) | Pretos fundos e brilho magenta | Vidro curvo com cantos arredondados e reflexo leve, linhas da tela a cada 2,133 px com 20% de força, cor separada nas bordas |
-| **Polaroid** (embaixo, à esquerda) | Sombras azuladas e pele quente | Foco suave, luz creme e a química do filme: manchas largas, bordas lavadas e poeira, diferentes em cada arquivo |
-| **Noite azul** (embaixo, à direita) | Foto com flash numa noite azul | O flash clareia o assunto e o fundo cai para o azul, com reflexo magenta embaixo e pontos de neve |
+| **Polaroid** (embaixo, à esquerda) | Sombras verde-escuras e azuladas, pele quente | Flash leve em quem aparece, foco suave, luz creme e a química do filme: manchas largas, bordas lavadas e poeira, diferentes em cada arquivo |
+| **Noite azul** (embaixo, à direita) | Foto com flash numa noite azul | O flash ilumina só as pessoas, com sombra atrás, e o fundo cai para o azul, com reflexo magenta embaixo e pontos de neve |
 
 As medidas em pixels valem para um lado menor de 576 px e crescem junto com a imagem, para o efeito ter o mesmo peso em qualquer resolução.
 
-**Onde o flash aponta:** o app procura a área com mais tons de pele perto do centro. Sem pele na imagem, usa o centro. É uma conta de cores, sem reconhecimento de rosto; roupa ou parede de cor parecida pode desviar a luz.
+**Recorte de pessoa:** na Polaroid e na Noite azul, um modelo pequeno de inteligência artificial (249 KB) separa quem aparece do fundo. Ele roda **dentro do aparelho**, sem API e sem custo, e não reconhece ninguém. Na primeira vez que um desses estilos é usado no site, o navegador baixa cerca de 4 MB. Se o recorte ficar em dúvida (cena tremida, gente muito cortada) ou não abrir, o app usa um flash redondo, apontado para a área com mais tons de pele.
+
+**Exposição:** foto estourada escurece um pouco e foto muito escura abre um pouco antes do efeito. Nas outras, nada muda.
 
 **Data:** branca, em letra de videocassete, na Fita VHS e na TV de tubo; em dígitos laranja de câmera na Polaroid e na Noite azul.
 
@@ -89,7 +91,7 @@ A imagem é reduzida a 48 × 48 pontos (no vídeo, primeiro o quadro inicial e d
 | Clara, neutra ou fria | Polaroid |
 | Escura e azulada | Noite azul |
 
-São regras escritas à mão, não inteligência artificial. Nas 20 imagens de referência, o app escolheu o estilo esperado em 18. São as mesmas imagens usadas na calibração, então o número não mede o acerto em fotos novas.
+A recomendação usa regras escritas à mão, não inteligência artificial. Nas 20 imagens de referência, o app escolheu o estilo esperado em 18. São as mesmas imagens usadas na calibração, então o número não mede o acerto em fotos novas.
 
 ## 🎬 Vídeos longos e áudio
 
@@ -123,6 +125,8 @@ apps/android/montar.sh Estudio-80.apk     # precisa do Java e das ferramentas do
 ## 🔒 Privacidade
 
 Fotos e vídeos **não saem do aparelho**: não há servidor, conta nem estatística de uso. No site, a única conexão externa é com o Google Fonts, para carregar as letras.
+
+A biblioteca do recorte, [MediaPipe](https://github.com/google-ai-edge/mediapipe) (Google, licença Apache 2.0), manda estatísticas de uso por padrão. Aqui esse envio **foi removido** da cópia em `ia/`, e uma regra da página bloqueia qualquer envio para fora do próprio endereço.
 
 ## 🖌️ Visual
 
@@ -176,6 +180,7 @@ Estudio-80/
 ├── estilo.css      # cores, tipografia e layout responsivo
 ├── app.js          # efeitos (WebGL2), recomendação, data e botões
 ├── video.js        # leitura, conversão e montagem do MP4
+├── ia/             # recorte de pessoa (MediaPipe) e licenças
 ├── apps/           # aplicativos de Android e Windows
 ├── assets/         # ícone e imagem de compartilhamento
 ├── testes/         # teste automático e um clipe sintético com som

@@ -55,7 +55,7 @@ public class Principal extends Activity {
             try {
                 String nome = u.getPath() == null ? "" : u.getPath().substring(1);
                 if (!CASA.equals(u.getHost()) || nome.contains("..")) throw new IOException();
-                return new WebResourceResponse(tipo(nome), nome.endsWith(".woff2") ? null : "utf-8", getAssets().open(nome));
+                return new WebResourceResponse(tipo(nome), tipo(nome).matches("text/.*|image/svg.*") ? "utf-8" : null, getAssets().open(nome));
             } catch (IOException e) {
                 return new WebResourceResponse("text/plain", "utf-8", 404, "Nao encontrado", null, new ByteArrayInputStream(new byte[0]));
             }
@@ -73,6 +73,7 @@ public class Principal extends Activity {
         if (n.endsWith(".css")) return "text/css";
         if (n.endsWith(".svg")) return "image/svg+xml";
         if (n.endsWith(".woff2")) return "font/woff2";
+        if (n.endsWith(".wasm")) return "application/wasm";
         return "application/octet-stream";
     }
 

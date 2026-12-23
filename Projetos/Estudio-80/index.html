@@ -1,5 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- A página só pode falar com o próprio endereço: nem a biblioteca de recorte consegue enviar algo para fora. -->
+<meta http-equiv="Content-Security-Policy" content="connect-src 'self' blob: data:">
 <title>Estúdio 80</title>
 <meta name="description" content="Editor de fotos e vídeos com cara de anos 80: lê as cores, recomenda o melhor estilo e põe a data retrô. Tudo no seu aparelho.">
 <meta name="theme-color" content="#734958">

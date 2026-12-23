@@ -107,7 +107,7 @@ jobs:
           rm -rf _site/Projetos/Escritorio-do-Paulo/avatares/pessoais
           # Estúdio 80: só a página (sem testes e documentação)
           mkdir -p _site/Projetos/Estudio-80
-          cp -a Projetos/Estudio-80/index.html Projetos/Estudio-80/estilo.css Projetos/Estudio-80/app.js Projetos/Estudio-80/video.js Projetos/Estudio-80/assets _site/Projetos/Estudio-80/
+          cp -a Projetos/Estudio-80/index.html Projetos/Estudio-80/estilo.css Projetos/Estudio-80/app.js Projetos/Estudio-80/video.js Projetos/Estudio-80/assets Projetos/Estudio-80/ia _site/Projetos/Estudio-80/
           touch _site/.nojekyll
         env:
           # Servidor da Luna no Render. A variável LUNA_API_URL do repositório, se existir, tem prioridade.

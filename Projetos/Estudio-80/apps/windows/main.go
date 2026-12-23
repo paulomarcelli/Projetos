@@ -5,6 +5,7 @@ package main
 import (
 	"embed"
 	"io/fs"
+	"mime"
 	"net"
 	"net/http"
 	"os"
@@ -65,6 +66,10 @@ func navegador() string {
 func existe(c string) bool { _, e := os.Stat(c); return e == nil }
 
 func main() {
+	// O registro do Windows às vezes troca o tipo do .js; aqui os tipos ficam fixos.
+	for ext, tipo := range map[string]string{".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".svg": "image/svg+xml", ".wasm": "application/wasm", ".woff2": "font/woff2"} {
+		mime.AddExtensionType(ext, tipo)
+	}
 	l, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		os.Exit(1)

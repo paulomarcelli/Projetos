@@ -116,6 +116,8 @@ jobs:
         uses: actions/upload-pages-artifact@v3
         with:
           path: _site
+      - name: Esperar o GitHub registrar o pacote (sem isso, a publicação às vezes não o encontra)
+        run: sleep 30
       - name: Publicar no GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4

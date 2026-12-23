@@ -211,7 +211,7 @@ $('salvar').onclick=async()=>{
 // Taxa pela resolução; dentro do claude.ai o arquivo precisa ficar abaixo de 200 MB.
 const taxa=d=>{const b=Math.max(25e5,w*hh*5);return Math.round(noClaude&&d?Math.max(8e5,Math.min(b,18e7*8/d-2e5)):b)}
 const manterTela=async()=>{try{return await navigator.wakeLock.request('screen')}catch{return null}}
-const falta=s=>s<60?`${Math.max(1,Math.round(s))} s`:`${Math.floor(s/60)} min ${String(Math.round(s%60)).padStart(2,'0')} s`
+const falta=x=>{const s=Math.max(1,Math.round(x));return s<60?`${s} s`:`${Math.floor(s/60)} min ${String(s%60).padStart(2,'0')} s`}
 function ocupar(v,trava){for(const k of ['arquivo','dia'])$(k).disabled=v;$('barra').hidden=!v;$('barra').value=0;if(v){original=false;$('salvar').textContent='Cancelar'}else{gravando=false;trava?.release().catch(()=>{});$('tocar').textContent='Tocar'}}
 function terminar(nomeArq,blob){pronto=[nomeArq,blob];$('salvar').textContent='Baixar vídeo pronto';aviso(`Vídeo pronto (${Math.max(1,Math.round(blob.size/1e6))} MB). Toque em "Baixar vídeo pronto".`)}
 async function converter(dados,base){

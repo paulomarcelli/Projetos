@@ -170,7 +170,13 @@ Os sites são publicados sozinhos no GitHub Pages a cada atualização na `main`
       <sub>JavaScript · WebGL2 · WebCodecs · sem biblioteca externa</sub><br><br>
       <a href="https://paulomarcelli.github.io/Projetos/Projetos/Estudio-80/"><b>Abrir o estúdio ↗</b></a> · <a href="Projetos/Estudio-80">Código e documentação</a>
     </td>
-    <td width="50%" valign="top"></td>
+    <td width="50%" valign="top">
+      <a href="Projetos/Starlet"><img src="docs/capas/starlet.webp" alt="Starlet em quatro estilos de Story com recibo, ingresso, rádio FM e fita VHS"></a>
+      <h3>🍋 Starlet</h3>
+      Sua semana em música com cara de anos 80. Importe o ranking do Spotify ou um print, escolha entre oito modelos e salve a retrospectiva para os Stories.<br>
+      <sub>JavaScript · Canvas · Tesseract.js · Java · Go</sub><br><br>
+      <a href="Projetos/Starlet/baixar"><b>Baixar o app ↗</b></a> · <a href="Projetos/Starlet">Código e documentação</a>
+    </td>
   </tr>
 </table>
 
@@ -195,6 +201,7 @@ Os sites são publicados sozinhos no GitHub Pages a cada atualização na `main`
 | [Escritório do Paulo](Projetos/Escritorio-do-Paulo) · [abrir ↗](https://paulomarcelli.github.io/Projetos/Projetos/Escritorio-do-Paulo/) | Node · Claude Code (agentes e ganchos) · Figma | 🟢 Publicado (conecta ao escritório no computador) |
 | [Sofia Carson · a voz](Projetos/Sofia-Carson) · [abrir ↗](https://paulomarcelli.github.io/Projetos/Projetos/Sofia-Carson/) | Vite · JavaScript · Lenis · ffmpeg | 🟢 Publicado |
 | [Estúdio 80](Projetos/Estudio-80) · [abrir ↗](https://paulomarcelli.github.io/Projetos/Projetos/Estudio-80/) | JavaScript · WebGL2 · WebCodecs | 🟢 Publicado |
+| [Starlet](Projetos/Starlet) · [baixar ↗](Projetos/Starlet/baixar) | JavaScript · Canvas · Tesseract.js · Java · Go | 🟢 Publicado (Android e Windows) |
 
 > 🤖 **Para a próxima IA:** leia [`PARA-A-PROXIMA-IA.md`](PARA-A-PROXIMA-IA.md) (como o usuário trabalha, estado dos projetos e próximos passos).
 
@@ -271,6 +278,13 @@ Projetos/
 │   ├── app.js                    (efeitos, recomendação de estilo e tela)
 │   ├── video.js                  (conversão de vídeo com WebCodecs)
 │   ├── testes/, docs/
+│   └── README.md
+├── Starlet/
+│   ├── web/                      (editor, modelos, Spotify e leitura de prints)
+│   ├── Main.java, res/, build.sh (Android)
+│   ├── main.go                   (Windows)
+│   ├── baixar/                   (APK e EXE)
+│   ├── docs/                     (prévias e guia Style 80s)
 │   └── README.md
 ├── Una-Noche-Mas/
 │   ├── index.html

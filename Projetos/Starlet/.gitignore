@@ -1,0 +1,9 @@
+*.jks
+*.keystore
+*.pem
+*.p12
+*.idsig
+.env*
+draft.json
+__pycache__/
+node_modules/

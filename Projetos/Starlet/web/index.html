@@ -1,0 +1,26 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="icon" href="icon.png"><title>Starlet • Estúdio</title>
+<link rel="stylesheet" href="style.css">
+<header><strong>Starlet</strong><span>ESTÚDIO MUSICAL &nbsp; / &nbsp; VOL. 08</span><button id="save">Baixar PNG ↓</button></header>
+<main><aside><div class="eyebrow">01 &nbsp; / &nbsp; MODELOS</div><div id="types" role="group" aria-label="Modelos"></div></aside><section><div class="stage"><canvas aria-label="Prévia do Story" id="poster" width="1080" height="1920"></canvas><div id="flash"></div></div>
+<div class="note"><span id="signal"></span> &nbsp; • &nbsp; STORY 1080 × 1920</div><div id="channels" aria-label="Estilo" role="group"></div></section>
+<article><div class="eyebrow">02 &nbsp; / &nbsp; RETROSPECTIVA</div><h1>Sua parada musical</h1>
+<div class="sources"><button id="importar">Entrar com Spotify</button><button id="print">Importar print</button></div><input type="file" id="file" accept="image/*" hidden>
+<p id="info" role="status">Edite o exemplo ou importe seu ranking.</p>
+<div class="duo"><button id="week">Semanal</button><button id="month">Mensal</button></div>
+<div class="duo fields"><label>Assinatura<input maxlength="24" id="name"></label><label>Período<input maxlength="38" id="date"></label></div>
+<div class="bar"><select id="kind" aria-label="Categoria"><option>Músicas</option><option>Artistas</option><option>Álbuns</option></select><label><input type="checkbox" id="counts"> Reproduções</label></div>
+<div id="list"></div><div class="bar"><label for="grain">Textura VHS</label><input type="range" id="grain" aria-label="Textura VHS" value="35"><button id="clear">Limpar</button></div>
+<button id="share">Compartilhar imagem</button><p id="saved" role="status"></p></article></main>
+<dialog id="spotify">
+<h2>Importar do Spotify</h2>
+
+<p>Ranking aproximado do Spotify, sem número de reproduções. Você revisa antes de aplicar.</p>
+<div class="duo"><select id="topKind" aria-label="Ranking"><option value="tracks">Músicas</option><option value="artists">Artistas</option></select>
+<select id="topRange" aria-label="Período do Spotify"></select></div>
+<p id="notice" role="status"></p>
+<div id="result"></div>
+<button id="back">Fechar</button> <button id="login">Entrar com Spotify</button>
+<button id="disconnect" hidden>Sair</button> <button id="use" hidden>Aplicar ranking</button>
+</dialog>
+<dialog id="review"><h2>Confira a leitura</h2><p>Use uma linha por faixa. Separe o título e as reproduções com |. Corrija trechos cortados no print.</p><textarea id="text" rows="8"></textarea><details><summary>Texto detectado</summary><pre id="raw"></pre></details><p id="error"></p><button id="cancel">Cancelar</button> <button id="apply">Aplicar</button></dialog>
+<script src="tesseract.min.js"></script><script src="editions.js"></script><script src="app.js"></script><script src="config.js"></script><script src="spotify.js"></script></html>

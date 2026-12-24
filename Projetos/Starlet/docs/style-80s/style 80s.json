@@ -1,0 +1,7322 @@
+{
+ "nome": "Style 80s",
+ "decidido": [
+  "TV antiga do primeiro ao último quadro, limpa, sem marca.",
+  "Efeito de imagem de tubo (quadro 115 da FITA).",
+  "Short vertical de até 30 segundos, sobre uma curiosidade “E se…?”.",
+  "Voz de locutor dos anos 80, em português do Brasil. Voz própria, sem imitar a do vídeo.",
+  "Juntar com o que já existe em animacoesemmovimento e com o jeito do vídeo dos 1000 anos.",
+  "C++ nas partes pesadas, para ficar rápido."
+ ],
+ "tv": {
+  "regra": "na tela do primeiro ao último quadro, sem marca",
+  "vertical": {
+   "largura": 1080,
+   "altura": 1920,
+   "vidro": {
+    "x0": 81,
+    "y0": 60,
+    "x1": 998,
+    "y1": 1857,
+    "canto": 43
+   },
+   "aro_da_borda": 31,
+   "area_de_texto": {
+    "x0": 162,
+    "y0": 250,
+    "x1": 900,
+    "y1": 1420
+   },
+   "arquivo": "tv/moldura-vertical-1080x1920.png"
+  },
+  "horizontal": {
+   "largura": 1440,
+   "altura": 1080,
+   "vidro": {
+    "x0": 109,
+    "y0": 81,
+    "x1": 1330,
+    "y1": 996
+   },
+   "arquivo": "tv/moldura-horizontal-1440x1080.png"
+  },
+  "partes": [
+   {
+    "letra": "A",
+    "nome": "Gabinete",
+    "descricao": "Plástico verde-oliva quase preto, em volta de tudo.",
+    "medida": "2,9% da largura",
+    "vertical": "31 px",
+    "cores": {
+     "escuro": "#21220F",
+     "claro": "#373C20"
+    }
+   },
+   {
+    "letra": "B",
+    "nome": "Aro",
+    "descricao": "Fio claro de canto pequeno. Forte só no lado esquerdo.",
+    "medida": "0,4% da largura",
+    "vertical": "4 px",
+    "cores": {
+     "esquerda": "#BEBCA3",
+     "direita": "#7A786C",
+     "cima": "#777764"
+    }
+   },
+   {
+    "letra": "C",
+    "nome": "Chanfro",
+    "descricao": "Faixa inclinada entre o aro e o vidro. Dá a profundidade.",
+    "medida": "4 a 4,5% da largura",
+    "vertical": "45 px",
+    "cores": {
+     "esquerda": "#88856F",
+     "direita": "#5D5B4D",
+     "cima": "#424227",
+     "baixo": "#817D74"
+    }
+   },
+   {
+    "letra": "D",
+    "nome": "Quina brilhante",
+    "descricao": "Risco claro na diagonal: comprido embaixo à esquerda, curto em cima à esquerda, quase nada à direita.",
+    "medida": "5% da largura",
+    "vertical": "54 px",
+    "cores": {
+     "até 234 de 255": "#EAE8DC"
+    }
+   },
+   {
+    "letra": "E",
+    "nome": "Sombra do vidro",
+    "descricao": "Linha escura onde o vidro encosta no plástico.",
+    "medida": "0,3% da largura",
+    "vertical": "3 px",
+    "cores": {
+     "linha": "#625F47"
+    }
+   },
+   {
+    "letra": "F",
+    "nome": "Vidro",
+    "descricao": "Retângulo de lados abaulados. O topo é o lado mais curvo.",
+    "medida": "topo 2,8% da altura, base 1%, lados 0,8% da largura",
+    "vertical": "20, 8 e 6 px",
+    "cores": {}
+   },
+   {
+    "letra": "G",
+    "nome": "Canto da tela",
+    "descricao": "Bem fechado, quase quadrado.",
+    "medida": "raio de 3,8 a 5% da largura da tela",
+    "vertical": "43 px",
+    "cores": {}
+   },
+   {
+    "letra": "H",
+    "nome": "Reflexo da sala",
+    "descricao": "Dois pontos no alto à direita e um traço na borda direita. Não se mexem.",
+    "medida": "traço com 16% da altura da tela",
+    "vertical": "parado",
+    "cores": {
+     "branco a 45%": "#F4F4EC"
+    }
+   }
+  ],
+  "margens": {
+   "Esquerda": "7,5%",
+   "Direita": "7,7%",
+   "Cima": "7,2% da altura (5,4% da largura)",
+   "Baixo": "7,5% da altura (5,6% da largura)"
+  },
+  "regras": {
+   "Do primeiro ao último quadro": "A TV nunca sai. Abertura, cenas, letreiro e final acontecem dentro do vidro.",
+   "Limpa, sem marca": "Nenhum nome no gabinete. O logotipo do vídeo original não faz parte da peça.",
+   "Cravada": "A moldura fica no mesmo lugar nos 236 quadros em que aparece (medi todos; a diferença não passa de 1 pixel). Quem se move é a imagem de dentro.",
+   "O plástico reage à tela": "Com a tela azul, o chanfro de baixo vai para #72737D. Com a tela laranja, para #7F7966. São até 23 níveis em 255: pouco, mas prende a moldura à imagem.",
+   "Luz de cima, à esquerda": "Lado esquerdo claro, lado direito 30% mais escuro, topo na sombra, base clara.",
+   "Texto longe da borda": "No aviso, o texto fica entre 17 e 85% da largura: 9% de folga até o vidro."
+  },
+  "estados": [
+   {
+    "quadro_da_fita": 110,
+    "nome": "Vidro apagado",
+    "descricao": "Cinza-esverdeado, com grão leve. 1 a 2 quadros."
+   },
+   {
+    "quadro_da_fita": 112,
+    "nome": "Tela azul",
+    "descricao": "#0342FB no topo, #015FFF no meio. 3 quadros."
+   },
+   {
+    "quadro_da_fita": 115,
+    "nome": "Imagem estourada",
+    "descricao": "O efeito escolhido. 1 quadro."
+   },
+   {
+    "quadro_da_fita": 150,
+    "nome": "Imagem assentada",
+    "descricao": "O resto do tempo: degradê azul-acinzentado, linhas quase invisíveis."
+   },
+   {
+    "quadro_da_fita": 199,
+    "nome": "Chuvisco",
+    "descricao": "Pontos verdes sobre verde-escuro #2E452C. 2 a 3 quadros por vez."
+   },
+   {
+    "quadro_da_fita": 200,
+    "nome": "Troca de canal",
+    "descricao": "Faixa horizontal: em cima o novo, embaixo a imagem velha. 1 a 3 quadros."
+   },
+   {
+    "quadro_da_fita": 205,
+    "nome": "Cartela falhando",
+    "descricao": "O aviso já entrou, mas a imagem velha ainda aparece no quarto de baixo. 3 quadros."
+   },
+   {
+    "quadro_da_fita": 306,
+    "nome": "Fantasma",
+    "descricao": "A imagem anterior continua marcada no vidro. 5 quadros."
+   },
+   {
+    "quadro_da_fita": 320,
+    "nome": "Tubo com linhas",
+    "descricao": "Verde nas sombras, ciano nas luzes, linhas bem visíveis."
+   },
+   {
+    "quadro_da_fita": 350,
+    "nome": "Entrar na TV",
+    "descricao": "Fusão de cerca de 20 quadros em que a moldura some. No seu vídeo a TV fica; só a imagem de dentro troca."
+   }
+  ]
+ },
+ "tubo": {
+  "referencia": "FITA, quadro 115",
+  "medidas": [
+   {
+    "nome": "Linhas horizontais",
+    "original": "uma a cada 2 pixels em 480 de largura; força de 0,9 a 1,5% da luz, maior nas áreas escuras do fundo",
+    "vertical": "uma a cada 4 ou 5 px"
+   },
+   {
+    "nome": "Contorno claro",
+    "original": "um fio branco-ciano em volta de cada objeto, com 0,6 a 1,2% da largura (lido na ampliação)",
+    "vertical": "7 a 13 px"
+   },
+   {
+    "nome": "Cor que escorre",
+    "original": "a cor é 2 a 2,5 vezes mais borrada que a luz. Na imagem calma, o laranja ainda chega 0,8% atrasado para a direita",
+    "vertical": "borda da cor com 12 a 16 px; atraso de 9 px"
+   },
+   {
+    "nome": "Dominante ciano",
+    "original": "degradê do fundo: #67918E em cima, #72CDE2 no meio, #98EBFE embaixo",
+    "vertical": "igual"
+   },
+   {
+    "nome": "Branco colorido",
+    "original": "a letra creme vira #C6EBF6",
+    "vertical": "igual"
+   },
+   {
+    "nome": "Preto lavado",
+    "original": "as tampas pretas ficam em verde-cinza, nunca em preto",
+    "vertical": "piso de 50 em 255"
+   },
+   {
+    "nome": "Luz cheia no centro",
+    "original": "os cantos têm metade do brilho do meio",
+    "vertical": "igual"
+   },
+   {
+    "nome": "Duração",
+    "original": "1 quadro no máximo do efeito, depois a versão calma",
+    "vertical": "1 a 3 quadros a cada ligada"
+   }
+  ],
+  "versao_calma": "Depois do quadro 115 a imagem assenta: fundo #707B7D → #7F9FAC → #BEE3EF, letra #C7D2C4, contorno claro mais fino e linhas quase sumidas. No plano do cabelo (quadros 310 a 344) as linhas voltam, mais grossas: uma a cada 7 pixels, com 1,4 a 1,6% de força. Em 1080 de largura, uma a cada 16.",
+  "camadas": [
+   "Imagem em 4:3, com o preto levantado até perto de 50.",
+   "Banho de ciano, mais escuro em cima e mais claro embaixo.",
+   "Cor borrada (2 a 2,5 vezes mais que a luz) e levada 0,8% para a direita.",
+   "Contorno claro fino em volta dos objetos.",
+   "Linhas horizontais fracas, de 0,9 a 1,5%.",
+   "Cantos com metade da luz do centro.",
+   "Vidro por cima: dois pontos e um traço de reflexo, parados.",
+   "Moldura da TV por último, sempre no mesmo lugar."
+  ]
+ },
+ "cores": {
+  "por_funcao": {
+   "cartela": "#1E37F6",
+   "letra na cartela": "#F8F8F9",
+   "letra preta": "#121112",
+   "letra creme, etiqueta e selo": "#F1E8B0",
+   "cenário quente": "#C2B697",
+   "piso": "#C4A45D",
+   "sala fria": "#304A55",
+   "aviso": "#96611C",
+   "macro dourado": "#947551",
+   "chuvisco": "#2E452C",
+   "tela sem sinal": "#015FFF",
+   "tubo estourado": "#72CDE2",
+   "tubo calmo": "#7F9FAC",
+   "gabinete da TV": "#21220F"
+  },
+  "paletas": {
+   "DISCO": [
+    {
+     "cor": "#1E37F6",
+     "nome": "Azul-royal",
+     "onde": "cartelas de abertura e fim",
+     "quanto": "60 a 69%"
+    },
+    {
+     "cor": "#D3E1E9",
+     "nome": "Branco azulado",
+     "onde": "estúdio",
+     "quanto": "até 90%"
+    },
+    {
+     "cor": "#F8F8F9",
+     "nome": "Branco de letra",
+     "onde": "casas da grade",
+     "quanto": "50%"
+    },
+    {
+     "cor": "#5D95DF",
+     "nome": "Azul do disco",
+     "onde": "objeto",
+     "quanto": "14%"
+    },
+    {
+     "cor": "#84DAFF",
+     "nome": "Azul-claro",
+     "onde": "mesa do produto",
+     "quanto": "28%"
+    },
+    {
+     "cor": "#BC463C",
+     "nome": "Vermelho batom",
+     "onde": "um único sinal",
+     "quanto": "5%"
+    },
+    {
+     "cor": "#171718",
+     "nome": "Quase preto",
+     "onde": "só letras",
+     "quanto": "3%"
+    }
+   ],
+   "LIMÃO": [
+    {
+     "cor": "#C2B697",
+     "nome": "Creme de parede",
+     "onde": "fundo de quase tudo",
+     "quanto": "46 a 91%"
+    },
+    {
+     "cor": "#BEA672",
+     "nome": "Amarelo de móvel",
+     "onde": "cozinha",
+     "quanto": "29%"
+    },
+    {
+     "cor": "#C4A45D",
+     "nome": "Mostarda",
+     "onde": "piso",
+     "quanto": "62%"
+    },
+    {
+     "cor": "#CCBC9C",
+     "nome": "Creme de piso",
+     "onde": "piso",
+     "quanto": "34%"
+    },
+    {
+     "cor": "#8D6136",
+     "nome": "Caramelo",
+     "onde": "massa e sombra",
+     "quanto": "8%"
+    },
+    {
+     "cor": "#1F1E21",
+     "nome": "Preto do forno",
+     "onde": "um plano só",
+     "quanto": "30%"
+    },
+    {
+     "cor": "#FDE9B2",
+     "nome": "Creme final",
+     "onde": "fechamento",
+     "quanto": "59%"
+    }
+   ],
+   "FITA": [
+    {
+     "cor": "#304A55",
+     "nome": "Azul-petróleo",
+     "onde": "sala",
+     "quanto": "19%"
+    },
+    {
+     "cor": "#212017",
+     "nome": "Preto oliva",
+     "onde": "fundo da fita e do aparelho",
+     "quanto": "38 a 62%"
+    },
+    {
+     "cor": "#A56D22",
+     "nome": "Laranja queimado",
+     "onde": "rótulo e produto",
+     "quanto": "pouco"
+    },
+    {
+     "cor": "#96611C",
+     "nome": "Laranja de aviso",
+     "onde": "cartela",
+     "quanto": "45%"
+    },
+    {
+     "cor": "#B1D7E8",
+     "nome": "Azul de tubo",
+     "onde": "imagem na TV",
+     "quanto": "24%"
+    },
+    {
+     "cor": "#947551",
+     "nome": "Dourado",
+     "onde": "cabelo e pele",
+     "quanto": "35 a 64%"
+    },
+    {
+     "cor": "#F1E8B0",
+     "nome": "Creme de letra",
+     "onde": "nome, etiqueta e selo",
+     "quanto": "pouco"
+    }
+   ]
+  },
+  "regras": [
+   "Cada filme escolhe a temperatura e fica nela. DISCO é frio, LIMÃO é quente, FITA começa fria e esquenta quando entra na TV.",
+   "A cor forte vem de coisa pintada: parede, móvel, cartela. A pele continua natural.",
+   "Cor de destaque aparece pouco e uma vez: batom no DISCO, rótulo laranja na FITA.",
+   "O branco nunca é puro na cena filmada. No LIMÃO ele para em 185 a 200 de 255.",
+   "Letra clara é creme ou branco azulado, puxando para a cor do filme."
+  ]
+ },
+ "letra": {
+  "jeitos": [
+   {
+    "nome": "Itálico clássico",
+    "uso": "Título de abertura, em cima e embaixo da cartela",
+    "medidas": "Altura 5 a 6% da tela. Traço fino e grosso bem diferentes. Sombra de 0,5 a 0,6% só para a direita.",
+    "onde": "DISCO, quadro 30",
+    "fonte_livre": "Playfair Display",
+    "peso": 700,
+    "estilo": "italic"
+   },
+   {
+    "nome": "Serifada de cantos redondos",
+    "uso": "Uma letra por casa, na grade",
+    "medidas": "Altura 15 a 19% da tela. Traço de 17% da altura. Preto #121112 sobre #F8F8F9, sem sombra.",
+    "onde": "DISCO, quadro 180",
+    "fonte_livre": "Besley",
+    "peso": 700,
+    "estilo": "normal"
+   },
+   {
+    "nome": "Letreiro de contorno",
+    "uso": "Lista que sobe por cima da cena",
+    "medidas": "Caixa alta larga, letra clara com contorno escuro mais grosso à esquerda e embaixo. Uma linha a cada 11% da altura.",
+    "onde": "DISCO, quadro 694",
+    "fonte_livre": "Goldman",
+    "peso": 700,
+    "estilo": "normal"
+   },
+   {
+    "nome": "Serifada gorda",
+    "uso": "Nome no cartão final",
+    "medidas": "82% da largura, 14,5% da altura. Traço de 22% da altura, letras quase encostadas. Sombra de 0,8% × 0,6%.",
+    "onde": "DISCO, quadro 870",
+    "fonte_livre": "Shrikhand",
+    "peso": 400,
+    "estilo": "normal"
+   },
+   {
+    "nome": "Cursiva de neon",
+    "uso": "Título que se escreve",
+    "medidas": "49% da largura. Traço fino de espessura igual, inclinada cerca de 10° para cima. Sombra oliva #756F5A, 0,5% × 0,7%.",
+    "onde": "LIMÃO, quadro 60",
+    "fonte_livre": "Damion",
+    "peso": 400,
+    "estilo": "normal"
+   },
+   {
+    "nome": "Sem serifa miúda",
+    "uso": "Assinatura embaixo do título",
+    "medidas": "Altura 3,3% da tela, 39% da largura, caixa alta, sombra igual à do título.",
+    "onde": "LIMÃO, quadro 625",
+    "fonte_livre": "Inter",
+    "peso": 700,
+    "estilo": "normal"
+   },
+   {
+    "nome": "Itálico gordo com floreio",
+    "uso": "Nome do produto e frases curtas",
+    "medidas": "Altura 8 a 9% da tela, 53 a 80% da largura. Primeira letra com voluta. Creme #EEE4CD, sombra marrom 0,5% × 1%.",
+    "onde": "FITA, quadro 645",
+    "fonte_livre": "Sansita Swashed",
+    "peso": 800,
+    "estilo": "normal"
+   },
+   {
+    "nome": "Aviso de locadora",
+    "uso": "Paródia de cartela oficial",
+    "medidas": "Placas com letra larga, sigla enorme (16% da altura), título estreito de 4,9% e texto de 2 a 2,3%, tudo em caixa alta.",
+    "onde": "FITA, quadro 250",
+    "fonte_livre": "Oswald",
+    "peso": 700,
+    "estilo": "normal"
+   },
+   {
+    "nome": "Etiqueta e selo",
+    "uso": "Chamada final",
+    "medidas": "Etiqueta: 25% × 9%, canto levemente redondo. Selo de 28 pontas, 14% da largura, girado perto de 11°.",
+    "onde": "FITA, quadro 870",
+    "fonte_livre": "Besley",
+    "peso": 700,
+    "estilo": "normal"
+   },
+   {
+    "nome": "Serifa de logotipo",
+    "uso": "Cartão de abertura",
+    "medidas": "44% da largura no centro. Linha de apoio larga e espaçada, 2,2% da altura.",
+    "onde": "FITA, quadro 10",
+    "fonte_livre": "Playfair Display",
+    "peso": 700,
+    "estilo": "normal"
+   }
+  ],
+  "posicao": [
+   {
+    "cena": "DISCO 1: abertura",
+    "blocos": [
+     {
+      "nome": "título, 5%",
+      "x0": 37,
+      "y0": 4.2,
+      "x1": 65.8,
+      "y1": 9.4
+     },
+     {
+      "nome": "título, 6%",
+      "x0": 34.5,
+      "y0": 88.5,
+      "x1": 69,
+      "y1": 94.6
+     },
+     {
+      "nome": "sinal",
+      "x0": 27,
+      "y0": 25,
+      "x1": 79,
+      "y1": 72
+     }
+    ]
+   },
+   {
+    "cena": "DISCO 17: cartela final",
+    "blocos": [
+     {
+      "nome": "nome, 14,5%",
+      "x0": 9.4,
+      "y0": 52.5,
+      "x1": 91.4,
+      "y1": 67
+     },
+     {
+      "nome": "linha de apoio",
+      "x0": 14,
+      "y0": 69,
+      "x1": 86,
+      "y1": 72.4
+     },
+     {
+      "nome": "data, 7,4%",
+      "x0": 37.5,
+      "y0": 76,
+      "x1": 62.5,
+      "y1": 83.4
+     },
+     {
+      "nome": "miúdos, 2%",
+      "x0": 8.5,
+      "y0": 87.4,
+      "x1": 91.5,
+      "y1": 92.1
+     }
+    ]
+   },
+   {
+    "cena": "LIMÃO 1 e 13: título",
+    "blocos": [
+     {
+      "nome": "título em 2 linhas",
+      "x0": 25.4,
+      "y0": 22.4,
+      "x1": 74.6,
+      "y1": 54.7
+     },
+     {
+      "nome": "linha de apoio",
+      "x0": 30.6,
+      "y0": 57.4,
+      "x1": 69.7,
+      "y1": 60.6
+     }
+    ]
+   },
+   {
+    "cena": "FITA 12, 14 e 16: frase",
+    "blocos": [
+     {
+      "nome": "frase, 8 a 9%",
+      "x0": 17,
+      "y0": 42.8,
+      "x1": 84.3,
+      "y1": 51.9
+     }
+    ]
+   },
+   {
+    "cena": "FITA 18: última frase",
+    "blocos": [
+     {
+      "nome": "frase, 8%",
+      "x0": 32.4,
+      "y0": 80.2,
+      "x1": 97.8,
+      "y1": 87.9
+     }
+    ]
+   },
+   {
+    "cena": "FITA 19: vitrine",
+    "blocos": [
+     {
+      "nome": "nome, 10%",
+      "x0": 29.6,
+      "y0": 15.8,
+      "x1": 67.6,
+      "y1": 26
+     },
+     {
+      "nome": "etiqueta",
+      "x0": 7.9,
+      "y0": 80.8,
+      "x1": 33,
+      "y1": 89.9
+     },
+     {
+      "nome": "selo",
+      "x0": 78.5,
+      "y0": 72.2,
+      "x1": 93.1,
+      "y1": 86.9
+     },
+     {
+      "nome": "produtos",
+      "x0": 14,
+      "y0": 33,
+      "x1": 84,
+      "y1": 82
+     }
+    ]
+   }
+  ],
+  "tempos": [
+   {
+    "texto": "Títulos do DISCO",
+    "entra": "já na tela",
+    "parado": "87",
+    "sai": "coberto pelo portal",
+    "quadros_por_segundo": "30"
+   },
+   {
+    "texto": "Letras da grade (1ª vez)",
+    "entra": "corte",
+    "parado": "37 · 22 · 11",
+    "sai": "corte",
+    "quadros_por_segundo": "30"
+   },
+   {
+    "texto": "Letras da grade (2ª vez)",
+    "entra": "corte",
+    "parado": "14 · 18 · 21",
+    "sai": "corte",
+    "quadros_por_segundo": "30"
+   },
+   {
+    "texto": "Letreiro",
+    "entra": "sobe",
+    "parado": "262 no total",
+    "sai": "sobe",
+    "quadros_por_segundo": "30"
+   },
+   {
+    "texto": "Título cursivo, abertura",
+    "entra": "11",
+    "parado": "61",
+    "sai": "corte",
+    "quadros_por_segundo": "24"
+   },
+   {
+    "texto": "Título cursivo, final",
+    "entra": "13",
+    "parado": "56",
+    "sai": "12",
+    "quadros_por_segundo": "24"
+   },
+   {
+    "texto": "Frase de impacto 1",
+    "entra": "35",
+    "parado": "6",
+    "sai": "32",
+    "quadros_por_segundo": "30"
+   },
+   {
+    "texto": "Frase de impacto 2",
+    "entra": "14",
+    "parado": "28",
+    "sai": "27",
+    "quadros_por_segundo": "30"
+   },
+   {
+    "texto": "Frase de impacto 3",
+    "entra": "21",
+    "parado": "12",
+    "sai": "25",
+    "quadros_por_segundo": "30"
+   },
+   {
+    "texto": "Frase de impacto 4",
+    "entra": "27",
+    "parado": "62",
+    "sai": "corte",
+    "quadros_por_segundo": "30"
+   },
+   {
+    "texto": "Aviso",
+    "entra": "corte",
+    "parado": "98",
+    "sai": "corte",
+    "quadros_por_segundo": "30"
+   },
+   {
+    "texto": "Etiqueta",
+    "entra": "15",
+    "parado": "77",
+    "sai": "corte",
+    "quadros_por_segundo": "30"
+   },
+   {
+    "texto": "Selo",
+    "entra": "6",
+    "parado": "37",
+    "sai": "corte",
+    "quadros_por_segundo": "30"
+   }
+  ],
+  "regras": [
+   "Uma família manda em cada filme. O resto é apoio pequeno.",
+   "Nome grande: 14 a 17% da altura. Frase: 8 a 9%. Apoio: 3 a 5%. Miúdo: 2%.",
+   "Texto no centro ou alinhado ao eixo da cena. No canto, só marca, etiqueta e selo.",
+   "Sombra curta, dura, para a direita e para baixo. Está lá para o texto se ler sobre a imagem.",
+   "A letra entra de um jeito ligado à cena: escrita, fusão, corte ou subida.",
+   "Frase de impacto fica de 1 a 3 segundos, contando entrada e saída."
+  ]
+ },
+ "luz": {
+  "esquemas": {
+   "L1": {
+    "nome": "Estúdio branco sem canto",
+    "planos": "DISCO 2 a 15",
+    "principal": "Uma luz grande, alta, do lado direito da câmera.",
+    "qualidade": "Macia. A sombra do corpo aparece larga e sem borda, no fundo à esquerda.",
+    "preenchimento": "O branco em volta devolve luz por todos os lados.",
+    "contraluz": "Nenhum. O cabelo brilha pela luz principal.",
+    "fundo": "Piso e parede são uma curva só, sem linha de chão. Branco azulado #DAE2EB.",
+    "temperatura": "Fria, perto de luz do dia.",
+    "numero": "Branco 246, preto 42. Diferença entre os lados do rosto: pequena."
+   },
+   "L2": {
+    "nome": "Mesa azul do produto",
+    "planos": "DISCO 16",
+    "principal": "Mesma luz grande, da direita.",
+    "qualidade": "Macia; sombra clara à esquerda da capa.",
+    "preenchimento": "Mesa e fundo claros devolvem azul.",
+    "contraluz": "Nenhum.",
+    "fundo": "Papel azul-claro contínuo, mais claro no meio: #84DAFF.",
+    "temperatura": "Fria.",
+    "numero": "A mesa e o fundo têm a mesma cor; a emenda fica a 86% da altura."
+   },
+   "L3": {
+    "nome": "Piso visto de cima",
+    "planos": "LIMÃO 1, 10 e 12",
+    "principal": "Do alto, à esquerda.",
+    "qualidade": "Macia, com sombra curta à direita do objeto.",
+    "preenchimento": "O piso claro devolve luz por baixo.",
+    "contraluz": "Nenhum.",
+    "fundo": "Xadrez em losango: mostarda #C4A45D e creme #CCBC9C.",
+    "temperatura": "Quente.",
+    "numero": "Branco 198 a 221."
+   },
+   "L4": {
+    "nome": "Objeto com parede desfocada",
+    "planos": "LIMÃO 2 e 3",
+    "principal": "De frente, um pouco à esquerda.",
+    "qualidade": "Macia, quase sem sombra.",
+    "preenchimento": "Forte: o objeto não tem lado escuro.",
+    "contraluz": "Nenhum.",
+    "fundo": "Papel de parede florido, fora de foco: #BBB09B.",
+    "temperatura": "Quente.",
+    "numero": "Preto só nos riscos do mostrador (77)."
+   },
+   "L5": {
+    "nome": "Dentro do forno",
+    "planos": "LIMÃO 4",
+    "principal": "Lâmpada do próprio forno, em cima, no centro.",
+    "qualidade": "Pequena e quente, só no produto.",
+    "preenchimento": "Nenhum: em volta é preto.",
+    "contraluz": "A cozinha clara, atrás, recorta a cabeça e as luvas.",
+    "fundo": "A janela do forno, com vidro embaçado que tira o contraste do rosto.",
+    "temperatura": "Quente sobre preto.",
+    "numero": "52% da imagem escura com a porta fechada, 8% com ela aberta."
+   },
+   "L6": {
+    "nome": "Cozinha de uma cor só",
+    "planos": "LIMÃO 5 a 9",
+    "principal": "Grande, do alto à esquerda.",
+    "qualidade": "Macia, mas desenha a sombra do corpo na parede, à direita.",
+    "preenchimento": "Muito: móveis e parede claros enchem as sombras de amarelo.",
+    "contraluz": "Nenhum.",
+    "fundo": "Parede florida perto do corpo, por isso a sombra aparece.",
+    "temperatura": "Quente, entre 3000 e 4000 K (leitura da skill).",
+    "numero": "Rosto: 0,5 ponto de diferença entre os lados. Branco para em 186 a 198."
+   },
+   "L7": {
+    "nome": "Rosto com fundo longe",
+    "planos": "LIMÃO 11",
+    "principal": "Grande, de frente, um pouco acima dos olhos.",
+    "qualidade": "Muito macia.",
+    "preenchimento": "Os dois lados do rosto têm a mesma luz (0,03 ponto).",
+    "contraluz": "Um brilho quente no ombro direito.",
+    "fundo": "Parede e flores bem desfocadas.",
+    "temperatura": "Quente.",
+    "numero": "Branco 196."
+   },
+   "L8": {
+    "nome": "Pose no chão",
+    "planos": "LIMÃO 13 e 14",
+    "principal": "Do alto, à esquerda e de frente.",
+    "qualidade": "Macia.",
+    "preenchimento": "O piso devolve amarelo por baixo do rosto.",
+    "contraluz": "Nenhum.",
+    "fundo": "Lambri amarelo, perto do corpo.",
+    "temperatura": "Quente.",
+    "numero": "Branco 200. O brilho de estrela foi posto depois, como efeito."
+   },
+   "L9": {
+    "nome": "Sala azul",
+    "planos": "FITA 2",
+    "principal": "Da esquerda, raspando a parede.",
+    "qualidade": "Macia, mas some antes de chegar à direita.",
+    "preenchimento": "Quase nenhum. O lado direito vai ao preto.",
+    "contraluz": "De trás, no cabelo, no vestido e no metal da poltrona.",
+    "fundo": "Parede azul-petróleo: quase 2 pontos mais clara à esquerda.",
+    "temperatura": "Fria. Parede, piso e luz no mesmo azul.",
+    "numero": "A TV acesa é a segunda fonte, em ciano."
+   },
+   "L10": {
+    "nome": "Luz dura no objeto",
+    "planos": "FITA 3 e 4",
+    "principal": "Pequena e forte, da direita.",
+    "qualidade": "Dura: metade da mão estoura, a outra some.",
+    "preenchimento": "Nenhum.",
+    "contraluz": "A própria luz principal risca a borda da fita.",
+    "fundo": "Azul-cinza escuro em degradê, preto à esquerda.",
+    "temperatura": "Quente na pele, fria no fundo.",
+    "numero": "O rótulo acende e apaga conforme gira. O truque está no ângulo; a lâmpada fica igual."
+   },
+   "L11": {
+    "nome": "Busto escuro com pontos de brilho",
+    "planos": "FITA 5",
+    "principal": "De frente e de cima, um pouco à esquerda.",
+    "qualidade": "Macia e baixa.",
+    "preenchimento": "Pouco.",
+    "contraluz": "Luz no topo do cabelo.",
+    "fundo": "Cinza-azulado escuro. Duas peças de acrílico brilham dos lados e enquadram o rosto.",
+    "temperatura": "Quente no rosto, neutra no fundo.",
+    "numero": "Lado esquerdo 1 ponto mais claro. Branco em 132: imagem escura de propósito."
+   },
+   "L12": {
+    "nome": "A tela como fonte de luz",
+    "planos": "FITA 6 a 11",
+    "principal": "A própria tela ilumina o quadro.",
+    "qualidade": "Difusa.",
+    "preenchimento": "Uma luz fraca de cima, à esquerda, desenha o plástico.",
+    "contraluz": "Risco claro nas quinas do chanfro.",
+    "fundo": "Gabinete quase preto.",
+    "temperatura": "A cor da imagem.",
+    "numero": "O plástico muda até 23 níveis (em 255) conforme a cor da tela."
+   },
+   "L13": {
+    "nome": "Macro difuso",
+    "planos": "FITA 12 a 18",
+    "principal": "Grande, da esquerda e de cima.",
+    "qualidade": "Macia, com filtro de difusão: as luzes têm um véu em volta.",
+    "preenchimento": "Médio: 0,5 ponto de diferença no rosto.",
+    "contraluz": "De trás, em fios de cabelo.",
+    "fundo": "Verde-oliva quase preto #252825, muito desfocado.",
+    "temperatura": "Quente.",
+    "numero": "Branco entre 133 e 169. Só a renda chega a 215."
+   },
+   "L14": {
+    "nome": "Vitrine em degradê",
+    "planos": "FITA 19",
+    "principal": "Do alto, à esquerda.",
+    "qualidade": "Média: a sombra da mão cai à direita com borda visível.",
+    "preenchimento": "A mesa clara devolve luz por baixo.",
+    "contraluz": "Reflexo comprido na lateral das embalagens.",
+    "fundo": "Cinza: escuro em cima (#63615B), claro embaixo (#D5C7C3). São cerca de 2 pontos.",
+    "temperatura": "Neutra, produto quente.",
+    "numero": "Branco 223, preto 40."
+   }
+  },
+  "regras": [
+   "Uma luz principal só. Nenhum dos 14 esquemas depende de duas luzes fortes.",
+   "Ela fica alta e do lado da câmera. A sombra do nariz é curta e cai sempre para o mesmo lado.",
+   "No rosto, a diferença entre os lados vai de 0 a 1 ponto. Nunca há metade preta.",
+   "A sombra do corpo existe, mas aparece no fundo, de um lado só.",
+   "A cor da luz é a cor do cenário: azul na sala azul, amarela na cozinha.",
+   "O escuro é guardado para um plano que precisa dele: forno, sala azul, fita na mão.",
+   "A luz também atua. A porta do forno abre, o rótulo acende, a TV liga."
+  ]
+ },
+ "camera": {
+  "posicoes": [
+   {
+    "nome": "De frente, na altura do peito",
+    "onde": "DISCO, quadro 118",
+    "para_que": "O padrão dos três. Dá cara de vitrine."
+   },
+   {
+    "nome": "Grade frontal",
+    "onde": "DISCO, quadro 192",
+    "para_que": "Vários tamanhos ao mesmo tempo, sem cortar."
+   },
+   {
+    "nome": "De cima, perto de 40°",
+    "onde": "LIMÃO, quadro 26",
+    "para_que": "Transforma o chão em estampa."
+   },
+   {
+    "nome": "Zoom relâmpago",
+    "onde": "LIMÃO, quadro 107",
+    "para_que": "O único zoom dos três vídeos."
+   },
+   {
+    "nome": "De dentro para fora",
+    "onde": "LIMÃO, quadro 130",
+    "para_que": "A câmera ocupa o lugar do objeto."
+   },
+   {
+    "nome": "De lado, corpo inteiro",
+    "onde": "LIMÃO, quadro 224",
+    "para_que": "Conta a ação como em história em quadrinhos."
+   },
+   {
+    "nome": "Frontal simétrico",
+    "onde": "LIMÃO, quadro 258",
+    "para_que": "Cenário inteiro, fogão no centro."
+   },
+   {
+    "nome": "No nível do chão",
+    "onde": "LIMÃO, quadro 342",
+    "para_que": "O pé vira personagem."
+   },
+   {
+    "nome": "Contra a parede",
+    "onde": "LIMÃO, quadro 376",
+    "para_que": "Objeto voando, sem referência de chão."
+   },
+   {
+    "nome": "Plano geral com vazio",
+    "onde": "FITA, quadro 50",
+    "para_que": "Muito ar em volta do corpo."
+   },
+   {
+    "nome": "Macro",
+    "onde": "FITA, quadro 61",
+    "para_que": "Só a mão e o objeto."
+   },
+   {
+    "nome": "Rosto inclinado",
+    "onde": "FITA, quadro 480",
+    "para_que": "O rosto entra torto, cerca de 25°."
+   }
+  ],
+  "regras": [
+   "Tripé em 49 dos 51 planos. O corte faz o trabalho que hoje a câmera faria.",
+   "Altura da câmera segue o assunto: peito no estúdio, objeto no macro, piso nos pés.",
+   "Quase tudo é de frente para a parede do fundo. Linhas do cenário ficam retas.",
+   "Lentes (leitura pela perspectiva): normal no estúdio, um pouco aberta na cozinha e na sala azul, longa nos rostos e macro no cabelo e na fita.",
+   "Fundo desfocado só quando importa o rosto: LIMÃO 11 e os macros da FITA.",
+   "Primeiro plano com objeto (forno, controle, restos da torta) dá profundidade sem mover a câmera."
+  ]
+ },
+ "movimento": {
+  "lista": [
+   {
+    "nome": "Voo do objeto",
+    "onde": "DISCO 1",
+    "quadros": "54 q",
+    "como": "Curva em S no espaço; cresce 4 vezes e para de frente",
+    "tempo": "1,8 s"
+   },
+   {
+    "nome": "Portal",
+    "onde": "DISCO 2",
+    "quadros": "18 q",
+    "como": "Reta: +4,4% da largura por quadro",
+    "tempo": "0,6 s"
+   },
+   {
+    "nome": "Troca da grade",
+    "onde": "DISCO 3 a 5",
+    "quadros": "37·22·11 q",
+    "como": "Corte seco que acelera",
+    "tempo": "2,3 s"
+   },
+   {
+    "nome": "Letreiro",
+    "onde": "DISCO 12 a 15",
+    "quadros": "sem parar",
+    "como": "Reta: 25% da altura por segundo",
+    "tempo": "8,7 s"
+   },
+   {
+    "nome": "Moldura que encolhe",
+    "onde": "DISCO 16",
+    "quadros": "82 q",
+    "como": "Reta: −0,9% da largura por quadro",
+    "tempo": "2,7 s"
+   },
+   {
+    "nome": "Traço de neon",
+    "onde": "LIMÃO 1",
+    "quadros": "27 q",
+    "como": "Desenha no sentido do relógio, a partir do topo",
+    "tempo": "1,1 s"
+   },
+   {
+    "nome": "Cor que chega",
+    "onde": "LIMÃO 1",
+    "quadros": "27 a 35 q",
+    "como": "Reta, do cinza à cor cheia",
+    "tempo": "1,3 s"
+   },
+   {
+    "nome": "Zoom relâmpago",
+    "onde": "LIMÃO 3",
+    "quadros": "10 q",
+    "como": "Curva em S: 8,4 vezes; depois treme 1 a 2%",
+    "tempo": "0,4 s"
+   },
+   {
+    "nome": "Porta que abre",
+    "onde": "LIMÃO 4",
+    "quadros": "20 q",
+    "como": "Desce e a luz entra",
+    "tempo": "0,8 s"
+   },
+   {
+    "nome": "Empurrão",
+    "onde": "LIMÃO 6",
+    "quadros": "22 q",
+    "como": "Curva em S: 2,9 vezes, sem recuo",
+    "tempo": "0,9 s"
+   },
+   {
+    "nome": "Queda",
+    "onde": "LIMÃO 10",
+    "quadros": "9 q + 4 q",
+    "como": "Acelera, bate e racha. A sombra chega 7 quadros antes",
+    "tempo": "0,5 s"
+   },
+   {
+    "nome": "Coração que fecha",
+    "onde": "LIMÃO 14",
+    "quadros": "20 q",
+    "como": "Rápido no começo, lento no fim (potência 2,8)",
+    "tempo": "0,8 s"
+   },
+   {
+    "nome": "Íris que abre",
+    "onde": "FITA 2",
+    "quadros": "15 q",
+    "como": "Reta: +6,8% da largura por quadro",
+    "tempo": "0,5 s"
+   },
+   {
+    "nome": "TV que liga",
+    "onde": "FITA 6",
+    "quadros": "7 q",
+    "como": "Cortada, cinza, azul (3), cinza, estourada",
+    "tempo": "0,2 s"
+   },
+   {
+    "nome": "Troca de canal",
+    "onde": "FITA 8 a 11 e 20",
+    "quadros": "1 a 3 q",
+    "como": "Faixa horizontal com a imagem velha embaixo",
+    "tempo": "0,1 s"
+   },
+   {
+    "nome": "Fusão",
+    "onde": "FITA 12 a 18",
+    "quadros": "17 a 25 q",
+    "como": "Curva em S",
+    "tempo": "0,6 a 0,8 s"
+   },
+   {
+    "nome": "Etiqueta que salta",
+    "onde": "FITA 19",
+    "quadros": "15 q",
+    "como": "Passa 14% do tamanho no 9º quadro e assenta",
+    "tempo": "0,5 s"
+   },
+   {
+    "nome": "Selo que salta",
+    "onde": "FITA 19",
+    "quadros": "6 q",
+    "como": "Passa cerca de 10% no 4º quadro e assenta no 6º",
+    "tempo": "0,2 s"
+   }
+  ],
+  "regras": [
+   "Transição de máquina anda reto: portal, íris, letreiro e moldura não aceleram nem freiam.",
+   "Movimento de câmera e fusão têm partida e chegada suaves.",
+   "Selo e etiqueta passam do tamanho e voltam: 10 a 14% a mais, em 6 a 15 quadros.",
+   "Duração típica: 10 a 25 quadros. Mais longo que isso, só quando o movimento é a cena.",
+   "Antes e depois de um movimento forte, a imagem fica parada."
+  ]
+ },
+ "curvas": {
+  "portal": {
+   "onde": "DISCO 2",
+   "quadros_por_segundo": 30,
+   "unidade": "largura do círculo, % da tela",
+   "pontos": [
+    [
+     0,
+     20.938
+    ],
+    [
+     1,
+     23.75
+    ],
+    [
+     2,
+     28.125
+    ],
+    [
+     3,
+     32.5
+    ],
+    [
+     4,
+     37.031
+    ],
+    [
+     5,
+     41.406
+    ],
+    [
+     6,
+     45.625
+    ],
+    [
+     7,
+     50.0
+    ],
+    [
+     8,
+     54.531
+    ],
+    [
+     9,
+     59.062
+    ],
+    [
+     10,
+     63.281
+    ],
+    [
+     11,
+     67.812
+    ],
+    [
+     12,
+     72.188
+    ],
+    [
+     13,
+     76.562
+    ],
+    [
+     14,
+     81.094
+    ],
+    [
+     15,
+     85.625
+    ],
+    [
+     16,
+     90.0
+    ],
+    [
+     17,
+     94.219
+    ],
+    [
+     18,
+     97.656
+    ],
+    [
+     19,
+     99.844
+    ],
+    [
+     20,
+     100.0
+    ]
+   ]
+  },
+  "letreiro": {
+   "onde": "DISCO 12 a 15",
+   "quadros_por_segundo": 30,
+   "unidade": "subida, % da altura",
+   "pontos": [
+    [
+     0,
+     0
+    ],
+    [
+     30,
+     25
+    ],
+    [
+     60,
+     50
+    ],
+    [
+     90,
+     75
+    ],
+    [
+     120,
+     100
+    ]
+   ]
+  },
+  "moldura_que_encolhe": {
+   "onde": "DISCO 16",
+   "quadros_por_segundo": 30,
+   "unidade": "largura, % da tela",
+   "pontos": [
+    [
+     34,
+     86.406
+    ],
+    [
+     36,
+     81.094
+    ],
+    [
+     38,
+     77.812
+    ],
+    [
+     40,
+     76.25
+    ],
+    [
+     42,
+     74.219
+    ],
+    [
+     44,
+     72.812
+    ],
+    [
+     46,
+     70.781
+    ],
+    [
+     48,
+     68.75
+    ],
+    [
+     50,
+     67.188
+    ],
+    [
+     52,
+     65.469
+    ],
+    [
+     54,
+     63.594
+    ],
+    [
+     56,
+     62.031
+    ],
+    [
+     58,
+     60.0
+    ],
+    [
+     60,
+     58.281
+    ],
+    [
+     62,
+     56.563
+    ],
+    [
+     64,
+     54.844
+    ],
+    [
+     66,
+     52.656
+    ],
+    [
+     68,
+     50.938
+    ],
+    [
+     70,
+     48.906
+    ],
+    [
+     72,
+     47.188
+    ],
+    [
+     74,
+     45.469
+    ],
+    [
+     76,
+     43.75
+    ],
+    [
+     78,
+     42.031
+    ],
+    [
+     80,
+     40.156
+    ],
+    [
+     82,
+     38.75
+    ]
+   ],
+   "nota": "medida do quadro 34 da entrada até o fim"
+  },
+  "iris_redonda": {
+   "onde": "FITA 2",
+   "quadros_por_segundo": 29.97,
+   "unidade": "largura do círculo, % da tela",
+   "pontos": [
+    [
+     7,
+     45.208
+    ],
+    [
+     8,
+     52.083
+    ],
+    [
+     9,
+     58.75
+    ],
+    [
+     10,
+     65.417
+    ],
+    [
+     11,
+     72.5
+    ],
+    [
+     12,
+     79.167
+    ],
+    [
+     13,
+     85.833
+    ],
+    [
+     14,
+     92.708
+    ],
+    [
+     15,
+     99.792
+    ]
+   ],
+   "nota": "o começo, de 0 a 45%, é estimado como reta"
+  },
+  "coracao_que_fecha": {
+   "onde": "LIMÃO 14",
+   "quadros_por_segundo": 24,
+   "unidade": "largura, % da tela",
+   "pontos": [
+    [
+     0,
+     96.398
+    ],
+    [
+     1,
+     96.398
+    ],
+    [
+     2,
+     89.831
+    ],
+    [
+     3,
+     79.025
+    ],
+    [
+     4,
+     69.068
+    ],
+    [
+     5,
+     60.381
+    ],
+    [
+     6,
+     52.119
+    ],
+    [
+     7,
+     44.915
+    ],
+    [
+     8,
+     38.347
+    ],
+    [
+     9,
+     32.415
+    ],
+    [
+     10,
+     27.331
+    ],
+    [
+     11,
+     22.458
+    ],
+    [
+     12,
+     18.644
+    ],
+    [
+     13,
+     14.619
+    ],
+    [
+     14,
+     11.441
+    ],
+    [
+     15,
+     8.475
+    ],
+    [
+     16,
+     6.568
+    ],
+    [
+     17,
+     4.237
+    ],
+    [
+     18,
+     2.966
+    ],
+    [
+     19,
+     2.966
+    ],
+    [
+     20,
+     2.754
+    ]
+   ],
+   "nota": "largura = 96 × (1 − t)^2,8"
+  },
+  "cor_que_chega": {
+   "onde": "LIMÃO 1",
+   "quadros_por_segundo": 24,
+   "unidade": "cor, % da cor cheia",
+   "pontos": [
+    [
+     0,
+     2.746
+    ],
+    [
+     1,
+     7.801
+    ],
+    [
+     2,
+     12.507
+    ],
+    [
+     3,
+     16.479
+    ],
+    [
+     4,
+     21.885
+    ],
+    [
+     5,
+     22.115
+    ],
+    [
+     6,
+     24.319
+    ],
+    [
+     7,
+     27.768
+    ],
+    [
+     8,
+     31.652
+    ],
+    [
+     9,
+     35.369
+    ],
+    [
+     10,
+     38.533
+    ],
+    [
+     11,
+     40.771
+    ],
+    [
+     12,
+     43.212
+    ],
+    [
+     13,
+     45.83
+    ],
+    [
+     14,
+     51.88
+    ],
+    [
+     15,
+     56.628
+    ],
+    [
+     16,
+     57.698
+    ],
+    [
+     17,
+     60.359
+    ],
+    [
+     18,
+     67.899
+    ],
+    [
+     19,
+     68.55
+    ],
+    [
+     20,
+     74.126
+    ],
+    [
+     21,
+     77.144
+    ],
+    [
+     22,
+     79.24
+    ],
+    [
+     23,
+     82.647
+    ],
+    [
+     24,
+     86.61
+    ],
+    [
+     25,
+     90.246
+    ],
+    [
+     26,
+     92.573
+    ],
+    [
+     27,
+     98.681
+    ],
+    [
+     28,
+     99.815
+    ],
+    [
+     29,
+     100
+    ]
+   ]
+  },
+  "frase_de_impacto": {
+   "onde": "FITA 14",
+   "quadros_por_segundo": 29.97,
+   "unidade": "opacidade, %",
+   "pontos": [
+    [
+     0,
+     8.331
+    ],
+    [
+     1,
+     7.274
+    ],
+    [
+     2,
+     9.527
+    ],
+    [
+     3,
+     13.584
+    ],
+    [
+     4,
+     25.124
+    ],
+    [
+     5,
+     32.397
+    ],
+    [
+     6,
+     42.102
+    ],
+    [
+     7,
+     52.754
+    ],
+    [
+     8,
+     62.375
+    ],
+    [
+     9,
+     72.042
+    ],
+    [
+     10,
+     80.526
+    ],
+    [
+     11,
+     89.738
+    ],
+    [
+     12,
+     94.386
+    ],
+    [
+     13,
+     98.397
+    ],
+    [
+     14,
+     98.609
+    ],
+    [
+     15,
+     98.753
+    ],
+    [
+     16,
+     98.845
+    ],
+    [
+     17,
+     98.89
+    ],
+    [
+     18,
+     99.487
+    ],
+    [
+     19,
+     99.356
+    ],
+    [
+     20,
+     99.391
+    ],
+    [
+     21,
+     99.498
+    ],
+    [
+     22,
+     99.557
+    ],
+    [
+     23,
+     99.648
+    ],
+    [
+     24,
+     99.587
+    ],
+    [
+     25,
+     99.661
+    ],
+    [
+     26,
+     99.831
+    ],
+    [
+     27,
+     99.885
+    ],
+    [
+     28,
+     99.93
+    ],
+    [
+     29,
+     99.977
+    ],
+    [
+     30,
+     100.0
+    ],
+    [
+     31,
+     99.815
+    ],
+    [
+     32,
+     99.829
+    ],
+    [
+     33,
+     99.75
+    ],
+    [
+     34,
+     99.767
+    ],
+    [
+     35,
+     99.698
+    ],
+    [
+     36,
+     99.725
+    ],
+    [
+     37,
+     99.786
+    ],
+    [
+     38,
+     99.826
+    ],
+    [
+     39,
+     99.781
+    ],
+    [
+     40,
+     98.455
+    ],
+    [
+     41,
+     96.092
+    ],
+    [
+     42,
+     92.685
+    ],
+    [
+     43,
+     88.784
+    ],
+    [
+     44,
+     86.146
+    ],
+    [
+     45,
+     81.787
+    ],
+    [
+     46,
+     77.879
+    ],
+    [
+     47,
+     74.14
+    ],
+    [
+     48,
+     70.772
+    ],
+    [
+     49,
+     67.345
+    ],
+    [
+     50,
+     63.019
+    ],
+    [
+     51,
+     59.656
+    ],
+    [
+     52,
+     55.382
+    ],
+    [
+     53,
+     51.628
+    ],
+    [
+     54,
+     48.616
+    ],
+    [
+     55,
+     44.871
+    ],
+    [
+     56,
+     40.558
+    ],
+    [
+     57,
+     36.898
+    ],
+    [
+     58,
+     33.891
+    ],
+    [
+     59,
+     30.485
+    ],
+    [
+     60,
+     26.224
+    ],
+    [
+     61,
+     22.765
+    ],
+    [
+     62,
+     17.441
+    ],
+    [
+     63,
+     14.111
+    ],
+    [
+     64,
+     6.912
+    ],
+    [
+     65,
+     5.407
+    ],
+    [
+     66,
+     2.264
+    ],
+    [
+     67,
+     0.896
+    ],
+    [
+     68,
+     0.0
+    ]
+   ],
+   "nota": "entra em 14, fica 28 e sai em 27"
+  },
+  "fusao": {
+   "onde": "FITA 14 para 15",
+   "quadros_por_segundo": 29.97,
+   "unidade": "mistura, %",
+   "pontos": [
+    [
+     0,
+     0.0
+    ],
+    [
+     1,
+     2.514
+    ],
+    [
+     2,
+     6.41
+    ],
+    [
+     3,
+     10.892
+    ],
+    [
+     4,
+     16.188
+    ],
+    [
+     5,
+     23.529
+    ],
+    [
+     6,
+     29.186
+    ],
+    [
+     7,
+     36.434
+    ],
+    [
+     8,
+     43.579
+    ],
+    [
+     9,
+     51.096
+    ],
+    [
+     10,
+     58.111
+    ],
+    [
+     11,
+     65.177
+    ],
+    [
+     12,
+     71.881
+    ],
+    [
+     13,
+     78.551
+    ],
+    [
+     14,
+     83.671
+    ],
+    [
+     15,
+     89.135
+    ],
+    [
+     16,
+     93.172
+    ],
+    [
+     17,
+     96.812
+    ],
+    [
+     18,
+     99.178
+    ],
+    [
+     19,
+     99.569
+    ]
+   ]
+  },
+  "zoom_relampago": {
+   "onde": "LIMÃO 3",
+   "quadros_por_segundo": 24,
+   "unidade": "tamanho do relógio, em vezes",
+   "pontos": [
+    [
+     0,
+     1.0
+    ],
+    [
+     1,
+     1.05
+    ],
+    [
+     2,
+     1.29
+    ],
+    [
+     3,
+     1.49
+    ],
+    [
+     4,
+     2.15
+    ],
+    [
+     5,
+     2.61
+    ],
+    [
+     6,
+     3.93
+    ],
+    [
+     7,
+     4.82
+    ],
+    [
+     8,
+     7.09
+    ],
+    [
+     9,
+     7.95
+    ],
+    [
+     10,
+     8.41
+    ]
+   ]
+  },
+  "empurrao": {
+   "onde": "LIMÃO 6",
+   "quadros_por_segundo": 24,
+   "unidade": "tamanho do cenário, em vezes",
+   "pontos": [
+    [
+     0,
+     1.0
+    ],
+    [
+     1,
+     1.023
+    ],
+    [
+     2,
+     1.116
+    ],
+    [
+     3,
+     1.162
+    ],
+    [
+     4,
+     1.209
+    ],
+    [
+     5,
+     1.301
+    ],
+    [
+     6,
+     1.371
+    ],
+    [
+     7,
+     1.463
+    ],
+    [
+     8,
+     1.556
+    ],
+    [
+     9,
+     1.626
+    ],
+    [
+     10,
+     1.811
+    ],
+    [
+     11,
+     1.927
+    ],
+    [
+     12,
+     1.996
+    ],
+    [
+     13,
+     2.112
+    ],
+    [
+     14,
+     2.321
+    ],
+    [
+     15,
+     2.483
+    ],
+    [
+     16,
+     2.576
+    ],
+    [
+     17,
+     2.668
+    ],
+    [
+     18,
+     2.738
+    ],
+    [
+     19,
+     2.807
+    ],
+    [
+     20,
+     2.854
+    ],
+    [
+     21,
+     2.854
+    ],
+    [
+     22,
+     2.877
+    ],
+    [
+     23,
+     2.9
+    ]
+   ],
+   "nota": "forma aproximada; total de 2,9 vezes"
+  },
+  "etiqueta_que_salta": {
+   "onde": "FITA 19",
+   "quadros_por_segundo": 29.97,
+   "unidade": "tamanho, %",
+   "pontos": [
+    [
+     0,
+     0
+    ],
+    [
+     1,
+     20.0
+    ],
+    [
+     2,
+     34.0
+    ],
+    [
+     3,
+     46.0
+    ],
+    [
+     4,
+     63.0
+    ],
+    [
+     5,
+     80.0
+    ],
+    [
+     6,
+     93.0
+    ],
+    [
+     7,
+     103.0
+    ],
+    [
+     8,
+     110.0
+    ],
+    [
+     9,
+     114.0
+    ],
+    [
+     10,
+     114.0
+    ],
+    [
+     11,
+     110.0
+    ],
+    [
+     12,
+     110.0
+    ],
+    [
+     13,
+     106.0
+    ],
+    [
+     14,
+     103.0
+    ],
+    [
+     15,
+     103.0
+    ],
+    [
+     16,
+     100.0
+    ]
+   ]
+  },
+  "selo_que_salta": {
+   "onde": "FITA 19",
+   "quadros_por_segundo": 29.97,
+   "unidade": "tamanho, %",
+   "pontos": [
+    [
+     0,
+     0
+    ],
+    [
+     1,
+     25.0
+    ],
+    [
+     2,
+     60.0
+    ],
+    [
+     3,
+     88.0
+    ],
+    [
+     4,
+     110.0
+    ],
+    [
+     5,
+     105.0
+    ],
+    [
+     6,
+     100.0
+    ],
+    [
+     7,
+     100.0
+    ]
+   ]
+  }
+ },
+ "componentes": [
+  {
+   "nome": "Moldura de TV",
+   "onde": "FITA 6 a 11",
+   "descricao": "Gabinete oliva, aro, chanfro e vidro abaulado. Escolhida para o vídeo todo.",
+   "medida": "Margens de 7,5% dos lados. Aro a 2,9% da borda. Parada o vídeo todo."
+  },
+  {
+   "nome": "Imagem de tubo",
+   "onde": "FITA 6",
+   "descricao": "Linhas, contorno claro, cor escorrida, ciano. Escolhida.",
+   "medida": "Linhas a cada 0,4% da largura. Contorno claro de 0,6 a 1,2%. Pico de 1 quadro."
+  },
+  {
+   "nome": "Chuvisco",
+   "onde": "FITA 8, 10 e 20",
+   "descricao": "Pontos verdes, 2 a 8 quadros, entre um assunto e outro.",
+   "medida": "Fundo #2E452C. No som, um chiado fraco."
+  },
+  {
+   "nome": "Tela azul",
+   "onde": "FITA 6 e 8",
+   "descricao": "1 a 3 quadros. Diz “sem sinal”.",
+   "medida": "#0342FB no topo, #015FFF no meio."
+  },
+  {
+   "nome": "Faixa de troca",
+   "onde": "FITA 6, 8, 9 e 20",
+   "descricao": "Corte horizontal a 70% da altura, com a imagem velha embaixo.",
+   "medida": "Dura de 1 a 3 quadros."
+  },
+  {
+   "nome": "Fantasma",
+   "onde": "FITA 10",
+   "descricao": "Imagem anterior apagada sobre o chuvisco.",
+   "medida": "5 quadros, logo depois da cartela."
+  },
+  {
+   "nome": "Cartela lisa",
+   "onde": "DISCO 1",
+   "descricao": "Fundo chapado, sinal no centro, títulos em cima e embaixo.",
+   "medida": "#1E37F6 em 60 a 69% da tela. Sinal com 52% da largura."
+  },
+  {
+   "nome": "Objeto que voa",
+   "onde": "DISCO 1",
+   "descricao": "Gira em 3D, faz sombra na cartela e para de frente.",
+   "medida": "54 quadros de voo. Cresce 4 vezes e fica parado 32."
+  },
+  {
+   "nome": "Cartão preto",
+   "onde": "FITA 1",
+   "descricao": "Logotipo pequeno e silêncio.",
+   "medida": "Preto em 14 de 255. Logotipo com 44% da largura."
+  },
+  {
+   "nome": "Piso xadrez",
+   "onde": "LIMÃO 1, 10 e 12",
+   "descricao": "Losangos vistos de cima. Serve de fundo para título e para queda.",
+   "medida": "#C4A45D e #CCBC9C, com a câmera a cerca de 40°."
+  },
+  {
+   "nome": "Forma de neon",
+   "onde": "LIMÃO 1",
+   "descricao": "Contorno que se desenha, com brilho em volta. No original é um coração.",
+   "medida": "69% da largura. Desenha em 27 quadros."
+  },
+  {
+   "nome": "Marca-d’água",
+   "onde": "LIMÃO 2 a 12",
+   "descricao": "Forma e nome em traço fino, 13% da largura, no canto.",
+   "medida": "Fica do plano 2 ao 12, sempre no mesmo lugar."
+  },
+  {
+   "nome": "Portal",
+   "onde": "DISCO 2",
+   "descricao": "Círculo que sai de um objeto redondo e vira a próxima cena.",
+   "medida": "Nasce com 21% da largura e cresce 4,4% por quadro."
+  },
+  {
+   "nome": "Grade 3 × 3",
+   "onde": "DISCO 3 a 5 e 9 a 11",
+   "descricao": "Letras em xadrez com vídeo nas outras casas.",
+   "medida": "Letra com 15 a 19% da altura. Trocas de 37, 22 e 11 quadros."
+  },
+  {
+   "nome": "Mosaico de tamanhos",
+   "onde": "DISCO 6 a 8",
+   "descricao": "Close na diagonal, corpo inteiro no resto, centro com fio branco.",
+   "medida": "Cerca de 1,9 s por mosaico."
+  },
+  {
+   "nome": "Letreiro",
+   "onde": "DISCO 12 a 15",
+   "descricao": "Lista que sobe sem parar, por cima dos cortes.",
+   "medida": "Uma linha a cada 11% da altura. Sobe 25% por segundo."
+  },
+  {
+   "nome": "Moldura de forma",
+   "onde": "DISCO 16",
+   "descricao": "Borda branca grossa que encolhe e vira logotipo.",
+   "medida": "Encolhe até 38,75% da largura, em 82 quadros."
+  },
+  {
+   "nome": "Cartela final",
+   "onde": "DISCO 17",
+   "descricao": "Logotipos em cima, nome enorme, data e miúdos.",
+   "medida": "Nome com 14,5% da altura, data 7,4%, miúdos 2%. Parada 2,2 s."
+  },
+  {
+   "nome": "Quadro dentro do quadro",
+   "onde": "LIMÃO 4",
+   "descricao": "Janela do forno, TV ou porta emoldurando o rosto.",
+   "medida": "Janela de x 12 a 84% e y 10 a 51%."
+  },
+  {
+   "nome": "Relógio com alarme",
+   "onde": "LIMÃO 2 e 3",
+   "descricao": "Contagem que chega ao zero e dispara a história.",
+   "medida": "44% da largura no close; 14% antes do zoom."
+  },
+  {
+   "nome": "Cenário de uma cor",
+   "onde": "LIMÃO 5 a 9",
+   "descricao": "Móvel, parede, louça e fruta no mesmo amarelo.",
+   "medida": "#C2B697 em 46 a 91% da tela."
+  },
+  {
+   "nome": "Brilho de estrela",
+   "onde": "LIMÃO 13 e 14",
+   "descricao": "Oito pontas finas no produto. Acende junto com o coração.",
+   "medida": "Cerca de 1 s. Some depois do coração."
+  },
+  {
+   "nome": "Íris de forma",
+   "onde": "LIMÃO 14",
+   "descricao": "A forma do título fecha no produto e sobra a cor lisa.",
+   "medida": "20 quadros. Centro em 47% da largura e 70% da altura."
+  },
+  {
+   "nome": "Íris redonda",
+   "onde": "FITA 2",
+   "descricao": "Círculo que abre do centro do cartão preto.",
+   "medida": "15 quadros, 6,8% da largura por quadro."
+  },
+  {
+   "nome": "Objeto da época",
+   "onde": "FITA 3 e 4",
+   "descricao": "Fita, videocassete, controle: fazem a história começar.",
+   "medida": "1 s na tela, somando os dois planos."
+  },
+  {
+   "nome": "Aviso de locadora",
+   "onde": "FITA 9",
+   "descricao": "Selo de classificação e texto sério com piada.",
+   "medida": "Sigla com 16% da altura, texto com 2 a 2,3%. Fica 3,3 s."
+  },
+  {
+   "nome": "Frase de impacto",
+   "onde": "FITA 12, 14, 16 e 18",
+   "descricao": "Duas ou três palavras sobre o macro, com sombra dura.",
+   "medida": "8 a 9% da altura, 53 a 80% da largura, no meio da tela."
+  },
+  {
+   "nome": "Vitrine",
+   "onde": "FITA 19",
+   "descricao": "Produtos em linha, nome em cima, degradê cinza.",
+   "medida": "Produtos de x 14 a 84%. Nome com 10% da altura. Fica 3,2 s."
+  },
+  {
+   "nome": "Etiqueta",
+   "onde": "FITA 19",
+   "descricao": "Placa creme que salta no canto de baixo.",
+   "medida": "25% × 9% da tela. Salta até 114% e assenta em 15 quadros."
+  },
+  {
+   "nome": "Selo estrelado",
+   "onde": "FITA 19",
+   "descricao": "Estrela de muitas pontas com a última piada.",
+   "medida": "28 pontas, 14% da largura, girado 11°. Assenta em 6 quadros."
+  }
+ ],
+ "textura": {
+  "planos": [
+   {
+    "plano": "DISCO · letras da grade",
+    "preto_branco": "15 / 255",
+    "borda_luz_cor": "0,75% / 2,27%",
+    "canto_sobre_centro": "1,27"
+   },
+   {
+    "plano": "DISCO · letreiro",
+    "preto_branco": "36 / 245",
+    "borda_luz_cor": "2,18% / 2,36%",
+    "canto_sobre_centro": "1,44"
+   },
+   {
+    "plano": "DISCO · produto",
+    "preto_branco": "47 / 217",
+    "borda_luz_cor": "0,22% / 1,68%",
+    "canto_sobre_centro": "1,78"
+   },
+   {
+    "plano": "DISCO · cartela final",
+    "preto_branco": "22 / 255",
+    "borda_luz_cor": "0,61% / 2,12%",
+    "canto_sobre_centro": "0,79"
+   },
+   {
+    "plano": "LIMÃO · cozinha",
+    "preto_branco": "66 / 186",
+    "borda_luz_cor": "3,29% / 2,53%",
+    "canto_sobre_centro": "borda preta"
+   },
+   {
+    "plano": "LIMÃO · pose final",
+    "preto_branco": "70 / 200",
+    "borda_luz_cor": "3,88% / 2,42%",
+    "canto_sobre_centro": "borda preta"
+   },
+   {
+    "plano": "FITA · sala azul",
+    "preto_branco": "11 / 206",
+    "borda_luz_cor": "3,59% / 3,18%",
+    "canto_sobre_centro": "0,65"
+   },
+   {
+    "plano": "FITA · produto na TV",
+    "preto_branco": "29 / 237",
+    "borda_luz_cor": "0,72% / 2,25%",
+    "canto_sobre_centro": "0,49"
+   },
+   {
+    "plano": "FITA · aviso",
+    "preto_branco": "29 / 219",
+    "borda_luz_cor": "1,65% / 0,84%",
+    "canto_sobre_centro": "0,73"
+   },
+   {
+    "plano": "FITA · cabelo",
+    "preto_branco": "53 / 203",
+    "borda_luz_cor": "4,50% / 3,44%",
+    "canto_sobre_centro": "0,82"
+   },
+   {
+    "plano": "FITA · rosto",
+    "preto_branco": "34 / 164",
+    "borda_luz_cor": "4,73% / 3,74%",
+    "canto_sobre_centro": "0,92"
+   },
+   {
+    "plano": "FITA · vitrine",
+    "preto_branco": "32 / 234",
+    "borda_luz_cor": "1,48% / 1,72%",
+    "canto_sobre_centro": "0,99"
+   }
+  ],
+  "regras": [
+   "Preto nunca chega a zero na cena filmada: fica entre 11 e 86 (de 255), conforme o filme.",
+   "O branco também é segurado: de 185 a 200 no LIMÃO, quase sempre abaixo de 215 na FITA. Só o estúdio branco, a letra e a cartela chegam perto de 255.",
+   "A luz é um pouco macia; a cor é bem mais. Onde a luz é nítida, a cor borra de 2 a 8 vezes mais.",
+   "Grão e tremor quase não existem nos três (grão até 0,5 nível, tremor até 0,15 pixel). Exagerar nisso é o erro mais comum de efeito VHS.",
+   "Canto de fora: o LIMÃO tem borda preta redonda com 2 a 3% da largura de raio. A FITA usa a TV.",
+   "Linhas horizontais só aparecem quando a imagem está dentro da TV."
+  ]
+ },
+ "som": {
+  "comparacao": [
+   {
+    "item": "Quem fala",
+    "DISCO": "Voz grave, perto do microfone",
+    "LIMAO": "Ninguém. Canção responde pela narração",
+    "FITA": "Voz calma, média, 158 a 218 Hz"
+   },
+   {
+    "item": "Altura da voz",
+    "DISCO": "cerca de 110 a 150 Hz",
+    "LIMAO": "canto em torno de 250 Hz",
+    "FITA": "170 a 180 Hz no meio"
+   },
+   {
+    "item": "Ritmo da fala",
+    "DISCO": "4,5 sílabas por segundo",
+    "LIMAO": "—",
+    "FITA": "3,3 a 4,7 sílabas por segundo"
+   },
+   {
+    "item": "Quando fala",
+    "DISCO": "0,2 a 3,2 s · 22,7 a 27,6 s · 27,9 a 29,3 s",
+    "LIMAO": "canta de 4,4 a 11 s e de 23,6 a 29 s",
+    "FITA": "8 blocos, com pausas de 0,26 a 1,13 s"
+   },
+   {
+    "item": "Música",
+    "DISCO": "entra aos 3,0 s com o portal; 104 bpm, fá maior",
+    "LIMAO": "desde o início; 108 bpm, dó maior",
+    "FITA": "por baixo da voz; cerca de 86 bpm, fá maior"
+   },
+   {
+    "item": "Volume final",
+    "DISCO": "−14,4 LUFS",
+    "LIMAO": "−14,3 LUFS",
+    "FITA": "−15,0 LUFS"
+   },
+   {
+    "item": "Voz contra música",
+    "DISCO": "voz 4,6 dB abaixo na média do filme",
+    "LIMAO": "voz 5,3 dB abaixo",
+    "FITA": "voz 2,3 dB acima"
+   },
+   {
+    "item": "Cortes na batida",
+    "DISCO": "38%",
+    "LIMAO": "25%",
+    "FITA": "44%"
+   },
+   {
+    "item": "Cortes na pausa da fala",
+    "DISCO": "71%",
+    "LIMAO": "—",
+    "FITA": "73%"
+   },
+   {
+    "item": "Efeitos",
+    "DISCO": "quase nenhum",
+    "LIMAO": "sino aos 20,4 s",
+    "FITA": "clique aos 2,67 s, batida aos 2,94 s, estalo aos 10,26 s"
+   }
+  ],
+  "narracao": [
+   {
+    "video": "DISCO",
+    "quando": "0,2 a 3,2 s",
+    "funcao": "Diz quem é e o nome do disco",
+    "palavras_por_segundo": "2,0",
+    "volume_db": "−21,0"
+   },
+   {
+    "video": "DISCO",
+    "quando": "22,7 a 27,6 s",
+    "funcao": "Diz o que vem dentro: quantas faixas e qual é o sucesso",
+    "palavras_por_segundo": "2,0",
+    "volume_db": "−20,8"
+   },
+   {
+    "video": "DISCO",
+    "quando": "27,9 a 29,3 s",
+    "funcao": "Fecha a venda em três palavras",
+    "palavras_por_segundo": "2,1",
+    "volume_db": "−19,0"
+   },
+   {
+    "video": "FITA",
+    "quando": "3,8 a 11,1 s",
+    "funcao": "Aviso em tom oficial, em dois blocos, sobre o produto e a cartela",
+    "palavras_por_segundo": "2,7",
+    "volume_db": "−18,9"
+   },
+   {
+    "video": "FITA",
+    "quando": "12,0 a 14,8 s",
+    "funcao": "Promessa 1",
+    "palavras_por_segundo": "2,1",
+    "volume_db": "−17,3"
+   },
+   {
+    "video": "FITA",
+    "quando": "15,9 a 18,6 s",
+    "funcao": "Promessa 2",
+    "palavras_por_segundo": "1,8",
+    "volume_db": "−18,0"
+   },
+   {
+    "video": "FITA",
+    "quando": "19,8 a 22,3 s",
+    "funcao": "Promessa 3",
+    "palavras_por_segundo": "2,0",
+    "volume_db": "−16,1"
+   },
+   {
+    "video": "FITA",
+    "quando": "23,4 a 25,7 s",
+    "funcao": "Promessa 4: a mais lenta e a mais forte",
+    "palavras_por_segundo": "1,3",
+    "volume_db": "−13,7"
+   },
+   {
+    "video": "FITA",
+    "quando": "26,7 a 28,0 s",
+    "funcao": "Nome do produto, rápido",
+    "palavras_por_segundo": "3,1",
+    "volume_db": "−16,6"
+   },
+   {
+    "video": "FITA",
+    "quando": "28,5 a 29,7 s",
+    "funcao": "Piada final",
+    "palavras_por_segundo": "2,4",
+    "volume_db": "−16,8"
+   }
+  ],
+  "regras": [
+   "A frase acaba e a imagem troca. Isso acontece em 7 de cada 10 cortes com voz.",
+   "A voz ocupa o começo e o fim. O meio é da música.",
+   "Silêncio também é recurso: a FITA segura 2,5 s quase muda e estoura no primeiro corte depois do clique.",
+   "O tom é de quem vende com carinho: sorriso na voz, frase curta, última palavra apoiada."
+  ],
+  "volume_a_cada_0_1_s_em_db": {
+   "DISCO": {
+    "voz": [
+     -71.3,
+     -42.4,
+     -27.4,
+     -22.4,
+     -35.1,
+     -22.0,
+     -24.6,
+     -21.8,
+     -25.4,
+     -18.5,
+     -22.5,
+     -24.1,
+     -18.2,
+     -24.7,
+     -17.6,
+     -22.5,
+     -20.4,
+     -25.0,
+     -30.5,
+     -24.6,
+     -35.4,
+     -38.0,
+     -22.5,
+     -20.9,
+     -18.8,
+     -31.2,
+     -25.8,
+     -24.1,
+     -22.8,
+     -25.2,
+     -41.7,
+     -61.3,
+     -65.3,
+     -63.5,
+     -58.2,
+     -65.0,
+     -66.1,
+     -64.4,
+     -62.6,
+     -65.0,
+     -66.6,
+     -66.8,
+     -66.7,
+     -65.4,
+     -63.3,
+     -43.7,
+     -30.9,
+     -35.5,
+     -36.9,
+     -30.7,
+     -38.8,
+     -54.2,
+     -41.7,
+     -48.2,
+     -43.6,
+     -42.1,
+     -49.4,
+     -50.6,
+     -56.1,
+     -61.3,
+     -62.5,
+     -65.8,
+     -61.6,
+     -60.7,
+     -62.2,
+     -61.4,
+     -64.7,
+     -67.5,
+     -60.5,
+     -61.9,
+     -63.0,
+     -65.0,
+     -65.2,
+     -62.8,
+     -58.7,
+     -61.5,
+     -62.2,
+     -60.6,
+     -64.3,
+     -65.2,
+     -58.6,
+     -63.9,
+     -63.0,
+     -61.5,
+     -61.7,
+     -61.1,
+     -60.7,
+     -61.9,
+     -62.1,
+     -61.7,
+     -63.3,
+     -59.7,
+     -61.4,
+     -65.5,
+     -63.4,
+     -65.9,
+     -62.3,
+     -58.3,
+     -62.3,
+     -63.6,
+     -60.9,
+     -64.1,
+     -65.2,
+     -58.6,
+     -63.0,
+     -65.0,
+     -61.1,
+     -62.1,
+     -60.7,
+     -60.2,
+     -59.4,
+     -61.7,
+     -63.4,
+     -66.2,
+     -59.5,
+     -61.4,
+     -64.1,
+     -62.6,
+     -64.7,
+     -63.7,
+     -59.6,
+     -62.1,
+     -63.6,
+     -62.7,
+     -63.6,
+     -64.4,
+     -58.2,
+     -63.1,
+     -62.0,
+     -62.2,
+     -62.4,
+     -61.5,
+     -59.5,
+     -62.8,
+     -63.8,
+     -61.6,
+     -60.5,
+     -60.2,
+     -61.5,
+     -64.0,
+     -65.2,
+     -65.1,
+     -60.6,
+     -60.3,
+     -60.1,
+     -62.6,
+     -61.9,
+     -62.6,
+     -66.1,
+     -57.4,
+     -63.5,
+     -62.3,
+     -60.8,
+     -63.5,
+     -62.8,
+     -59.7,
+     -60.4,
+     -60.5,
+     -61.7,
+     -64.8,
+     -61.9,
+     -60.7,
+     -63.4,
+     -63.9,
+     -65.5,
+     -61.8,
+     -59.7,
+     -59.9,
+     -63.5,
+     -60.6,
+     -62.0,
+     -62.8,
+     -59.4,
+     -59.9,
+     -63.8,
+     -61.0,
+     -60.3,
+     -62.5,
+     -59.0,
+     -62.3,
+     -63.8,
+     -63.5,
+     -63.1,
+     -62.5,
+     -59.0,
+     -64.0,
+     -63.0,
+     -65.0,
+     -61.9,
+     -60.5,
+     -60.5,
+     -63.6,
+     -63.1,
+     -62.1,
+     -62.4,
+     -60.0,
+     -62.3,
+     -64.8,
+     -60.9,
+     -63.9,
+     -64.5,
+     -59.7,
+     -60.2,
+     -62.1,
+     -63.2,
+     -66.0,
+     -63.2,
+     -60.7,
+     -63.6,
+     -61.9,
+     -62.2,
+     -59.9,
+     -60.2,
+     -60.4,
+     -59.6,
+     -60.4,
+     -60.7,
+     -65.7,
+     -59.0,
+     -61.9,
+     -63.9,
+     -61.3,
+     -56.7,
+     -48.4,
+     -56.5,
+     -32.9,
+     -28.2,
+     -22.5,
+     -22.8,
+     -28.0,
+     -25.8,
+     -24.6,
+     -21.2,
+     -26.6,
+     -45.7,
+     -53.6,
+     -53.7,
+     -30.8,
+     -20.0,
+     -17.1,
+     -21.7,
+     -18.1,
+     -24.8,
+     -22.8,
+     -25.4,
+     -19.9,
+     -24.0,
+     -19.8,
+     -30.4,
+     -24.1,
+     -23.3,
+     -29.6,
+     -23.4,
+     -26.8,
+     -28.3,
+     -20.9,
+     -23.2,
+     -23.3,
+     -21.7,
+     -20.6,
+     -19.4,
+     -22.4,
+     -25.5,
+     -20.8,
+     -19.9,
+     -22.0,
+     -24.3,
+     -30.6,
+     -20.8,
+     -27.3,
+     -21.7,
+     -18.5,
+     -23.8,
+     -17.9,
+     -21.3,
+     -41.2,
+     -56.2,
+     -61.4,
+     -43.5,
+     -20.5,
+     -18.6,
+     -17.8,
+     -20.2,
+     -26.0,
+     -17.7,
+     -18.0,
+     -21.7,
+     -26.9,
+     -20.5,
+     -21.9,
+     -21.3,
+     -26.4,
+     -40.8,
+     -56.0,
+     -62.8,
+     -62.1,
+     -61.5,
+     -62.5,
+     -68.6,
+     -68.3,
+     -69.3
+    ],
+    "musica": [
+     -71.3,
+     -34.9,
+     -33.8,
+     -35.1,
+     -31.0,
+     -20.9,
+     -25.7,
+     -38.6,
+     -31.6,
+     -41.5,
+     -27.7,
+     -19.9,
+     -40.0,
+     -36.8,
+     -33.8,
+     -42.1,
+     -23.5,
+     -20.9,
+     -30.6,
+     -40.7,
+     -36.6,
+     -34.7,
+     -19.5,
+     -24.5,
+     -35.5,
+     -32.5,
+     -35.3,
+     -29.7,
+     -17.3,
+     -21.1,
+     -34.5,
+     -27.1,
+     -28.0,
+     -27.3,
+     -13.8,
+     -29.3,
+     -30.0,
+     -24.0,
+     -24.8,
+     -25.7,
+     -29.8,
+     -28.7,
+     -29.1,
+     -32.3,
+     -27.2,
+     -12.8,
+     -15.1,
+     -16.6,
+     -18.2,
+     -20.0,
+     -14.7,
+     -13.0,
+     -16.8,
+     -17.3,
+     -14.9,
+     -19.6,
+     -51.0,
+     -11.3,
+     -17.7,
+     -16.7,
+     -15.3,
+     -36.7,
+     -18.2,
+     -12.8,
+     -14.9,
+     -16.6,
+     -19.4,
+     -21.8,
+     -13.2,
+     -14.6,
+     -16.4,
+     -17.8,
+     -19.9,
+     -14.0,
+     -12.6,
+     -15.8,
+     -17.0,
+     -15.5,
+     -16.7,
+     -51.4,
+     -11.5,
+     -16.5,
+     -15.4,
+     -13.6,
+     -14.0,
+     -20.6,
+     -11.6,
+     -14.0,
+     -15.4,
+     -13.3,
+     -18.1,
+     -14.7,
+     -13.4,
+     -17.5,
+     -17.3,
+     -24.3,
+     -14.8,
+     -13.1,
+     -16.6,
+     -17.1,
+     -15.0,
+     -16.4,
+     -49.5,
+     -11.5,
+     -17.6,
+     -16.9,
+     -14.7,
+     -14.9,
+     -21.9,
+     -11.9,
+     -14.8,
+     -16.4,
+     -19.0,
+     -20.9,
+     -15.6,
+     -12.8,
+     -17.4,
+     -17.2,
+     -20.3,
+     -14.9,
+     -14.9,
+     -14.5,
+     -18.1,
+     -16.9,
+     -17.2,
+     -17.4,
+     -11.5,
+     -16.5,
+     -15.2,
+     -14.3,
+     -13.7,
+     -15.7,
+     -12.4,
+     -15.7,
+     -17.2,
+     -15.0,
+     -15.1,
+     -15.9,
+     -12.3,
+     -17.5,
+     -16.7,
+     -21.1,
+     -15.1,
+     -13.6,
+     -13.5,
+     -16.9,
+     -15.7,
+     -14.7,
+     -30.2,
+     -11.9,
+     -17.3,
+     -16.9,
+     -15.1,
+     -14.8,
+     -24.4,
+     -12.6,
+     -15.2,
+     -16.1,
+     -18.5,
+     -20.7,
+     -18.1,
+     -12.1,
+     -17.3,
+     -16.9,
+     -19.8,
+     -14.9,
+     -13.7,
+     -13.2,
+     -16.9,
+     -16.5,
+     -14.0,
+     -19.1,
+     -12.0,
+     -15.5,
+     -15.3,
+     -14.0,
+     -13.3,
+     -18.7,
+     -12.7,
+     -15.0,
+     -16.1,
+     -15.1,
+     -14.6,
+     -23.5,
+     -11.4,
+     -17.9,
+     -16.7,
+     -20.5,
+     -15.3,
+     -13.6,
+     -13.1,
+     -16.7,
+     -17.9,
+     -14.1,
+     -18.7,
+     -12.5,
+     -15.7,
+     -16.9,
+     -15.0,
+     -16.4,
+     -35.4,
+     -12.9,
+     -14.9,
+     -14.9,
+     -18.3,
+     -21.0,
+     -24.2,
+     -11.5,
+     -18.0,
+     -16.0,
+     -15.0,
+     -15.3,
+     -13.9,
+     -13.6,
+     -15.5,
+     -16.9,
+     -13.8,
+     -20.6,
+     -13.3,
+     -13.3,
+     -15.1,
+     -13.9,
+     -12.8,
+     -12.9,
+     -12.9,
+     -15.5,
+     -19.9,
+     -16.3,
+     -22.6,
+     -29.1,
+     -11.6,
+     -15.5,
+     -16.8,
+     -24.0,
+     -18.9,
+     -15.2,
+     -12.6,
+     -16.2,
+     -18.5,
+     -13.6,
+     -14.8,
+     -14.5,
+     -12.7,
+     -14.8,
+     -17.6,
+     -25.8,
+     -31.2,
+     -13.6,
+     -15.8,
+     -23.2,
+     -28.1,
+     -32.4,
+     -29.9,
+     -11.3,
+     -17.0,
+     -18.3,
+     -20.6,
+     -19.5,
+     -17.8,
+     -12.8,
+     -15.5,
+     -16.8,
+     -13.7,
+     -15.7,
+     -15.5,
+     -12.2,
+     -15.3,
+     -17.9,
+     -22.9,
+     -27.0,
+     -14.9,
+     -13.9,
+     -15.3,
+     -18.2,
+     -25.0,
+     -30.5,
+     -13.1,
+     -16.2,
+     -17.6,
+     -23.2,
+     -24.2,
+     -19.1,
+     -15.5,
+     -19.7,
+     -21.3,
+     -20.0,
+     -21.9,
+     -22.4,
+     -17.6,
+     -22.0,
+     -24.9,
+     -35.8,
+     -38.4,
+     -25.0,
+     -24.2,
+     -33.8,
+     -40.8,
+     -42.1,
+     -43.8,
+     -29.2,
+     -38.1
+    ]
+   },
+   "LIMÃO": {
+    "voz": [
+     -62.1,
+     -60.2,
+     -63.4,
+     -61.6,
+     -60.3,
+     -61.6,
+     -59.2,
+     -60.6,
+     -59.0,
+     -50.8,
+     -43.9,
+     -44.5,
+     -44.5,
+     -43.9,
+     -44.7,
+     -44.3,
+     -46.4,
+     -48.4,
+     -41.6,
+     -46.8,
+     -52.3,
+     -55.3,
+     -57.2,
+     -54.9,
+     -56.1,
+     -58.0,
+     -56.1,
+     -59.5,
+     -59.1,
+     -56.8,
+     -61.5,
+     -59.3,
+     -60.2,
+     -58.1,
+     -53.4,
+     -54.6,
+     -55.5,
+     -55.8,
+     -55.6,
+     -52.3,
+     -52.6,
+     -53.0,
+     -54.3,
+     -52.7,
+     -41.1,
+     -39.4,
+     -27.2,
+     -25.5,
+     -26.6,
+     -24.8,
+     -18.9,
+     -19.0,
+     -16.6,
+     -17.3,
+     -18.9,
+     -19.8,
+     -25.6,
+     -19.1,
+     -18.1,
+     -15.9,
+     -26.0,
+     -19.6,
+     -22.0,
+     -22.3,
+     -29.6,
+     -18.1,
+     -21.8,
+     -24.0,
+     -37.8,
+     -42.5,
+     -34.7,
+     -22.9,
+     -24.9,
+     -26.8,
+     -23.3,
+     -16.0,
+     -23.6,
+     -28.6,
+     -26.6,
+     -27.6,
+     -23.6,
+     -21.1,
+     -25.7,
+     -30.2,
+     -25.3,
+     -21.0,
+     -24.0,
+     -34.0,
+     -29.0,
+     -25.6,
+     -34.9,
+     -26.3,
+     -22.1,
+     -26.3,
+     -37.1,
+     -20.0,
+     -30.0,
+     -23.9,
+     -22.3,
+     -23.8,
+     -22.6,
+     -24.8,
+     -29.4,
+     -27.2,
+     -35.8,
+     -45.4,
+     -41.1,
+     -42.9,
+     -25.4,
+     -45.5,
+     -59.2,
+     -60.9,
+     -58.6,
+     -49.4,
+     -40.5,
+     -36.0,
+     -65.1,
+     -63.9,
+     -63.5,
+     -46.7,
+     -27.9,
+     -23.2,
+     -24.4,
+     -24.8,
+     -25.4,
+     -25.5,
+     -24.8,
+     -24.8,
+     -26.8,
+     -27.1,
+     -27.2,
+     -26.6,
+     -29.0,
+     -33.2,
+     -40.8,
+     -44.6,
+     -46.8,
+     -45.6,
+     -48.9,
+     -53.5,
+     -54.6,
+     -54.1,
+     -51.1,
+     -59.6,
+     -61.6,
+     -54.7,
+     -36.3,
+     -30.4,
+     -20.0,
+     -25.6,
+     -28.1,
+     -21.0,
+     -22.3,
+     -21.2,
+     -21.9,
+     -23.9,
+     -24.3,
+     -23.5,
+     -23.0,
+     -22.5,
+     -22.6,
+     -26.5,
+     -29.6,
+     -29.8,
+     -31.9,
+     -36.0,
+     -43.7,
+     -58.8,
+     -64.7,
+     -65.0,
+     -62.3,
+     -49.4,
+     -50.5,
+     -39.2,
+     -42.7,
+     -42.9,
+     -40.9,
+     -44.2,
+     -55.0,
+     -62.2,
+     -65.2,
+     -67.4,
+     -63.0,
+     -64.5,
+     -65.2,
+     -61.9,
+     -65.6,
+     -62.1,
+     -60.4,
+     -61.0,
+     -63.5,
+     -65.8,
+     -65.8,
+     -58.9,
+     -56.5,
+     -58.5,
+     -59.8,
+     -60.5,
+     -60.9,
+     -62.2,
+     -64.1,
+     -61.3,
+     -55.6,
+     -37.7,
+     -32.8,
+     -28.7,
+     -21.8,
+     -21.2,
+     -19.6,
+     -17.9,
+     -19.8,
+     -19.7,
+     -19.2,
+     -18.7,
+     -19.4,
+     -20.6,
+     -22.4,
+     -22.1,
+     -23.4,
+     -24.6,
+     -25.3,
+     -27.9,
+     -26.6,
+     -26.9,
+     -32.0,
+     -30.2,
+     -33.8,
+     -34.4,
+     -39.1,
+     -45.7,
+     -54.3,
+     -57.5,
+     -60.5,
+     -56.3,
+     -55.5,
+     -48.8,
+     -43.1,
+     -43.9,
+     -43.6,
+     -33.2,
+     -27.3,
+     -28.1,
+     -29.6,
+     -31.7,
+     -27.6,
+     -25.8,
+     -27.1,
+     -25.3,
+     -26.9,
+     -30.9,
+     -31.6,
+     -23.7,
+     -27.9,
+     -27.4,
+     -28.0,
+     -30.0,
+     -27.0,
+     -26.3,
+     -30.5,
+     -28.4,
+     -31.9,
+     -28.9,
+     -21.9,
+     -21.6,
+     -22.7,
+     -28.9,
+     -27.5,
+     -29.6,
+     -34.7,
+     -27.1,
+     -33.5,
+     -30.5,
+     -26.8,
+     -27.4,
+     -26.6,
+     -26.8,
+     -27.8,
+     -30.2,
+     -28.0,
+     -27.8,
+     -26.8,
+     -29.8,
+     -28.8,
+     -27.7,
+     -29.0,
+     -32.8,
+     -31.2,
+     -34.5,
+     -40.1,
+     -52.2,
+     -66.7,
+     -67.4,
+     -67.3,
+     -68.0,
+     -68.4,
+     -68.5,
+     -68.2,
+     -67.8,
+     -69.6,
+     -69.9
+    ],
+    "musica": [
+     -21.1,
+     -19.4,
+     -23.8,
+     -19.7,
+     -21.2,
+     -30.1,
+     -19.4,
+     -22.1,
+     -21.9,
+     -20.3,
+     -29.4,
+     -20.5,
+     -16.2,
+     -16.6,
+     -19.4,
+     -23.7,
+     -18.3,
+     -20.4,
+     -22.8,
+     -22.7,
+     -25.8,
+     -27.5,
+     -25.8,
+     -17.2,
+     -21.0,
+     -20.4,
+     -18.2,
+     -24.8,
+     -17.9,
+     -20.4,
+     -24.3,
+     -16.7,
+     -22.2,
+     -18.8,
+     -16.6,
+     -15.9,
+     -18.4,
+     -17.0,
+     -16.4,
+     -17.1,
+     -16.8,
+     -16.5,
+     -17.4,
+     -17.2,
+     -19.7,
+     -20.9,
+     -19.5,
+     -16.4,
+     -16.8,
+     -18.7,
+     -22.5,
+     -23.3,
+     -25.3,
+     -26.1,
+     -26.2,
+     -27.6,
+     -26.7,
+     -27.7,
+     -29.5,
+     -29.3,
+     -31.2,
+     -31.8,
+     -34.3,
+     -31.2,
+     -29.1,
+     -28.0,
+     -25.9,
+     -23.4,
+     -21.3,
+     -23.7,
+     -21.7,
+     -21.2,
+     -25.7,
+     -27.9,
+     -27.8,
+     -26.1,
+     -28.1,
+     -27.1,
+     -26.5,
+     -28.3,
+     -21.9,
+     -25.6,
+     -21.0,
+     -24.0,
+     -31.8,
+     -23.4,
+     -22.1,
+     -25.5,
+     -28.4,
+     -28.2,
+     -25.0,
+     -29.2,
+     -34.1,
+     -35.3,
+     -33.0,
+     -35.0,
+     -34.7,
+     -28.8,
+     -33.3,
+     -35.5,
+     -32.4,
+     -33.9,
+     -32.7,
+     -33.8,
+     -33.5,
+     -13.7,
+     -18.3,
+     -24.2,
+     -24.8,
+     -24.8,
+     -26.1,
+     -26.9,
+     -28.7,
+     -28.1,
+     -28.9,
+     -28.7,
+     -25.9,
+     -22.7,
+     -23.5,
+     -23.4,
+     -24.8,
+     -26.5,
+     -22.7,
+     -21.5,
+     -21.5,
+     -20.5,
+     -23.2,
+     -22.0,
+     -20.6,
+     -23.0,
+     -23.4,
+     -22.4,
+     -20.1,
+     -22.5,
+     -22.4,
+     -21.2,
+     -22.0,
+     -20.9,
+     -23.1,
+     -22.4,
+     -21.7,
+     -22.0,
+     -22.1,
+     -21.8,
+     -23.7,
+     -24.2,
+     -14.6,
+     -18.3,
+     -20.7,
+     -24.4,
+     -19.1,
+     -18.1,
+     -20.5,
+     -22.5,
+     -21.6,
+     -20.5,
+     -20.4,
+     -20.1,
+     -19.5,
+     -20.2,
+     -21.5,
+     -20.2,
+     -19.8,
+     -21.1,
+     -24.0,
+     -21.7,
+     -23.1,
+     -24.3,
+     -23.0,
+     -23.5,
+     -24.4,
+     -16.7,
+     -10.3,
+     -12.7,
+     -13.4,
+     -14.9,
+     -16.3,
+     -17.8,
+     -20.3,
+     -22.1,
+     -29.7,
+     -31.1,
+     -22.6,
+     -24.4,
+     -26.7,
+     -20.2,
+     -28.3,
+     -21.5,
+     -16.5,
+     -18.3,
+     -22.1,
+     -27.9,
+     -33.3,
+     -15.4,
+     -16.3,
+     -16.7,
+     -18.0,
+     -16.6,
+     -19.3,
+     -19.1,
+     -21.8,
+     -20.1,
+     -19.7,
+     -22.3,
+     -26.6,
+     -24.2,
+     -24.9,
+     -20.8,
+     -21.9,
+     -34.9,
+     -19.3,
+     -20.1,
+     -23.2,
+     -25.5,
+     -28.5,
+     -21.4,
+     -16.6,
+     -18.5,
+     -17.2,
+     -17.5,
+     -21.1,
+     -19.0,
+     -20.0,
+     -24.3,
+     -16.7,
+     -20.8,
+     -26.0,
+     -26.1,
+     -28.5,
+     -16.7,
+     -15.9,
+     -20.7,
+     -21.4,
+     -17.6,
+     -15.8,
+     -18.0,
+     -20.7,
+     -19.3,
+     -16.1,
+     -17.0,
+     -18.2,
+     -21.8,
+     -22.6,
+     -18.1,
+     -17.9,
+     -22.0,
+     -16.8,
+     -19.7,
+     -25.6,
+     -23.5,
+     -26.3,
+     -21.3,
+     -20.6,
+     -26.5,
+     -27.5,
+     -24.2,
+     -25.8,
+     -24.8,
+     -29.4,
+     -24.8,
+     -24.9,
+     -19.7,
+     -22.4,
+     -18.4,
+     -22.9,
+     -20.4,
+     -21.5,
+     -18.4,
+     -18.6,
+     -19.3,
+     -19.7,
+     -19.7,
+     -20.8,
+     -21.6,
+     -22.5,
+     -22.6,
+     -22.2,
+     -22.9,
+     -24.5,
+     -25.7,
+     -25.1,
+     -24.0,
+     -22.4,
+     -24.5,
+     -26.8,
+     -26.5,
+     -25.4,
+     -26.6,
+     -27.5,
+     -29.5,
+     -29.8,
+     -29.8,
+     -29.9,
+     -31.0,
+     -32.7,
+     -35.3,
+     -41.0,
+     -46.6,
+     -55.9,
+     -66.9
+    ]
+   },
+   "FITA": {
+    "voz": [
+     -68.6,
+     -68.0,
+     -67.2,
+     -67.3,
+     -67.9,
+     -67.8,
+     -67.8,
+     -68.0,
+     -68.8,
+     -66.5,
+     -63.8,
+     -63.1,
+     -59.2,
+     -64.7,
+     -66.1,
+     -68.0,
+     -68.1,
+     -68.5,
+     -68.3,
+     -68.5,
+     -68.3,
+     -67.7,
+     -67.6,
+     -67.4,
+     -67.2,
+     -67.0,
+     -61.7,
+     -61.1,
+     -64.6,
+     -61.8,
+     -63.9,
+     -64.5,
+     -66.6,
+     -66.6,
+     -66.4,
+     -66.0,
+     -56.1,
+     -44.5,
+     -20.0,
+     -18.2,
+     -14.7,
+     -29.9,
+     -17.1,
+     -15.5,
+     -23.1,
+     -15.8,
+     -18.7,
+     -27.3,
+     -18.2,
+     -17.2,
+     -29.7,
+     -20.4,
+     -21.2,
+     -27.0,
+     -18.8,
+     -18.2,
+     -20.6,
+     -21.8,
+     -19.3,
+     -28.6,
+     -21.5,
+     -21.3,
+     -19.2,
+     -16.0,
+     -24.2,
+     -35.0,
+     -53.5,
+     -21.7,
+     -22.6,
+     -24.1,
+     -19.9,
+     -35.4,
+     -33.0,
+     -16.6,
+     -21.1,
+     -33.8,
+     -20.4,
+     -27.3,
+     -44.0,
+     -19.2,
+     -20.9,
+     -40.7,
+     -36.3,
+     -20.4,
+     -25.6,
+     -46.4,
+     -37.9,
+     -15.6,
+     -20.9,
+     -26.4,
+     -20.8,
+     -20.1,
+     -19.4,
+     -22.7,
+     -42.3,
+     -14.1,
+     -17.5,
+     -17.3,
+     -17.8,
+     -23.1,
+     -19.6,
+     -20.8,
+     -24.1,
+     -21.2,
+     -22.9,
+     -25.4,
+     -26.1,
+     -20.0,
+     -23.5,
+     -31.9,
+     -39.9,
+     -45.2,
+     -55.9,
+     -59.7,
+     -62.6,
+     -46.9,
+     -44.2,
+     -46.2,
+     -45.7,
+     -39.0,
+     -18.2,
+     -14.9,
+     -18.7,
+     -21.2,
+     -21.8,
+     -17.3,
+     -15.5,
+     -21.4,
+     -16.9,
+     -30.2,
+     -20.4,
+     -21.9,
+     -22.9,
+     -18.9,
+     -24.5,
+     -16.8,
+     -14.6,
+     -16.1,
+     -20.3,
+     -20.5,
+     -19.1,
+     -18.7,
+     -31.7,
+     -23.9,
+     -18.4,
+     -26.9,
+     -22.6,
+     -42.8,
+     -46.5,
+     -47.9,
+     -49.7,
+     -47.9,
+     -50.0,
+     -51.4,
+     -56.8,
+     -60.7,
+     -62.3,
+     -62.2,
+     -60.2,
+     -16.7,
+     -12.0,
+     -18.2,
+     -18.8,
+     -27.9,
+     -24.4,
+     -22.9,
+     -20.0,
+     -22.2,
+     -22.9,
+     -21.1,
+     -32.7,
+     -39.5,
+     -29.7,
+     -24.2,
+     -16.5,
+     -14.4,
+     -18.9,
+     -18.9,
+     -23.6,
+     -15.1,
+     -14.6,
+     -22.4,
+     -23.8,
+     -19.3,
+     -21.2,
+     -32.6,
+     -34.4,
+     -44.0,
+     -41.9,
+     -43.6,
+     -43.5,
+     -40.6,
+     -47.1,
+     -46.4,
+     -47.5,
+     -49.1,
+     -42.5,
+     -47.1,
+     -17.5,
+     -14.2,
+     -15.4,
+     -16.9,
+     -15.0,
+     -15.9,
+     -21.2,
+     -18.6,
+     -16.0,
+     -15.4,
+     -20.2,
+     -19.1,
+     -18.9,
+     -20.9,
+     -38.3,
+     -19.4,
+     -18.8,
+     -23.0,
+     -27.6,
+     -19.8,
+     -17.9,
+     -16.9,
+     -16.9,
+     -23.5,
+     -41.0,
+     -44.6,
+     -48.4,
+     -48.2,
+     -46.3,
+     -46.9,
+     -45.4,
+     -45.1,
+     -48.3,
+     -45.8,
+     -17.1,
+     -17.0,
+     -15.9,
+     -11.8,
+     -10.7,
+     -11.8,
+     -12.2,
+     -12.6,
+     -16.4,
+     -17.9,
+     -17.8,
+     -18.2,
+     -15.3,
+     -16.5,
+     -19.1,
+     -18.4,
+     -17.9,
+     -18.2,
+     -21.0,
+     -20.5,
+     -20.5,
+     -22.3,
+     -25.7,
+     -24.7,
+     -21.0,
+     -26.9,
+     -39.6,
+     -44.1,
+     -43.8,
+     -41.4,
+     -46.1,
+     -50.0,
+     -52.2,
+     -51.2,
+     -49.8,
+     -16.1,
+     -15.4,
+     -30.3,
+     -14.8,
+     -16.2,
+     -16.2,
+     -18.6,
+     -18.6,
+     -17.1,
+     -25.1,
+     -39.8,
+     -30.2,
+     -34.7,
+     -36.8,
+     -42.6,
+     -44.1,
+     -47.3,
+     -40.2,
+     -20.1,
+     -16.0,
+     -18.6,
+     -15.1,
+     -20.9,
+     -17.5,
+     -22.3,
+     -16.2,
+     -19.7,
+     -17.8,
+     -18.8,
+     -43.3,
+     -46.9,
+     -55.2,
+     -58.9
+    ],
+    "musica": [
+     -68.3,
+     -67.6,
+     -66.7,
+     -48.1,
+     -39.0,
+     -34.4,
+     -36.9,
+     -35.9,
+     -35.6,
+     -26.3,
+     -24.5,
+     -22.6,
+     -19.2,
+     -25.9,
+     -28.7,
+     -31.8,
+     -34.6,
+     -36.7,
+     -38.2,
+     -40.6,
+     -42.4,
+     -42.5,
+     -44.7,
+     -46.1,
+     -48.3,
+     -49.3,
+     -52.7,
+     -57.3,
+     -61.7,
+     -60.3,
+     -61.2,
+     -23.3,
+     -29.7,
+     -40.8,
+     -46.6,
+     -65.5,
+     -43.4,
+     -40.0,
+     -40.8,
+     -39.0,
+     -41.0,
+     -41.5,
+     -42.2,
+     -43.1,
+     -40.9,
+     -42.1,
+     -40.6,
+     -41.0,
+     -42.5,
+     -43.8,
+     -44.3,
+     -43.4,
+     -44.4,
+     -45.8,
+     -45.7,
+     -44.3,
+     -42.4,
+     -43.3,
+     -45.0,
+     -43.3,
+     -43.9,
+     -38.4,
+     -36.7,
+     -37.2,
+     -34.7,
+     -33.3,
+     -30.2,
+     -32.8,
+     -36.5,
+     -39.3,
+     -44.8,
+     -44.3,
+     -47.1,
+     -44.9,
+     -44.0,
+     -45.1,
+     -44.9,
+     -38.5,
+     -41.4,
+     -41.6,
+     -42.3,
+     -40.3,
+     -43.9,
+     -43.8,
+     -46.8,
+     -43.1,
+     -42.9,
+     -46.4,
+     -44.2,
+     -44.2,
+     -44.3,
+     -45.1,
+     -44.3,
+     -45.2,
+     -44.2,
+     -45.0,
+     -43.6,
+     -44.0,
+     -44.3,
+     -43.6,
+     -44.6,
+     -42.7,
+     -43.6,
+     -41.5,
+     -44.0,
+     -52.3,
+     -50.5,
+     -44.0,
+     -39.8,
+     -36.9,
+     -31.3,
+     -17.8,
+     -15.4,
+     -19.1,
+     -19.1,
+     -19.4,
+     -21.2,
+     -21.1,
+     -21.0,
+     -18.5,
+     -20.5,
+     -26.4,
+     -27.9,
+     -20.4,
+     -20.9,
+     -21.1,
+     -21.2,
+     -23.0,
+     -20.7,
+     -23.0,
+     -25.8,
+     -27.4,
+     -23.2,
+     -25.1,
+     -23.4,
+     -26.6,
+     -26.6,
+     -23.3,
+     -26.0,
+     -22.3,
+     -23.1,
+     -20.9,
+     -22.1,
+     -20.2,
+     -22.4,
+     -21.4,
+     -19.1,
+     -19.7,
+     -18.4,
+     -21.1,
+     -24.2,
+     -24.1,
+     -17.9,
+     -19.1,
+     -20.4,
+     -22.4,
+     -23.5,
+     -17.4,
+     -20.5,
+     -23.8,
+     -25.5,
+     -18.3,
+     -18.0,
+     -16.9,
+     -18.0,
+     -18.0,
+     -18.7,
+     -21.2,
+     -20.4,
+     -22.2,
+     -16.9,
+     -20.2,
+     -19.5,
+     -22.7,
+     -19.9,
+     -20.6,
+     -18.0,
+     -20.7,
+     -20.9,
+     -24.8,
+     -22.8,
+     -19.1,
+     -20.5,
+     -20.6,
+     -22.1,
+     -21.6,
+     -19.6,
+     -19.9,
+     -23.2,
+     -25.1,
+     -21.3,
+     -23.6,
+     -14.6,
+     -20.7,
+     -24.7,
+     -21.2,
+     -20.9,
+     -21.3,
+     -22.2,
+     -19.1,
+     -20.7,
+     -20.8,
+     -23.1,
+     -19.4,
+     -20.8,
+     -22.5,
+     -21.7,
+     -22.1,
+     -25.2,
+     -25.9,
+     -20.6,
+     -21.1,
+     -21.1,
+     -22.7,
+     -23.5,
+     -22.2,
+     -22.2,
+     -27.0,
+     -31.5,
+     -19.8,
+     -24.9,
+     -20.5,
+     -24.3,
+     -28.9,
+     -19.8,
+     -21.3,
+     -23.0,
+     -21.8,
+     -19.7,
+     -21.6,
+     -20.0,
+     -21.0,
+     -21.4,
+     -22.1,
+     -24.6,
+     -21.7,
+     -22.4,
+     -22.3,
+     -20.5,
+     -20.5,
+     -22.3,
+     -25.1,
+     -25.5,
+     -24.2,
+     -20.1,
+     -23.6,
+     -27.0,
+     -23.0,
+     -24.5,
+     -19.2,
+     -21.1,
+     -24.0,
+     -28.1,
+     -20.2,
+     -23.4,
+     -22.3,
+     -21.0,
+     -20.6,
+     -22.3,
+     -20.1,
+     -22.1,
+     -21.4,
+     -21.8,
+     -22.3,
+     -21.2,
+     -23.6,
+     -26.2,
+     -25.4,
+     -23.2,
+     -23.8,
+     -23.8,
+     -26.3,
+     -27.4,
+     -24.6,
+     -25.0,
+     -27.4,
+     -26.6,
+     -27.6,
+     -22.5,
+     -24.9,
+     -25.1,
+     -24.7,
+     -23.4,
+     -26.5,
+     -24.1,
+     -22.8,
+     -25.0,
+     -24.6,
+     -26.2,
+     -25.5,
+     -25.1,
+     -25.5,
+     -23.4,
+     -21.8,
+     -25.1,
+     -26.3,
+     -24.5,
+     -25.4,
+     -22.0,
+     -22.3
+    ]
+   }
+  }
+ },
+ "ritmo": {
+  "DISCO": [
+   "0 s: objeto já voando e nome na tela.",
+   "3 s: portal, música e rosto, tudo junto.",
+   "4 a 6,3 s: três palavras em ritmo cada vez mais rápido.",
+   "12 a 13,8 s: repete o nome.",
+   "13,8 a 24 s: o letreiro puxa o olho enquanto o corpo dança.",
+   "24 s: oferta. 27,9 s: cartela parada para ler."
+  ],
+  "LIMÃO": [
+   "0 s: neon desenhando, sem cor.",
+   "2 s: a cor chega.",
+   "4,3 s: zoom no alarme. Começa a história.",
+   "6,9 s: a porta abre e a luz entra.",
+   "13,6 a 17 s: escorrega, voa e cai.",
+   "18,3 s: reação. 22,5 s: assume a bagunça. 28,3 s: fecha em coração."
+  ],
+  "FITA": [
+   "0 s: cartão mudo.",
+   "1,9 a 2,9 s: fita, clique, corte. Três planos em 1 s.",
+   "3,6 s: a TV liga.",
+   "6,8 s: aviso falso. A piada segura 3,3 s.",
+   "11,5 s: entra na TV.",
+   "12 a 26,6 s: quatro promessas, uma por imagem. 26,6 s: vitrine, selo e chuvisco."
+  ]
+ },
+ "atencao": {
+  "Movimento antes da explicação": "Nos três, algo já se mexe ou intriga no primeiro meio segundo.",
+  "Uma virada nos 5 primeiros segundos": "Portal aos 3,0 s, zoom aos 4,3 s, TV ligando aos 3,6 s.",
+  "Informação nova a cada 1,5 a 2 s": "É a duração média dos planos: 1,8, 2,1 e 1,5 s.",
+  "Corte curto cercado de corte longo": "DISCO acelera até um plano de 11 quadros; mais tarde segura um de 4 s. O contraste acorda.",
+  "Um fio que atravessa os cortes": "Letreiro, marca no canto, narração. Algo continua enquanto a imagem muda.",
+  "Promessa e pagamento": "O relógio promete o alarme; o limão no chão promete o tombo; o aviso promete a cena proibida.",
+  "Pausa para ler no fim": "A cartela final fica parada 2,2 s. A vitrine, 3,2 s.",
+  "Fim que serve de começo": "A FITA acaba em chuvisco: o vídeo pode recomeçar sem emenda."
+ },
+ "vertical_1080x1920_30qps": {
+  "letra": [
+   {
+    "item": "Nome grande",
+    "original": "82% da largura, 14,5% da altura",
+    "vertical": "750 px de largura, 100 px de altura"
+   },
+   {
+    "item": "Frase de impacto",
+    "original": "53 a 80% da largura, 8 a 9% da altura",
+    "vertical": "490 a 735 px, com 55 a 62 px de altura"
+   },
+   {
+    "item": "Título cursivo",
+    "original": "49% da largura",
+    "vertical": "450 px"
+   },
+   {
+    "item": "Linha de apoio",
+    "original": "39% da largura, 3,3% da altura",
+    "vertical": "360 px, com 23 px de altura"
+   },
+   {
+    "item": "Miúdos",
+    "original": "2% da altura",
+    "vertical": "14 px: ilegível no celular"
+   },
+   {
+    "item": "Sombra da letra",
+    "original": "0,4 a 1% da largura",
+    "vertical": "4 a 9 px"
+   },
+   {
+    "item": "Etiqueta",
+    "original": "25% da largura",
+    "vertical": "230 px"
+   },
+   {
+    "item": "Selo",
+    "original": "14% da largura",
+    "vertical": "130 px"
+   },
+   {
+    "item": "Marca no canto",
+    "original": "13% da largura",
+    "vertical": "120 px"
+   }
+  ],
+  "movimento": [
+   {
+    "item": "Neon que se desenha",
+    "video": "LIMÃO",
+    "original": "27",
+    "a_30_por_segundo": "34"
+   },
+   {
+    "item": "Título que se escreve",
+    "video": "LIMÃO",
+    "original": "11 a 13",
+    "a_30_por_segundo": "14 a 16"
+   },
+   {
+    "item": "Cor que chega",
+    "video": "LIMÃO",
+    "original": "27 a 35",
+    "a_30_por_segundo": "34 a 44"
+   },
+   {
+    "item": "Zoom relâmpago",
+    "video": "LIMÃO",
+    "original": "10",
+    "a_30_por_segundo": "13"
+   },
+   {
+    "item": "Empurrão",
+    "video": "LIMÃO",
+    "original": "22",
+    "a_30_por_segundo": "28"
+   },
+   {
+    "item": "Porta que abre",
+    "video": "LIMÃO",
+    "original": "20",
+    "a_30_por_segundo": "25"
+   },
+   {
+    "item": "Queda, depois racha",
+    "video": "LIMÃO",
+    "original": "9 + 4",
+    "a_30_por_segundo": "11 + 5"
+   },
+   {
+    "item": "Coração que fecha",
+    "video": "LIMÃO",
+    "original": "20",
+    "a_30_por_segundo": "25"
+   },
+   {
+    "item": "Portal",
+    "video": "DISCO",
+    "original": "18",
+    "a_30_por_segundo": "18"
+   },
+   {
+    "item": "Moldura que encolhe",
+    "video": "DISCO",
+    "original": "82",
+    "a_30_por_segundo": "82"
+   },
+   {
+    "item": "Letreiro",
+    "video": "DISCO",
+    "original": "25% da altura por segundo",
+    "a_30_por_segundo": "0,83% por quadro"
+   },
+   {
+    "item": "Íris redonda",
+    "video": "FITA",
+    "original": "15",
+    "a_30_por_segundo": "15"
+   },
+   {
+    "item": "TV que liga",
+    "video": "FITA",
+    "original": "7",
+    "a_30_por_segundo": "7"
+   },
+   {
+    "item": "Troca de canal inteira",
+    "video": "FITA",
+    "original": "8",
+    "a_30_por_segundo": "8"
+   },
+   {
+    "item": "Fusão",
+    "video": "FITA",
+    "original": "17 a 25",
+    "a_30_por_segundo": "17 a 25"
+   },
+   {
+    "item": "Etiqueta que salta",
+    "video": "FITA",
+    "original": "15",
+    "a_30_por_segundo": "15"
+   },
+   {
+    "item": "Selo que salta",
+    "video": "FITA",
+    "original": "6",
+    "a_30_por_segundo": "6"
+   }
+  ],
+  "som": {
+   "Volume final": "−14,3 a −15,0 LUFS",
+   "Voz": "2 a 3 palavras por segundo; a frase mais importante desce para 1,3",
+   "Pausa entre frases": "0,26 a 1,13 s",
+   "Música": "86 a 108 batidas por minuto",
+   "Duração do plano": "1,5 a 2,1 s em média, de 0,2 a 5,8 s"
+  }
+ },
+ "planos": {
+  "DISCO": [
+   {
+    "plano": 1,
+    "nome": "Abertura com o disco voando",
+    "papel": "gancho",
+    "quadro_inicial": 2,
+    "quadro_final": 88,
+    "inicio_s": 0.067,
+    "fim_s": 2.967,
+    "duracao_s": 2.9,
+    "tipo": "Cartela",
+    "enquadramento": "Simetria total: título em cima (y 4 a 9%), marca de batom no centro (x 27 a 79%), título embaixo (y 88 a 95%).",
+    "angulo": "Frontal, sem perspectiva. Só o disco tem profundidade.",
+    "camera": "Parada.",
+    "luz": null,
+    "nota_luz": "Cor lisa, sem luz de cena. O disco tem brilho próprio e uma sombra azul-escura macia, para baixo e para a esquerda.",
+    "letra": "Dois títulos em itálico clássico, na tela desde o primeiro quadro.",
+    "acao": "O disco entra pequeno no alto à esquerda, faz uma curva, escapa um pouco pela direita e volta de frente. Cresce 4 vezes em 54 quadros e fica parado 32.",
+    "entrada": "Começa já em movimento, 2 quadros depois do preto.",
+    "som": "Só a voz grave, sem música. Diz quem é e o que é em 3 segundos.",
+    "cores": [
+     [
+      "#1E37F6",
+      69
+     ],
+     [
+      "#5D95DF",
+      14
+     ],
+     [
+      "#BC463C",
+      5
+     ],
+     [
+      "#A14268",
+      4
+     ],
+     [
+      "#3A3AC0",
+      3
+     ],
+     [
+      "#694396",
+      3
+     ]
+    ],
+    "preto": 63,
+    "branco": 187,
+    "imagens": [
+     "planos/disco-01-q004.jpg",
+     "planos/disco-01-q032.jpg",
+     "planos/disco-01-q060.jpg"
+    ]
+   },
+   {
+    "plano": 2,
+    "nome": "Portal no centro do disco",
+    "papel": "contexto",
+    "quadro_inicial": 89,
+    "quadro_final": 119,
+    "inicio_s": 2.967,
+    "fim_s": 4.0,
+    "duracao_s": 1.033,
+    "tipo": "Plano médio",
+    "enquadramento": "Busto centralizado, mãos na cintura. Topo da cabeça a 8% da borda, olhos a 35% da altura.",
+    "angulo": "Frontal, na altura do peito.",
+    "camera": "Parada.",
+    "luz": "L1",
+    "nota_luz": "",
+    "letra": "Os títulos somem, cobertos pelo círculo.",
+    "acao": "O rótulo do disco vira uma janela. O círculo cresce sempre na mesma velocidade (4,4% da largura por quadro) e toma a tela em 18 quadros.",
+    "entrada": "Portal circular a partir do rótulo, que tem 21% da largura.",
+    "som": "A música entra junto com o portal, aos 3,0 s.",
+    "cores": [
+     [
+      "#1F37F5",
+      38
+     ],
+     [
+      "#E6F4FD",
+      25
+     ],
+     [
+      "#AF9170",
+      10
+     ],
+     [
+      "#5185D4",
+      9
+     ],
+     [
+      "#CCC0A5",
+      8
+     ],
+     [
+      "#8EB9E3",
+      5
+     ]
+    ],
+    "preto": 64,
+    "branco": 247,
+    "imagens": [
+     "planos/disco-02-q092.jpg",
+     "planos/disco-02-q104.jpg",
+     "planos/disco-02-q118.jpg"
+    ]
+   },
+   {
+    "plano": 3,
+    "nome": "Grade de letras: palavra 1",
+    "papel": "informação",
+    "quadro_inicial": 120,
+    "quadro_final": 156,
+    "inicio_s": 4.0,
+    "fim_s": 5.233,
+    "duracao_s": 1.233,
+    "tipo": "Grade 3 × 3",
+    "enquadramento": "Letras nas casas 1, 3, 5, 7 e 9. Corpo inteiro nas casas 2, 4, 6 e 8.",
+    "angulo": "Frontal.",
+    "camera": "Parada.",
+    "luz": "L1",
+    "nota_luz": "As casas de letra são branco puro; as de vídeo, branco azulado.",
+    "letra": "Uma letra preta por casa, com 15 a 19% da altura da tela.",
+    "acao": "A mesma dança roda nas 4 casas, cada uma um pouco atrasada. Parece coreografia, mas é repetição.",
+    "entrada": "Corte seco.",
+    "som": "Canção com batida forte a cada 1,16 s.",
+    "cores": [
+     [
+      "#F8F8F9",
+      50
+     ],
+     [
+      "#D1DEE7",
+      40
+     ],
+     [
+      "#171718",
+      3
+     ],
+     [
+      "#676461",
+      3
+     ],
+     [
+      "#A6ABAD",
+      3
+     ]
+    ],
+    "preto": 15,
+    "branco": 255,
+    "imagens": [
+     "planos/disco-03-q121.jpg",
+     "planos/disco-03-q138.jpg",
+     "planos/disco-03-q156.jpg"
+    ]
+   },
+   {
+    "plano": 4,
+    "nome": "Grade de letras: palavra 2",
+    "papel": "informação",
+    "quadro_inicial": 157,
+    "quadro_final": 178,
+    "inicio_s": 5.233,
+    "fim_s": 5.967,
+    "duracao_s": 0.733,
+    "tipo": "Grade 3 × 3",
+    "enquadramento": "Uma letra só, na casa do centro. Dança nas outras 8.",
+    "angulo": "Frontal.",
+    "camera": "Parada.",
+    "luz": "L1",
+    "nota_luz": "",
+    "letra": "Letra e apóstrofo no centro.",
+    "acao": "8 cópias da dança, cada uma em um momento diferente.",
+    "entrada": "Corte seco.",
+    "som": "Canção.",
+    "cores": [
+     [
+      "#D1DFE8",
+      77
+     ],
+     [
+      "#F5F5F6",
+      12
+     ],
+     [
+      "#C4C5BC",
+      4
+     ],
+     [
+      "#8D908E",
+      3
+     ],
+     [
+      "#504C47",
+      3
+     ],
+     [
+      "#C3AF87",
+      2
+     ]
+    ],
+    "preto": 77,
+    "branco": 250,
+    "imagens": [
+     "planos/disco-04-q158.jpg",
+     "planos/disco-04-q168.jpg",
+     "planos/disco-04-q178.jpg"
+    ]
+   },
+   {
+    "plano": 5,
+    "nome": "Grade de letras: palavra 3",
+    "papel": "informação",
+    "quadro_inicial": 179,
+    "quadro_final": 189,
+    "inicio_s": 5.967,
+    "fim_s": 6.333,
+    "duracao_s": 0.367,
+    "tipo": "Grade 3 × 3",
+    "enquadramento": "Volta o desenho da primeira grade, com outras letras.",
+    "angulo": "Frontal.",
+    "camera": "Parada.",
+    "luz": "L1",
+    "nota_luz": "",
+    "letra": "Cinco letras, no mesmo lugar das primeiras.",
+    "acao": "Fica só 11 quadros. A troca acelera: 37, 22 e 11 quadros.",
+    "entrada": "Corte seco.",
+    "som": "Canção.",
+    "cores": [
+     [
+      "#F8F8F8",
+      52
+     ],
+     [
+      "#D1DFE8",
+      39
+     ],
+     [
+      "#BCBFBE",
+      3
+     ],
+     [
+      "#191919",
+      2
+     ],
+     [
+      "#8A8986",
+      2
+     ],
+     [
+      "#595552",
+      2
+     ]
+    ],
+    "preto": 22,
+    "branco": 255,
+    "imagens": [
+     "planos/disco-05-q180.jpg",
+     "planos/disco-05-q184.jpg",
+     "planos/disco-05-q189.jpg"
+    ]
+   },
+   {
+    "plano": 6,
+    "nome": "Mosaico com o rosto",
+    "papel": "clima",
+    "quadro_inicial": 190,
+    "quadro_final": 249,
+    "inicio_s": 6.333,
+    "fim_s": 8.333,
+    "duracao_s": 2.0,
+    "tipo": "Grade 3 × 3",
+    "enquadramento": "Rosto em close nas casas 1, 5 e 9 (a diagonal). Corpo inteiro nas outras 6.",
+    "angulo": "Frontal.",
+    "camera": "Parada.",
+    "luz": "L1",
+    "nota_luz": "A casa do centro tem fio branco em volta e mais contraste que as vizinhas.",
+    "letra": "Nenhuma.",
+    "acao": "O rosto olha para os lados enquanto os corpos dançam. Dois tamanhos na mesma grade.",
+    "entrada": "Corte seco.",
+    "som": "Canção.",
+    "cores": [
+     [
+      "#D4E1E9",
+      75
+     ],
+     [
+      "#D9C29F",
+      13
+     ],
+     [
+      "#B68E60",
+      7
+     ],
+     [
+      "#A0A5A4",
+      2
+     ],
+     [
+      "#695E52",
+      2
+     ]
+    ],
+    "preto": 86,
+    "branco": 248,
+    "imagens": [
+     "planos/disco-06-q192.jpg",
+     "planos/disco-06-q220.jpg",
+     "planos/disco-06-q248.jpg"
+    ]
+   },
+   {
+    "plano": 7,
+    "nome": "Mosaico só de corpo",
+    "papel": "clima",
+    "quadro_inicial": 250,
+    "quadro_final": 305,
+    "inicio_s": 8.333,
+    "fim_s": 10.2,
+    "duracao_s": 1.867,
+    "tipo": "Grade 3 × 3",
+    "enquadramento": "9 corpos inteiros; a casa do centro é destacada.",
+    "angulo": "Frontal.",
+    "camera": "Parada.",
+    "luz": "L1",
+    "nota_luz": "Centro mais claro e mais contrastado, com fio branco.",
+    "letra": "Nenhuma.",
+    "acao": "A dança continua. É o respiro entre dois closes.",
+    "entrada": "Corte seco.",
+    "som": "Canção.",
+    "cores": [
+     [
+      "#D3E1E9",
+      90
+     ],
+     [
+      "#B2B7B6",
+      4
+     ],
+     [
+      "#C7B28B",
+      2
+     ],
+     [
+      "#82817C",
+      2
+     ],
+     [
+      "#58514A",
+      2
+     ]
+    ],
+    "preto": 80,
+    "branco": 248,
+    "imagens": [
+     "planos/disco-07-q251.jpg",
+     "planos/disco-07-q280.jpg",
+     "planos/disco-07-q304.jpg"
+    ]
+   },
+   {
+    "plano": 8,
+    "nome": "Mosaico com os pés",
+    "papel": "clima",
+    "quadro_inicial": 306,
+    "quadro_final": 360,
+    "inicio_s": 10.2,
+    "fim_s": 12.033,
+    "duracao_s": 1.833,
+    "tipo": "Grade 3 × 3",
+    "enquadramento": "Pés em close nas casas 1, 5 e 9. Corpo inteiro nas outras 6.",
+    "angulo": "Frontal; o close dos pés é visto um pouco de cima.",
+    "camera": "Parada.",
+    "luz": "L1",
+    "nota_luz": "",
+    "letra": "Nenhuma.",
+    "acao": "Pés em ponta giram no lugar. Mesma diagonal do mosaico do rosto.",
+    "entrada": "Corte seco.",
+    "som": "Canção.",
+    "cores": [
+     [
+      "#D2DEE5",
+      80
+     ],
+     [
+      "#B0B5B5",
+      6
+     ],
+     [
+      "#2D2B2C",
+      5
+     ],
+     [
+      "#494542",
+      4
+     ],
+     [
+      "#7C7975",
+      3
+     ],
+     [
+      "#C6B591",
+      2
+     ]
+    ],
+    "preto": 37,
+    "branco": 238,
+    "imagens": [
+     "planos/disco-08-q308.jpg",
+     "planos/disco-08-q334.jpg",
+     "planos/disco-08-q358.jpg"
+    ]
+   },
+   {
+    "plano": 9,
+    "nome": "Grade de letras: palavra 1, de novo",
+    "papel": "informação",
+    "quadro_inicial": 361,
+    "quadro_final": 374,
+    "inicio_s": 12.033,
+    "fim_s": 12.5,
+    "duracao_s": 0.467,
+    "tipo": "Grade 3 × 3",
+    "enquadramento": "Igual ao plano 3.",
+    "angulo": "Frontal.",
+    "camera": "Parada.",
+    "luz": "L1",
+    "nota_luz": "",
+    "letra": "As mesmas cinco letras.",
+    "acao": "A repetição fixa o nome. Agora o ritmo é parelho: 14, 18 e 21 quadros.",
+    "entrada": "Corte seco.",
+    "som": "Canção.",
+    "cores": [
+     [
+      "#F8F8F9",
+      50
+     ],
+     [
+      "#D1DFE8",
+      39
+     ],
+     [
+      "#CCCDC8",
+      3
+     ],
+     [
+      "#615E5A",
+      3
+     ],
+     [
+      "#171617",
+      2
+     ],
+     [
+      "#969A9B",
+      2
+     ]
+    ],
+    "preto": 15,
+    "branco": 255,
+    "imagens": [
+     "planos/disco-09-q362.jpg",
+     "planos/disco-09-q368.jpg",
+     "planos/disco-09-q374.jpg"
+    ]
+   },
+   {
+    "plano": 10,
+    "nome": "Grade de letras: palavra 2, de novo",
+    "papel": "informação",
+    "quadro_inicial": 375,
+    "quadro_final": 392,
+    "inicio_s": 12.5,
+    "fim_s": 13.1,
+    "duracao_s": 0.6,
+    "tipo": "Grade 3 × 3",
+    "enquadramento": "Igual ao plano 4.",
+    "angulo": "Frontal.",
+    "camera": "Parada.",
+    "luz": "L1",
+    "nota_luz": "",
+    "letra": "Letra e apóstrofo no centro.",
+    "acao": "18 quadros.",
+    "entrada": "Corte seco.",
+    "som": "Canção.",
+    "cores": [
+     [
+      "#D1DFE7",
+      78
+     ],
+     [
+      "#F5F5F6",
+      12
+     ],
+     [
+      "#A9B1B4",
+      3
+     ],
+     [
+      "#C3B18D",
+      3
+     ],
+     [
+      "#76726C",
+      3
+     ],
+     [
+      "#413C38",
+      2
+     ]
+    ],
+    "preto": 76,
+    "branco": 249,
+    "imagens": [
+     "planos/disco-10-q376.jpg",
+     "planos/disco-10-q384.jpg",
+     "planos/disco-10-q392.jpg"
+    ]
+   },
+   {
+    "plano": 11,
+    "nome": "Grade de letras: palavra 3, de novo",
+    "papel": "informação",
+    "quadro_inicial": 393,
+    "quadro_final": 413,
+    "inicio_s": 13.1,
+    "fim_s": 13.8,
+    "duracao_s": 0.7,
+    "tipo": "Grade 3 × 3",
+    "enquadramento": "Igual ao plano 5.",
+    "angulo": "Frontal.",
+    "camera": "Parada.",
+    "luz": "L1",
+    "nota_luz": "",
+    "letra": "As mesmas cinco letras.",
+    "acao": "21 quadros. Fecha o bloco das grades.",
+    "entrada": "Corte seco.",
+    "som": "Canção.",
+    "cores": [
+     [
+      "#F8F7F8",
+      51
+     ],
+     [
+      "#D1DFE7",
+      41
+     ],
+     [
+      "#9DA1A3",
+      2
+     ],
+     [
+      "#615D59",
+      2
+     ],
+     [
+      "#19191A",
+      2
+     ]
+    ],
+    "preto": 21,
+    "branco": 255,
+    "imagens": [
+     "planos/disco-11-q394.jpg",
+     "planos/disco-11-q404.jpg",
+     "planos/disco-11-q413.jpg"
+    ]
+   },
+   {
+    "plano": 12,
+    "nome": "Corpo inteiro com letreiro",
+    "papel": "informação",
+    "quadro_inicial": 414,
+    "quadro_final": 537,
+    "inicio_s": 13.8,
+    "fim_s": 17.933,
+    "duracao_s": 4.133,
+    "tipo": "Plano inteiro",
+    "enquadramento": "O corpo ocupa 85% da altura, um pouco à direita do centro (54%). Muito branco em volta.",
+    "angulo": "Frontal, na altura da cintura.",
+    "camera": "Parada.",
+    "luz": "L1",
+    "nota_luz": "Dá para ver a sombra grande e macia do corpo no fundo, à esquerda.",
+    "letra": "O letreiro começa a subir 1,2 s depois do corte. Uma linha a cada 11% da altura.",
+    "acao": "Dança no lugar, de braços abertos.",
+    "entrada": "Corte seco.",
+    "som": "Canção.",
+    "cores": [
+     [
+      "#DAE2EB",
+      85
+     ],
+     [
+      "#95A1B5",
+      5
+     ],
+     [
+      "#5B6173",
+      3
+     ],
+     [
+      "#BCAD90",
+      2
+     ],
+     [
+      "#312B2B",
+      2
+     ],
+     [
+      "#7F6945",
+      2
+     ]
+    ],
+    "preto": 42,
+    "branco": 246,
+    "imagens": [
+     "planos/disco-12-q416.jpg",
+     "planos/disco-12-q470.jpg",
+     "planos/disco-12-q535.jpg"
+    ]
+   },
+   {
+    "plano": 13,
+    "nome": "Detalhe do figurino, com letreiro",
+    "papel": "informação",
+    "quadro_inicial": 538,
+    "quadro_final": 600,
+    "inicio_s": 17.933,
+    "fim_s": 20.033,
+    "duracao_s": 2.1,
+    "tipo": "Close",
+    "enquadramento": "Quadril e pernas, centralizados.",
+    "angulo": "Frontal.",
+    "camera": "Parada.",
+    "luz": "L1",
+    "nota_luz": "",
+    "letra": "O letreiro continua subindo por cima do corte, sem pular.",
+    "acao": "Balanço da dança, visto de perto.",
+    "entrada": "Corte seco por baixo do letreiro.",
+    "som": "Canção.",
+    "cores": [
+     [
+      "#D8DFE6",
+      33
+     ],
+     [
+      "#A1B6D1",
+      17
+     ],
+     [
+      "#5B452C",
+      14
+     ],
+     [
+      "#878E9E",
+      12
+     ],
+     [
+      "#332C2D",
+      10
+     ],
+     [
+      "#57586A",
+      9
+     ]
+    ],
+    "preto": 33,
+    "branco": 236,
+    "imagens": [
+     "planos/disco-13-q540.jpg",
+     "planos/disco-13-q570.jpg",
+     "planos/disco-13-q599.jpg"
+    ]
+   },
+   {
+    "plano": 14,
+    "nome": "Detalhe do tronco e do braço, com letreiro",
+    "papel": "informação",
+    "quadro_inicial": 601,
+    "quadro_final": 665,
+    "inicio_s": 20.033,
+    "fim_s": 22.2,
+    "duracao_s": 2.167,
+    "tipo": "Close",
+    "enquadramento": "O tronco enche o quadro; no fim, só o braço cruza da direita.",
+    "angulo": "Frontal.",
+    "camera": "Parada.",
+    "luz": "L1",
+    "nota_luz": "",
+    "letra": "O letreiro continua: 25% da altura por segundo, sempre igual.",
+    "acao": "Ela gira e o braço passa.",
+    "entrada": "Corte seco por baixo do letreiro.",
+    "som": "Canção.",
+    "cores": [
+     [
+      "#DFE8F0",
+      49
+     ],
+     [
+      "#8597AD",
+      18
+     ],
+     [
+      "#A8C0DD",
+      17
+     ],
+     [
+      "#535D74",
+      6
+     ],
+     [
+      "#A69180",
+      4
+     ],
+     [
+      "#90703F",
+      3
+     ]
+    ],
+    "preto": 49,
+    "branco": 245,
+    "imagens": [
+     "planos/disco-14-q603.jpg",
+     "planos/disco-14-q635.jpg",
+     "planos/disco-14-q664.jpg"
+    ]
+   },
+   {
+    "plano": 15,
+    "nome": "Rosto",
+    "papel": "clima",
+    "quadro_inicial": 666,
+    "quadro_final": 720,
+    "inicio_s": 22.2,
+    "fim_s": 24.033,
+    "duracao_s": 1.833,
+    "tipo": "Primeiro plano",
+    "enquadramento": "O rosto enche a tela. Olhos na metade da altura.",
+    "angulo": "Frontal, na altura dos olhos.",
+    "camera": "Parada.",
+    "luz": "L1",
+    "nota_luz": "Lado direito do rosto mais claro; sombra curta do nariz para a esquerda.",
+    "letra": "As últimas linhas do letreiro saem por cima.",
+    "acao": "Olha para os dois lados, abre a boca, faz graça.",
+    "entrada": "Corte seco por baixo do letreiro.",
+    "som": "A voz volta aos 22,7 s, por cima da canção.",
+    "cores": [
+     [
+      "#E5EDF7",
+      44
+     ],
+     [
+      "#CCB194",
+      17
+     ],
+     [
+      "#DACFB9",
+      15
+     ],
+     [
+      "#AD8D67",
+      12
+     ],
+     [
+      "#856136",
+      7
+     ],
+     [
+      "#8D92A1",
+      2
+     ]
+    ],
+    "preto": 59,
+    "branco": 246,
+    "imagens": [
+     "planos/disco-15-q668.jpg",
+     "planos/disco-15-q694.jpg",
+     "planos/disco-15-q718.jpg"
+    ]
+   },
+   {
+    "plano": 16,
+    "nome": "Produto e moldura que encolhe",
+    "papel": "oferta",
+    "quadro_inicial": 721,
+    "quadro_final": 835,
+    "inicio_s": 24.033,
+    "fim_s": 27.867,
+    "duracao_s": 3.833,
+    "tipo": "Produto",
+    "enquadramento": "Capa e disco em pé, lado a lado, ocupando 80% da largura.",
+    "angulo": "Frontal.",
+    "camera": "Parada. Quem se move é a moldura.",
+    "luz": "L2",
+    "nota_luz": "",
+    "letra": "A cartela final já está pronta por trás da moldura.",
+    "acao": "Uma moldura de coração entra pelas bordas e encolhe reto (0,9% da largura por quadro) até virar logotipo no canto.",
+    "entrada": "Corte seco.",
+    "som": "A voz lista o que comprar.",
+    "cores": [
+     [
+      "#84DAFF",
+      28
+     ],
+     [
+      "#293CFA",
+      17
+     ],
+     [
+      "#6898DC",
+      16
+     ],
+     [
+      "#3E61BB",
+      14
+     ],
+     [
+      "#D18E59",
+      9
+     ],
+     [
+      "#734E32",
+      9
+     ]
+    ],
+    "preto": 49,
+    "branco": 255,
+    "imagens": [
+     "planos/disco-16-q724.jpg",
+     "planos/disco-16-q770.jpg",
+     "planos/disco-16-q800.jpg"
+    ]
+   },
+   {
+    "plano": 17,
+    "nome": "Cartela final parada",
+    "papel": "chamada",
+    "quadro_inicial": 836,
+    "quadro_final": 901,
+    "inicio_s": 27.867,
+    "fim_s": 30.067,
+    "duracao_s": 2.2,
+    "tipo": "Cartela",
+    "enquadramento": "Coração no alto à esquerda, assinatura no alto à direita, nome enorme no meio (82% da largura), data e miúdos embaixo.",
+    "angulo": "Frontal, sem perspectiva.",
+    "camera": "Parada, por 66 quadros (2,2 s).",
+    "luz": null,
+    "nota_luz": "Cor lisa com sombra curta nas letras.",
+    "letra": "Quatro tamanhos: nome 14,5% da altura, data 7,4%, apoio 3,2%, miúdos 2%.",
+    "acao": "Nada se move. É para dar tempo de ler.",
+    "entrada": "A moldura assenta no lugar.",
+    "som": "Última frase da voz e fim seco da música.",
+    "cores": [
+     [
+      "#283CFC",
+      60
+     ],
+     [
+      "#5261AE",
+      10
+     ],
+     [
+      "#909ABA",
+      10
+     ],
+     [
+      "#E8ECF0",
+      9
+     ],
+     [
+      "#313BBD",
+      7
+     ],
+     [
+      "#C48959",
+      2
+     ]
+    ],
+    "preto": 58,
+    "branco": 255,
+    "imagens": [
+     "planos/disco-17-q836.jpg",
+     "planos/disco-17-q870.jpg",
+     "planos/disco-17-q900.jpg"
+    ]
+   }
+  ],
+  "LIMÃO": [
+   {
+    "plano": 1,
+    "nome": "Piso, neon e título",
+    "papel": "gancho",
+    "quadro_inicial": 0,
+    "quadro_final": 88,
+    "inicio_s": 0.0,
+    "fim_s": 3.708,
+    "duracao_s": 3.708,
+    "tipo": "Cartela filmada",
+    "enquadramento": "Piso xadrez em losango enche a tela. Coração de neon com 69% da largura e o título dentro dele.",
+    "angulo": "De cima, perto de 40° (leitura).",
+    "camera": "Parada.",
+    "luz": "L3",
+    "nota_luz": "Começa em preto e branco. A cor entra entre os quadros 48 e 75.",
+    "letra": "Título cursivo com sombra dura, subindo da esquerda para a direita; embaixo, uma linha miúda sem serifa.",
+    "acao": "O neon se desenha em 27 quadros, o título se escreve em 11, a cor chega e um limão rola do fundo.",
+    "entrada": "Abre direto no piso.",
+    "som": "Música instrumental.",
+    "cores": [
+     [
+      "#BCBCBC",
+      50
+     ],
+     [
+      "#B4A688",
+      17
+     ],
+     [
+      "#C8C2B1",
+      15
+     ],
+     [
+      "#A2A2A1",
+      14
+     ],
+     [
+      "#797569",
+      2
+     ],
+     [
+      "#514E46",
+      2
+     ]
+    ],
+    "preto": 79,
+    "branco": 221,
+    "imagens": [
+     "planos/limao-01-q010.jpg",
+     "planos/limao-01-q026.jpg",
+     "planos/limao-01-q060.jpg"
+    ]
+   },
+   {
+    "plano": 2,
+    "nome": "Cronômetro",
+    "papel": "contexto",
+    "quadro_inicial": 89,
+    "quadro_final": 101,
+    "inicio_s": 3.708,
+    "fim_s": 4.25,
+    "duracao_s": 0.542,
+    "tipo": "Close de objeto",
+    "enquadramento": "Objeto centralizado; o mostrador tem 44% da largura.",
+    "angulo": "Frontal, na altura do objeto.",
+    "camera": "Parada.",
+    "luz": "L4",
+    "nota_luz": "",
+    "letra": "Marca-d’água de coração no alto à direita, daqui até o plano 12.",
+    "acao": "O mostrador gira até o zero.",
+    "entrada": "Corte seco.",
+    "som": "Música instrumental.",
+    "cores": [
+     [
+      "#BBB09B",
+      59
+     ],
+     [
+      "#C1AE7D",
+      23
+     ],
+     [
+      "#CABE99",
+      7
+     ],
+     [
+      "#B59654",
+      5
+     ],
+     [
+      "#947A56",
+      4
+     ],
+     [
+      "#5B5345",
+      2
+     ]
+    ],
+    "preto": 77,
+    "branco": 190,
+    "imagens": [
+     "planos/limao-02-q089.jpg",
+     "planos/limao-02-q095.jpg",
+     "planos/limao-02-q101.jpg"
+    ]
+   },
+   {
+    "plano": 3,
+    "nome": "Zoom relâmpago",
+    "papel": "virada",
+    "quadro_inicial": 102,
+    "quadro_final": 117,
+    "inicio_s": 4.25,
+    "fim_s": 4.917,
+    "duracao_s": 0.667,
+    "tipo": "Aberto para muito fechado",
+    "enquadramento": "O mesmo cronômetro, agora pequeno (14% da largura), no centro.",
+    "angulo": "Frontal.",
+    "camera": "Zoom de 8,4 vezes em 10 quadros, com borrão. Depois a imagem treme 1 a 2%, como o alarme.",
+    "luz": "L4",
+    "nota_luz": "",
+    "letra": "Só o que está escrito no objeto.",
+    "acao": "O tempo acabou: o zoom bate no zero.",
+    "entrada": "Corte seco para longe, para o zoom ter de onde sair.",
+    "som": "Começa a parte cantada, aos 4,4 s.",
+    "cores": [
+     [
+      "#C1B69D",
+      57
+     ],
+     [
+      "#C4B181",
+      22
+     ],
+     [
+      "#B89E61",
+      15
+     ],
+     [
+      "#AE872C",
+      3
+     ],
+     [
+      "#685B44",
+      2
+     ]
+    ],
+    "preto": 70,
+    "branco": 188,
+    "imagens": [
+     "planos/limao-03-q102.jpg",
+     "planos/limao-03-q107.jpg",
+     "planos/limao-03-q114.jpg"
+    ]
+   },
+   {
+    "plano": 4,
+    "nome": "De dentro do forno",
+    "papel": "contexto",
+    "quadro_inicial": 118,
+    "quadro_final": 202,
+    "inicio_s": 4.917,
+    "fim_s": 8.458,
+    "duracao_s": 3.542,
+    "tipo": "Plano médio com objeto na frente",
+    "enquadramento": "Produto na metade de baixo, centralizado. Rosto ao fundo, dentro da janela do forno: um quadro dentro do quadro.",
+    "angulo": "Câmera dentro do forno, na altura do produto, olhando para fora.",
+    "camera": "Parada.",
+    "luz": "L5",
+    "nota_luz": "Porta fechada: 52% da imagem é escura. Porta aberta: 8%.",
+    "letra": "Só a marca-d’água.",
+    "acao": "Espia pelo vidro, abre a porta (quadros 165 a 185) e comemora com as luvas.",
+    "entrada": "Corte seco.",
+    "som": "Jingle cantado.",
+    "cores": [
+     [
+      "#1F1E21",
+      30
+     ],
+     [
+      "#B8AE92",
+      22
+     ],
+     [
+      "#483A32",
+      12
+     ],
+     [
+      "#A48A68",
+      11
+     ],
+     [
+      "#8D663A",
+      9
+     ],
+     [
+      "#CCAF62",
+      8
+     ]
+    ],
+    "preto": 21,
+    "branco": 191,
+    "imagens": [
+     "planos/limao-04-q120.jpg",
+     "planos/limao-04-q172.jpg",
+     "planos/limao-04-q200.jpg"
+    ]
+   },
+   {
+    "plano": 5,
+    "nome": "Cozinha de lado",
+    "papel": "contexto",
+    "quadro_inicial": 203,
+    "quadro_final": 251,
+    "inicio_s": 8.458,
+    "fim_s": 10.5,
+    "duracao_s": 2.042,
+    "tipo": "Plano inteiro",
+    "enquadramento": "Corpo de perfil, à direita do centro; a bancada foge em perspectiva pela esquerda.",
+    "angulo": "De lado, na altura da cintura.",
+    "camera": "Parada.",
+    "luz": "L6",
+    "nota_luz": "",
+    "letra": "Só a marca-d’água.",
+    "acao": "Tira a torta, vira e fecha o forno com o pé.",
+    "entrada": "Corte seco.",
+    "som": "Jingle cantado.",
+    "cores": [
+     [
+      "#B5A075",
+      49
+     ],
+     [
+      "#B9AD94",
+      19
+     ],
+     [
+      "#AE8E4C",
+      12
+     ],
+     [
+      "#C3BAAF",
+      10
+     ],
+     [
+      "#997048",
+      8
+     ],
+     [
+      "#534637",
+      3
+     ]
+    ],
+    "preto": 63,
+    "branco": 193,
+    "imagens": [
+     "planos/limao-05-q204.jpg",
+     "planos/limao-05-q224.jpg",
+     "planos/limao-05-q250.jpg"
+    ]
+   },
+   {
+    "plano": 6,
+    "nome": "Cozinha de frente, com empurrão",
+    "papel": "informação",
+    "quadro_inicial": 252,
+    "quadro_final": 302,
+    "inicio_s": 10.5,
+    "fim_s": 12.625,
+    "duracao_s": 2.125,
+    "tipo": "Plano inteiro para plano médio",
+    "enquadramento": "Cenário simétrico, fogão no centro. Termina em busto, olhos a 24% da altura e produto na base.",
+    "angulo": "Frontal.",
+    "camera": "Anda para a frente: o cenário cresce 2,9 vezes em 22 quadros, com partida e chegada suaves. Depois fica parada.",
+    "luz": "L6",
+    "nota_luz": "",
+    "letra": "Só a marca-d’água.",
+    "acao": "Vira para a câmera e mostra o produto. O empurrão começa quando ela vira.",
+    "entrada": "Corte seco.",
+    "som": "Jingle cantado.",
+    "cores": [
+     [
+      "#BFB59B",
+      46
+     ],
+     [
+      "#BAA577",
+      15
+     ],
+     [
+      "#B3924E",
+      13
+     ],
+     [
+      "#B17D59",
+      9
+     ],
+     [
+      "#8D6136",
+      8
+     ],
+     [
+      "#AF9981",
+      7
+     ]
+    ],
+    "preto": 66,
+    "branco": 186,
+    "imagens": [
+     "planos/limao-06-q254.jpg",
+     "planos/limao-06-q279.jpg",
+     "planos/limao-06-q294.jpg"
+    ]
+   },
+   {
+    "plano": 7,
+    "nome": "Cozinha de frente, aberta",
+    "papel": "contexto",
+    "quadro_inicial": 303,
+    "quadro_final": 325,
+    "inicio_s": 12.625,
+    "fim_s": 13.583,
+    "duracao_s": 0.958,
+    "tipo": "Plano inteiro",
+    "enquadramento": "Corpo menor, com piso e geladeira à vista.",
+    "angulo": "Frontal.",
+    "camera": "Parada.",
+    "luz": "L6",
+    "nota_luz": "",
+    "letra": "Só a marca-d’água.",
+    "acao": "Caminha para a esquerda, confiante. Prepara a queda.",
+    "entrada": "Corte seco.",
+    "som": "Instrumental.",
+    "cores": [
+     [
+      "#BFB192",
+      42
+     ],
+     [
+      "#BEA672",
+      29
+     ],
+     [
+      "#B69655",
+      16
+     ],
+     [
+      "#9D774E",
+      8
+     ],
+     [
+      "#544736",
+      3
+     ],
+     [
+      "#C1B6AB",
+      3
+     ]
+    ],
+    "preto": 65,
+    "branco": 187,
+    "imagens": [
+     "planos/limao-07-q304.jpg",
+     "planos/limao-07-q314.jpg",
+     "planos/limao-07-q324.jpg"
+    ]
+   },
+   {
+    "plano": 8,
+    "nome": "Pés no nível do chão",
+    "papel": "virada",
+    "quadro_inicial": 326,
+    "quadro_final": 355,
+    "inicio_s": 13.583,
+    "fim_s": 14.833,
+    "duracao_s": 1.25,
+    "tipo": "Close",
+    "enquadramento": "Só pernas e sapatos; um limão espera na frente, à esquerda.",
+    "angulo": "No nível do piso, a poucos centímetros do chão.",
+    "camera": "Parada.",
+    "luz": "L6",
+    "nota_luz": "",
+    "letra": "Só a marca-d’água.",
+    "acao": "Pisa no limão e escorrega.",
+    "entrada": "Corte seco.",
+    "som": "Instrumental.",
+    "cores": [
+     [
+      "#C0AF87",
+      50
+     ],
+     [
+      "#B2945B",
+      28
+     ],
+     [
+      "#A57352",
+      11
+     ],
+     [
+      "#C3BEBA",
+      6
+     ],
+     [
+      "#5E4A39",
+      5
+     ]
+    ],
+    "preto": 66,
+    "branco": 198,
+    "imagens": [
+     "planos/limao-08-q328.jpg",
+     "planos/limao-08-q342.jpg",
+     "planos/limao-08-q354.jpg"
+    ]
+   },
+   {
+    "plano": 9,
+    "nome": "Voo em câmera lenta",
+    "papel": "virada",
+    "quadro_inicial": 356,
+    "quadro_final": 398,
+    "inicio_s": 14.833,
+    "fim_s": 16.625,
+    "duracao_s": 1.792,
+    "tipo": "Objeto em movimento",
+    "enquadramento": "Parede vazia. O objeto cruza da esquerda para a direita.",
+    "angulo": "De lado, contra a parede.",
+    "camera": "Parada.",
+    "luz": "L6",
+    "nota_luz": "A sombra do objeto acompanha pela parede.",
+    "letra": "Só a marca-d’água.",
+    "acao": "A torta gira no ar e o produto se solta dela.",
+    "entrada": "Corte seco.",
+    "som": "Instrumental.",
+    "cores": [
+     [
+      "#C2B697",
+      91
+     ],
+     [
+      "#C7A64F",
+      2
+     ],
+     [
+      "#AD821A",
+      2
+     ],
+     [
+      "#C4AA6F",
+      2
+     ],
+     [
+      "#5E594B",
+      2
+     ]
+    ],
+    "preto": 83,
+    "branco": 185,
+    "imagens": [
+     "planos/limao-09-q360.jpg",
+     "planos/limao-09-q376.jpg",
+     "planos/limao-09-q394.jpg"
+    ]
+   },
+   {
+    "plano": 10,
+    "nome": "Queda no piso",
+    "papel": "virada",
+    "quadro_inicial": 399,
+    "quadro_final": 439,
+    "inicio_s": 16.625,
+    "fim_s": 18.333,
+    "duracao_s": 1.708,
+    "tipo": "Objeto",
+    "enquadramento": "Piso vazio por 2 quadros. A torta cai no centro.",
+    "angulo": "De cima, perto de 40° (leitura).",
+    "camera": "Parada.",
+    "luz": "L3",
+    "nota_luz": "A sombra aparece no piso 7 quadros antes do objeto.",
+    "letra": "Só a marca-d’água.",
+    "acao": "Cai em 9 quadros e racha em 4. Farelos ficam em volta. O produto continua em pé.",
+    "entrada": "Corte seco.",
+    "som": "Instrumental.",
+    "cores": [
+     [
+      "#C4A45D",
+      62
+     ],
+     [
+      "#CCBC9C",
+      34
+     ],
+     [
+      "#604730",
+      3
+     ],
+     [
+      "#8B5920",
+      2
+     ]
+    ],
+    "preto": 60,
+    "branco": 198,
+    "imagens": [
+     "planos/limao-10-q400.jpg",
+     "planos/limao-10-q411.jpg",
+     "planos/limao-10-q430.jpg"
+    ]
+   },
+   {
+    "plano": 11,
+    "nome": "Reação",
+    "papel": "clima",
+    "quadro_inicial": 440,
+    "quadro_final": 484,
+    "inicio_s": 18.333,
+    "fim_s": 20.208,
+    "duracao_s": 1.875,
+    "tipo": "Primeiro plano",
+    "enquadramento": "Rosto centralizado, olhos a 33% da altura. Flores desfocadas atrás.",
+    "angulo": "Frontal, na altura dos olhos.",
+    "camera": "Parada (deslocamento medido menor que 0,4 pixel).",
+    "luz": "L7",
+    "nota_luz": "",
+    "letra": "Só a marca-d’água.",
+    "acao": "Três caras em 1,9 s: olha para baixo, faz careta, olha para o lado.",
+    "entrada": "Corte seco.",
+    "som": "Instrumental.",
+    "cores": [
+     [
+      "#C8C1A8",
+      43
+     ],
+     [
+      "#B67E5B",
+      26
+     ],
+     [
+      "#BE9C76",
+      9
+     ],
+     [
+      "#B09788",
+      8
+     ],
+     [
+      "#C0A45B",
+      5
+     ],
+     [
+      "#704E33",
+      5
+     ]
+    ],
+    "preto": 67,
+    "branco": 196,
+    "imagens": [
+     "planos/limao-11-q442.jpg",
+     "planos/limao-11-q462.jpg",
+     "planos/limao-11-q482.jpg"
+    ]
+   },
+   {
+    "plano": 12,
+    "nome": "O estrago visto de cima",
+    "papel": "clima",
+    "quadro_inicial": 485,
+    "quadro_final": 539,
+    "inicio_s": 20.208,
+    "fim_s": 22.5,
+    "duracao_s": 2.292,
+    "tipo": "Close",
+    "enquadramento": "Sapatos à esquerda, restos no centro.",
+    "angulo": "De cima, perto de 50° (leitura).",
+    "camera": "Parada.",
+    "luz": "L3",
+    "nota_luz": "",
+    "letra": "Só a marca-d’água.",
+    "acao": "Os pés entram pela esquerda e param.",
+    "entrada": "Corte seco.",
+    "som": "Um sino marca a parada, aos 20,4 s.",
+    "cores": [
+     [
+      "#D0C09B",
+      25
+     ],
+     [
+      "#C6AE7D",
+      24
+     ],
+     [
+      "#BA934E",
+      22
+     ],
+     [
+      "#CDAC60",
+      17
+     ],
+     [
+      "#C2BAB0",
+      6
+     ],
+     [
+      "#98643E",
+      4
+     ]
+    ],
+    "preto": 82,
+    "branco": 200,
+    "imagens": [
+     "planos/limao-12-q488.jpg",
+     "planos/limao-12-q505.jpg",
+     "planos/limao-12-q536.jpg"
+    ]
+   },
+   {
+    "plano": 13,
+    "nome": "Pose final e título",
+    "papel": "oferta",
+    "quadro_inicial": 540,
+    "quadro_final": 677,
+    "inicio_s": 22.5,
+    "fim_s": 28.25,
+    "duracao_s": 5.75,
+    "tipo": "Plano inteiro deitado",
+    "enquadramento": "Corpo na horizontal, cerca de 90% da largura. Rosto no terço esquerdo, produto na frente.",
+    "angulo": "No nível do piso, em três quartos.",
+    "camera": "Parada.",
+    "luz": "L8",
+    "nota_luz": "",
+    "letra": "O título da abertura volta e se escreve em 13 quadros. Sai apagando em 12.",
+    "acao": "Assumiu a bagunça: posa com o garfo. No último quadro, um brilho de estrela acende no produto.",
+    "entrada": "Corte seco.",
+    "som": "Volta a parte cantada, dos 23,6 aos 29 s.",
+    "cores": [
+     [
+      "#C0AC7E",
+      44
+     ],
+     [
+      "#B6A488",
+      15
+     ],
+     [
+      "#B18762",
+      11
+     ],
+     [
+      "#9E6945",
+      11
+     ],
+     [
+      "#B6964E",
+      9
+     ],
+     [
+      "#C9C0B5",
+      5
+     ]
+    ],
+    "preto": 70,
+    "branco": 200,
+    "imagens": [
+     "planos/limao-13-q545.jpg",
+     "planos/limao-13-q625.jpg",
+     "planos/limao-13-q670.jpg"
+    ]
+   },
+   {
+    "plano": 14,
+    "nome": "Coração que fecha",
+    "papel": "chamada",
+    "quadro_inicial": 678,
+    "quadro_final": 719,
+    "inicio_s": 28.25,
+    "fim_s": 30.0,
+    "duracao_s": 1.75,
+    "tipo": "Transição final",
+    "enquadramento": "Máscara de coração fecha em cima do produto, a 47% da largura e 70% da altura.",
+    "angulo": "Igual ao anterior.",
+    "camera": "Parada.",
+    "luz": "L8",
+    "nota_luz": "Vira cor lisa: creme claro.",
+    "letra": "O título termina de apagar nos primeiros quadros.",
+    "acao": "O coração fecha rápido no começo e devagar no fim, em 20 quadros. Sobra a estrela e depois o creme.",
+    "entrada": "Íris de coração por cima da cena.",
+    "som": "O volume cai 9 dB: final manso.",
+    "cores": [
+     [
+      "#FDE9B2",
+      59
+     ],
+     [
+      "#C0AB7E",
+      17
+     ],
+     [
+      "#A7744F",
+      8
+     ],
+     [
+      "#AA9070",
+      6
+     ],
+     [
+      "#C4B7A5",
+      4
+     ],
+     [
+      "#BA9B52",
+      3
+     ]
+    ],
+    "preto": 86,
+    "branco": 225,
+    "imagens": [
+     "planos/limao-14-q680.jpg",
+     "planos/limao-14-q688.jpg",
+     "planos/limao-14-q698.jpg"
+    ]
+   }
+  ],
+  "FITA": [
+   {
+    "plano": 1,
+    "nome": "Cartão preto",
+    "papel": "gancho",
+    "quadro_inicial": 0,
+    "quadro_final": 20,
+    "inicio_s": 0.0,
+    "fim_s": 0.701,
+    "duracao_s": 0.701,
+    "tipo": "Cartela",
+    "enquadramento": "Logotipo pequeno no centro (44% da largura).",
+    "angulo": "Frontal.",
+    "camera": "Parada.",
+    "luz": null,
+    "nota_luz": "Preto levantado (14 de 255), nunca zero.",
+    "letra": "Nome em serifa fina e uma linha miúda bem espaçada.",
+    "acao": "Nada se move. O silêncio chama atenção.",
+    "entrada": "Abre direto no cartão.",
+    "som": "Quase silêncio (−35 dB).",
+    "cores": [
+     [
+      "#121212",
+      96
+     ]
+    ],
+    "preto": 14,
+    "branco": 166,
+    "imagens": [
+     "planos/fita-01-q000.jpg",
+     "planos/fita-01-q010.jpg",
+     "planos/fita-01-q020.jpg"
+    ]
+   },
+   {
+    "plano": 2,
+    "nome": "Sala azul",
+    "papel": "contexto",
+    "quadro_inicial": 21,
+    "quadro_final": 57,
+    "inicio_s": 0.701,
+    "fim_s": 1.935,
+    "duracao_s": 1.235,
+    "tipo": "Plano geral",
+    "enquadramento": "Poltrona de lado, TV ao fundo, muito espaço vazio.",
+    "angulo": "Frontal, um pouco abaixo da altura dos olhos.",
+    "camera": "Parada.",
+    "luz": "L9",
+    "nota_luz": "",
+    "letra": "O logotipo encolhe para o canto de cima à esquerda e fica até o fim.",
+    "acao": "Ela segura a fita e olha para ela.",
+    "entrada": "Íris circular: abre em 15 quadros, sempre na mesma velocidade.",
+    "som": "Som de ambiente, baixo.",
+    "cores": [
+     [
+      "#131414",
+      51
+     ],
+     [
+      "#233136",
+      24
+     ],
+     [
+      "#304A55",
+      19
+     ],
+     [
+      "#545044",
+      2
+     ]
+    ],
+    "preto": 15,
+    "branco": 178,
+    "imagens": [
+     "planos/fita-02-q026.jpg",
+     "planos/fita-02-q032.jpg",
+     "planos/fita-02-q050.jpg"
+    ]
+   },
+   {
+    "plano": 3,
+    "nome": "Fita na mão",
+    "papel": "contexto",
+    "quadro_inicial": 58,
+    "quadro_final": 74,
+    "inicio_s": 1.935,
+    "fim_s": 2.503,
+    "duracao_s": 0.567,
+    "tipo": "Macro",
+    "enquadramento": "A fita atravessa o quadro em diagonal.",
+    "angulo": "Na altura do objeto.",
+    "camera": "Parada.",
+    "luz": "L10",
+    "nota_luz": "O rótulo acende em laranja quando pega a luz e apaga quando gira.",
+    "letra": "O nome está no rótulo da fita.",
+    "acao": "A mão gira a fita. O adesivo metálico muda de cor.",
+    "entrada": "Corte seco.",
+    "som": "Quase silêncio (−38 dB).",
+    "cores": [
+     [
+      "#2F3535",
+      43
+     ],
+     [
+      "#212017",
+      38
+     ],
+     [
+      "#825F53",
+      6
+     ],
+     [
+      "#4D3F16",
+      6
+     ],
+     [
+      "#E2AF92",
+      4
+     ],
+     [
+      "#A56D22",
+      3
+     ]
+    ],
+    "preto": 20,
+    "branco": 208,
+    "imagens": [
+     "planos/fita-03-q058.jpg",
+     "planos/fita-03-q064.jpg",
+     "planos/fita-03-q073.jpg"
+    ]
+   },
+   {
+    "plano": 4,
+    "nome": "Videocassete",
+    "papel": "contexto",
+    "quadro_inicial": 75,
+    "quadro_final": 87,
+    "inicio_s": 2.503,
+    "fim_s": 2.936,
+    "duracao_s": 0.434,
+    "tipo": "Macro",
+    "enquadramento": "Boca do aparelho no centro; botões em linha embaixo.",
+    "angulo": "Frontal.",
+    "camera": "Parada.",
+    "luz": "L10",
+    "nota_luz": "Quase tudo preto; um risco de luz no metal.",
+    "letra": "O nome na lombada da fita.",
+    "acao": "A mão empurra a fita para dentro.",
+    "entrada": "Corte seco.",
+    "som": "Clique da fita, aos 2,67 s.",
+    "cores": [
+     [
+      "#1B1A12",
+      62
+     ],
+     [
+      "#454439",
+      24
+     ],
+     [
+      "#875D39",
+      6
+     ],
+     [
+      "#4A3717",
+      3
+     ],
+     [
+      "#735C11",
+      3
+     ],
+     [
+      "#777368",
+      2
+     ]
+    ],
+    "preto": 14,
+    "branco": 115,
+    "imagens": [
+     "planos/fita-04-q075.jpg",
+     "planos/fita-04-q080.jpg",
+     "planos/fita-04-q087.jpg"
+    ]
+   },
+   {
+    "plano": 5,
+    "nome": "Busto com o controle",
+    "papel": "virada",
+    "quadro_inicial": 88,
+    "quadro_final": 108,
+    "inicio_s": 2.936,
+    "fim_s": 3.637,
+    "duracao_s": 0.701,
+    "tipo": "Plano médio",
+    "enquadramento": "Rosto centralizado, olhos a 35% da altura. O controle vem para a frente da câmera.",
+    "angulo": "Frontal, na altura dos olhos.",
+    "camera": "Parada.",
+    "luz": "L11",
+    "nota_luz": "",
+    "letra": "Só o logotipo.",
+    "acao": "Aponta o controle para quem assiste e aperta.",
+    "entrada": "Corte seco.",
+    "som": "Batida exata no corte, aos 2,94 s.",
+    "cores": [
+     [
+      "#333530",
+      30
+     ],
+     [
+      "#262617",
+      22
+     ],
+     [
+      "#805F3C",
+      18
+     ],
+     [
+      "#604320",
+      16
+     ],
+     [
+      "#635239",
+      9
+     ],
+     [
+      "#776E66",
+      5
+     ]
+    ],
+    "preto": 27,
+    "branco": 132,
+    "imagens": [
+     "planos/fita-05-q089.jpg",
+     "planos/fita-05-q097.jpg",
+     "planos/fita-05-q107.jpg"
+    ]
+   },
+   {
+    "plano": 6,
+    "nome": "A TV liga",
+    "papel": "virada",
+    "quadro_inicial": 109,
+    "quadro_final": 115,
+    "inicio_s": 3.637,
+    "fim_s": 3.871,
+    "duracao_s": 0.234,
+    "tipo": "Tela de TV",
+    "enquadramento": "A TV enche o quadro; a tela tem 85% da largura.",
+    "angulo": "Frontal.",
+    "camera": "Parada.",
+    "luz": "L12",
+    "nota_luz": "",
+    "letra": "Nenhuma na tela.",
+    "acao": "Sete quadros: imagem cortada, cinza, azul (3), cinza e uma imagem estourada em ciano.",
+    "entrada": "Corte seco, já com defeito.",
+    "som": "Começa a narração, aos 3,8 s.",
+    "cores": [
+     [
+      "#4E5F4F",
+      35
+     ],
+     [
+      "#2F3326",
+      16
+     ],
+     [
+      "#0653F7",
+      12
+     ],
+     [
+      "#0236FE",
+      12
+     ],
+     [
+      "#6B756E",
+      11
+     ],
+     [
+      "#4D5A38",
+      10
+     ]
+    ],
+    "preto": 28,
+    "branco": 134,
+    "imagens": [
+     "planos/fita-06-q109.jpg",
+     "planos/fita-06-q112.jpg",
+     "planos/fita-06-q114.jpg"
+    ]
+   },
+   {
+    "plano": 7,
+    "nome": "Produto na TV",
+    "papel": "informação",
+    "quadro_inicial": 116,
+    "quadro_final": 195,
+    "inicio_s": 3.871,
+    "fim_s": 6.54,
+    "duracao_s": 2.669,
+    "tipo": "Tela de TV",
+    "enquadramento": "Quatro embalagens em linha, x 21 a 78%. Nome em cima.",
+    "angulo": "Frontal.",
+    "camera": "Parada.",
+    "luz": "L12",
+    "nota_luz": "",
+    "letra": "Logotipo e nome gordo com floreio.",
+    "acao": "Quase parada. É a imagem dentro da TV.",
+    "entrada": "A imagem assenta em 1 quadro.",
+    "som": "Narração.",
+    "cores": [
+     [
+      "#B1D7E8",
+      24
+     ],
+     [
+      "#5C6869",
+      18
+     ],
+     [
+      "#323727",
+      14
+     ],
+     [
+      "#819AA4",
+      14
+     ],
+     [
+      "#717465",
+      13
+     ],
+     [
+      "#C9A566",
+      11
+     ]
+    ],
+    "preto": 31,
+    "branco": 231,
+    "imagens": [
+     "planos/fita-07-q116.jpg",
+     "planos/fita-07-q150.jpg",
+     "planos/fita-07-q194.jpg"
+    ]
+   },
+   {
+    "plano": 8,
+    "nome": "Chuvisco",
+    "papel": "clima",
+    "quadro_inicial": 196,
+    "quadro_final": 203,
+    "inicio_s": 6.54,
+    "fim_s": 6.807,
+    "duracao_s": 0.267,
+    "tipo": "Tela de TV",
+    "enquadramento": "Só a TV.",
+    "angulo": "Frontal.",
+    "camera": "Parada.",
+    "luz": "L12",
+    "nota_luz": "",
+    "letra": "Nenhuma.",
+    "acao": "Chuvisco verde, um quadro azul, chuvisco, imagem cortada e tela escura.",
+    "entrada": "Troca de canal.",
+    "som": "Chiado curto por baixo da narração.",
+    "cores": [
+     [
+      "#24311F",
+      35
+     ],
+     [
+      "#32482D",
+      21
+     ],
+     [
+      "#1F5CB9",
+      13
+     ],
+     [
+      "#0E3AB6",
+      11
+     ],
+     [
+      "#767A70",
+      10
+     ],
+     [
+      "#4E5344",
+      7
+     ]
+    ],
+    "preto": 21,
+    "branco": 132,
+    "imagens": [
+     "planos/fita-08-q196.jpg",
+     "planos/fita-08-q197.jpg",
+     "planos/fita-08-q201.jpg"
+    ]
+   },
+   {
+    "plano": 9,
+    "nome": "Cartela de aviso",
+    "papel": "informação",
+    "quadro_inicial": 204,
+    "quadro_final": 301,
+    "inicio_s": 6.807,
+    "fim_s": 10.077,
+    "duracao_s": 3.27,
+    "tipo": "Tela de TV",
+    "enquadramento": "Duas colunas: selo grande à esquerda, texto à direita.",
+    "angulo": "Frontal.",
+    "camera": "Parada.",
+    "luz": "L12",
+    "nota_luz": "",
+    "letra": "Paródia de aviso de locadora, em creme sobre laranja queimado.",
+    "acao": "Parada por 98 quadros. No começo falha por 3 quadros.",
+    "entrada": "Troca de canal com faixa cortada.",
+    "som": "Narração em tom de aviso sério.",
+    "cores": [
+     [
+      "#96611C",
+      45
+     ],
+     [
+      "#7A735E",
+      14
+     ],
+     [
+      "#AF7F34",
+      14
+     ],
+     [
+      "#2F301E",
+      7
+     ],
+     [
+      "#534A2C",
+      7
+     ],
+     [
+      "#B08B60",
+      7
+     ]
+    ],
+    "preto": 32,
+    "branco": 198,
+    "imagens": [
+     "planos/fita-09-q205.jpg",
+     "planos/fita-09-q206.jpg",
+     "planos/fita-09-q250.jpg"
+    ]
+   },
+   {
+    "plano": 10,
+    "nome": "Chuvisco com fantasma",
+    "papel": "clima",
+    "quadro_inicial": 302,
+    "quadro_final": 309,
+    "inicio_s": 10.077,
+    "fim_s": 10.344,
+    "duracao_s": 0.267,
+    "tipo": "Tela de TV",
+    "enquadramento": "Só a TV.",
+    "angulo": "Frontal.",
+    "camera": "Parada.",
+    "luz": "L12",
+    "nota_luz": "",
+    "letra": "A cartela anterior, apagada, por 5 quadros.",
+    "acao": "A imagem velha fica impressa no chuvisco.",
+    "entrada": "Troca de canal.",
+    "som": "Estalo na troca, aos 10,26 s, e chiado fraco.",
+    "cores": [
+     [
+      "#273725",
+      51
+     ],
+     [
+      "#3E4126",
+      33
+     ],
+     [
+      "#777361",
+      11
+     ],
+     [
+      "#5A5A4B",
+      4
+     ]
+    ],
+    "preto": 31,
+    "branco": 130,
+    "imagens": [
+     "planos/fita-10-q302.jpg",
+     "planos/fita-10-q305.jpg",
+     "planos/fita-10-q309.jpg"
+    ]
+   },
+   {
+    "plano": 11,
+    "nome": "Cabelo na TV",
+    "papel": "clima",
+    "quadro_inicial": 310,
+    "quadro_final": 344,
+    "inicio_s": 10.344,
+    "fim_s": 11.512,
+    "duracao_s": 1.168,
+    "tipo": "Tela de TV",
+    "enquadramento": "O cabelo atravessa a tela.",
+    "angulo": "Frontal.",
+    "camera": "Parada. A TV não sai do lugar.",
+    "luz": "L12",
+    "nota_luz": "Linhas horizontais bem visíveis.",
+    "letra": "Só o logotipo.",
+    "acao": "O cabelo balança em câmera lenta.",
+    "entrada": "Troca de canal.",
+    "som": "Narração e música.",
+    "cores": [
+     [
+      "#A2AA88",
+      17
+     ],
+     [
+      "#353823",
+      16
+     ],
+     [
+      "#5C614B",
+      16
+     ],
+     [
+      "#7E826F",
+      14
+     ],
+     [
+      "#B9CAB4",
+      14
+     ],
+     [
+      "#81845D",
+      13
+     ]
+    ],
+    "preto": 33,
+    "branco": 231,
+    "imagens": [
+     "planos/fita-11-q311.jpg",
+     "planos/fita-11-q320.jpg",
+     "planos/fita-11-q338.jpg"
+    ]
+   },
+   {
+    "plano": 12,
+    "nome": "Entra na TV",
+    "papel": "prova",
+    "quadro_inicial": 345,
+    "quadro_final": 444,
+    "inicio_s": 11.512,
+    "fim_s": 14.848,
+    "duracao_s": 3.337,
+    "tipo": "Macro",
+    "enquadramento": "O cabelo enche tudo.",
+    "angulo": "Na altura do cabelo.",
+    "camera": "Parada; o assunto passa.",
+    "luz": "L13",
+    "nota_luz": "",
+    "letra": "Frase de impacto 1, no centro.",
+    "acao": "A moldura some numa fusão: a câmera “entrou” na TV.",
+    "entrada": "Fusão de cerca de 20 quadros.",
+    "som": "Narração, uma frase para esta imagem.",
+    "cores": [
+     [
+      "#766649",
+      30
+     ],
+     [
+      "#AB9468",
+      19
+     ],
+     [
+      "#927952",
+      17
+     ],
+     [
+      "#5B5038",
+      14
+     ],
+     [
+      "#918766",
+      12
+     ],
+     [
+      "#ACA88B",
+      9
+     ]
+    ],
+    "preto": 62,
+    "branco": 167,
+    "imagens": [
+     "planos/fita-12-q350.jpg",
+     "planos/fita-12-q385.jpg",
+     "planos/fita-12-q430.jpg"
+    ]
+   },
+   {
+    "plano": 13,
+    "nome": "Rosto difuso",
+    "papel": "clima",
+    "quadro_inicial": 445,
+    "quadro_final": 500,
+    "inicio_s": 14.848,
+    "fim_s": 16.717,
+    "duracao_s": 1.869,
+    "tipo": "Primeiríssimo plano",
+    "enquadramento": "Rosto inclinado cerca de 25°, olhos no terço de cima.",
+    "angulo": "Na altura dos olhos.",
+    "camera": "Parada.",
+    "luz": "L13",
+    "nota_luz": "",
+    "letra": "Só o logotipo. A frase anterior termina de apagar.",
+    "acao": "Desliza a mão no cabelo e olha para a câmera.",
+    "entrada": "Fusão de 25 quadros.",
+    "som": "Música; a frase acabou de sair.",
+    "cores": [
+     [
+      "#947551",
+      35
+     ],
+     [
+      "#5E4D35",
+      19
+     ],
+     [
+      "#9C8C6A",
+      16
+     ],
+     [
+      "#7A5A3D",
+      13
+     ],
+     [
+      "#7A6A4F",
+      12
+     ],
+     [
+      "#403626",
+      5
+     ]
+    ],
+    "preto": 44,
+    "branco": 150,
+    "imagens": [
+     "planos/fita-13-q456.jpg",
+     "planos/fita-13-q480.jpg",
+     "planos/fita-13-q496.jpg"
+    ]
+   },
+   {
+    "plano": 14,
+    "nome": "Renda",
+    "papel": "prova",
+    "quadro_inicial": 501,
+    "quadro_final": 567,
+    "inicio_s": 16.717,
+    "fim_s": 18.952,
+    "duracao_s": 2.236,
+    "tipo": "Primeiríssimo plano",
+    "enquadramento": "Boca no alto, roupa de renda à esquerda, cabelo à direita.",
+    "angulo": "Na altura do ombro.",
+    "camera": "Parada.",
+    "luz": "L13",
+    "nota_luz": "É o macro mais claro (branco em 215).",
+    "letra": "Frase de impacto 2, no centro.",
+    "acao": "Quase parado.",
+    "entrada": "Fusão de 19 quadros.",
+    "som": "Narração, uma frase.",
+    "cores": [
+     [
+      "#7C5D3F",
+      25
+     ],
+     [
+      "#9B7653",
+      19
+     ],
+     [
+      "#CABFA9",
+      14
+     ],
+     [
+      "#948267",
+      13
+     ],
+     [
+      "#796D57",
+      12
+     ],
+     [
+      "#B49F7F",
+      11
+     ]
+    ],
+    "preto": 55,
+    "branco": 215,
+    "imagens": [
+     "planos/fita-14-q508.jpg",
+     "planos/fita-14-q536.jpg",
+     "planos/fita-14-q560.jpg"
+    ]
+   },
+   {
+    "plano": 15,
+    "nome": "Boca e mão",
+    "papel": "clima",
+    "quadro_inicial": 568,
+    "quadro_final": 618,
+    "inicio_s": 18.952,
+    "fim_s": 20.654,
+    "duracao_s": 1.702,
+    "tipo": "Primeiríssimo plano",
+    "enquadramento": "Boca no terço da direita, mão embaixo à esquerda.",
+    "angulo": "Na altura da boca.",
+    "camera": "Parada.",
+    "luz": "L13",
+    "nota_luz": "Fios de luz na borda do cabelo.",
+    "letra": "Só o logotipo. A frase anterior termina de apagar.",
+    "acao": "Os dedos entram no cabelo.",
+    "entrada": "Fusão de 18 quadros.",
+    "som": "Música.",
+    "cores": [
+     [
+      "#8E6B4C",
+      42
+     ],
+     [
+      "#6D553B",
+      20
+     ],
+     [
+      "#B68C68",
+      13
+     ],
+     [
+      "#3A3A34",
+      9
+     ],
+     [
+      "#6F6655",
+      9
+     ],
+     [
+      "#9D8970",
+      8
+     ]
+    ],
+    "preto": 49,
+    "branco": 162,
+    "imagens": [
+     "planos/fita-15-q576.jpg",
+     "planos/fita-15-q595.jpg",
+     "planos/fita-15-q612.jpg"
+    ]
+   },
+   {
+    "plano": 16,
+    "nome": "Cabelo e brilho",
+    "papel": "prova",
+    "quadro_inicial": 619,
+    "quadro_final": 666,
+    "inicio_s": 20.654,
+    "fim_s": 22.256,
+    "duracao_s": 1.602,
+    "tipo": "Macro",
+    "enquadramento": "O cabelo enche tudo, em curvas.",
+    "angulo": "Na altura do cabelo.",
+    "camera": "Parada.",
+    "luz": "L13",
+    "nota_luz": "",
+    "letra": "Frase de impacto 3, no centro.",
+    "acao": "O cabelo escorre.",
+    "entrada": "Fusão de 23 quadros.",
+    "som": "Narração, uma frase.",
+    "cores": [
+     [
+      "#937853",
+      64
+     ],
+     [
+      "#776042",
+      19
+     ],
+     [
+      "#5D4A31",
+      12
+     ],
+     [
+      "#4A4337",
+      4
+     ],
+     [
+      "#C7BAA1",
+      2
+     ]
+    ],
+    "preto": 59,
+    "branco": 169,
+    "imagens": [
+     "planos/fita-16-q626.jpg",
+     "planos/fita-16-q645.jpg",
+     "planos/fita-16-q662.jpg"
+    ]
+   },
+   {
+    "plano": 17,
+    "nome": "Vento",
+    "papel": "clima",
+    "quadro_inicial": 667,
+    "quadro_final": 710,
+    "inicio_s": 22.256,
+    "fim_s": 23.724,
+    "duracao_s": 1.468,
+    "tipo": "Close",
+    "enquadramento": "Cabelo no ar, rosto embaixo, muito fundo escuro.",
+    "angulo": "De lado.",
+    "camera": "Parada.",
+    "luz": "L13",
+    "nota_luz": "Luz de cima e de trás; o fundo é o mais escuro dos macros.",
+    "letra": "Só o logotipo. A frase anterior termina de apagar.",
+    "acao": "O cabelo voa, em câmera lenta.",
+    "entrada": "Fusão de 17 quadros.",
+    "som": "Música.",
+    "cores": [
+     [
+      "#6A5C43",
+      42
+     ],
+     [
+      "#88795B",
+      21
+     ],
+     [
+      "#282A26",
+      19
+     ],
+     [
+      "#504532",
+      18
+     ]
+    ],
+    "preto": 35,
+    "branco": 133,
+    "imagens": [
+     "planos/fita-17-q674.jpg",
+     "planos/fita-17-q690.jpg",
+     "planos/fita-17-q706.jpg"
+    ]
+   },
+   {
+    "plano": 18,
+    "nome": "Boca e última frase",
+    "papel": "prova",
+    "quadro_inicial": 711,
+    "quadro_final": 797,
+    "inicio_s": 23.724,
+    "fim_s": 26.627,
+    "duracao_s": 2.903,
+    "tipo": "Primeiríssimo plano",
+    "enquadramento": "Boca à direita do centro; o texto desce para a base (y 80 a 88%).",
+    "angulo": "Na altura da boca.",
+    "camera": "Parada.",
+    "luz": "L13",
+    "nota_luz": "",
+    "letra": "Frase de impacto 4, embaixo à direita, com asterisco e linha miúda.",
+    "acao": "Quase parada.",
+    "entrada": "Fusão de 25 quadros.",
+    "som": "Narração, uma frase.",
+    "cores": [
+     [
+      "#645138",
+      41
+     ],
+     [
+      "#8A7655",
+      21
+     ],
+     [
+      "#4B4131",
+      15
+     ],
+     [
+      "#7E5B3E",
+      14
+     ],
+     [
+      "#A57A59",
+      8
+     ]
+    ],
+    "preto": 53,
+    "branco": 168,
+    "imagens": [
+     "planos/fita-18-q720.jpg",
+     "planos/fita-18-q745.jpg",
+     "planos/fita-18-q790.jpg"
+    ]
+   },
+   {
+    "plano": 19,
+    "nome": "Vitrine final",
+    "papel": "oferta",
+    "quadro_inicial": 798,
+    "quadro_final": 892,
+    "inicio_s": 26.627,
+    "fim_s": 29.796,
+    "duracao_s": 3.17,
+    "tipo": "Produto",
+    "enquadramento": "Quatro embalagens em linha, x 14 a 84%. Nome no topo.",
+    "angulo": "Frontal, um pouco de cima.",
+    "camera": "Parada.",
+    "luz": "L14",
+    "nota_luz": "",
+    "letra": "Nome gordo, etiqueta da loja embaixo à esquerda e selo estrelado à direita.",
+    "acao": "A etiqueta salta, o selo salta, a mão entra pela direita e pousa no pote.",
+    "entrada": "Corte seco.",
+    "som": "Narração: nome e piada final.",
+    "cores": [
+     [
+      "#605D57",
+      26
+     ],
+     [
+      "#CBBCB6",
+      24
+     ],
+     [
+      "#908882",
+      18
+     ],
+     [
+      "#8F5F2F",
+      15
+     ],
+     [
+      "#9C7958",
+      8
+     ],
+     [
+      "#DF8D4D",
+      5
+     ]
+    ],
+    "preto": 40,
+    "branco": 223,
+    "imagens": [
+     "planos/fita-19-q800.jpg",
+     "planos/fita-19-q846.jpg",
+     "planos/fita-19-q870.jpg"
+    ]
+   },
+   {
+    "plano": 20,
+    "nome": "Chuvisco final",
+    "papel": "chamada",
+    "quadro_inicial": 893,
+    "quadro_final": 899,
+    "inicio_s": 29.796,
+    "fim_s": 30.03,
+    "duracao_s": 0.234,
+    "tipo": "Tela cheia",
+    "enquadramento": "Sem moldura: o chuvisco enche o quadro.",
+    "angulo": "Frontal.",
+    "camera": "Parada.",
+    "luz": null,
+    "nota_luz": "Verde-escuro.",
+    "letra": "Nenhuma.",
+    "acao": "No primeiro quadro, a imagem velha ainda aparece embaixo.",
+    "entrada": "Troca de canal.",
+    "som": "Chiado fraco; o vídeo corta nele.",
+    "cores": [
+     [
+      "#273927",
+      89
+     ],
+     [
+      "#5A5D52",
+      6
+     ],
+     [
+      "#48422B",
+      5
+     ]
+    ],
+    "preto": 36,
+    "branco": 94,
+    "imagens": [
+     "planos/fita-20-q893.jpg",
+     "planos/fita-20-q895.jpg",
+     "planos/fita-20-q898.jpg"
+    ]
+   }
+  ]
+ },
+ "o_que_levar": {
+  "DISCO": [
+   "Cartela de uma cor, com o assunto no meio, abre e fecha o vídeo.",
+   "O objeto da cena vira porta para a cena seguinte.",
+   "O letreiro anda por cima dos cortes: a lista segue enquanto a imagem troca.",
+   "A mesma grade volta depois e fixa o nome."
+  ],
+  "LIMÃO": [
+   "Uma cor manda no cenário, na roupa e na luz.",
+   "Causa e efeito em cinco planos: limão no chão, escorregão, voo, queda e reação.",
+   "Só dois movimentos de câmera, cada um numa virada.",
+   "A sombra chega 7 quadros antes do objeto e cria expectativa.",
+   "O título da abertura volta no fim."
+  ],
+  "FITA": [
+   "A TV é o palco. Dentro dela a imagem falha, liga e troca de canal.",
+   "Silêncio e clique antes da voz.",
+   "O aviso sério com texto de brincadeira segura 3,3 s sem nada se mexer.",
+   "Uma frase por imagem, no mesmo lugar da tela.",
+   "O chuvisco do fim emenda com o começo."
+  ]
+ },
+ "limites": [
+  "Medido: tempos, tamanhos, posições, cores, volume, altura da voz, curvas de movimento e contorno da TV. Vem dos próprios arquivos.",
+  "Leitura minha: tipo de lente, ângulo em graus, posição das luzes e nome dos papéis de cada plano. Está marcado como leitura quando o número é aproximado.",
+  "As fontes originais não foram identificadas. As fontes livres são parecidas, não iguais.",
+  "A skill juntou alguns planos (cronômetro com zoom; busto com a TV ligando). A lista de 51 foi conferida quadro a quadro.",
+  "A skill viu câmera andando em 65% do DISCO, 83% do LIMÃO e 31% da FITA. O que se move é o corpo. Em 11 planos filmados deu para medir o fundo, e ele não saiu do lugar (no máximo 1 pixel). Nos outros, com fundo liso ou desfocado, câmera parada é leitura.",
+  "A skill também marcou como 3D sete planos que são filmados (os pés, o voo, a queda, os restos no chão, o videocassete, o vento e a boca). Fiquei com a imagem.",
+  "A altura da voz do DISCO pode variar uma oitava entre medidores. Use “grave” como guia."
+ ],
+ "fica_nos_videos_de_referencia": [
+  "Rosto, nome, voz e coreografia da artista.",
+  "Marcas, logotipos, embalagens e música dos comerciais.",
+  "O coração e o batom, que são sinais dela. O canal precisa da própria forma.",
+  "Os textos dos anúncios."
+ ]
+}

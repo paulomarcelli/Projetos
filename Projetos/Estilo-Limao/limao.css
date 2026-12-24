@@ -1,0 +1,123 @@
+/* Estilo Limão: cores, letras, cenários e textura de TV para reusar em qualquer projeto.
+   As cores e os tempos vêm do guia Style 80s (Projetos/Starlet/docs/style-80s). */
+@font-face { font-family: "Limao Neon"; src: url("./fontes/damion.woff2"); font-display: swap; }
+@font-face { font-family: "Limao Nome"; src: url("./fontes/fraunces.ttf"); font-display: swap; }
+@font-face { font-family: "Limao Texto"; src: url("./fontes/dm-sans.woff2"); font-display: swap; }
+
+:root {
+  /* cor: um amarelo só manda na página inteira */
+  --lm-creme: #f6eccb;      /* papel e letra clara */
+  --lm-parede: #eedfae;     /* parede da cozinha */
+  --lm-piso-claro: #f0e2b8; /* casa clara do xadrez */
+  --lm-mostarda: #d9ac4a;   /* casa escura do xadrez */
+  --lm-manteiga: #fde9b2;   /* cartela final */
+  --lm-limao: #ffcb29;      /* a fruta, só em detalhe */
+  --lm-caramelo: #7a4f25;   /* letra secundária */
+  --lm-tinta: #3a2114;      /* texto */
+  --lm-cereja: #a42420;     /* o único vermelho: nome de projeto e botão */
+  --lm-forno: #1f1e21;      /* o plano escuro */
+  --lm-oliva: #756f5a;      /* sombra do neon */
+  --lm-neon: #fffbe0;
+
+  --lm-letra-neon: "Limao Neon", cursive;
+  --lm-letra-nome: "Limao Nome", Georgia, serif;
+  --lm-letra: "Limao Texto", system-ui, sans-serif;
+  --lm-letra-fita: ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace;
+
+  /* tempo, em quadros de 1/30 s como no guia */
+  --lm-neon-tempo: 1.13s;   /* 34 quadros */
+  --lm-titulo-tempo: .53s;  /* 16 quadros */
+  --lm-cor-tempo: 1.4s;     /* 42 quadros */
+}
+
+/* ---------- cenários ---------- */
+.lm-parede {
+  background-color: var(--lm-parede);
+  background-image: url("./parede.svg"), linear-gradient(105deg, #fff6d299, transparent 45%, #c79a3b40);
+  background-size: 150px 150px, cover;
+}
+.lm-forno { background: radial-gradient(ellipse at 50% 38%, #3b332a, var(--lm-forno) 68%); color: var(--lm-creme); }
+
+/* piso xadrez visto de cima, a uns 40 graus; precisa de um filho .lm-piso__plano */
+.lm-piso { position: absolute; inset: 0; overflow: hidden; perspective: 1100px; background: var(--lm-mostarda); }
+.lm-piso__plano {
+  position: absolute; left: 50%; top: 50%; width: 9600px; height: 9600px; margin: -4800px;
+  background: conic-gradient(var(--lm-mostarda) 25%, var(--lm-piso-claro) 0 50%, var(--lm-mostarda) 0 75%, var(--lm-piso-claro) 0) 0 0 / var(--lm-casa, 400px) var(--lm-casa, 400px);
+  transform: rotateX(50deg) rotateZ(45deg);
+}
+.lm-piso::after { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse at 42% 40%, #fff3c447, transparent 50%, #6b451b66); }
+
+/* a cor chega: o cenário começa cinza e fica amarelo depois do neon */
+.lm-cor-chega { animation: lm-cor var(--lm-cor-tempo) 1.2s ease-in-out both; }
+@keyframes lm-cor { from { filter: grayscale(1) brightness(.97); } to { filter: grayscale(0); } }
+
+/* ---------- letra ---------- */
+.lm-titulo {
+  font: 400 1em/.86 var(--lm-letra-neon); color: var(--lm-neon); letter-spacing: -.01em;
+  text-shadow: .012em .014em 0 var(--lm-oliva), .024em .028em 0 #665f49, .036em .042em 0 #514a37, .046em .054em 0 #40392a, .07em .085em .04em #2e281a80;
+}
+.lm-nome { font-family: var(--lm-letra-nome); font-weight: 400; letter-spacing: -.03em; line-height: 1; color: var(--lm-cereja); }
+.lm-miuda { font: 800 .8125rem/1.3 var(--lm-letra); text-transform: uppercase; letter-spacing: .11em; }
+
+/* ---------- neon em forma de limão ---------- */
+.lm-neon { overflow: visible; fill: none; stroke: var(--lm-neon); stroke-width: 11; stroke-linecap: round; stroke-linejoin: round;
+  filter: drop-shadow(0 0 4px #fff3a0) drop-shadow(0 0 13px #ffd94f) drop-shadow(5px 9px 2px #5d4a21a6); }
+.lm-neon path { stroke-dasharray: 1; stroke-dashoffset: 0; }
+.lm-abre .lm-neon path { animation: lm-risco var(--lm-neon-tempo) .15s cubic-bezier(.5, .1, .4, 1) both; }
+.lm-abre .lm-neon path + path { animation-delay: 1s; animation-duration: .4s; }
+.lm-abre .lm-titulo { animation: lm-escreve var(--lm-titulo-tempo) .85s ease-out both; }
+@keyframes lm-risco { from { stroke-dashoffset: 1; opacity: 0; } 4% { opacity: 1; } to { stroke-dashoffset: 0; } }
+@keyframes lm-escreve { from { clip-path: inset(-30% 100% -30% -10%); } to { clip-path: inset(-30% -10% -30% -10%); } }
+
+/* ---------- peças ---------- */
+.lm-botao {
+  display: inline-flex; align-items: center; gap: .7em; min-height: 48px; padding: .7em 1.5em; border: 0; border-radius: 8px; cursor: pointer;
+  font: 700 1.0625rem/1.2 var(--lm-letra); text-decoration: none; color: var(--lm-creme); background: var(--lm-cereja);
+  box-shadow: 4px 5px 0 #5f1713; transition: transform .16s ease-out, box-shadow .16s ease-out;
+}
+.lm-botao:hover { transform: translate(2px, 2px); box-shadow: 2px 3px 0 #5f1713; }
+.lm-botao:active { transform: translate(4px, 5px); box-shadow: 0 0 0 #5f1713; }
+.lm-botao--claro { color: var(--lm-tinta); background: var(--lm-manteiga); box-shadow: 4px 5px 0 #7a4f2599; }
+.lm-botao--claro:hover { box-shadow: 2px 3px 0 #7a4f2599; }
+
+.lm-selo { position: relative; display: grid; place-items: center; width: 130px; aspect-ratio: 1; padding: 0; border: 0; background: none; cursor: pointer;
+  font: 700 1rem/1.08 var(--lm-letra-nome); text-align: center; color: var(--lm-tinta); transform: rotate(11deg); transition: transform .2s cubic-bezier(.3, 1.8, .5, 1); }
+.lm-selo::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--lm-manteiga); clip-path: var(--lm-estrela); }
+.lm-selo { isolation: isolate; }
+.lm-selo:hover { transform: rotate(5deg) scale(1.08); }
+
+/* foto de projeto com a borda preta redonda do filme */
+.lm-quadro { position: relative; overflow: hidden; background: #15130f; border-radius: 14px; }
+.lm-quadro img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 18px; border: 5px solid #15130f; filter: sepia(.14) saturate(1.05) contrast(.94); }
+
+/* TV de tubo: .lm-tv > .lm-tv__tela (img, canvas) + img.lm-tv__moldura */
+.lm-tv { position: relative; display: block; aspect-ratio: 4 / 3; isolation: isolate; }
+.lm-tv__tela { position: absolute; inset: 6.4% 6.6%; overflow: hidden; background: #2b332b; }
+.lm-tv__tela > * { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; }
+.lm-tv__tela > img { filter: blur(.35px) saturate(1.1) contrast(.95) brightness(1.05); }
+.lm-tv__tela::after { content: ""; position: absolute; inset: 0; z-index: 3; pointer-events: none;
+  background: repeating-linear-gradient(#0b0f1240 0 1px, transparent 1px 4px), radial-gradient(ellipse, transparent 52%, #05080a8c); }
+.lm-tv__moldura { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 4; pointer-events: none; }
+.lm-tv.sem-sinal .lm-tv__tela > img { opacity: 0; }
+.lm-tv.sem-sinal .lm-tv__tela { background: linear-gradient(#0342fb, #015fff); }
+
+/* ---------- a fita: borda do tubo, grão, linhas e faixa de tracking ---------- */
+.lm-vhs { position: fixed; inset: 0; z-index: 90; pointer-events: none; overflow: hidden; border-radius: clamp(14px, 2.2vw, 30px); box-shadow: 0 0 0 60px #15130f, inset 0 0 0 2px #15130f, inset 0 0 9vmax #3a21142e; }
+.lm-vhs::before { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(#3b260f17 0 1px, transparent 1px 4px); }
+.lm-vhs__grao { position: absolute; inset: -128px; opacity: .1; mix-blend-mode: soft-light; background-size: 256px 256px; animation: lm-grao .5s steps(1) infinite; }
+.lm-vhs__faixa { position: absolute; left: 0; right: 0; top: -14%; height: 12%; opacity: 0;
+  background: linear-gradient(transparent, #fffbe012 30%, #fffbe03d 47%, #6fd2e22e 50%, #e0644a22 54%, transparent);
+  backdrop-filter: saturate(1.6) hue-rotate(-8deg); animation: lm-faixa 11s 5s linear infinite; }
+@keyframes lm-grao { 0% { transform: none; } 20% { transform: translate(61px, -43px); } 40% { transform: translate(-87px, 29px); } 60% { transform: translate(33px, 97px); } 80% { transform: translate(-49px, -71px); } }
+@keyframes lm-faixa { 0% { transform: none; opacity: .7; } 24%, 100% { transform: translateY(115vh); opacity: .7; } }
+
+/* a cor que escorre para o lado, só na letra grande */
+.lm-escorre { --lm-c: .013em; }
+html:not(.sem-vhs) .lm-escorre { text-shadow: calc(var(--lm-c) * -1) 0 #1c9db066, var(--lm-c) 0 #ff7a3a80; }
+
+.sem-vhs .lm-vhs__grao, .sem-vhs .lm-vhs__faixa, .sem-vhs .lm-vhs::before { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .lm-cor-chega, .lm-abre .lm-neon path, .lm-abre .lm-titulo, .lm-vhs__grao, .lm-vhs__faixa { animation: none; }
+  .lm-botao, .lm-selo { transition: none; }
+}

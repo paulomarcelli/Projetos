@@ -1,8 +1,11 @@
 import './limao.css'
+import { ligarVHS, limaoNeon, trocarCanal } from '../../Estilo-Limao/limao.js'
+import moldura from '../../Estilo-Limao/tv.png'
 import { projetos, filtros } from './data/projetos.js'
 import { casos } from './data/casos.js'
 
 const github = 'https://github.com/paulomarcelli'
+const substack = 'https://paulomarcelli.substack.com/'
 const email = 'paulosvlla@yahoo.com'
 const linkedin = 'https://www.linkedin.com/in/paulo-marcelli-06a7bb304/'
 const starlet = {cliente:'Starlet', disciplina:'Retrospectivas musicais', foto:'trabalhos/i-starlet.webp', link:github+'/Projetos/tree/main/Projetos/Starlet', filtro:'apps'}
@@ -14,83 +17,109 @@ const canais = [
   ...casos
 ]
 const el = id => document.getElementById(id)
-const estrela = '<svg aria-hidden="true" viewBox="0 0 48 64"><path fill="currentColor" d="M24 0C26 25 30 29 48 32C30 35 26 39 24 64C22 39 18 35 0 32C18 29 22 25 24 0"/></svg>'
-const selo = '<img class="fruit" src="./favicon.svg" alt="">'
-const categorias = [...filtros,{id:'apps',nome:'Apps'}]
-const trilha = ['Sites','Aplicativos','Inteligência artificial','Jogos','Animações 3D']
-const nav = '<a href="#projetos">Projetos</a><a href="#sobre">Sobre</a><a class="pill" href="#contato">Contato <span aria-hidden="true"></span></a>'
+const categorias = [...filtros, { id: 'apps', nome: 'Apps' }]
+const piso = '<div class="lm-piso"><div class="lm-piso__plano"></div></div>'
 el('app').innerHTML = `
-<div class="opening" id="topo">
-<header class="wrap"><a class="logo" href="#topo" aria-label="Paulo Marcelli, início">${selo}Paulo M.</a><nav>${nav}</nav></header>
-<main class="wrap">
-  <div class="intro">
-    <div class="eyebrow"><i></i> Desenvolvedor criativo</div>
-    <h1>Paulo<br>Marcelli${estrela}</h1>
-    <p>Crio sites, jogos e aplicativos com inteligência artificial em São Paulo.</p>
-    <a class="pill" href="#projetos">Ver projetos <span aria-hidden="true"></span></a>
+<section class="abertura lm-abre" id="topo">
+  ${piso.replace('"lm-piso"', '"lm-piso lm-cor-chega"')}
+  <header class="topo larg"><a class="marca" href="#topo" aria-label="Paulo Marcelli, início"><img src="./favicon.svg" alt="">Paulo M.</a>
+    <nav><a href="#projetos">Projetos</a><a href="#sobre">Sobre</a><a href="#contato">Contato</a></nav></header>
+  <main class="cartela">
+    <div class="letreiro">${limaoNeon}<h1 class="lm-titulo">Paulo <span>Marcelli</span></h1><div class="lm-miuda">Desenvolvedor criativo</div></div>
+    <p class="resumo depois">Crio sites, jogos e aplicativos com inteligência artificial em São Paulo.</p>
+    <div class="acoes depois"><a class="lm-botao" href="#projetos">Ver projetos</a><a class="lm-botao lm-botao--claro" href="${github}">GitHub</a></div>
+  </main>
+</section>
+<section class="cozinha lm-parede" id="sobre">
+  <div class="balcao"></div>
+  <div class="larg">
+    <div class="texto"><h2 class="lm-nome lm-escorre">Oi, sou o Paulo.</h2>
+      <p>Estudo Análise e Desenvolvimento de Sistemas na FECAP e atendo clientes da Europa em português, inglês e espanhol.</p>
+      <p>Gosto de entender como as pessoas encontram uma resposta. Na F.R.E.Y.A., isso significa mostrar a fonte de cada previsão. No Estúdio 80, significa sugerir uma estética a partir das cores da própria foto.</p>
+      <p><a href="?versao=tunel">Explorar o portfólio em 3D</a></p></div>
+    <div class="micro"><img src="./limao/computador.webp" width="1100" height="985" alt="Computador bege com um sorriso de pixels, limões e um disquete vermelho"></div>
   </div>
-  <a class="micro" href="#projetos" aria-label="Conhecer os projetos de Paulo">
-   <img fetchpriority="high" src="./limao/micro.webp" alt="Computador bege com um sorriso de pixels, limões e um disquete vermelho">
-   ${estrela}${estrela}
-  </a>
-</main></div>
-<div class="tape" aria-hidden="true">${Array.from({length:5},()=>'<div>'+trilha.map(s=>estrela+s).join('')+'</div>').join('')}</div>
-<section id="projetos" class="wrap feature">
- <div class="monitor">
-  <a id="tvLink"><img id="projectImage" alt=""><img class="frame" src="./limao/tv.png" alt=""><b id="channel"></b></a>
-  <div class="controls"><button id="prev" aria-label="Canal anterior">←</button><div id="buttons"></div><button id="next" aria-label="Próximo canal">→</button></div>
- </div>
- <div class="info" aria-live="polite">
-  <div class="eyebrow"><i></i> No ar &nbsp; / &nbsp; Projeto em destaque</div>
-  <h2 id="projectName"></h2><p id="description"></p>
-  <a class="pill" id="visit"></a>
- </div>
 </section>
-<section class="wrap catalog" id="indice">
- <h2>Outros canais</h2>
- <div id="filters" aria-label="Filtrar projetos">${categorias.map(f=>`<button data-filter="${f.id}">${f.nome}</button>`).join('')}</div>
- <div id="grid">${trabalhos.map((p,i)=>`<a href="${p.link}" data-category="${p.filtro}" class="work"><img loading="lazy" src="./${p.foto}" alt=""><div><small>${String(i+1).padStart(2,'0')} / ${p.disciplina}</small><h3>${p.cliente} <span aria-hidden="true"></span></h3></div></a>`).join('')}</div>
+<section class="noar lm-forno" id="projetos">
+  <div class="larg">
+    <div class="aparelho">
+      <a class="lm-tv" id="tv"><span class="lm-tv__tela"><img id="tvFoto" alt=""></span><img class="lm-tv__moldura" src="${moldura}" alt=""><b id="canal" aria-hidden="true"></b></a>
+      <button class="lm-selo" id="proximo">Troque<br>de canal</button>
+      <div class="botoes" id="botoes"></div>
+    </div>
+    <div class="info" aria-live="polite"><h2 class="lm-nome lm-escorre" id="nome"></h2><p id="resumo"></p><a class="lm-botao" id="abrir"></a></div>
+  </div>
 </section>
-<section id="sobre"><div class="wrap bio"><div><div class="eyebrow">São Paulo, SP &nbsp; ✦ &nbsp; Brasil</div><h2>Oi, sou o Paulo.</h2>${selo}</div>
- <div><p>Estudo Análise e Desenvolvimento de Sistemas na FECAP e atendo clientes da Europa em português, inglês e espanhol.</p>
- <p>Gosto de entender como as pessoas encontram uma resposta. Na F.R.E.Y.A., isso significa mostrar a fonte de cada previsão. No Estúdio 80, significa sugerir uma estética a partir das cores da própria foto.</p>
- <a href="?versao=tunel">Explorar o portfólio em 3D ↗</a></div></div></section>
-<footer id="contato"><div class="wrap"><div class="eyebrow">Contato</div>
-<h2>Vamos conversar?</h2>
-<a class="pill" href="mailto:${email}">${email} <span aria-hidden="true"></span></a>
-<div class="bottom"><a href="${github}">GitHub ↗</a><a href="${linkedin}">LinkedIn ↗</a><a href="https://paulomarcelli.substack.com/">Substack ↗</a><a href="#topo">Topo ↑</a></div>
-</div></footer>`
-let atual=0
-const botoes = canais.map((p,i)=>{
-  const b=document.createElement('button')
-  b.ariaLabel='Canal '+(i+1)+' · '+p.cliente
-  b.textContent=String(i+1).padStart(2,'0')
-  b.onclick=()=>trocar(i)
-  el('buttons').append(b)
+<section class="prateleira" id="indice"><div class="larg">
+  <div class="prateleira__topo"><h2 class="lm-nome lm-escorre">Outros canais</h2>
+    <div id="filtros" role="group" aria-label="Filtrar projetos">${categorias.map(f => `<button data-filtro="${f.id}">${f.nome}</button>`).join('')}</div></div>
+  <div id="grade">${trabalhos.map(p => `<a href="${p.link}" data-tipo="${p.filtro}" class="fita"><div class="lm-quadro"><img loading="lazy" src="./${p.foto}" alt=""></div><h3 class="lm-nome">${p.cliente}</h3><p>${p.disciplina}</p></a>`).join('')}</div>
+</div></section>
+<footer class="final" id="contato">${piso}
+  <div class="letreiro">${limaoNeon}<h2 class="lm-titulo">Vamos <span>conversar?</span></h2></div>
+  <div class="acoes"><a class="lm-botao" href="mailto:${email}">${email}</a><a class="lm-botao lm-botao--claro" href="${linkedin}">LinkedIn</a><a class="lm-botao lm-botao--claro" href="${github}">GitHub</a><a class="lm-botao lm-botao--claro" href="${substack}">Substack</a></div>
+  <div class="creditos larg"><p>Visual inspirado nos comerciais dos anos 80 e no Lemon Pie, de Sabrina Carpenter.</p></div>
+</footer>
+<div class="visor"><span id="tempo" aria-hidden="true"></span><button id="vhs"></button></div>`
+ligarVHS()
+
+const raiz = document.documentElement
+function textura(ligada) {
+  raiz.classList.toggle('sem-vhs', !ligada)
+  el('vhs').textContent = ligada ? 'Desligar VHS' : 'Ligar VHS'
+  try { localStorage.setItem('vhs', ligada ? '1' : '0') } catch {}
+}
+let ligada = true
+try { ligada = localStorage.getItem('vhs') !== '0' } catch {}
+textura(ligada)
+el('vhs').onclick = () => textura(raiz.classList.contains('sem-vhs'))
+
+// a página é um comercial de 30 segundos: descer toca, subir rebobina
+let ultimo = scrollY, sentido = '► PLAY', pausa
+function visor() {
+  const s = Math.min(1, scrollY / Math.max(1, raiz.scrollHeight - innerHeight)) * 30
+  el('tempo').textContent = `${sentido} 0:${String(Math.floor(s)).padStart(2, '0')}:${String(Math.floor(s % 1 * 30)).padStart(2, '0')}`
+}
+addEventListener('scroll', () => {
+  if (scrollY !== ultimo) sentido = scrollY < ultimo ? '◄◄ REW' : '► PLAY'
+  ultimo = scrollY
+  visor()
+  clearTimeout(pausa)
+  pausa = setTimeout(() => { sentido = '❚❚ PAUSE'; visor() }, 900)
+}, { passive: true })
+visor()
+
+let atual = 0
+const botoes = canais.map((p, i) => {
+  const b = document.createElement('button')
+  b.ariaLabel = 'Canal ' + (i + 1) + ' · ' + p.cliente
+  b.textContent = i + 1
+  b.onclick = () => trocar(i)
+  el('botoes').append(b)
+  new Image().src = './' + p.foto
   return b
 })
-function trocar(i){
-  atual=(i+canais.length)%canais.length
-  const p=canais[atual]
-  el('projectImage').src='./'+p.foto
-  el('projectImage').alt='Prévia de '+p.cliente
-  el('channel').textContent='CH '+botoes[atual].textContent
-  el('projectName').textContent=p.cliente
-  el('description').textContent=p.resumo
-  el('visit').href=el('tvLink').href=p.link
-  el('visit').innerHTML=p.acao+' <span aria-hidden="true"></span>'
-  botoes.forEach((b,j)=>b.setAttribute('aria-pressed',j===atual))
-  if(!matchMedia('(prefers-reduced-motion: reduce)').matches)
-    el('projectImage').animate([{opacity:.05,transform:'scaleY(.03)'},{opacity:1,transform:'scaleY(1)'}],280)
+function mostrar(i) {
+  atual = (i + canais.length) % canais.length
+  const p = canais[atual]
+  el('tvFoto').src = './' + p.foto
+  el('tvFoto').alt = 'Prévia de ' + p.cliente
+  el('canal').textContent = 'CH ' + String(atual + 1).padStart(2, '0')
+  el('nome').textContent = p.cliente
+  el('resumo').textContent = p.resumo
+  el('abrir').href = el('tv').href = p.link
+  el('abrir').textContent = p.acao
+  botoes.forEach((b, j) => b.setAttribute('aria-pressed', j === atual))
 }
-el('prev').onclick=()=>trocar(atual-1)
-el('next').onclick=()=>trocar(atual+1)
-trocar(0)
-const filtrosUI=[...el('filters').children]
-for(const b of filtrosUI)b.onclick=()=>{
-  const id=b.dataset.filter
-  for(const btn of filtrosUI)btn.setAttribute('aria-pressed',b===btn)
-  for(const a of el('grid').children)a.hidden=id!=='todos'&&id!==a.dataset.category
+const trocar = i => trocarCanal(el('tv'), () => mostrar(i))
+el('proximo').onclick = () => trocar(atual + 1)
+mostrar(0)
+
+const filtrosUI = [...el('filtros').children]
+for (const b of filtrosUI) b.onclick = () => {
+  const id = b.dataset.filtro
+  for (const x of filtrosUI) x.setAttribute('aria-pressed', b === x)
+  for (const a of el('grade').children) a.hidden = id !== 'todos' && id !== a.dataset.tipo
 }
 filtrosUI[0].click()
-if(['#sobre','#contato','#indice','#projetos'].includes(location.hash))document.querySelector(location.hash).scrollIntoView({behavior:'instant'})
+if (['#sobre', '#contato', '#indice', '#projetos'].includes(location.hash)) document.querySelector(location.hash).scrollIntoView({ behavior: 'instant' })

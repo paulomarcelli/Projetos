@@ -36,9 +36,9 @@ Os sites são publicados sozinhos no GitHub Pages a cada atualização na `main`
 <table>
   <tr>
     <td width="50%" valign="top">
-      <a href="https://paulomarcelli.github.io/Projetos/Projetos/Portfolio/"><img src="docs/capas/portfolio.webp" alt="Portfólio de Paulo Marcelli com computador antigo e limões sobre fundo amarelo"></a>
+      <a href="https://paulomarcelli.github.io/Projetos/Projetos/Portfolio/"><img src="docs/capas/portfolio.webp" alt="Portfólio com piso xadrez amarelo e o nome Paulo Marcelli em neon dentro de um limão"></a>
       <h3>🍋 Portfólio</h3>
-      Uma TV de tubo para explorar meus projetos, com seis canais, textura VHS e uma versão alternativa em 3D.<br>
+      Um comercial dos anos 80 em cinco planos: piso xadrez, neon, TV de tubo com seis canais e textura VHS. Usa o meu <a href="Projetos/Estilo-Limao">Estilo Limão</a>.<br>
       <sub>Vite · Three.js · GSAP · JavaScript</sub><br><br>
       <a href="https://paulomarcelli.github.io/Projetos/Projetos/Portfolio/"><b>Abrir o portfólio ↗</b></a> · <a href="Projetos/Portfolio">Código</a>
     </td>

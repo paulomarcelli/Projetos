@@ -1,12 +1,24 @@
 # 🍋 Paulo Marcelli · Edição Limão
 
-[![Portfólio em amarelo-limão e vermelho-cereja](../../docs/capas/portfolio.webp)](https://paulomarcelli.github.io/Projetos/Projetos/Portfolio/)
+[![Portfólio com piso xadrez amarelo e o nome em neon dentro de um limão](../../docs/capas/portfolio.webp)](https://paulomarcelli.github.io/Projetos/Projetos/Portfolio/)
 
 [Abrir o portfólio](https://paulomarcelli.github.io/Projetos/Projetos/Portfolio/) · [Entrar no túnel 3D](https://paulomarcelli.github.io/Projetos/Projetos/Portfolio/?versao=tunel)
 
-A abertura combina uma fotografia de estúdio gerada com IA, letreiros de época e textura VHS. Selecione um dos seis canais na TV ou filtre os 13 projetos no catálogo. A moldura de tubo vem do [guia Style 80s](../Starlet/docs/style-80s/). O site acompanha a preferência do dispositivo por movimento reduzido.
+A página é montada como um comercial dos anos 80, em cinco planos:
 
-O arquivo `src/entrada.js` carrega a edição Limão por padrão e preserva a experiência em Three.js no parâmetro `?versao=tunel`. O novo visual usa `src/limao.js` e `src/limao.css`. Os recursos locais e as licenças de Fraunces, DM Sans e Allura estão em `public/limao/`.
+| Plano | O que acontece |
+|---|---|
+| **Abertura** | o piso começa cinza, um limão de neon se desenha, o nome se escreve e a cor chega |
+| **Sobre** | o computador com limões no balcão da cozinha |
+| **No ar** | uma TV de tubo com seis projetos; trocar de canal passa por chuvisco e tela azul |
+| **Outros canais** | os 13 projetos, com filtro |
+| **Contato** | a cartela final repete a abertura |
+
+O contador no canto trata a página como uma fita de 30 segundos: descer toca, subir rebobina. O botão ao lado desliga a textura VHS e lembra da escolha. Quem pede menos movimento no aparelho vê tudo parado.
+
+As cores, as letras e as peças vêm do [Estilo Limão](../Estilo-Limao/), feito para ser usado em outros projetos. A referência é o comercial Lemon Pie, de Sabrina Carpenter, estudado no [guia Style 80s](../Starlet/docs/style-80s/). O computador é uma imagem gerada com IA.
+
+O arquivo `src/entrada.js` abre esta edição por padrão e guarda a experiência em Three.js no parâmetro `?versao=tunel`. O visual novo usa `src/limao.js` e `src/limao.css`.
 
 ## Versão 3D · Seções
 

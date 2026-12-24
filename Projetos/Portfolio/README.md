@@ -1,25 +1,14 @@
-<div align="center">
+# 🍋 Paulo Marcelli · Edição Limão
 
-# 🌀 Portfólio · Paulo Marcelli
+[![Portfólio em amarelo-limão e vermelho-cereja](../../docs/capas/portfolio.webp)](https://paulomarcelli.github.io/Projetos/Projetos/Portfolio/)
 
-**Sites e inteligência artificial que mostram de onde vem cada resposta.**
+[Abrir o portfólio](https://paulomarcelli.github.io/Projetos/Projetos/Portfolio/) · [Entrar no túnel 3D](https://paulomarcelli.github.io/Projetos/Projetos/Portfolio/?versao=tunel)
 
-Um portfólio em que o scroll leva para dentro de um túnel com as telas dos meus projetos: quando a câmera chega perto de um destaque, a tela sai da parede, cobre a página e vira a abertura do case.
+A abertura combina uma fotografia de estúdio gerada com IA, letreiros de época e textura VHS. Selecione um dos seis canais na TV ou filtre os 13 projetos no catálogo. A moldura de tubo vem do [guia Style 80s](../Starlet/docs/style-80s/). O site acompanha a preferência do dispositivo por movimento reduzido.
 
-[![Abrir o portfólio](https://img.shields.io/badge/ABRIR_O_PORTF%C3%93LIO-0e0e0f?style=for-the-badge&logo=githubpages&logoColor=c8102e)](https://paulomarcelli.github.io/Projetos/Projetos/Portfolio/)
+O arquivo `src/entrada.js` carrega a edição Limão por padrão e preserva a experiência em Three.js no parâmetro `?versao=tunel`. O novo visual usa `src/limao.js` e `src/limao.css`. Os recursos locais e as licenças de Fraunces, DM Sans e Allura estão em `public/limao/`.
 
-![HTML5](https://img.shields.io/badge/HTML5-0e0e0f?style=flat-square&logo=html5&logoColor=c8102e)
-![CSS3](https://img.shields.io/badge/CSS3-0e0e0f?style=flat-square&logo=css3&logoColor=c8102e)
-![JavaScript](https://img.shields.io/badge/JavaScript-0e0e0f?style=flat-square&logo=javascript&logoColor=c8102e)
-![Vite](https://img.shields.io/badge/Vite-0e0e0f?style=flat-square&logo=vite&logoColor=c8102e)
-![Three.js](https://img.shields.io/badge/Three.js-0e0e0f?style=flat-square&logo=threedotjs&logoColor=c8102e)
-![GSAP](https://img.shields.io/badge/GSAP-0e0e0f?style=flat-square&logo=greensock&logoColor=c8102e)
-
-</div>
-
-<br>
-
-## ✨ As seções
+## Versão 3D · Seções
 
 | Seção | O que mostra |
 |---|---|

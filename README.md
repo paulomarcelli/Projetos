@@ -1,44 +1,44 @@
 <div align="center">
 
-<img src="docs/caos/banner.svg" alt="Projetos: sites, landing pages, jogos e IA" width="100%" />
+<img src="docs/limao/banner.webp" alt="Projetos: sites, landing pages, jogos e IA" width="100%" />
 
 **Meu portfólio de desenvolvimento num lugar só: sites, landing pages animadas, jogos e IA.**
 
 Cada projeto tem a própria pasta, README e instruções de uso.<br>
 Os sites são publicados sozinhos no GitHub Pages a cada atualização na `main`.
 
-[![Abrir o portfólio](https://img.shields.io/badge/ABRIR_O_PORTF%C3%93LIO-0a0204?style=for-the-badge&logo=githubpages&logoColor=ff1f3d)](https://paulomarcelli.github.io/Projetos/Projetos/Portfolio/)
-[![Perfil](https://img.shields.io/badge/PERFIL-0a0204?style=for-the-badge&logo=github&logoColor=ff1f3d)](https://github.com/paulomarcelli)
+[![Abrir o portfólio](https://img.shields.io/badge/ABRIR_O_PORTF%C3%93LIO-85231e?style=for-the-badge&logo=githubpages&logoColor=ffea92)](https://paulomarcelli.github.io/Projetos/Projetos/Portfolio/)
+[![Perfil](https://img.shields.io/badge/PERFIL-85231e?style=for-the-badge&logo=github&logoColor=ffea92)](https://github.com/paulomarcelli)
 
-![HTML5](https://img.shields.io/badge/HTML5-1a0508?style=flat-square&logo=html5&logoColor=ff1f3d&labelColor=0a0204)
-![CSS3](https://img.shields.io/badge/CSS3-1a0508?style=flat-square&logo=css3&logoColor=ff1f3d&labelColor=0a0204)
-![JavaScript](https://img.shields.io/badge/JavaScript-1a0508?style=flat-square&logo=javascript&logoColor=ff1f3d&labelColor=0a0204)
-![Three.js](https://img.shields.io/badge/Three.js-1a0508?style=flat-square&logo=threedotjs&logoColor=ff1f3d&labelColor=0a0204)
-![GSAP](https://img.shields.io/badge/GSAP-1a0508?style=flat-square&logo=greensock&logoColor=ff1f3d&labelColor=0a0204)
-![Vite](https://img.shields.io/badge/Vite-1a0508?style=flat-square&logo=vite&logoColor=ff1f3d&labelColor=0a0204)
-![Phaser](https://img.shields.io/badge/Phaser_3-1a0508?style=flat-square&labelColor=0a0204)
-![Godot](https://img.shields.io/badge/Godot-1a0508?style=flat-square&logo=godotengine&logoColor=ff1f3d&labelColor=0a0204)
-![React](https://img.shields.io/badge/React-1a0508?style=flat-square&logo=react&logoColor=ff1f3d&labelColor=0a0204)
-![TypeScript](https://img.shields.io/badge/TypeScript-1a0508?style=flat-square&logo=typescript&logoColor=ff1f3d&labelColor=0a0204)
-![Python](https://img.shields.io/badge/Python-1a0508?style=flat-square&logo=python&logoColor=ff1f3d&labelColor=0a0204)
-![FastAPI](https://img.shields.io/badge/FastAPI-1a0508?style=flat-square&logo=fastapi&logoColor=ff1f3d&labelColor=0a0204)
-![Neo4j](https://img.shields.io/badge/Neo4j-1a0508?style=flat-square&logo=neo4j&logoColor=ff1f3d&labelColor=0a0204)
-![Gemini](https://img.shields.io/badge/Gemini_API-1a0508?style=flat-square&logo=google&logoColor=ff1f3d&labelColor=0a0204)
+![HTML5](https://img.shields.io/badge/HTML5-a52b22?style=flat-square&logo=html5&logoColor=ffea92&labelColor=85231e)
+![CSS3](https://img.shields.io/badge/CSS3-a52b22?style=flat-square&logo=css3&logoColor=ffea92&labelColor=85231e)
+![JavaScript](https://img.shields.io/badge/JavaScript-a52b22?style=flat-square&logo=javascript&logoColor=ffea92&labelColor=85231e)
+![Three.js](https://img.shields.io/badge/Three.js-a52b22?style=flat-square&logo=threedotjs&logoColor=ffea92&labelColor=85231e)
+![GSAP](https://img.shields.io/badge/GSAP-a52b22?style=flat-square&logo=greensock&logoColor=ffea92&labelColor=85231e)
+![Vite](https://img.shields.io/badge/Vite-a52b22?style=flat-square&logo=vite&logoColor=ffea92&labelColor=85231e)
+![Phaser](https://img.shields.io/badge/Phaser_3-a52b22?style=flat-square&labelColor=85231e)
+![Godot](https://img.shields.io/badge/Godot-a52b22?style=flat-square&logo=godotengine&logoColor=ffea92&labelColor=85231e)
+![React](https://img.shields.io/badge/React-a52b22?style=flat-square&logo=react&logoColor=ffea92&labelColor=85231e)
+![TypeScript](https://img.shields.io/badge/TypeScript-a52b22?style=flat-square&logo=typescript&logoColor=ffea92&labelColor=85231e)
+![Python](https://img.shields.io/badge/Python-a52b22?style=flat-square&logo=python&logoColor=ffea92&labelColor=85231e)
+![FastAPI](https://img.shields.io/badge/FastAPI-a52b22?style=flat-square&logo=fastapi&logoColor=ffea92&labelColor=85231e)
+![Neo4j](https://img.shields.io/badge/Neo4j-a52b22?style=flat-square&logo=neo4j&logoColor=ffea92&labelColor=85231e)
+![Gemini](https://img.shields.io/badge/Gemini_API-a52b22?style=flat-square&logo=google&logoColor=ffea92&labelColor=85231e)
 
-<img src="docs/caos/divisor.svg" alt="" width="100%" />
+<img src="docs/limao/divisor.svg" alt="" width="100%" />
 
 </div>
 
 <br>
 
-<img src="docs/caos/grimorio.svg" alt="Grimório de projetos" height="56" />
+<img src="docs/limao/grimorio.png" alt="Projetos" height="44" />
 
 <table>
   <tr>
     <td width="50%" valign="top">
-      <a href="https://paulomarcelli.github.io/Projetos/Projetos/Portfolio/"><img src="docs/capas/portfolio.webp" alt="Portfólio: paulo marcelli em letras grandes sobre um túnel escuro com as telas dos projetos"></a>
-      <h3>🌀 Portfólio</h3>
-      O meu portfólio: o scroll entra num túnel 3D com as telas dos projetos, e F.R.E.Y.A., Iris, LUNA MIND e KFKA saem da parede como cases.<br>
+      <a href="https://paulomarcelli.github.io/Projetos/Projetos/Portfolio/"><img src="docs/capas/portfolio.webp" alt="Portfólio de Paulo Marcelli com computador antigo e limões sobre fundo amarelo"></a>
+      <h3>🍋 Portfólio</h3>
+      Uma TV de tubo para explorar meus projetos, com seis canais, textura VHS e uma versão alternativa em 3D.<br>
       <sub>Vite · Three.js · GSAP · JavaScript</sub><br><br>
       <a href="https://paulomarcelli.github.io/Projetos/Projetos/Portfolio/"><b>Abrir o portfólio ↗</b></a> · <a href="Projetos/Portfolio">Código</a>
     </td>
@@ -215,7 +215,8 @@ A pasta `Projetos` é a área principal: cada projeto fica separado e documentad
 ```text
 Projetos/
 ├── Portfolio/
-│   ├── src/                      (seções, túnel em Three.js, animações)
+│   ├── src/                      (edição Limão e túnel em Three.js)
+│   ├── public/limao/             (fontes, computador e TV de tubo)
 │   ├── public/trabalhos/         (as telas dos projetos)
 │   └── README.md
 ├── FREYA/

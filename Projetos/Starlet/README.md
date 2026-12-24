@@ -19,6 +19,12 @@ Crie uma retrospectiva musical com estética de TV dos anos 80 e exporte um Stor
 
 ## Style 80s
 
+| Disco | Limão | Fita |
+|:---:|:---:|:---:|
+| [![Disco](docs/style-80s/planos/disco-04-q168.jpg)](docs/style-80s/planos/disco-04-q168.jpg) | [![Limão](docs/style-80s/planos/limao-05-q224.jpg)](docs/style-80s/planos/limao-05-q224.jpg) | [![Fita](docs/style-80s/planos/fita-04-q080.jpg)](docs/style-80s/planos/fita-04-q080.jpg) |
+
+[Explorar a galeria](docs/style-80s/README.md) · [Ver os 2.523 quadros](docs/style-80s/quadros/README.md)
+
 O [guia de estilo](docs/style-80s/style%2080s.md) e os [dados em JSON](docs/style-80s/style%2080s.json) documentam a tipografia, as cores, a luz e o efeito de tubo. A [pasta completa](docs/style-80s/) inclui as molduras, os planos, as folhas de quadros e os estudos visuais do pacote original. O material de referência é separado do aplicativo.
 
 ## Código e compilação

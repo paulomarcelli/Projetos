@@ -50,6 +50,12 @@ Estudo de três comerciais com cara de anos 80, quadro a quadro. Este arquivo te
 
 ## A TV
 
+| Vidro apagado | Tela azul | Tela laranja |
+|:---:|:---:|:---:|
+| [![Vidro apagado](tv/exemplo-vertical-vidro-apagado.png)](tv/exemplo-vertical-vidro-apagado.png) | [![Tela azul](tv/exemplo-vertical-tela-azul.png)](tv/exemplo-vertical-tela-azul.png) | [![Tela laranja](tv/exemplo-vertical-tela-laranja.png)](tv/exemplo-vertical-tela-laranja.png) |
+
+[Moldura vertical](tv/moldura-vertical-1080x1920.png) · [Moldura horizontal](tv/moldura-horizontal-1440x1080.png) · [Exemplo horizontal](tv/exemplo-horizontal-vidro-apagado.png)
+
 A TV fica na tela do primeiro ao último quadro. Tudo acontece dentro do vidro. A moldura em `tv/` foi redesenhada a partir das medidas e não tem marca.
 
 | Parte | Nome | O que é | Medida | Na vertical (1080 × 1920) | Cores |
@@ -99,6 +105,14 @@ A TV fica na tela do primeiro ao último quadro. Tudo acontece dentro do vidro. 
 **A TV liga (FITA, quadros 108 a 116):** 108 busto com o controle, 109 imagem cortada, 110 vidro apagado, 111 azul entrando, 112 azul, 113 azul, 114 vidro apagado, 115 imagem estourada, 116 assentou.
 
 ## A imagem de tubo
+
+| 115 · Estouro | 116 · Transição |
+|:---:|:---:|
+| [![115 · Estouro](tubo/quadro-115-estourado.jpg)](tubo/quadro-115-estourado.jpg) | [![116 · Transição](tubo/quadro-116-assentando.jpg)](tubo/quadro-116-assentando.jpg) |
+
+| 150 · Imagem estável | 320 · Linhas |
+|:---:|:---:|
+| [![150 · Imagem estável](tubo/quadro-150-calmo.jpg)](tubo/quadro-150-calmo.jpg) | [![320 · Linhas](tubo/quadro-320-linhas.jpg)](tubo/quadro-320-linhas.jpg) |
 
 É o efeito escolhido: quadro 115 da FITA (`tubo/quadro-115-estourado.jpg`). Dura um quadro só, quando a TV pega a imagem. Depois tudo assenta na versão calma (`tubo/quadro-150-calmo.jpg`).
 
@@ -670,7 +684,11 @@ Quadros 2 a 88 · 0,07 a 2,97 s · dura 2,90 s · papel: gancho
 - **Entrada.** Começa já em movimento, 2 quadros depois do preto.
 - **Som.** Só a voz grave, sem música. Diz quem é e o que é em 3 segundos.
 - **Cores.** #1E37F6 (69%), #5D95DF (14%), #BC463C (5%), #A14268 (4%), #3A3AC0 (3%), #694396 (3%). Preto 63, branco 187 (de 255).
-- **Imagens.** `planos/disco-01-q004.jpg`, `planos/disco-01-q032.jpg`, `planos/disco-01-q060.jpg`
+
+| Quadro 4 | Quadro 32 | Quadro 60 |
+|:---:|:---:|:---:|
+| [![Quadro 4](planos/disco-01-q004.jpg)](planos/disco-01-q004.jpg) | [![Quadro 32](planos/disco-01-q032.jpg)](planos/disco-01-q032.jpg) | [![Quadro 60](planos/disco-01-q060.jpg)](planos/disco-01-q060.jpg) |
+
 
 #### DISCO 2 · Portal no centro do disco
 
@@ -686,7 +704,11 @@ Quadros 89 a 119 · 2,97 a 4,00 s · dura 1,03 s · papel: contexto
 - **Entrada.** Portal circular a partir do rótulo, que tem 21% da largura.
 - **Som.** A música entra junto com o portal, aos 3,0 s.
 - **Cores.** #1F37F5 (38%), #E6F4FD (25%), #AF9170 (10%), #5185D4 (9%), #CCC0A5 (8%), #8EB9E3 (5%). Preto 64, branco 247 (de 255).
-- **Imagens.** `planos/disco-02-q092.jpg`, `planos/disco-02-q104.jpg`, `planos/disco-02-q118.jpg`
+
+| Quadro 92 | Quadro 104 | Quadro 118 |
+|:---:|:---:|:---:|
+| [![Quadro 92](planos/disco-02-q092.jpg)](planos/disco-02-q092.jpg) | [![Quadro 104](planos/disco-02-q104.jpg)](planos/disco-02-q104.jpg) | [![Quadro 118](planos/disco-02-q118.jpg)](planos/disco-02-q118.jpg) |
+
 
 #### DISCO 3 · Grade de letras: palavra 1
 
@@ -702,7 +724,11 @@ Quadros 120 a 156 · 4,00 a 5,23 s · dura 1,23 s · papel: informação
 - **Entrada.** Corte seco.
 - **Som.** Canção com batida forte a cada 1,16 s.
 - **Cores.** #F8F8F9 (50%), #D1DEE7 (40%), #171718 (3%), #676461 (3%), #A6ABAD (3%). Preto 15, branco 255 (de 255).
-- **Imagens.** `planos/disco-03-q121.jpg`, `planos/disco-03-q138.jpg`, `planos/disco-03-q156.jpg`
+
+| Quadro 121 | Quadro 138 | Quadro 156 |
+|:---:|:---:|:---:|
+| [![Quadro 121](planos/disco-03-q121.jpg)](planos/disco-03-q121.jpg) | [![Quadro 138](planos/disco-03-q138.jpg)](planos/disco-03-q138.jpg) | [![Quadro 156](planos/disco-03-q156.jpg)](planos/disco-03-q156.jpg) |
+
 
 #### DISCO 4 · Grade de letras: palavra 2
 
@@ -718,7 +744,11 @@ Quadros 157 a 178 · 5,23 a 5,97 s · dura 0,73 s · papel: informação
 - **Entrada.** Corte seco.
 - **Som.** Canção.
 - **Cores.** #D1DFE8 (77%), #F5F5F6 (12%), #C4C5BC (4%), #8D908E (3%), #504C47 (3%), #C3AF87 (2%). Preto 77, branco 250 (de 255).
-- **Imagens.** `planos/disco-04-q158.jpg`, `planos/disco-04-q168.jpg`, `planos/disco-04-q178.jpg`
+
+| Quadro 158 | Quadro 168 | Quadro 178 |
+|:---:|:---:|:---:|
+| [![Quadro 158](planos/disco-04-q158.jpg)](planos/disco-04-q158.jpg) | [![Quadro 168](planos/disco-04-q168.jpg)](planos/disco-04-q168.jpg) | [![Quadro 178](planos/disco-04-q178.jpg)](planos/disco-04-q178.jpg) |
+
 
 #### DISCO 5 · Grade de letras: palavra 3
 
@@ -734,7 +764,11 @@ Quadros 179 a 189 · 5,97 a 6,33 s · dura 0,37 s · papel: informação
 - **Entrada.** Corte seco.
 - **Som.** Canção.
 - **Cores.** #F8F8F8 (52%), #D1DFE8 (39%), #BCBFBE (3%), #191919 (2%), #8A8986 (2%), #595552 (2%). Preto 22, branco 255 (de 255).
-- **Imagens.** `planos/disco-05-q180.jpg`, `planos/disco-05-q184.jpg`, `planos/disco-05-q189.jpg`
+
+| Quadro 180 | Quadro 184 | Quadro 189 |
+|:---:|:---:|:---:|
+| [![Quadro 180](planos/disco-05-q180.jpg)](planos/disco-05-q180.jpg) | [![Quadro 184](planos/disco-05-q184.jpg)](planos/disco-05-q184.jpg) | [![Quadro 189](planos/disco-05-q189.jpg)](planos/disco-05-q189.jpg) |
+
 
 #### DISCO 6 · Mosaico com o rosto
 
@@ -750,7 +784,11 @@ Quadros 190 a 249 · 6,33 a 8,33 s · dura 2,00 s · papel: clima
 - **Entrada.** Corte seco.
 - **Som.** Canção.
 - **Cores.** #D4E1E9 (75%), #D9C29F (13%), #B68E60 (7%), #A0A5A4 (2%), #695E52 (2%). Preto 86, branco 248 (de 255).
-- **Imagens.** `planos/disco-06-q192.jpg`, `planos/disco-06-q220.jpg`, `planos/disco-06-q248.jpg`
+
+| Quadro 192 | Quadro 220 | Quadro 248 |
+|:---:|:---:|:---:|
+| [![Quadro 192](planos/disco-06-q192.jpg)](planos/disco-06-q192.jpg) | [![Quadro 220](planos/disco-06-q220.jpg)](planos/disco-06-q220.jpg) | [![Quadro 248](planos/disco-06-q248.jpg)](planos/disco-06-q248.jpg) |
+
 
 #### DISCO 7 · Mosaico só de corpo
 
@@ -766,7 +804,11 @@ Quadros 250 a 305 · 8,33 a 10,20 s · dura 1,87 s · papel: clima
 - **Entrada.** Corte seco.
 - **Som.** Canção.
 - **Cores.** #D3E1E9 (90%), #B2B7B6 (4%), #C7B28B (2%), #82817C (2%), #58514A (2%). Preto 80, branco 248 (de 255).
-- **Imagens.** `planos/disco-07-q251.jpg`, `planos/disco-07-q280.jpg`, `planos/disco-07-q304.jpg`
+
+| Quadro 251 | Quadro 280 | Quadro 304 |
+|:---:|:---:|:---:|
+| [![Quadro 251](planos/disco-07-q251.jpg)](planos/disco-07-q251.jpg) | [![Quadro 280](planos/disco-07-q280.jpg)](planos/disco-07-q280.jpg) | [![Quadro 304](planos/disco-07-q304.jpg)](planos/disco-07-q304.jpg) |
+
 
 #### DISCO 8 · Mosaico com os pés
 
@@ -782,7 +824,11 @@ Quadros 306 a 360 · 10,20 a 12,03 s · dura 1,83 s · papel: clima
 - **Entrada.** Corte seco.
 - **Som.** Canção.
 - **Cores.** #D2DEE5 (80%), #B0B5B5 (6%), #2D2B2C (5%), #494542 (4%), #7C7975 (3%), #C6B591 (2%). Preto 37, branco 238 (de 255).
-- **Imagens.** `planos/disco-08-q308.jpg`, `planos/disco-08-q334.jpg`, `planos/disco-08-q358.jpg`
+
+| Quadro 308 | Quadro 334 | Quadro 358 |
+|:---:|:---:|:---:|
+| [![Quadro 308](planos/disco-08-q308.jpg)](planos/disco-08-q308.jpg) | [![Quadro 334](planos/disco-08-q334.jpg)](planos/disco-08-q334.jpg) | [![Quadro 358](planos/disco-08-q358.jpg)](planos/disco-08-q358.jpg) |
+
 
 #### DISCO 9 · Grade de letras: palavra 1, de novo
 
@@ -798,7 +844,11 @@ Quadros 361 a 374 · 12,03 a 12,50 s · dura 0,47 s · papel: informação
 - **Entrada.** Corte seco.
 - **Som.** Canção.
 - **Cores.** #F8F8F9 (50%), #D1DFE8 (39%), #CCCDC8 (3%), #615E5A (3%), #171617 (2%), #969A9B (2%). Preto 15, branco 255 (de 255).
-- **Imagens.** `planos/disco-09-q362.jpg`, `planos/disco-09-q368.jpg`, `planos/disco-09-q374.jpg`
+
+| Quadro 362 | Quadro 368 | Quadro 374 |
+|:---:|:---:|:---:|
+| [![Quadro 362](planos/disco-09-q362.jpg)](planos/disco-09-q362.jpg) | [![Quadro 368](planos/disco-09-q368.jpg)](planos/disco-09-q368.jpg) | [![Quadro 374](planos/disco-09-q374.jpg)](planos/disco-09-q374.jpg) |
+
 
 #### DISCO 10 · Grade de letras: palavra 2, de novo
 
@@ -814,7 +864,11 @@ Quadros 375 a 392 · 12,50 a 13,10 s · dura 0,60 s · papel: informação
 - **Entrada.** Corte seco.
 - **Som.** Canção.
 - **Cores.** #D1DFE7 (78%), #F5F5F6 (12%), #A9B1B4 (3%), #C3B18D (3%), #76726C (3%), #413C38 (2%). Preto 76, branco 249 (de 255).
-- **Imagens.** `planos/disco-10-q376.jpg`, `planos/disco-10-q384.jpg`, `planos/disco-10-q392.jpg`
+
+| Quadro 376 | Quadro 384 | Quadro 392 |
+|:---:|:---:|:---:|
+| [![Quadro 376](planos/disco-10-q376.jpg)](planos/disco-10-q376.jpg) | [![Quadro 384](planos/disco-10-q384.jpg)](planos/disco-10-q384.jpg) | [![Quadro 392](planos/disco-10-q392.jpg)](planos/disco-10-q392.jpg) |
+
 
 #### DISCO 11 · Grade de letras: palavra 3, de novo
 
@@ -830,7 +884,11 @@ Quadros 393 a 413 · 13,10 a 13,80 s · dura 0,70 s · papel: informação
 - **Entrada.** Corte seco.
 - **Som.** Canção.
 - **Cores.** #F8F7F8 (51%), #D1DFE7 (41%), #9DA1A3 (2%), #615D59 (2%), #19191A (2%). Preto 21, branco 255 (de 255).
-- **Imagens.** `planos/disco-11-q394.jpg`, `planos/disco-11-q404.jpg`, `planos/disco-11-q413.jpg`
+
+| Quadro 394 | Quadro 404 | Quadro 413 |
+|:---:|:---:|:---:|
+| [![Quadro 394](planos/disco-11-q394.jpg)](planos/disco-11-q394.jpg) | [![Quadro 404](planos/disco-11-q404.jpg)](planos/disco-11-q404.jpg) | [![Quadro 413](planos/disco-11-q413.jpg)](planos/disco-11-q413.jpg) |
+
 
 #### DISCO 12 · Corpo inteiro com letreiro
 
@@ -846,7 +904,11 @@ Quadros 414 a 537 · 13,80 a 17,93 s · dura 4,13 s · papel: informação
 - **Entrada.** Corte seco.
 - **Som.** Canção.
 - **Cores.** #DAE2EB (85%), #95A1B5 (5%), #5B6173 (3%), #BCAD90 (2%), #312B2B (2%), #7F6945 (2%). Preto 42, branco 246 (de 255).
-- **Imagens.** `planos/disco-12-q416.jpg`, `planos/disco-12-q470.jpg`, `planos/disco-12-q535.jpg`
+
+| Quadro 416 | Quadro 470 | Quadro 535 |
+|:---:|:---:|:---:|
+| [![Quadro 416](planos/disco-12-q416.jpg)](planos/disco-12-q416.jpg) | [![Quadro 470](planos/disco-12-q470.jpg)](planos/disco-12-q470.jpg) | [![Quadro 535](planos/disco-12-q535.jpg)](planos/disco-12-q535.jpg) |
+
 
 #### DISCO 13 · Detalhe do figurino, com letreiro
 
@@ -862,7 +924,11 @@ Quadros 538 a 600 · 17,93 a 20,03 s · dura 2,10 s · papel: informação
 - **Entrada.** Corte seco por baixo do letreiro.
 - **Som.** Canção.
 - **Cores.** #D8DFE6 (33%), #A1B6D1 (17%), #5B452C (14%), #878E9E (12%), #332C2D (10%), #57586A (9%). Preto 33, branco 236 (de 255).
-- **Imagens.** `planos/disco-13-q540.jpg`, `planos/disco-13-q570.jpg`, `planos/disco-13-q599.jpg`
+
+| Quadro 540 | Quadro 570 | Quadro 599 |
+|:---:|:---:|:---:|
+| [![Quadro 540](planos/disco-13-q540.jpg)](planos/disco-13-q540.jpg) | [![Quadro 570](planos/disco-13-q570.jpg)](planos/disco-13-q570.jpg) | [![Quadro 599](planos/disco-13-q599.jpg)](planos/disco-13-q599.jpg) |
+
 
 #### DISCO 14 · Detalhe do tronco e do braço, com letreiro
 
@@ -878,7 +944,11 @@ Quadros 601 a 665 · 20,03 a 22,20 s · dura 2,17 s · papel: informação
 - **Entrada.** Corte seco por baixo do letreiro.
 - **Som.** Canção.
 - **Cores.** #DFE8F0 (49%), #8597AD (18%), #A8C0DD (17%), #535D74 (6%), #A69180 (4%), #90703F (3%). Preto 49, branco 245 (de 255).
-- **Imagens.** `planos/disco-14-q603.jpg`, `planos/disco-14-q635.jpg`, `planos/disco-14-q664.jpg`
+
+| Quadro 603 | Quadro 635 | Quadro 664 |
+|:---:|:---:|:---:|
+| [![Quadro 603](planos/disco-14-q603.jpg)](planos/disco-14-q603.jpg) | [![Quadro 635](planos/disco-14-q635.jpg)](planos/disco-14-q635.jpg) | [![Quadro 664](planos/disco-14-q664.jpg)](planos/disco-14-q664.jpg) |
+
 
 #### DISCO 15 · Rosto
 
@@ -894,7 +964,11 @@ Quadros 666 a 720 · 22,20 a 24,03 s · dura 1,83 s · papel: clima
 - **Entrada.** Corte seco por baixo do letreiro.
 - **Som.** A voz volta aos 22,7 s, por cima da canção.
 - **Cores.** #E5EDF7 (44%), #CCB194 (17%), #DACFB9 (15%), #AD8D67 (12%), #856136 (7%), #8D92A1 (2%). Preto 59, branco 246 (de 255).
-- **Imagens.** `planos/disco-15-q668.jpg`, `planos/disco-15-q694.jpg`, `planos/disco-15-q718.jpg`
+
+| Quadro 668 | Quadro 694 | Quadro 718 |
+|:---:|:---:|:---:|
+| [![Quadro 668](planos/disco-15-q668.jpg)](planos/disco-15-q668.jpg) | [![Quadro 694](planos/disco-15-q694.jpg)](planos/disco-15-q694.jpg) | [![Quadro 718](planos/disco-15-q718.jpg)](planos/disco-15-q718.jpg) |
+
 
 #### DISCO 16 · Produto e moldura que encolhe
 
@@ -910,7 +984,11 @@ Quadros 721 a 835 · 24,03 a 27,87 s · dura 3,83 s · papel: oferta
 - **Entrada.** Corte seco.
 - **Som.** A voz lista o que comprar.
 - **Cores.** #84DAFF (28%), #293CFA (17%), #6898DC (16%), #3E61BB (14%), #D18E59 (9%), #734E32 (9%). Preto 49, branco 255 (de 255).
-- **Imagens.** `planos/disco-16-q724.jpg`, `planos/disco-16-q770.jpg`, `planos/disco-16-q800.jpg`
+
+| Quadro 724 | Quadro 770 | Quadro 800 |
+|:---:|:---:|:---:|
+| [![Quadro 724](planos/disco-16-q724.jpg)](planos/disco-16-q724.jpg) | [![Quadro 770](planos/disco-16-q770.jpg)](planos/disco-16-q770.jpg) | [![Quadro 800](planos/disco-16-q800.jpg)](planos/disco-16-q800.jpg) |
+
 
 #### DISCO 17 · Cartela final parada
 
@@ -926,7 +1004,11 @@ Quadros 836 a 901 · 27,87 a 30,07 s · dura 2,20 s · papel: chamada
 - **Entrada.** A moldura assenta no lugar.
 - **Som.** Última frase da voz e fim seco da música.
 - **Cores.** #283CFC (60%), #5261AE (10%), #909ABA (10%), #E8ECF0 (9%), #313BBD (7%), #C48959 (2%). Preto 58, branco 255 (de 255).
-- **Imagens.** `planos/disco-17-q836.jpg`, `planos/disco-17-q870.jpg`, `planos/disco-17-q900.jpg`
+
+| Quadro 836 | Quadro 870 | Quadro 900 |
+|:---:|:---:|:---:|
+| [![Quadro 836](planos/disco-17-q836.jpg)](planos/disco-17-q836.jpg) | [![Quadro 870](planos/disco-17-q870.jpg)](planos/disco-17-q870.jpg) | [![Quadro 900](planos/disco-17-q900.jpg)](planos/disco-17-q900.jpg) |
+
 
 **O que levar do DISCO**
 
@@ -951,7 +1033,11 @@ Quadros 0 a 88 · 0,00 a 3,71 s · dura 3,71 s · papel: gancho
 - **Entrada.** Abre direto no piso.
 - **Som.** Música instrumental.
 - **Cores.** #BCBCBC (50%), #B4A688 (17%), #C8C2B1 (15%), #A2A2A1 (14%), #797569 (2%), #514E46 (2%). Preto 79, branco 221 (de 255).
-- **Imagens.** `planos/limao-01-q010.jpg`, `planos/limao-01-q026.jpg`, `planos/limao-01-q060.jpg`
+
+| Quadro 10 | Quadro 26 | Quadro 60 |
+|:---:|:---:|:---:|
+| [![Quadro 10](planos/limao-01-q010.jpg)](planos/limao-01-q010.jpg) | [![Quadro 26](planos/limao-01-q026.jpg)](planos/limao-01-q026.jpg) | [![Quadro 60](planos/limao-01-q060.jpg)](planos/limao-01-q060.jpg) |
+
 
 #### LIMÃO 2 · Cronômetro
 
@@ -967,7 +1053,11 @@ Quadros 89 a 101 · 3,71 a 4,25 s · dura 0,54 s · papel: contexto
 - **Entrada.** Corte seco.
 - **Som.** Música instrumental.
 - **Cores.** #BBB09B (59%), #C1AE7D (23%), #CABE99 (7%), #B59654 (5%), #947A56 (4%), #5B5345 (2%). Preto 77, branco 190 (de 255).
-- **Imagens.** `planos/limao-02-q089.jpg`, `planos/limao-02-q095.jpg`, `planos/limao-02-q101.jpg`
+
+| Quadro 89 | Quadro 95 | Quadro 101 |
+|:---:|:---:|:---:|
+| [![Quadro 89](planos/limao-02-q089.jpg)](planos/limao-02-q089.jpg) | [![Quadro 95](planos/limao-02-q095.jpg)](planos/limao-02-q095.jpg) | [![Quadro 101](planos/limao-02-q101.jpg)](planos/limao-02-q101.jpg) |
+
 
 #### LIMÃO 3 · Zoom relâmpago
 
@@ -983,7 +1073,11 @@ Quadros 102 a 117 · 4,25 a 4,92 s · dura 0,67 s · papel: virada
 - **Entrada.** Corte seco para longe, para o zoom ter de onde sair.
 - **Som.** Começa a parte cantada, aos 4,4 s.
 - **Cores.** #C1B69D (57%), #C4B181 (22%), #B89E61 (15%), #AE872C (3%), #685B44 (2%). Preto 70, branco 188 (de 255).
-- **Imagens.** `planos/limao-03-q102.jpg`, `planos/limao-03-q107.jpg`, `planos/limao-03-q114.jpg`
+
+| Quadro 102 | Quadro 107 | Quadro 114 |
+|:---:|:---:|:---:|
+| [![Quadro 102](planos/limao-03-q102.jpg)](planos/limao-03-q102.jpg) | [![Quadro 107](planos/limao-03-q107.jpg)](planos/limao-03-q107.jpg) | [![Quadro 114](planos/limao-03-q114.jpg)](planos/limao-03-q114.jpg) |
+
 
 #### LIMÃO 4 · De dentro do forno
 
@@ -999,7 +1093,11 @@ Quadros 118 a 202 · 4,92 a 8,46 s · dura 3,54 s · papel: contexto
 - **Entrada.** Corte seco.
 - **Som.** Jingle cantado.
 - **Cores.** #1F1E21 (30%), #B8AE92 (22%), #483A32 (12%), #A48A68 (11%), #8D663A (9%), #CCAF62 (8%). Preto 21, branco 191 (de 255).
-- **Imagens.** `planos/limao-04-q120.jpg`, `planos/limao-04-q172.jpg`, `planos/limao-04-q200.jpg`
+
+| Quadro 120 | Quadro 172 | Quadro 200 |
+|:---:|:---:|:---:|
+| [![Quadro 120](planos/limao-04-q120.jpg)](planos/limao-04-q120.jpg) | [![Quadro 172](planos/limao-04-q172.jpg)](planos/limao-04-q172.jpg) | [![Quadro 200](planos/limao-04-q200.jpg)](planos/limao-04-q200.jpg) |
+
 
 #### LIMÃO 5 · Cozinha de lado
 
@@ -1015,7 +1113,11 @@ Quadros 203 a 251 · 8,46 a 10,50 s · dura 2,04 s · papel: contexto
 - **Entrada.** Corte seco.
 - **Som.** Jingle cantado.
 - **Cores.** #B5A075 (49%), #B9AD94 (19%), #AE8E4C (12%), #C3BAAF (10%), #997048 (8%), #534637 (3%). Preto 63, branco 193 (de 255).
-- **Imagens.** `planos/limao-05-q204.jpg`, `planos/limao-05-q224.jpg`, `planos/limao-05-q250.jpg`
+
+| Quadro 204 | Quadro 224 | Quadro 250 |
+|:---:|:---:|:---:|
+| [![Quadro 204](planos/limao-05-q204.jpg)](planos/limao-05-q204.jpg) | [![Quadro 224](planos/limao-05-q224.jpg)](planos/limao-05-q224.jpg) | [![Quadro 250](planos/limao-05-q250.jpg)](planos/limao-05-q250.jpg) |
+
 
 #### LIMÃO 6 · Cozinha de frente, com empurrão
 
@@ -1031,7 +1133,11 @@ Quadros 252 a 302 · 10,50 a 12,62 s · dura 2,12 s · papel: informação
 - **Entrada.** Corte seco.
 - **Som.** Jingle cantado.
 - **Cores.** #BFB59B (46%), #BAA577 (15%), #B3924E (13%), #B17D59 (9%), #8D6136 (8%), #AF9981 (7%). Preto 66, branco 186 (de 255).
-- **Imagens.** `planos/limao-06-q254.jpg`, `planos/limao-06-q279.jpg`, `planos/limao-06-q294.jpg`
+
+| Quadro 254 | Quadro 279 | Quadro 294 |
+|:---:|:---:|:---:|
+| [![Quadro 254](planos/limao-06-q254.jpg)](planos/limao-06-q254.jpg) | [![Quadro 279](planos/limao-06-q279.jpg)](planos/limao-06-q279.jpg) | [![Quadro 294](planos/limao-06-q294.jpg)](planos/limao-06-q294.jpg) |
+
 
 #### LIMÃO 7 · Cozinha de frente, aberta
 
@@ -1047,7 +1153,11 @@ Quadros 303 a 325 · 12,62 a 13,58 s · dura 0,96 s · papel: contexto
 - **Entrada.** Corte seco.
 - **Som.** Instrumental.
 - **Cores.** #BFB192 (42%), #BEA672 (29%), #B69655 (16%), #9D774E (8%), #544736 (3%), #C1B6AB (3%). Preto 65, branco 187 (de 255).
-- **Imagens.** `planos/limao-07-q304.jpg`, `planos/limao-07-q314.jpg`, `planos/limao-07-q324.jpg`
+
+| Quadro 304 | Quadro 314 | Quadro 324 |
+|:---:|:---:|:---:|
+| [![Quadro 304](planos/limao-07-q304.jpg)](planos/limao-07-q304.jpg) | [![Quadro 314](planos/limao-07-q314.jpg)](planos/limao-07-q314.jpg) | [![Quadro 324](planos/limao-07-q324.jpg)](planos/limao-07-q324.jpg) |
+
 
 #### LIMÃO 8 · Pés no nível do chão
 
@@ -1063,7 +1173,11 @@ Quadros 326 a 355 · 13,58 a 14,83 s · dura 1,25 s · papel: virada
 - **Entrada.** Corte seco.
 - **Som.** Instrumental.
 - **Cores.** #C0AF87 (50%), #B2945B (28%), #A57352 (11%), #C3BEBA (6%), #5E4A39 (5%). Preto 66, branco 198 (de 255).
-- **Imagens.** `planos/limao-08-q328.jpg`, `planos/limao-08-q342.jpg`, `planos/limao-08-q354.jpg`
+
+| Quadro 328 | Quadro 342 | Quadro 354 |
+|:---:|:---:|:---:|
+| [![Quadro 328](planos/limao-08-q328.jpg)](planos/limao-08-q328.jpg) | [![Quadro 342](planos/limao-08-q342.jpg)](planos/limao-08-q342.jpg) | [![Quadro 354](planos/limao-08-q354.jpg)](planos/limao-08-q354.jpg) |
+
 
 #### LIMÃO 9 · Voo em câmera lenta
 
@@ -1079,7 +1193,11 @@ Quadros 356 a 398 · 14,83 a 16,62 s · dura 1,79 s · papel: virada
 - **Entrada.** Corte seco.
 - **Som.** Instrumental.
 - **Cores.** #C2B697 (91%), #C7A64F (2%), #AD821A (2%), #C4AA6F (2%), #5E594B (2%). Preto 83, branco 185 (de 255).
-- **Imagens.** `planos/limao-09-q360.jpg`, `planos/limao-09-q376.jpg`, `planos/limao-09-q394.jpg`
+
+| Quadro 360 | Quadro 376 | Quadro 394 |
+|:---:|:---:|:---:|
+| [![Quadro 360](planos/limao-09-q360.jpg)](planos/limao-09-q360.jpg) | [![Quadro 376](planos/limao-09-q376.jpg)](planos/limao-09-q376.jpg) | [![Quadro 394](planos/limao-09-q394.jpg)](planos/limao-09-q394.jpg) |
+
 
 #### LIMÃO 10 · Queda no piso
 
@@ -1095,7 +1213,11 @@ Quadros 399 a 439 · 16,62 a 18,33 s · dura 1,71 s · papel: virada
 - **Entrada.** Corte seco.
 - **Som.** Instrumental.
 - **Cores.** #C4A45D (62%), #CCBC9C (34%), #604730 (3%), #8B5920 (2%). Preto 60, branco 198 (de 255).
-- **Imagens.** `planos/limao-10-q400.jpg`, `planos/limao-10-q411.jpg`, `planos/limao-10-q430.jpg`
+
+| Quadro 400 | Quadro 411 | Quadro 430 |
+|:---:|:---:|:---:|
+| [![Quadro 400](planos/limao-10-q400.jpg)](planos/limao-10-q400.jpg) | [![Quadro 411](planos/limao-10-q411.jpg)](planos/limao-10-q411.jpg) | [![Quadro 430](planos/limao-10-q430.jpg)](planos/limao-10-q430.jpg) |
+
 
 #### LIMÃO 11 · Reação
 
@@ -1111,7 +1233,11 @@ Quadros 440 a 484 · 18,33 a 20,21 s · dura 1,88 s · papel: clima
 - **Entrada.** Corte seco.
 - **Som.** Instrumental.
 - **Cores.** #C8C1A8 (43%), #B67E5B (26%), #BE9C76 (9%), #B09788 (8%), #C0A45B (5%), #704E33 (5%). Preto 67, branco 196 (de 255).
-- **Imagens.** `planos/limao-11-q442.jpg`, `planos/limao-11-q462.jpg`, `planos/limao-11-q482.jpg`
+
+| Quadro 442 | Quadro 462 | Quadro 482 |
+|:---:|:---:|:---:|
+| [![Quadro 442](planos/limao-11-q442.jpg)](planos/limao-11-q442.jpg) | [![Quadro 462](planos/limao-11-q462.jpg)](planos/limao-11-q462.jpg) | [![Quadro 482](planos/limao-11-q482.jpg)](planos/limao-11-q482.jpg) |
+
 
 #### LIMÃO 12 · O estrago visto de cima
 
@@ -1127,7 +1253,11 @@ Quadros 485 a 539 · 20,21 a 22,50 s · dura 2,29 s · papel: clima
 - **Entrada.** Corte seco.
 - **Som.** Um sino marca a parada, aos 20,4 s.
 - **Cores.** #D0C09B (25%), #C6AE7D (24%), #BA934E (22%), #CDAC60 (17%), #C2BAB0 (6%), #98643E (4%). Preto 82, branco 200 (de 255).
-- **Imagens.** `planos/limao-12-q488.jpg`, `planos/limao-12-q505.jpg`, `planos/limao-12-q536.jpg`
+
+| Quadro 488 | Quadro 505 | Quadro 536 |
+|:---:|:---:|:---:|
+| [![Quadro 488](planos/limao-12-q488.jpg)](planos/limao-12-q488.jpg) | [![Quadro 505](planos/limao-12-q505.jpg)](planos/limao-12-q505.jpg) | [![Quadro 536](planos/limao-12-q536.jpg)](planos/limao-12-q536.jpg) |
+
 
 #### LIMÃO 13 · Pose final e título
 
@@ -1143,7 +1273,11 @@ Quadros 540 a 677 · 22,50 a 28,25 s · dura 5,75 s · papel: oferta
 - **Entrada.** Corte seco.
 - **Som.** Volta a parte cantada, dos 23,6 aos 29 s.
 - **Cores.** #C0AC7E (44%), #B6A488 (15%), #B18762 (11%), #9E6945 (11%), #B6964E (9%), #C9C0B5 (5%). Preto 70, branco 200 (de 255).
-- **Imagens.** `planos/limao-13-q545.jpg`, `planos/limao-13-q625.jpg`, `planos/limao-13-q670.jpg`
+
+| Quadro 545 | Quadro 625 | Quadro 670 |
+|:---:|:---:|:---:|
+| [![Quadro 545](planos/limao-13-q545.jpg)](planos/limao-13-q545.jpg) | [![Quadro 625](planos/limao-13-q625.jpg)](planos/limao-13-q625.jpg) | [![Quadro 670](planos/limao-13-q670.jpg)](planos/limao-13-q670.jpg) |
+
 
 #### LIMÃO 14 · Coração que fecha
 
@@ -1159,7 +1293,11 @@ Quadros 678 a 719 · 28,25 a 30,00 s · dura 1,75 s · papel: chamada
 - **Entrada.** Íris de coração por cima da cena.
 - **Som.** O volume cai 9 dB: final manso.
 - **Cores.** #FDE9B2 (59%), #C0AB7E (17%), #A7744F (8%), #AA9070 (6%), #C4B7A5 (4%), #BA9B52 (3%). Preto 86, branco 225 (de 255).
-- **Imagens.** `planos/limao-14-q680.jpg`, `planos/limao-14-q688.jpg`, `planos/limao-14-q698.jpg`
+
+| Quadro 680 | Quadro 688 | Quadro 698 |
+|:---:|:---:|:---:|
+| [![Quadro 680](planos/limao-14-q680.jpg)](planos/limao-14-q680.jpg) | [![Quadro 688](planos/limao-14-q688.jpg)](planos/limao-14-q688.jpg) | [![Quadro 698](planos/limao-14-q698.jpg)](planos/limao-14-q698.jpg) |
+
 
 **O que levar do LIMÃO**
 
@@ -1185,7 +1323,11 @@ Quadros 0 a 20 · 0,00 a 0,70 s · dura 0,70 s · papel: gancho
 - **Entrada.** Abre direto no cartão.
 - **Som.** Quase silêncio (−35 dB).
 - **Cores.** #121212 (96%). Preto 14, branco 166 (de 255).
-- **Imagens.** `planos/fita-01-q000.jpg`, `planos/fita-01-q010.jpg`, `planos/fita-01-q020.jpg`
+
+| Quadro 0 | Quadro 10 | Quadro 20 |
+|:---:|:---:|:---:|
+| [![Quadro 0](planos/fita-01-q000.jpg)](planos/fita-01-q000.jpg) | [![Quadro 10](planos/fita-01-q010.jpg)](planos/fita-01-q010.jpg) | [![Quadro 20](planos/fita-01-q020.jpg)](planos/fita-01-q020.jpg) |
+
 
 #### FITA 2 · Sala azul
 
@@ -1201,7 +1343,11 @@ Quadros 21 a 57 · 0,70 a 1,94 s · dura 1,23 s · papel: contexto
 - **Entrada.** Íris circular: abre em 15 quadros, sempre na mesma velocidade.
 - **Som.** Som de ambiente, baixo.
 - **Cores.** #131414 (51%), #233136 (24%), #304A55 (19%), #545044 (2%). Preto 15, branco 178 (de 255).
-- **Imagens.** `planos/fita-02-q026.jpg`, `planos/fita-02-q032.jpg`, `planos/fita-02-q050.jpg`
+
+| Quadro 26 | Quadro 32 | Quadro 50 |
+|:---:|:---:|:---:|
+| [![Quadro 26](planos/fita-02-q026.jpg)](planos/fita-02-q026.jpg) | [![Quadro 32](planos/fita-02-q032.jpg)](planos/fita-02-q032.jpg) | [![Quadro 50](planos/fita-02-q050.jpg)](planos/fita-02-q050.jpg) |
+
 
 #### FITA 3 · Fita na mão
 
@@ -1217,7 +1363,11 @@ Quadros 58 a 74 · 1,94 a 2,50 s · dura 0,57 s · papel: contexto
 - **Entrada.** Corte seco.
 - **Som.** Quase silêncio (−38 dB).
 - **Cores.** #2F3535 (43%), #212017 (38%), #825F53 (6%), #4D3F16 (6%), #E2AF92 (4%), #A56D22 (3%). Preto 20, branco 208 (de 255).
-- **Imagens.** `planos/fita-03-q058.jpg`, `planos/fita-03-q064.jpg`, `planos/fita-03-q073.jpg`
+
+| Quadro 58 | Quadro 64 | Quadro 73 |
+|:---:|:---:|:---:|
+| [![Quadro 58](planos/fita-03-q058.jpg)](planos/fita-03-q058.jpg) | [![Quadro 64](planos/fita-03-q064.jpg)](planos/fita-03-q064.jpg) | [![Quadro 73](planos/fita-03-q073.jpg)](planos/fita-03-q073.jpg) |
+
 
 #### FITA 4 · Videocassete
 
@@ -1233,7 +1383,11 @@ Quadros 75 a 87 · 2,50 a 2,94 s · dura 0,43 s · papel: contexto
 - **Entrada.** Corte seco.
 - **Som.** Clique da fita, aos 2,67 s.
 - **Cores.** #1B1A12 (62%), #454439 (24%), #875D39 (6%), #4A3717 (3%), #735C11 (3%), #777368 (2%). Preto 14, branco 115 (de 255).
-- **Imagens.** `planos/fita-04-q075.jpg`, `planos/fita-04-q080.jpg`, `planos/fita-04-q087.jpg`
+
+| Quadro 75 | Quadro 80 | Quadro 87 |
+|:---:|:---:|:---:|
+| [![Quadro 75](planos/fita-04-q075.jpg)](planos/fita-04-q075.jpg) | [![Quadro 80](planos/fita-04-q080.jpg)](planos/fita-04-q080.jpg) | [![Quadro 87](planos/fita-04-q087.jpg)](planos/fita-04-q087.jpg) |
+
 
 #### FITA 5 · Busto com o controle
 
@@ -1249,7 +1403,11 @@ Quadros 88 a 108 · 2,94 a 3,64 s · dura 0,70 s · papel: virada
 - **Entrada.** Corte seco.
 - **Som.** Batida exata no corte, aos 2,94 s.
 - **Cores.** #333530 (30%), #262617 (22%), #805F3C (18%), #604320 (16%), #635239 (9%), #776E66 (5%). Preto 27, branco 132 (de 255).
-- **Imagens.** `planos/fita-05-q089.jpg`, `planos/fita-05-q097.jpg`, `planos/fita-05-q107.jpg`
+
+| Quadro 89 | Quadro 97 | Quadro 107 |
+|:---:|:---:|:---:|
+| [![Quadro 89](planos/fita-05-q089.jpg)](planos/fita-05-q089.jpg) | [![Quadro 97](planos/fita-05-q097.jpg)](planos/fita-05-q097.jpg) | [![Quadro 107](planos/fita-05-q107.jpg)](planos/fita-05-q107.jpg) |
+
 
 #### FITA 6 · A TV liga
 
@@ -1265,7 +1423,11 @@ Quadros 109 a 115 · 3,64 a 3,87 s · dura 0,23 s · papel: virada
 - **Entrada.** Corte seco, já com defeito.
 - **Som.** Começa a narração, aos 3,8 s.
 - **Cores.** #4E5F4F (35%), #2F3326 (16%), #0653F7 (12%), #0236FE (12%), #6B756E (11%), #4D5A38 (10%). Preto 28, branco 134 (de 255).
-- **Imagens.** `planos/fita-06-q109.jpg`, `planos/fita-06-q112.jpg`, `planos/fita-06-q114.jpg`
+
+| Quadro 109 | Quadro 112 | Quadro 114 |
+|:---:|:---:|:---:|
+| [![Quadro 109](planos/fita-06-q109.jpg)](planos/fita-06-q109.jpg) | [![Quadro 112](planos/fita-06-q112.jpg)](planos/fita-06-q112.jpg) | [![Quadro 114](planos/fita-06-q114.jpg)](planos/fita-06-q114.jpg) |
+
 
 #### FITA 7 · Produto na TV
 
@@ -1281,7 +1443,11 @@ Quadros 116 a 195 · 3,87 a 6,54 s · dura 2,67 s · papel: informação
 - **Entrada.** A imagem assenta em 1 quadro.
 - **Som.** Narração.
 - **Cores.** #B1D7E8 (24%), #5C6869 (18%), #323727 (14%), #819AA4 (14%), #717465 (13%), #C9A566 (11%). Preto 31, branco 231 (de 255).
-- **Imagens.** `planos/fita-07-q116.jpg`, `planos/fita-07-q150.jpg`, `planos/fita-07-q194.jpg`
+
+| Quadro 116 | Quadro 150 | Quadro 194 |
+|:---:|:---:|:---:|
+| [![Quadro 116](planos/fita-07-q116.jpg)](planos/fita-07-q116.jpg) | [![Quadro 150](planos/fita-07-q150.jpg)](planos/fita-07-q150.jpg) | [![Quadro 194](planos/fita-07-q194.jpg)](planos/fita-07-q194.jpg) |
+
 
 #### FITA 8 · Chuvisco
 
@@ -1297,7 +1463,11 @@ Quadros 196 a 203 · 6,54 a 6,81 s · dura 0,27 s · papel: clima
 - **Entrada.** Troca de canal.
 - **Som.** Chiado curto por baixo da narração.
 - **Cores.** #24311F (35%), #32482D (21%), #1F5CB9 (13%), #0E3AB6 (11%), #767A70 (10%), #4E5344 (7%). Preto 21, branco 132 (de 255).
-- **Imagens.** `planos/fita-08-q196.jpg`, `planos/fita-08-q197.jpg`, `planos/fita-08-q201.jpg`
+
+| Quadro 196 | Quadro 197 | Quadro 201 |
+|:---:|:---:|:---:|
+| [![Quadro 196](planos/fita-08-q196.jpg)](planos/fita-08-q196.jpg) | [![Quadro 197](planos/fita-08-q197.jpg)](planos/fita-08-q197.jpg) | [![Quadro 201](planos/fita-08-q201.jpg)](planos/fita-08-q201.jpg) |
+
 
 #### FITA 9 · Cartela de aviso
 
@@ -1313,7 +1483,11 @@ Quadros 204 a 301 · 6,81 a 10,08 s · dura 3,27 s · papel: informação
 - **Entrada.** Troca de canal com faixa cortada.
 - **Som.** Narração em tom de aviso sério.
 - **Cores.** #96611C (45%), #7A735E (14%), #AF7F34 (14%), #2F301E (7%), #534A2C (7%), #B08B60 (7%). Preto 32, branco 198 (de 255).
-- **Imagens.** `planos/fita-09-q205.jpg`, `planos/fita-09-q206.jpg`, `planos/fita-09-q250.jpg`
+
+| Quadro 205 | Quadro 206 | Quadro 250 |
+|:---:|:---:|:---:|
+| [![Quadro 205](planos/fita-09-q205.jpg)](planos/fita-09-q205.jpg) | [![Quadro 206](planos/fita-09-q206.jpg)](planos/fita-09-q206.jpg) | [![Quadro 250](planos/fita-09-q250.jpg)](planos/fita-09-q250.jpg) |
+
 
 #### FITA 10 · Chuvisco com fantasma
 
@@ -1329,7 +1503,11 @@ Quadros 302 a 309 · 10,08 a 10,34 s · dura 0,27 s · papel: clima
 - **Entrada.** Troca de canal.
 - **Som.** Estalo na troca, aos 10,26 s, e chiado fraco.
 - **Cores.** #273725 (51%), #3E4126 (33%), #777361 (11%), #5A5A4B (4%). Preto 31, branco 130 (de 255).
-- **Imagens.** `planos/fita-10-q302.jpg`, `planos/fita-10-q305.jpg`, `planos/fita-10-q309.jpg`
+
+| Quadro 302 | Quadro 305 | Quadro 309 |
+|:---:|:---:|:---:|
+| [![Quadro 302](planos/fita-10-q302.jpg)](planos/fita-10-q302.jpg) | [![Quadro 305](planos/fita-10-q305.jpg)](planos/fita-10-q305.jpg) | [![Quadro 309](planos/fita-10-q309.jpg)](planos/fita-10-q309.jpg) |
+
 
 #### FITA 11 · Cabelo na TV
 
@@ -1345,7 +1523,11 @@ Quadros 310 a 344 · 10,34 a 11,51 s · dura 1,17 s · papel: clima
 - **Entrada.** Troca de canal.
 - **Som.** Narração e música.
 - **Cores.** #A2AA88 (17%), #353823 (16%), #5C614B (16%), #7E826F (14%), #B9CAB4 (14%), #81845D (13%). Preto 33, branco 231 (de 255).
-- **Imagens.** `planos/fita-11-q311.jpg`, `planos/fita-11-q320.jpg`, `planos/fita-11-q338.jpg`
+
+| Quadro 311 | Quadro 320 | Quadro 338 |
+|:---:|:---:|:---:|
+| [![Quadro 311](planos/fita-11-q311.jpg)](planos/fita-11-q311.jpg) | [![Quadro 320](planos/fita-11-q320.jpg)](planos/fita-11-q320.jpg) | [![Quadro 338](planos/fita-11-q338.jpg)](planos/fita-11-q338.jpg) |
+
 
 #### FITA 12 · Entra na TV
 
@@ -1361,7 +1543,11 @@ Quadros 345 a 444 · 11,51 a 14,85 s · dura 3,34 s · papel: prova
 - **Entrada.** Fusão de cerca de 20 quadros.
 - **Som.** Narração, uma frase para esta imagem.
 - **Cores.** #766649 (30%), #AB9468 (19%), #927952 (17%), #5B5038 (14%), #918766 (12%), #ACA88B (9%). Preto 62, branco 167 (de 255).
-- **Imagens.** `planos/fita-12-q350.jpg`, `planos/fita-12-q385.jpg`, `planos/fita-12-q430.jpg`
+
+| Quadro 350 | Quadro 385 | Quadro 430 |
+|:---:|:---:|:---:|
+| [![Quadro 350](planos/fita-12-q350.jpg)](planos/fita-12-q350.jpg) | [![Quadro 385](planos/fita-12-q385.jpg)](planos/fita-12-q385.jpg) | [![Quadro 430](planos/fita-12-q430.jpg)](planos/fita-12-q430.jpg) |
+
 
 #### FITA 13 · Rosto difuso
 
@@ -1377,7 +1563,11 @@ Quadros 445 a 500 · 14,85 a 16,72 s · dura 1,87 s · papel: clima
 - **Entrada.** Fusão de 25 quadros.
 - **Som.** Música; a frase acabou de sair.
 - **Cores.** #947551 (35%), #5E4D35 (19%), #9C8C6A (16%), #7A5A3D (13%), #7A6A4F (12%), #403626 (5%). Preto 44, branco 150 (de 255).
-- **Imagens.** `planos/fita-13-q456.jpg`, `planos/fita-13-q480.jpg`, `planos/fita-13-q496.jpg`
+
+| Quadro 456 | Quadro 480 | Quadro 496 |
+|:---:|:---:|:---:|
+| [![Quadro 456](planos/fita-13-q456.jpg)](planos/fita-13-q456.jpg) | [![Quadro 480](planos/fita-13-q480.jpg)](planos/fita-13-q480.jpg) | [![Quadro 496](planos/fita-13-q496.jpg)](planos/fita-13-q496.jpg) |
+
 
 #### FITA 14 · Renda
 
@@ -1393,7 +1583,11 @@ Quadros 501 a 567 · 16,72 a 18,95 s · dura 2,24 s · papel: prova
 - **Entrada.** Fusão de 19 quadros.
 - **Som.** Narração, uma frase.
 - **Cores.** #7C5D3F (25%), #9B7653 (19%), #CABFA9 (14%), #948267 (13%), #796D57 (12%), #B49F7F (11%). Preto 55, branco 215 (de 255).
-- **Imagens.** `planos/fita-14-q508.jpg`, `planos/fita-14-q536.jpg`, `planos/fita-14-q560.jpg`
+
+| Quadro 508 | Quadro 536 | Quadro 560 |
+|:---:|:---:|:---:|
+| [![Quadro 508](planos/fita-14-q508.jpg)](planos/fita-14-q508.jpg) | [![Quadro 536](planos/fita-14-q536.jpg)](planos/fita-14-q536.jpg) | [![Quadro 560](planos/fita-14-q560.jpg)](planos/fita-14-q560.jpg) |
+
 
 #### FITA 15 · Boca e mão
 
@@ -1409,7 +1603,11 @@ Quadros 568 a 618 · 18,95 a 20,65 s · dura 1,70 s · papel: clima
 - **Entrada.** Fusão de 18 quadros.
 - **Som.** Música.
 - **Cores.** #8E6B4C (42%), #6D553B (20%), #B68C68 (13%), #3A3A34 (9%), #6F6655 (9%), #9D8970 (8%). Preto 49, branco 162 (de 255).
-- **Imagens.** `planos/fita-15-q576.jpg`, `planos/fita-15-q595.jpg`, `planos/fita-15-q612.jpg`
+
+| Quadro 576 | Quadro 595 | Quadro 612 |
+|:---:|:---:|:---:|
+| [![Quadro 576](planos/fita-15-q576.jpg)](planos/fita-15-q576.jpg) | [![Quadro 595](planos/fita-15-q595.jpg)](planos/fita-15-q595.jpg) | [![Quadro 612](planos/fita-15-q612.jpg)](planos/fita-15-q612.jpg) |
+
 
 #### FITA 16 · Cabelo e brilho
 
@@ -1425,7 +1623,11 @@ Quadros 619 a 666 · 20,65 a 22,26 s · dura 1,60 s · papel: prova
 - **Entrada.** Fusão de 23 quadros.
 - **Som.** Narração, uma frase.
 - **Cores.** #937853 (64%), #776042 (19%), #5D4A31 (12%), #4A4337 (4%), #C7BAA1 (2%). Preto 59, branco 169 (de 255).
-- **Imagens.** `planos/fita-16-q626.jpg`, `planos/fita-16-q645.jpg`, `planos/fita-16-q662.jpg`
+
+| Quadro 626 | Quadro 645 | Quadro 662 |
+|:---:|:---:|:---:|
+| [![Quadro 626](planos/fita-16-q626.jpg)](planos/fita-16-q626.jpg) | [![Quadro 645](planos/fita-16-q645.jpg)](planos/fita-16-q645.jpg) | [![Quadro 662](planos/fita-16-q662.jpg)](planos/fita-16-q662.jpg) |
+
 
 #### FITA 17 · Vento
 
@@ -1441,7 +1643,11 @@ Quadros 667 a 710 · 22,26 a 23,72 s · dura 1,47 s · papel: clima
 - **Entrada.** Fusão de 17 quadros.
 - **Som.** Música.
 - **Cores.** #6A5C43 (42%), #88795B (21%), #282A26 (19%), #504532 (18%). Preto 35, branco 133 (de 255).
-- **Imagens.** `planos/fita-17-q674.jpg`, `planos/fita-17-q690.jpg`, `planos/fita-17-q706.jpg`
+
+| Quadro 674 | Quadro 690 | Quadro 706 |
+|:---:|:---:|:---:|
+| [![Quadro 674](planos/fita-17-q674.jpg)](planos/fita-17-q674.jpg) | [![Quadro 690](planos/fita-17-q690.jpg)](planos/fita-17-q690.jpg) | [![Quadro 706](planos/fita-17-q706.jpg)](planos/fita-17-q706.jpg) |
+
 
 #### FITA 18 · Boca e última frase
 
@@ -1457,7 +1663,11 @@ Quadros 711 a 797 · 23,72 a 26,63 s · dura 2,90 s · papel: prova
 - **Entrada.** Fusão de 25 quadros.
 - **Som.** Narração, uma frase.
 - **Cores.** #645138 (41%), #8A7655 (21%), #4B4131 (15%), #7E5B3E (14%), #A57A59 (8%). Preto 53, branco 168 (de 255).
-- **Imagens.** `planos/fita-18-q720.jpg`, `planos/fita-18-q745.jpg`, `planos/fita-18-q790.jpg`
+
+| Quadro 720 | Quadro 745 | Quadro 790 |
+|:---:|:---:|:---:|
+| [![Quadro 720](planos/fita-18-q720.jpg)](planos/fita-18-q720.jpg) | [![Quadro 745](planos/fita-18-q745.jpg)](planos/fita-18-q745.jpg) | [![Quadro 790](planos/fita-18-q790.jpg)](planos/fita-18-q790.jpg) |
+
 
 #### FITA 19 · Vitrine final
 
@@ -1473,7 +1683,11 @@ Quadros 798 a 892 · 26,63 a 29,80 s · dura 3,17 s · papel: oferta
 - **Entrada.** Corte seco.
 - **Som.** Narração: nome e piada final.
 - **Cores.** #605D57 (26%), #CBBCB6 (24%), #908882 (18%), #8F5F2F (15%), #9C7958 (8%), #DF8D4D (5%). Preto 40, branco 223 (de 255).
-- **Imagens.** `planos/fita-19-q800.jpg`, `planos/fita-19-q846.jpg`, `planos/fita-19-q870.jpg`
+
+| Quadro 800 | Quadro 846 | Quadro 870 |
+|:---:|:---:|:---:|
+| [![Quadro 800](planos/fita-19-q800.jpg)](planos/fita-19-q800.jpg) | [![Quadro 846](planos/fita-19-q846.jpg)](planos/fita-19-q846.jpg) | [![Quadro 870](planos/fita-19-q870.jpg)](planos/fita-19-q870.jpg) |
+
 
 #### FITA 20 · Chuvisco final
 
@@ -1489,7 +1703,11 @@ Quadros 893 a 899 · 29,80 a 30,03 s · dura 0,23 s · papel: chamada
 - **Entrada.** Troca de canal.
 - **Som.** Chiado fraco; o vídeo corta nele.
 - **Cores.** #273927 (89%), #5A5D52 (6%), #48422B (5%). Preto 36, branco 94 (de 255).
-- **Imagens.** `planos/fita-20-q893.jpg`, `planos/fita-20-q895.jpg`, `planos/fita-20-q898.jpg`
+
+| Quadro 893 | Quadro 895 | Quadro 898 |
+|:---:|:---:|:---:|
+| [![Quadro 893](planos/fita-20-q893.jpg)](planos/fita-20-q893.jpg) | [![Quadro 895](planos/fita-20-q895.jpg)](planos/fita-20-q895.jpg) | [![Quadro 898](planos/fita-20-q898.jpg)](planos/fita-20-q898.jpg) |
+
 
 **O que levar da FITA**
 
@@ -1500,6 +1718,8 @@ Quadros 893 a 899 · 29,80 a 30,03 s · dura 0,23 s · papel: chamada
 - O chuvisco do fim emenda com o começo.
 
 ## Todos os quadros
+
+[Abrir as 14 folhas com os 2.523 quadros](quadros/README.md)
 
 Os 2.523 quadros estão em 14 folhas, na pasta `quadros/`. A borda laranja marca o começo de um plano. Embaixo de cada quadro: número e tempo.
 

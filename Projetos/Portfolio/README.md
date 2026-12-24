@@ -11,7 +11,7 @@ A página é montada como um comercial dos anos 80, em cinco planos:
 | **Abertura** | o piso começa cinza, um limão de neon se desenha, o nome se escreve e a cor chega |
 | **Sobre** | o computador com limões no balcão da cozinha |
 | **No ar** | uma TV de tubo com seis projetos; trocar de canal passa por chuvisco e tela azul |
-| **Outros canais** | os 13 projetos, com filtro |
+| **Outros canais** | os 14 projetos, com filtro |
 | **Contato** | a cartela final repete a abertura |
 
 O contador no canto trata a página como uma fita de 30 segundos: descer toca, subir rebobina. O botão ao lado desliga a textura VHS e lembra da escolha. Quem pede menos movimento no aparelho vê tudo parado.

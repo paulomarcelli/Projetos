@@ -10,7 +10,8 @@ const email = 'paulosvlla@yahoo.com'
 const linkedin = 'https://www.linkedin.com/in/paulo-marcelli-06a7bb304/'
 const starlet = {cliente:'Starlet', disciplina:'Retrospectivas musicais', foto:'trabalhos/i-starlet.webp', link:github+'/Projetos/tree/main/Projetos/Starlet', filtro:'apps'}
 const estudio = projetos.find(p=>p.cliente==='Estúdio 80')
-const trabalhos = [estudio, starlet, ...projetos.filter(p=>p!==estudio)]
+const flashback = {cliente:'FlashBack', disciplina:'Editor de retrospectivas em vídeo', foto:'trabalhos/i-flashback.webp', link:'../FlashBack/', filtro:'apps'}
+const trabalhos = [estudio, starlet, flashback, ...projetos.filter(p=>p!==estudio)]
 const canais = [
   {...estudio,resumo:'Transforme fotos e vídeos em comerciais dos anos 80. O editor lê as cores da cena, sugere um estilo e preserva o som original.',acao:'Abrir o estúdio'},
   {...starlet,resumo:'Crie uma retrospectiva musical com seu ranking do Spotify. Escolha entre oito modelos, de um ingresso de show a uma fita VHS, e salve para os Stories.',acao:'Conhecer o app'},

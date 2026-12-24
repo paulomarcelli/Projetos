@@ -108,6 +108,9 @@ jobs:
           # Estúdio 80: só a página (sem testes e documentação)
           mkdir -p _site/Projetos/Estudio-80
           cp -a Projetos/Estudio-80/index.html Projetos/Estudio-80/estilo.css Projetos/Estudio-80/app.js Projetos/Estudio-80/video.js Projetos/Estudio-80/assets Projetos/Estudio-80/ia Projetos/Estudio-80/baixar _site/Projetos/Estudio-80/
+          # FlashBack funciona diretamente no navegador.
+          mkdir -p _site/Projetos/FlashBack
+          cp -a Projetos/FlashBack/. _site/Projetos/FlashBack/
           touch _site/.nojekyll
         env:
           # Servidor da Luna no Render. A variável LUNA_API_URL do repositório, se existir, tem prioridade.

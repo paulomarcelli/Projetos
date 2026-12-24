@@ -178,6 +178,16 @@ Os sites são publicados sozinhos no GitHub Pages a cada atualização na `main`
       <a href="Projetos/Starlet/baixar"><b>Baixar o app ↗</b></a> · <a href="Projetos/Starlet">Código e documentação</a>
     </td>
   </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="https://paulomarcelli.github.io/Projetos/Projetos/FlashBack/"><img src="docs/capas/flashback.webp" alt="FlashBack com TV horizontal e editor de cenas"></a>
+      <h3>🍊 FlashBack</h3>
+      Monte uma retrospectiva em vídeo com suas fotos, legendas, música e textura VHS. Escolha uma TV de tubo em pé ou deitada.<br>
+      <sub>JavaScript · Canvas · MediaRecorder</sub><br><br>
+      <a href="https://paulomarcelli.github.io/Projetos/Projetos/FlashBack/"><b>Abrir o editor ↗</b></a> · <a href="Projetos/FlashBack">Código</a>
+    </td>
+    <td width="50%" valign="top"></td>
+  </tr>
 </table>
 
 ## 🗂️ Todos os projetos
@@ -202,6 +212,7 @@ Os sites são publicados sozinhos no GitHub Pages a cada atualização na `main`
 | [Sofia Carson · a voz](Projetos/Sofia-Carson) · [abrir ↗](https://paulomarcelli.github.io/Projetos/Projetos/Sofia-Carson/) | Vite · JavaScript · Lenis · ffmpeg | 🟢 Publicado |
 | [Estúdio 80](Projetos/Estudio-80) · [abrir ↗](https://paulomarcelli.github.io/Projetos/Projetos/Estudio-80/) | JavaScript · WebGL2 · WebCodecs | 🟢 Publicado |
 | [Starlet](Projetos/Starlet) · [baixar ↗](Projetos/Starlet/baixar) | JavaScript · Canvas · Tesseract.js · Java · Go | 🟢 Publicado (Android e Windows) |
+| [FlashBack](Projetos/FlashBack) · [abrir ↗](https://paulomarcelli.github.io/Projetos/Projetos/FlashBack/) | JavaScript · Canvas · MediaRecorder | 🟢 Publicado |
 
 > 🤖 **Para a próxima IA:** leia [`PARA-A-PROXIMA-IA.md`](PARA-A-PROXIMA-IA.md) (como o usuário trabalha, estado dos projetos e próximos passos).
 
@@ -280,6 +291,7 @@ Projetos/
 │   ├── video.js                  (conversão de vídeo com WebCodecs)
 │   ├── testes/, docs/
 │   └── README.md
+├── FlashBack/                    (editor de vídeo no navegador)
 ├── Starlet/
 │   ├── web/                      (editor, modelos, Spotify e leitura de prints)
 │   ├── Main.java, res/, build.sh (Android)

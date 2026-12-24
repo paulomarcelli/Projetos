@@ -1,0 +1,30 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="icon.svg"><title>FlashBack • Estúdio de memórias</title><link rel="stylesheet" href="style.css">
+<header><div class="brand"><img src="icon.svg" alt="">FlashBack</div><small>ESTÚDIO DE MEMÓRIAS</small><button id="export" class="main">↓ &nbsp; Exportar vídeo</button></header>
+<main><section class="studio">
+<div class="meta"><b><i></i> PRÉVIA</b><span id="ratio">9:16 &nbsp; / &nbsp; VHS</span></div>
+<canvas id="screen" width="720" height="1280" aria-label="Prévia do vídeo vertical"></canvas>
+<div class="formats" role="group" aria-label="Formato da TV"><button id="portrait" aria-pressed="true">TV em pé · 9:16</button><button id="landscape" aria-pressed="false">TV deitada · 4:3</button></div>
+<div class="player"><button id="play" aria-label="Reproduzir">▶</button><output id="time">00:00</output><input id="seek" type="range" min="0" step=".01" value="0" aria-label="Posição do vídeo"><output id="total"></output></div>
+</section>
+<article>
+<div class="kicker">FITA Nº 01 &nbsp; / &nbsp; EDIÇÃO PESSOAL</div>
+<h1>Seu filme da semana</h1>
+<div class="row"><button class="main" id="add">＋ Fotos e vídeos</button><button id="auto">✦ Seleção automática</button></div>
+<input id="files" hidden type="file" accept="image/*,video/*" multiple><input id="sound" hidden type="file" accept="audio/*">
+<p id="message" role="status">Fita de exemplo. Importe suas fotos para começar.</p>
+<div class="between"><h2>Cenas <span id="number"></span></h2><button class="link" id="reset">Recomeçar</button></div>
+<div id="strip"></div>
+<div class="row caption"><button id="left" aria-label="Mover para antes">←</button><button id="right" aria-label="Mover para depois">→</button><input id="caption" aria-label="Legenda da cena" placeholder="Legenda da cena" maxlength="65"><button id="remove" aria-label="Excluir cena">×</button></div>
+<hr>
+<h2>Identidade da fita</h2>
+<div class="row" id="looks"></div>
+<div class="fields"><label>Título de abertura<input id="title" maxlength="38" value="Dias de sol"></label><label>Período<input id="date" maxlength="36"></label>
+<label>Créditos finais<input id="credits" maxlength="48" value="Até a próxima"></label><label>Ritmo<select id="speed"><option value="1.5">Rápido · 1,5 s</option><option selected value="2.5">Clássico · 2,5 s</option><option value="4">Calmo · 4 s</option></select></label></div>
+<div class="row music"><button id="track">♫ &nbsp; Adicionar música</button><button id="mute" hidden aria-label="Remover música">×</button><label>Textura <input type="range" id="vhs" value="40" aria-label="Textura VHS"></label></div>
+<div id="trim" hidden><label>Iniciar a música em <output id="offset">00:00</output><input type="range" min="0" step=".5" value="0" id="start"></label></div>
+<details id="weekly" hidden><summary>Retrospectiva de domingo</summary><p>O Android procura até 40 fotos e vídeos dos últimos 7 dias na pasta escolhida, sem abrir subpastas. A busca de domingo depende do agendamento do sistema. Abra o app para montar e salvar.</p><p id="weeklyStatus"></p><button id="folder">Escolher pasta</button><button id="weekLoad">Montar semana</button> <button id="refresh">Atualizar</button> <button id="forget">Desativar</button></details>
+<details><summary>Como funciona a seleção?</summary>Escolha um lote de arquivos. O FlashBack compara nitidez, exposição e semelhança, organiza por data de arquivo e sugere até dez cenas. As fotos ficam no aparelho. Os vídeos entram sem áudio original. Salve o filme antes de fechar.</details>
+</article></main>
+<dialog id="progress"><h2>Gravando a fita</h2><p>Mantenha a tela aberta até o final.</p><progress id="bar" max="1"></progress><button id="cancel">Cancelar</button></dialog>
+<dialog id="done"><h2>Sua fita está pronta</h2><p id="result"></p><button id="download" class="main">Salvar vídeo</button> <button id="share">Compartilhar</button> <button id="close">Fechar</button></dialog>
+<script src="app.js"></script></html>

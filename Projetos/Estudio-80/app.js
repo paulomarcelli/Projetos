@@ -9,13 +9,14 @@ precision highp float;in vec2 uv;out vec4 o;uniform sampler2D T;uniform vec2 d;u
 void main(){vec3 s=vec3(0.);float w=0.;for(int i=-8;i<=8;i+=2){float g=exp(-float(i*i)/28.);vec3 c=texture(T,uv+d*float(i)).rgb;if(corte>=0.)c=max(c-corte,0.)/(1.-corte);s+=c*g;w+=g;}o=vec4(s/w,1.);}`
 const FS=`#version 300 es
 precision highp float;in vec2 uv;out vec4 o;
-uniform sampler2D T,B,D,G;uniform vec2 R;uniform int E;uniform float t,forca,sem,gente,expo;uniform vec2 foco;
+uniform sampler2D T,B,D,G;uniform vec2 R;uniform int E;uniform float t,forca,sem,gente,expo,fundo;uniform vec2 foco;
 const vec3 Y=vec3(.299,.587,.114);
 #define C(r,g,b) (vec3(r,g,b)/255.)
 float h(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 float lin2(float y){return floor(y*.5);}
 float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y)-.5;}
 vec3 rampa(float x,vec3 a,vec3 b,vec3 c,vec3 d,vec3 e,vec3 q){return x<q.x?mix(a,b,x/q.x):x<q.y?mix(b,c,(x-q.x)/(q.y-q.x)):x<q.z?mix(c,d,(x-q.y)/(q.z-q.y)):mix(d,e,clamp((x-q.z)/(1.-q.z),0.,1.));}
+float quem=0.;
 vec3 cor(vec3 c){
  float y=dot(c,Y);vec3 k=c-y;float m=(c.r-c.b)/(max(c.r,max(c.g,c.b))+.04);
  if(E==0)return rampa(pow(y,.92),C(48,37,41),C(94,75,70),C(142,124,126),C(186,173,173),C(226,221,214),vec3(.2,.46,.72))+k*vec3(.80,.74,.78);
@@ -25,20 +26,20 @@ vec3 cor(vec3 c){
   vec3 a=rampa(z,C(6,20,12),C(16,43,45),C(84,96,126),C(168,158,172),C(233,212,203),vec3(.2,.4,.6))+k*.6;
   a=mix(a,rampa(z,C(6,20,12),C(16,43,45),C(84,96,126),C(224,206,206),C(233,212,203),vec3(.2,.4,.8))+k*.6,step(.6,z)*.5);
   return mix(a,rampa(z,C(34,24,22),C(112,78,72),C(204,164,148),C(232,204,188),C(234,212,196),vec3(.3,.6,.85))+k*.38,s*.85);}
- float z=clamp(pow(y,.8)*1.08,0.,1.),s=smoothstep(.19,.38,m)*smoothstep(.12,.3,y);
+ float z=clamp(pow(y,.8)*1.08,0.,1.),s=smoothstep(mix(.19,.09,quem),mix(.38,.27,quem),m)*smoothstep(.12,.3,y); // na pessoa, a pele clara continua quente
  vec3 a=rampa(z,C(42,42,92),C(70,82,153),C(132,146,198),C(190,212,234),C(210,238,243),vec3(.27,.58,.78))+k*.35;
  return mix(a,rampa(z,C(54,46,62),C(118,92,90),C(202,170,150),C(240,220,202),C(246,238,222),vec3(.3,.6,.85))+k*.28,s*.8);
 }
 vec2 base(){return uv;}
-// Recorte da pessoa: a máscara é pequena, então as bordas seguem as cores da própria imagem.
-float pessoa(vec2 u){vec3 c=texture(T,u).rgb;float s=0.,w=.0001;for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++){vec2 v=u+vec2(i,j)/200.;vec3 d=texture(T,v).rgb-c;float k=exp(-dot(d,d)*40.);s+=k*texture(G,v).r;w+=k;}return smoothstep(.12,.5,s/w);}
-float sombraDe(vec2 u,float asp){float s=0.;for(int i=0;i<10;i++){float a=float(i)*2.4,r=.004+.0032*float(i);s+=texture(G,u+vec2(cos(a)/max(asp,1.),sin(a)*min(asp,1.))*r).r;}return s/10.;}
+// Recorte da pessoa: a máscara é pequena, então cada ponto da foto grande usa a relação local entre luz e recorte (filtro guiado).
+float pessoa(vec2 u){vec4 g=texture(G,u);float m=g.r*dot(texture(T,u).rgb,Y)+g.g;return smoothstep(.34,.95,clamp(m,g.b-.35,g.b+.35));}
+float sombraDe(vec2 u,float asp){float s=0.;for(int i=0;i<10;i++){float a=float(i)*2.4,r=.004+.0032*float(i);s+=texture(G,u+vec2(cos(a)/max(asp,1.),sin(a)*min(asp,1.))*r).b;}return s/10.;}
 void main(){
  vec2 uv=base();vec3 or=texture(T,uv).rgb;float vidro=1.;
  if(E==1){ // vidro curvo da TV: as bordas dobram e os cantos somem
   vec2 q=uv*2.-1.;q*=1.+q.yx*q.yx*vec2(.030,.042);uv=q*.5+.5;
   vec2 b=(abs(q)-1.)*R/min(R.x,R.y)+.09;vidro=1.-smoothstep(-.012,.004,length(max(b,0.))-.09);}
- vec2 px=1./R;float s=min(R.x,R.y)/576.,f=floor(t*30.);vec2 g=uv*R/s;vec3 c=or;float asp=R.x/R.y;vec2 df=(uv-foco)*(asp>1.?vec2(asp,1.):vec2(1.,1./asp));float perto=length(df),lampejo=0.,M=0.,sb=0.;
+ vec2 px=1./R;float s=min(R.x,R.y)/576.,f=floor(t*30.);vec2 g=uv*R/s;vec3 c=or;float asp=R.x/R.y;vec2 df=(uv-foco)*(asp>1.?vec2(asp,1.):vec2(1.,1./asp));float perto=length(df),lampejo=0.,M=0.,sb=0.,volume=0.,noite=0.,larga=0.;
  if(E>1&&gente>0.){M=pessoa(uv);sb=sombraDe(uv+vec2(-.022/max(asp,1.),.030*min(asp,1.)),asp)*(1.-M);}
  {
   vec2 u=uv;float lin=floor(g.y);
@@ -55,17 +56,23 @@ void main(){
    float y=dot(c0,Y);y+=(y-dot(m,Y))*(E==0?.32:.35);
    c=mix(or,y+(q-dot(q,Y)),1.);
    if(E==1){float d=1.5*s*px.x;c.r+=dot(texture(T,u-vec2(d,0.)).rgb,Y)-dot(c0,Y);c.b+=dot(texture(T,u+vec2(d,0.)).rgb,Y)-dot(c0,Y);}
-  }else{vec3 a=vec3(0.);for(int i=0;i<8;i++){float z=float(i)*.785;a+=texture(T,uv+vec2(cos(z),sin(z))*px*s*(E==2?1.1:1.4)).rgb;}c=mix(or,a/8.,.65*1.);}
+  }else{vec3 a=vec3(0.);for(int i=0;i<8;i++){float z=float(i)*.785;a+=texture(T,uv+vec2(cos(z),sin(z))*px*s*(E==2?1.1:1.4)).rgb;}c=mix(or,a/8.,.65*(1.-.5*M*gente));}
  }
  c=pow(max(c,0.),vec3(expo));
  if(E==3){ // flash da câmera: clareia o assunto e deixa o fundo cair para o azul
   lampejo=exp(-pow(length(df*vec2(1.,.72))/.56,2.))*(1.+.10*n(uv*3.));
   float tp=(or.r-or.b)/(or.r+.04),pele=smoothstep(.14,.28,tp)*(1.-smoothstep(.62,.75,tp))*step(or.g,or.r)*step(or.b,or.g)*smoothstep(.22,.42,dot(or,Y)); // tom de pele que escapou do recorte não fica no escuro
-  lampejo=mix(lampejo,mix(mix(lampejo*.30,.62,pele*.8),.72+.28*lampejo,M),gente);float ex=mix(.55,1.10,lampejo)*(1.-.42*sb*gente);c*=ex;c=min(c,.68+(c-.68)*.42);
+  larga=texture(G,uv).a;pele*=mix(1.,smoothstep(.04,.30,larga),gente);quem=M*gente; // longe de gente, madeira e pedra não contam como pele
+  volume=smoothstep(.35,.95,1.-(1.-larga)*1.15); // a luz do flash cai perto do contorno do corpo, em vez de parar de repente
+  float luz=mix(.60,.80,volume)+.20*lampejo;
+  noite=gente*(1.-max(M,pele*.7));
+  lampejo=mix(lampejo,mix(mix(.42*larga*larga,.55,pele*.8),luz,M),gente);
+  float ex=mix(mix(.55,1.10,lampejo),mix(fundo,.98,smoothstep(0.,.85,lampejo)),gente)*(1.-.30*sb*gente);c*=ex;
+  float jo=mix(.68,.56,gente);c=min(c,jo+(c-jo)*.42);
   float y=dot(c,Y);c=mix(c,vec3(y),.55*(1.-lampejo));}
  if(E==2)c*=mix(1.,mix(.86,1.05,M)*(1.-.30*sb),gente);
  c=clamp(c,0.,1.);c=cor(c);
- if(E==3){float y=dot(c,Y);c=mix(c,y*vec3(.74,.84,1.42)+vec3(.0,.01,.07),.62*(1.-lampejo));}
+ if(E==3){float y=dot(c,Y);c=mix(c,y*vec3(.74,.84,1.42)+vec3(.0,.01,.07),.62*(1.-lampejo));y=dot(c,Y);vec3 az=y*vec3(.64,.76,1.50)+vec3(.01,.01,.09);c=mix(c,az*mix(.62,1.04,smoothstep(.10,.50,y)),noite*(1.-.55*larga));}
  if(E==0){float y=dot(c,Y);c=mix(c,y+(c-y)*.80,1.)+vec3(.012,-.004,.006);}
  {
   vec3 b=texture(B,uv).rgb*min(1.,1.5/expo-.5);
@@ -138,8 +145,8 @@ function focar(px){
  let h=7;for(let i=0;i<px.length;i+=37)h=(h*31+px[i][0]+px[i][1]*3+px[i][2]*7)%99991;return h/99991}
 function focoTela(){const W=fonte.videoWidth||fonte.displayWidth||fonte.width,H=fonte.videoHeight||fonte.displayHeight||fonte.height,[x,y,a,b]=corte.r;return [(foco[0]*W-x)/a,1-(foco[1]*H-y)/b]}
 // Recorte de pessoa, no próprio aparelho: separa quem aparece do fundo para o flash e a sombra. Não reconhece ninguém.
-const LADO=256,gcv=document.createElement('canvas'),gg=gcv.getContext('2d',{willReadFrequently:true}),gm=new Float32Array(LADO*LADO),gb=new Uint8Array(LADO*LADO);gcv.width=gcv.height=LADO
-let ia=null,iaVem=null,gente=0,duvida=0,marca='',ultimoT=-9,trocas=0
+const LADO=256,gcv=document.createElement('canvas'),gg=gcv.getContext('2d',{willReadFrequently:true}),gm=new Float32Array(LADO*LADO),gt=new Float32Array(LADO*LADO*4),gl8=new Float32Array(LADO*LADO);gcv.width=gcv.height=LADO
+let ia=null,iaVem=null,gente=0,duvida=0,fundo=.4,marca='',ultimoT=-9,trocas=0
 const carregarIA=()=>iaVem??=(async()=>{try{
  const u=n=>new URL('ia/'+n,document.baseURI).href,m=await import(u('visao.js'))
  ia=await m.ImageSegmenter.createFromOptions({wasmLoaderPath:u('vision_wasm_internal.js'),wasmBinaryPath:u('vision_wasm_internal.wasm')},{baseOptions:{modelAssetPath:u('selfie_segmenter.tflite'),delegate:'CPU'},runningMode:'IMAGE',outputConfidenceMasks:true,outputCategoryMask:false})
@@ -168,6 +175,19 @@ function aproximar(r){
    for(const pr of [false,true]){const q=olhar(...z,pr);if(q.d<melhor.d*.95&&contar(q.m)>=visto*.75)melhor=q}}
   if(melhor===atual)break;atual=melhor}
  return atual}
+// Média em janela quadrada de raio r, em duas passadas.
+function media(e,r){const n=LADO,a=new Float32Array(n*n),o=new Float32Array(n*n)
+ for(let p=0;p<2;p++){const x=p?a:e,y=p?o:a,D=p?n:1,L=p?1:n
+  for(let l=0;l<n;l++){const b=l*L;let s=0,q=0;for(let i=0;i<=r;i++){s+=x[b+i*D];q++}
+   for(let i=0;i<n;i++){y[b+i*D]=s/q;const d=i+r+1,f=i-r;if(d<n){s+=x[b+d*D];q++}if(f>=0){s-=x[b+f*D];q--}}}}
+ return o}
+// Filtro guiado (He, Sun e Tang, 2010): a borda do recorte passa a seguir cabelo, pele e tecido da foto.
+function guiar(m){const n=LADO*LADO,[X,Y,W,H]=corte.r;gg.drawImage(fonte,X,Y,W,H,0,0,LADO,LADO);const d=gg.getImageData(0,0,LADO,LADO).data,I=gl8,II=new Float32Array(n),IP=new Float32Array(n)
+ let q=0,z=0;for(let i=0;i<n;i++){const v=(.299*d[i*4]+.587*d[i*4+1]+.114*d[i*4+2])/255;I[i]=v;II[i]=v*v;IP[i]=v*m[i];if(m[i]<.3){q+=v;z++}}
+ const r=5,mi=media(I,r),mp=media(m,r),ii=media(II,r),ip=media(IP,r),a=new Float32Array(n),b=new Float32Array(n)
+ for(let i=0;i<n;i++){a[i]=(ip[i]-mi[i]*mp[i])/(ii[i]-mi[i]*mi[i]+.0025);b[i]=mp[i]-a[i]*mi[i]}
+ const A=media(a,2),B=media(b,2),V=media(media(m,9),9);for(let i=0;i<n;i++){gt[i*4]=A[i];gt[i*4+1]=B[i];gt[i*4+2]=m[i];gt[i*4+3]=V[i]}
+ return z?q/z:.4}
 let modo=false
 function recortar(tempo){
  if(!ia||est<2)return
@@ -177,10 +197,11 @@ function recortar(tempo){
  try{let r=olhar(0,0,1,1,seguido&&modo),s=0
   if(!seguido){modo=false;if(r.d>.2){const p=olhar(0,0,1,1,true);if(p.d<r.d){r=p;modo=true}
    if(!video&&r.d>.2)r=aproximar(r)}}
-  const m=r.m;for(let i=0;i<gm.length;i++){gm[i]=seguido?gm[i]*.35+m[i]*.65:m[i];s+=gm[i]>.5;gb[i]=gm[i]*255}
+  const m=r.m;for(let i=0;i<gm.length;i++){gm[i]=seguido?gm[i]*.35+m[i]*.65:m[i];s+=gm[i]>.5}
   duvida=r.d // recorte incerto (cena tremida, gente cortada): volta ao flash redondo
   const q=Math.min(1,Math.max(0,(s/gm.length-.012)/.02))*Math.min(1,Math.max(0,(.34-duvida)/.12));gente=seguido?gente*.8+q*.2:q
-  gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,texG);gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,LADO,LADO,0,gl.RED,gl.UNSIGNED_BYTE,gb);gl.pixelStorei(gl.UNPACK_ALIGNMENT,4)
+  const claro=guiar(gm),alvoF=Math.min(.62,Math.max(.26,.17/Math.max(claro,.05)));fundo=seguido?fundo*.9+alvoF*.1:alvoF // quanto mais claro o fundo, mais ele escurece
+  gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,texG);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA16F,LADO,LADO,0,gl.RGBA,gl.FLOAT,gt)
  }catch(e){console.info('Recorte falhou:',e?.message||e);ia=null;gente=0}
 }
 function desenhar(tempo=0,forca=original?0:1){
@@ -197,7 +218,7 @@ function desenhar(tempo=0,forca=original?0:1){
  for(let i=0;i<4;i++){const a=alvo[i%2],r=(i<2?1.1:2.6)*s;gl.bindFramebuffer(gl.FRAMEBUFFER,a.f);gl.viewport(0,0,a.x,a.y);gl.bindTexture(gl.TEXTURE_2D,i?alvo[1-i%2].t:tex);gl.uniform2f(PB.u.d,i%2?0:r/w,i%2?r/hh:0);gl.uniform1f(PB.u.corte,i?-1:est===1?.45:.6);gl.drawArrays(gl.TRIANGLES,0,3)}
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,w,hh);gl.useProgram(P.p)
  gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,alvo[1].t);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex)
- const u=P.u;gl.uniform1i(u.T,0);gl.uniform1i(u.B,1);gl.uniform1i(u.D,2);gl.uniform2f(u.R,w,hh);gl.uniform1i(u.E,est);gl.uniform1f(u.t,tempo);gl.uniform1f(u.forca,forca);gl.uniform1f(u.sem,semente);gl.uniform2f(u.foco,...focoTela());gl.uniform1f(u.expo,expo);gl.uniform1f(u.gente,ia?gente:0);gl.uniform1i(u.G,3);gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,texG);gl.activeTexture(gl.TEXTURE0)
+ const u=P.u;gl.uniform1i(u.T,0);gl.uniform1i(u.B,1);gl.uniform1i(u.D,2);gl.uniform2f(u.R,w,hh);gl.uniform1i(u.E,est);gl.uniform1f(u.t,tempo);gl.uniform1f(u.forca,forca);gl.uniform1f(u.sem,semente);gl.uniform2f(u.foco,...focoTela());gl.uniform1f(u.expo,expo);gl.uniform1f(u.fundo,fundo);gl.uniform1f(u.gente,ia?gente:0);gl.uniform1i(u.G,3);gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,texG);gl.activeTexture(gl.TEXTURE0)
  gl.drawArrays(gl.TRIANGLES,0,3)
 }
 const atualizar=()=>{if(tipo==='foto'||vid.paused)desenhar(tipo==='video'?vid.currentTime:1.2)}

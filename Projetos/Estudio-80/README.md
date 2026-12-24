@@ -109,7 +109,7 @@ Se o navegador ou o formato não permitir a conversão (WebM, por exemplo), o ap
 
 A mesma página, embalada para funcionar sem internet, com as letras dentro. O código fica em `apps/`.
 
-**Baixar a versão 1.2:** [Android (APK, 4 MB)](https://paulomarcelli.github.io/Projetos/Projetos/Estudio-80/baixar/Estudio-80.apk) · [Windows (EXE, 22 MB)](https://paulomarcelli.github.io/Projetos/Projetos/Estudio-80/baixar/Estudio-80.exe)
+**Baixar a versão 1.3:** [Android (APK, 4 MB)](https://paulomarcelli.github.io/Projetos/Projetos/Estudio-80/baixar/Estudio-80.apk) · [Windows (EXE, 22 MB)](https://paulomarcelli.github.io/Projetos/Projetos/Estudio-80/baixar/Estudio-80.exe)
 
 | | Android (APK) | Windows (EXE) |
 |---|---|---|

@@ -1,0 +1,566 @@
+/*
+ * Linha do tempo (design-system-v3 §33). Só tokens v3/v4.
+ *
+ * Hierarquia: a cor é dos futuros; os fatos e o calendário ficam em cinza; Hoje é o ponto mais forte do desenho. A marca
+ * cheia tem fonte, a vazada é hipótese. O ponto de virada é dito em palavra.
+ */
+.tempo {
+  --tempo-marca: 9px;
+  --tempo-cor: var(--color-v3-texto-3);
+  min-width: 0;
+}
+.tempo [data-cenario="A"] {
+  --tempo-cor: var(--color-v3-cenario-a);
+}
+.tempo [data-cenario="B"] {
+  --tempo-cor: var(--color-v3-cenario-b);
+}
+.tempo [data-cenario="C"] {
+  --tempo-cor: var(--color-v3-cenario-c);
+}
+.tempo-quadro {
+  position: relative;
+  isolation: isolate;
+}
+.tempo ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* ------------------------------------------------------------------ fios */
+.tempo-fios {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+.tempo-fio {
+  fill: none;
+  stroke: var(--color-v3-linha-forte);
+  stroke-width: 1.5;
+}
+.tempo-fios [data-tipo="premissa"] > .tempo-fio {
+  stroke-dasharray: 4 4;
+}
+.tempo-fios [data-tipo="ramo"] > .tempo-fio,
+.tempo-fios [data-tipo="apagado"] > .tempo-fio {
+  stroke: var(--tempo-cor);
+  stroke-dasharray: 6 4;
+  stroke-width: 2;
+}
+.tempo-fios [data-tipo="apagado"] > .tempo-fio {
+  opacity: 0.4;
+}
+/* a luz passa uma vez, na ordem de leitura: fatos, hoje, futuros. Uma etapa espera a outra */
+.tempo-luz {
+  fill: none;
+  stroke: var(--tempo-cor);
+  stroke-dasharray: 0.12 1.2;
+  stroke-dashoffset: 0.12;
+  stroke-linecap: round;
+  stroke-width: 2.5;
+  opacity: 0;
+}
+.tempo-fios [data-tipo="fato"],
+.tempo-fios [data-tipo="premissa"] {
+  --tempo-cor: var(--color-v3-texto);
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-movimento="reduzido"]) .tempo-luz {
+    animation: tempo-luz 1.3s var(--ease-gaveta, ease-in-out) 0.35s both;
+  }
+  :root:not([data-movimento="reduzido"]) [data-etapa="2"] > .tempo-luz {
+    animation-duration: 2.2s;
+    animation-delay: 1.5s;
+  }
+  :root:not([data-movimento="reduzido"]) [data-etapa="3"] > .tempo-luz {
+    animation-duration: 1.4s;
+    animation-delay: 2.6s;
+  }
+}
+@keyframes tempo-luz {
+  0% {
+    stroke-dashoffset: 0.12;
+    opacity: 0;
+  }
+  12%,
+  80% {
+    opacity: 0.9;
+  }
+  100% {
+    stroke-dashoffset: -1;
+    opacity: 0;
+  }
+}
+
+/* ------------------------------------------------------------------ um acontecimento */
+.tempo-marco {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--tempo-marca) minmax(0, 1fr);
+  column-gap: 12px;
+}
+.tempo-marca {
+  width: var(--tempo-marca);
+  height: var(--tempo-marca);
+  box-sizing: border-box;
+  border: 2px solid var(--tempo-cor);
+  border-radius: 50%;
+  margin-top: 6px;
+  background: var(--color-v3-fundo);
+  box-shadow: 0 0 0 3px var(--color-v3-fundo);
+}
+.tempo-marco[data-especie="fato"] > .tempo-marca {
+  border: 0;
+  background: var(--color-v3-texto-3);
+}
+.tempo-marco[data-especie="premissa"] > .tempo-marca {
+  border-style: dashed;
+  border-width: 1.5px;
+}
+.tempo-marco[data-virada] > .tempo-marca {
+  background: var(--tempo-cor);
+}
+.tempo-corpo {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  border-radius: 6px;
+  color: var(--color-v3-texto);
+  cursor: pointer;
+  text-align: left;
+}
+.tempo-data {
+  color: var(--color-v3-texto-3);
+  font: 500 calc(0.8125rem * var(--escala-texto, 1)) / 1.6 var(--font-interface);
+  font-variant-numeric: tabular-nums;
+}
+.tempo-virada {
+  color: var(--color-v3-texto-2);
+  font-weight: 600;
+}
+.tempo-texto {
+  font: 450 calc(0.9375rem * var(--escala-texto, 1)) / 1.42 var(--font-interface);
+  text-wrap: pretty;
+}
+.tempo-marco[data-virada] .tempo-texto {
+  font-weight: 600;
+}
+.tempo-marco[data-especie="fato"] .tempo-texto,
+.tempo-marco[data-especie="premissa"] .tempo-texto,
+.tempo-marco[data-especie="calendario"] .tempo-texto {
+  color: var(--color-v3-texto-2);
+  font-size: calc(0.875rem * var(--escala-texto, 1));
+  font-weight: 450;
+}
+@media (hover: hover) and (pointer: fine) {
+  .tempo-corpo:hover .tempo-texto {
+    color: var(--color-v3-texto);
+    text-decoration: underline;
+    text-decoration-color: var(--color-v3-texto-3);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+  }
+}
+.tempo-corpo[data-state="open"] .tempo-texto {
+  color: var(--color-v3-acao);
+}
+.tempo-galho {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* ------------------------------------------------------------------ passado e hoje */
+.tempo-passado {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+.tempo-fatos {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  gap: 16px;
+}
+.tempo-hoje-rotulo {
+  margin: 0;
+}
+.tempo-hoje-ponto {
+  width: 15px;
+  height: 15px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--color-v3-texto);
+  box-shadow:
+    0 0 0 4px var(--color-v3-fundo),
+    0 0 0 5.5px var(--color-v3-linha-campo);
+}
+.tempo-hoje-nome {
+  font: 650 calc(1.0625rem * var(--escala-texto, 1)) / 1.3 var(--font-interface);
+}
+.tempo-hoje-data {
+  color: var(--color-v3-texto-2);
+  font: 450 calc(0.8125rem * var(--escala-texto, 1)) / 1.4 var(--font-interface);
+}
+
+/* ------------------------------------------------------------------ futuros */
+.tempo-grade {
+  display: grid;
+}
+.tempo-nome {
+  margin: 0;
+  font: 600 calc(1.0625rem * var(--escala-texto, 1)) / 1.35 var(--font-interface);
+  letter-spacing: -0.005em;
+  text-wrap: balance;
+}
+.tempo-nome > a {
+  color: var(--color-v3-texto);
+}
+.tempo-letra {
+  margin-right: 4px;
+  color: var(--tempo-cor);
+  font-family: var(--font-dados);
+}
+@media (hover: hover) and (pointer: fine) {
+  .tempo-nome > a:hover {
+    text-decoration: underline;
+    text-decoration-color: var(--tempo-cor);
+    text-underline-offset: 4px;
+  }
+}
+.tempo-ano {
+  margin: 0;
+  color: var(--color-v3-texto);
+  font: 600 calc(0.9375rem * var(--escala-texto, 1)) / 1.4 var(--font-interface);
+  font-variant-numeric: tabular-nums;
+}
+.tempo-ano-hoje {
+  color: var(--color-v3-texto-2);
+  font-weight: 450;
+}
+.tempo-calendario .tempo-marca {
+  display: none;
+}
+.tempo-calendario .tempo-marco {
+  display: block;
+}
+
+/* ================================================================== o tempo anda para a direita */
+.tempo[data-arranjo="anda"] > .tempo-quadro {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 8.5rem minmax(0, 1fr);
+}
+.tempo[data-arranjo="anda"] > .tempo-quadro[data-fatos] {
+  grid-template-columns: minmax(15rem, 18.5rem) 10rem minmax(0, 1fr);
+}
+.tempo[data-arranjo="anda"] .tempo-fatos .tempo-marco {
+  grid-template-columns: minmax(0, 1fr) var(--tempo-marca);
+}
+.tempo[data-arranjo="anda"] .tempo-fatos .tempo-marca {
+  order: 1;
+}
+/* Hoje é uma linha que separa o que aconteceu do que é hipótese; o rótulo fica na altura dos anos */
+.tempo[data-arranjo="anda"] .tempo-hoje {
+  position: relative;
+  display: grid;
+  align-self: stretch;
+  grid-template-rows: auto 1fr;
+  justify-items: center;
+}
+.tempo[data-arranjo="anda"] .tempo-hoje::before {
+  position: absolute;
+  z-index: -2;
+  top: 52px;
+  bottom: 0;
+  left: 50%;
+  width: 1px;
+  background: linear-gradient(var(--color-v3-linha-forte) 70%, transparent);
+  content: "";
+}
+.tempo[data-arranjo="anda"] .tempo-hoje-rotulo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.tempo[data-arranjo="anda"] .tempo-hoje-ponto {
+  align-self: center;
+}
+/* um futuro só: a grade de fora empresta as linhas à de dentro, e o ponto cai exatamente na altura do fio */
+.tempo[data-arranjo="anda"][data-so] > .tempo-quadro {
+  grid-template-columns: 6rem minmax(0, 1fr);
+  align-items: start;
+  grid-template-rows: auto auto auto;
+}
+.tempo[data-arranjo="anda"][data-so] .tempo-hoje,
+.tempo[data-arranjo="anda"][data-so] .tempo-futuros,
+.tempo[data-arranjo="anda"][data-so] .tempo-grade {
+  display: grid;
+  grid-row: 1 / span 3;
+  grid-template-rows: subgrid;
+}
+.tempo[data-arranjo="anda"][data-so] .tempo-hoje {
+  justify-items: start;
+}
+.tempo[data-arranjo="anda"][data-so] .tempo-hoje::before {
+  display: none;
+}
+.tempo[data-arranjo="anda"][data-so] .tempo-hoje-rotulo {
+  align-items: flex-start;
+}
+.tempo[data-arranjo="anda"][data-so] .tempo-hoje-ponto {
+  grid-row: 2;
+  margin: -7.5px 0 -7.5px 5px;
+}
+.tempo[data-arranjo="anda"] .tempo-cabeca {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0 16px 28px 0;
+}
+.tempo[data-arranjo="anda"] .tempo-calendario {
+  gap: 8px;
+}
+.tempo[data-arranjo="anda"] .tempo-titulo {
+  padding-bottom: 10px;
+}
+.tempo[data-arranjo="anda"] .tempo-trilho {
+  height: 0;
+}
+.tempo[data-arranjo="anda"] .tempo-celula {
+  padding: 0 16px 36px 0;
+}
+.tempo[data-arranjo="anda"] .tempo-celula > .tempo-galho {
+  position: relative;
+  padding-top: 14px;
+}
+/* cada ano pende da linha do seu futuro */
+.tempo[data-arranjo="anda"] .tempo-celula .tempo-marco::before {
+  position: absolute;
+  z-index: -1;
+  top: -14px;
+  left: calc(var(--tempo-marca) / 2 - 0.75px);
+  height: 20px;
+  border-left: 1.5px dashed var(--tempo-cor);
+  content: "";
+  opacity: 0.6;
+}
+.tempo[data-arranjo="anda"] .tempo-celula .tempo-marco:not(:last-child)::after {
+  position: absolute;
+  z-index: -1;
+  top: 15px;
+  bottom: 0;
+  left: calc(var(--tempo-marca) / 2 - 0.75px);
+  border-left: 1.5px dashed var(--tempo-cor);
+  content: "";
+  opacity: 0.6;
+}
+
+/* ================================================================== o tempo desce */
+.tempo:not([data-arranjo="anda"]) .tempo-hoje {
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 16px;
+  padding-top: 24px;
+}
+.tempo:not([data-arranjo="anda"]) .tempo-quadro:not([data-fatos]) > .tempo-hoje {
+  padding-top: 6px;
+}
+.tempo:not([data-arranjo="anda"]) .tempo-hoje-ponto {
+  margin-left: -3px;
+}
+.tempo:not([data-arranjo="anda"]) .tempo-futuros {
+  padding-top: 40px;
+}
+.tempo[data-so]:not([data-arranjo="anda"]) .tempo-futuros {
+  padding-top: 18px;
+}
+.tempo:not([data-arranjo="anda"]) .tempo-grade {
+  column-gap: 24px;
+}
+.tempo:not([data-arranjo="anda"]) .tempo-trilho {
+  width: 0;
+  margin-left: calc(var(--tempo-marca) / 2);
+}
+.tempo:not([data-arranjo="anda"]) .tempo-titulo {
+  padding: 0 0 20px 21px;
+}
+/* a linha do ano atravessa todos os futuros; o que está escrito nela vale para eles todos */
+.tempo:not([data-arranjo="anda"]) .tempo-cabeca {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  padding: 8px 0 20px;
+}
+.tempo:not([data-arranjo="anda"]) .tempo-cabeca::before {
+  position: absolute;
+  z-index: -1;
+  top: 19px;
+  right: 0;
+  left: 0;
+  height: 1px;
+  background: var(--color-v3-linha);
+  content: "";
+}
+.tempo:not([data-arranjo="anda"]) .tempo-ano {
+  background: var(--color-v3-fundo);
+  padding-right: 10px;
+}
+.tempo:not([data-arranjo="anda"]) .tempo-calendario .tempo-corpo {
+  background: var(--color-v3-fundo);
+  padding: 0 10px;
+}
+.tempo:not([data-arranjo="anda"]) .tempo-calendario {
+  flex-flow: row wrap;
+  gap: 2px 8px;
+}
+.tempo:not([data-arranjo="anda"]) .tempo-calendario .tempo-corpo {
+  flex-flow: row wrap;
+  gap: 0 6px;
+}
+.tempo:not([data-arranjo="anda"]) .tempo-celula {
+  padding-bottom: 22px;
+}
+
+/* ------------------------------------------------------------------ só os fatos */
+.tempo[data-arranjo="fatos"] .tempo-marco:not(:last-child)::after {
+  position: absolute;
+  top: 18px;
+  bottom: -19px;
+  left: calc(var(--tempo-marca) / 2 - 0.75px);
+  width: 1.5px;
+  background: var(--color-v3-linha-forte);
+  content: "";
+}
+
+/* ------------------------------------------------------------------ um futuro por vez */
+/* a data fica ao lado do ano, uma embaixo da outra: a linha do futuro passa livre à esquerda */
+.tempo[data-arranjo="um"] .tempo-cabeca {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+}
+.tempo[data-arranjo="um"] .tempo-calendario {
+  flex-flow: column;
+}
+.tempo[data-arranjo="um"] .tempo-calendario .tempo-marco {
+  justify-self: start;
+  align-self: flex-start;
+}
+.iris-v3 .tempo-escolha {
+  display: grid;
+  border: 1px solid var(--color-v3-linha);
+  margin-bottom: 28px;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+}
+.tempo-escolha > button {
+  display: flex;
+  min-width: 0;
+  min-height: 52px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  padding: 4px 2px;
+  color: var(--color-v3-texto-2);
+  font: 500 calc(0.75rem * var(--escala-texto, 1)) / 1.35 var(--font-interface);
+}
+.tempo-escolha > [aria-checked="true"] {
+  color: var(--color-v3-texto);
+}
+.tempo-escolha-letra {
+  font: 600 calc(1rem * var(--escala-texto, 1)) / 1.2 var(--font-dados);
+}
+.tempo-escolha > [data-opcao="A"] > .tempo-escolha-letra {
+  color: var(--color-v3-cenario-a);
+}
+.tempo-escolha > [data-opcao="B"] > .tempo-escolha-letra {
+  color: var(--color-v3-cenario-b);
+}
+.tempo-escolha > [data-opcao="C"] > .tempo-escolha-letra {
+  color: var(--color-v3-cenario-c);
+}
+
+/* ------------------------------------------------------------------ como ler */
+.tempo-legenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  margin: 8px 0 0;
+  color: var(--color-v3-texto-3);
+  font: 450 calc(0.8125rem * var(--escala-texto, 1)) / 1.5 var(--font-interface);
+}
+.tempo-legenda i {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  box-sizing: border-box;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  margin-right: 4px;
+}
+.tempo-legenda i[data-cheia] {
+  background: currentColor;
+}
+
+/* ------------------------------------------------------------------ detalhe */
+.tempo-detalhe {
+  z-index: 40;
+  display: flex;
+  width: min(26rem, calc(100vw - 32px));
+  max-height: min(28rem, var(--radix-popover-content-available-height, 28rem));
+  flex-direction: column;
+  gap: 12px;
+  border: 1px solid var(--color-v3-linha-forte);
+  border-radius: 14px;
+  background: var(--color-v3-elevada);
+  box-shadow: var(--shadow-v3-elevada);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 16px;
+}
+.tempo-detalhe[data-state="open"] {
+  animation: v3-entra 160ms var(--ease-saida) both;
+}
+.tempo-detalhe blockquote {
+  font-size: calc(0.9375rem * var(--escala-texto, 1));
+  line-height: 1.55;
+}
+.tempo-det-tipo {
+  margin: 0;
+  color: var(--color-v3-texto-2);
+  font: 500 calc(0.8125rem * var(--escala-texto, 1)) / 1.5 var(--font-interface);
+}
+.tempo-det-tipo[data-cenario="A"] {
+  color: var(--color-v3-cenario-a);
+}
+.tempo-det-tipo[data-cenario="B"] {
+  color: var(--color-v3-cenario-b);
+}
+.tempo-det-tipo[data-cenario="C"] {
+  color: var(--color-v3-cenario-c);
+}
+@media (prefers-reduced-motion: reduce) {
+  .tempo-detalhe[data-state="open"] {
+    animation: none;
+  }
+}
+:root[data-movimento="reduzido"] .tempo-detalhe[data-state="open"] {
+  animation: none;
+}
+@media print {
+  .tempo-fios {
+    display: none;
+  }
+}

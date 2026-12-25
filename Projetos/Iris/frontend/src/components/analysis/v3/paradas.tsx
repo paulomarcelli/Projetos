@@ -12,6 +12,8 @@ import { ROTAS } from "../../../config/rotas";
 import type { Cenario } from "../../../types/cenario";
 import { useResultado } from "../investigacao/contexto";
 import { montarDiagnostico } from "../investigacao/estrutura";
+import { FatosNoTempo } from "../../tempo/LinhaDoTempo";
+import { fatosDaAnalise } from "../../tempo/tempo";
 import { AvisoV3, ChipEpistemico, COR_CENARIO, EstadoV3, Grafismo, LetraCenario, TituloDeBloco } from "../../v3/primitivos";
 import { CartaoIncerteza, CartaoVariavel, IndicadorDeAlerta } from "./blocos";
 import { useChatDaAnalise } from "./chatContexto";
@@ -122,10 +124,7 @@ export function ParadaEntender({ semConversa = false }: { semConversa?: boolean 
  */
 function ConjunturaEAtores() {
   const { r } = useResultado();
-  const recentes = r.linhaDoTempo
-    .filter((e) => e.categoria === "observado")
-    .sort((a, b) => a.ano - b.ano)
-    .slice(-3);
+  const recentes = fatosDaAnalise(r).slice(-3);
   const atores = atoresCentrais(r, 5);
   const abrirSistema = () => {
     const bloco = document.getElementById("fund-sistema");
@@ -449,7 +448,7 @@ export function ParadaFundamentos({ inicial }: { inicial?: BlocoFundamento | nul
   const codigos = r.incertezas.map((_, n) => `I${n + 1}`).join(" e ");
   const leituras = r.leiturasTeoricas ?? [];
   const precedentes = r.precedentes ?? [];
-  const observados = r.linhaDoTempo.filter((e) => e.categoria === "observado").sort((a, b) => a.ano - b.ano);
+  const observados = fatosDaAnalise(r);
   // FutuRI Lab (04/12/2026): os blocos viram uma lista com fios entre eles, não cinco caixas empilhadas.
   const cartao = "border-b border-v3-linha py-4 first:border-t scroll-mt-[calc(var(--altura-topo,0px)+1rem)]";
 
@@ -461,20 +460,9 @@ export function ParadaFundamentos({ inicial }: { inicial?: BlocoFundamento | nul
           aoAlternar={(a) => alternar("contexto", a)}
           resumo={<CabecaDoBloco titulo="Contexto: o que já aconteceu" resumo={`${observados.length} acontecimentos verificados, em ordem.`} serve="é o ponto de partida do cenário de referência." />}
         >
-          <ol className="m-0 mt-5 flex list-none flex-col p-0">
-            {observados.map((e) => (
-              <li key={e.id} className="grid gap-x-5 gap-y-1 border-t border-v3-linha py-3 sm:grid-cols-[8rem_minmax(0,1fr)]">
-                <span className="v3-dados text-v3-texto-3">{e.data}</span>
-                <div className="flex flex-col gap-1.5">
-                  <span className="v3-corpo text-v3-texto">{e.texto}</span>
-                  <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                    <ChipEpistemico tipo="fato" />
-                    {e.evidencias?.length ? <VerEvidencia evidencias={e.evidencias} rotulo="Ver fonte e trecho" /> : null}
-                  </span>
-                </div>
-              </li>
-            ))}
-          </ol>
+          <div className="mt-5">
+            <FatosNoTempo marcos={observados} />
+          </div>
         </Expansivel>
       </section>
 

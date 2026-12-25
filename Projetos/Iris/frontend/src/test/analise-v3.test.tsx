@@ -129,7 +129,8 @@ describe("leitura contínua (v4: sem barra de paradas)", () => {
 
   it("Fundamentos: blocos fechados por padrão, cada um diz a que serve (sem o rótulo de etapa); ?area=relacoes abre o Sistema, sem o mapa antigo", async () => {
     const { container, unmount } = analise({ parada: "fundamentos" });
-    const blocos = container.querySelectorAll("#secao-fundamentos details");
+    // só os blocos: o mapa, que carrega depois, tem o próprio "Como ler"
+    const blocos = container.querySelectorAll("#secao-fundamentos [id^='fund-'] > details");
     expect(blocos.length).toBe(7); // com "Leituras teóricas e precedentes" e "Onde outra leitura discorda"
     for (const b of blocos) expect(b).not.toHaveAttribute("open");
     expect(within(secao("fundamentos")).queryByText(/^Etapas? \d/)).not.toBeInTheDocument();
@@ -473,8 +474,8 @@ describe("regras portadas da análise anterior", () => {
     const outros = within(screen.getByRole("navigation", { name: "Outros cenários" })).getAllByRole("button");
     expect(outros.map((a) => a.textContent)).toEqual(r.cenarios.filter((x) => x.id !== "C").map((x) => `${x.id}${x.nome}`));
     const acontece = container.querySelector("#mod-acontece")!;
-    expect(acontece.querySelectorAll('[data-estatuto="fato"]')).toHaveLength(0);
-    expect(acontece).toHaveTextContent(/Projeção da análise|Condicional/);
+    expect(acontece.querySelectorAll('[data-estatuto="fato"], [data-especie="fato"]')).toHaveLength(0);
+    expect(acontece).toHaveTextContent("É hipótese, não previsão.");
     // premissas são hipóteses: com tipo único, ele é dito uma vez no apoio do módulo, não em cada item (§22)
     const premissas = container.querySelector<HTMLElement>("#mod-premissas")!;
     expect(premissas).toHaveTextContent("Todas são hipóteses");

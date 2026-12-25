@@ -11,11 +11,12 @@ import { ROTAS } from "../../../config/rotas";
 import type { Cenario, CenarioId } from "../../../types/cenario";
 import type { ResultadoDeInvestigacao } from "../../../types/investigacao";
 import { useResultado } from "../investigacao/contexto";
+import { LinhaDoTempo } from "../../tempo/LinhaDoTempo";
 import { ChipEpistemico, COR_CENARIO, LetraCenario, TituloDeBloco } from "../../v3/primitivos";
 import { AnaliseDaInvestigacao } from "./AnaliseDaInvestigacao";
 import { CLASSE_CITADO, SeloCitado, useVisao } from "./visao";
 import type { Afirmacao } from "../../../types/fonte";
-import { IndicadorDeAlerta, LinhaDeMarcos } from "./blocos";
+import { IndicadorDeAlerta } from "./blocos";
 import { useChatDaAnalise } from "./chatContexto";
 import { PremissaChave } from "./LeiturasTeoricas";
 import { AfirmacaoComEvidencia, Plausibilidade, VerEvidencia } from "./pecas";
@@ -25,13 +26,11 @@ import {
   ehReferencia,
   geradoPor,
   impactosPorDimensao,
-  marcosDoCenario,
   papelDoCenario,
   poloCurto,
   rompeComReferencia,
   sinaisDoCenario,
 } from "./prospectiva";
-
 
 /** Mini-matriz das duas primeiras incertezas: onde cada cenário cai. */
 function MiniMatriz({ r, c }: { r: ResultadoDeInvestigacao; c: Cenario }) {
@@ -379,8 +378,8 @@ export function ModulosDoCenario({ id }: { id: CenarioId }) {
           </div>
         </Modulo>
 
-        <Modulo id="acontece" titulo="Como esse futuro acontece" apoio="Linha do tempo hipotética, derivada da análise. Ponto de inflexão = muda o rumo. Nada aqui é previsão.">
-          <LinhaDeMarcos marcos={marcosDoCenario(r, c)} cenario={c.id} />
+        <Modulo id="acontece" titulo="Como esse futuro acontece" apoio="Ano a ano, segundo a análise. É hipótese, não previsão.">
+          <LinhaDoTempo so={c.id} nivel={3} />
           {c.mecanismos.length > 0 && (
             <ul aria-label="Encadeamentos" className="m-0 flex list-none flex-col gap-2 border-t border-v3-linha p-0 pt-4">
               {tipoUnico(c.mecanismos) && NOME_DO_TIPO[tipoUnico(c.mecanismos)!] && (

@@ -1,5 +1,5 @@
 /**
- * Mapa de relações de uma análise (design-system-v3 §23, refeito em 25/12/2026): na página Mapa de relações e nos
+ * Mapa de relações de uma análise (design-system-v3 §33, refeito em 25/12/2026): na página Mapa de relações e nos
  * Fundamentos da análise.
  *
  * Quem lê vê quem se relaciona com quem hoje e o que muda em cada futuro, e chega à fonte com um toque:
@@ -16,8 +16,8 @@ import type { Vista } from "../../../types/cenario";
 import type { Periodo } from "../../../types/grafo";
 import type { Mudanca, TipoRelacao } from "../../../types/relacao";
 import { useResultado } from "../../analysis/investigacao/contexto";
-import { IndicadorDeslizante, useIndicadorDeslizante } from "../../ui/indicador-deslizante";
 import { SeletorNativo } from "../../ui/native-select";
+import { Segmentado } from "../../ui/segmentado";
 import { useContornosFinos } from "../geo/finos";
 import { Comparacao, TabelaDeRelacoes } from "./Comparar";
 import { NOME_DO_TIPO } from "./dados";
@@ -164,7 +164,7 @@ export function MapaDeRelacoes({ nivel = 4 }: { nivel?: 2 | 4 } = {}) {
       rotulo="Vista: hoje ou um cenário"
       valor={vista}
       onMudar={trocarVista}
-      classe="mapa-rel-vistas"
+      classe="mapa-rel-segmentado mapa-rel-vistas"
       opcoes={VISTAS.filter((v) => v === "presente" || r.cenarios.some((c) => c.id === v)).map((v) => {
         const c = r.cenarios.find((x) => x.id === v);
         return {
@@ -310,7 +310,7 @@ export function MapaDeRelacoes({ nivel = 4 }: { nivel?: 2 | 4 } = {}) {
           rotulo="Jeito de ver"
           valor={modo}
           onMudar={setModo}
-          classe="mapa-rel-modos"
+          classe="mapa-rel-segmentado mapa-rel-modos"
           opcoes={MODOS.map((m) => ({
             id: m.id,
             rotulo: m.nome,
@@ -369,36 +369,6 @@ export function MapaDeRelacoes({ nivel = 4 }: { nivel?: 2 | 4 } = {}) {
         </p>
       </div>
     </section>
-  );
-}
-
-// ------------------------------------------------------------------ controle segmentado (setas do teclado, um item no Tab)
-
-function Segmentado<T extends string>({ rotulo, valor, onMudar, opcoes, classe }: { rotulo: string; valor: T; onMudar: (v: T) => void; opcoes: { id: T; conteudo: ReactNode; rotulo?: string }[]; classe: string }) {
-  const trilho = useIndicadorDeslizante<HTMLDivElement>(valor);
-  return (
-    <div
-      ref={trilho}
-      role="radiogroup"
-      aria-label={rotulo}
-      className={`v3-segmentado-area hz-trilho mapa-rel-segmentado ${classe}`}
-      onKeyDown={(e) => {
-        const passo = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
-        if (!passo) return;
-        e.preventDefault();
-        const i = opcoes.findIndex((o) => o.id === valor);
-        const novo = opcoes[(i + passo + opcoes.length) % opcoes.length];
-        onMudar(novo.id);
-        e.currentTarget.querySelector<HTMLElement>(`[data-opcao="${novo.id}"]`)?.focus();
-      }}
-    >
-      <IndicadorDeslizante />
-      {opcoes.map((o) => (
-        <button key={o.id} type="button" role="radio" aria-checked={valor === o.id} aria-label={o.rotulo} data-opcao={o.id} tabIndex={valor === o.id ? 0 : -1} onClick={() => onMudar(o.id)}>
-          {o.conteudo}
-        </button>
-      ))}
-    </div>
   );
 }
 

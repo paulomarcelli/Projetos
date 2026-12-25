@@ -11,7 +11,6 @@ import { useChatDaAnalise } from "./chatContexto";
 import { NIVEL_DE_ANALISE } from "../../../lib/teorias";
 import { VerEvidencia } from "./pecas";
 import { CLASSE_CITADO, SeloCitado, useCitado } from "./visao";
-import type { Marco } from "./prospectiva";
 
 // ------------------------------------------------------------------ indicador de alerta antecipado
 
@@ -212,40 +211,5 @@ export function CartaoIncerteza({ i, codigo, detalhada = false }: { i: Incerteza
         </button>
       </div>
     </li>
-  );
-}
-
-// ------------------------------------------------------------------ marcos (linha do tempo hipotética)
-
-/**
- * Marcos hipotéticos numa linha do tempo vertical e neutra (§22): fio `linha-forte`, ponto vazado em cada marco, ano
- * em `v3-dados`. O tracejado âmbar saiu; o caráter hipotético é dito no apoio do módulo e na linha "Projeção da
- * análise" / "Condicional" de cada marco. O ponto de inflexão ganha ponto cheio e o rótulo em texto.
- */
-export function LinhaDeMarcos({ marcos, compacta = false }: { marcos: Marco[]; cenario?: CenarioId; compacta?: boolean }) {
-  if (!marcos.length) return <p className="m-0 v3-legenda text-v3-texto-3">A análise não registrou acontecimentos para este cenário.</p>;
-  return (
-    <ol className="m-0 flex list-none flex-col border-l border-v3-linha-forte p-0 pl-5">
-      {marcos.map((m) => (
-        <li key={m.id} className={`relative flex flex-col gap-1 ${compacta ? "pb-3" : "pb-5"} last:pb-0`}>
-          <span
-            aria-hidden="true"
-            className={`absolute top-[0.4rem] -left-[1.5625rem] size-2.5 rounded-full border-[1.5px] border-v3-texto-3 ${m.inflexao ? "bg-v3-texto-3" : "bg-v3-fundo"}`}
-          />
-          <span className="v3-dados text-v3-texto-3">
-            {m.data}
-            {m.inflexao && <span className="font-medium text-v3-texto-2"> · ponto de inflexão</span>}
-          </span>
-          <p className={`m-0 ${compacta ? "v3-legenda" : "v3-corpo font-medium"} text-v3-texto`}>{m.texto}</p>
-          {!compacta && m.condicao && <p className="m-0 v3-legenda text-v3-texto-2">Condição: {m.condicao}</p>}
-          {!compacta && (
-            <p className="m-0 flex flex-wrap items-center gap-x-3 v3-legenda text-v3-texto-3">
-              {m.categoria === "condicional" ? "Condicional" : "Projeção da análise"}
-              {m.evidencias?.length ? <VerEvidencia evidencias={m.evidencias} rotulo="Justificativa" /> : null}
-            </p>
-          )}
-        </li>
-      ))}
-    </ol>
   );
 }

@@ -212,6 +212,42 @@ export function temInterpretacao(e: { interpretacao?: string; afirmacao?: string
   return !!t && !SEM_INTERPRETACAO.has(t.toLowerCase()) && t !== (e.afirmacao ?? "").trim();
 }
 
+/** As evidências por extenso: o que a fonte mostra, o trecho, a referência e, se houver, a interpretação. */
+export function ListaDeEvidencias({ evidencias }: { evidencias?: string[] }) {
+  const { ix } = useResultado();
+  return (evidencias ?? [])
+    .map((e) => ix.evidencias.get(e))
+    .filter((e): e is NonNullable<typeof e> => !!e)
+    .map((e) => (
+      <div key={e.id} className="flex flex-col gap-2">
+        <p className="m-0 v3-legenda text-v3-texto">
+          <span className="font-medium">O que a fonte mostra: </span>
+          {e.evidencia}
+        </p>
+        {numerosDasFontes(ix, [e.id]).map(({ n, fonte }) => (
+          <div key={fonte.id} className="flex flex-col gap-1">
+            {fonte.trecho && <blockquote className="m-0 font-serifa text-[1.0625rem] leading-[1.65] text-v3-texto italic">“{fonte.trecho}”</blockquote>}
+            <p className="m-0 v3-legenda text-v3-texto-2">
+              <span className="v3-dados text-v3-acao">[{n}]</span>{" "}
+              <LinkExterno href={fonte.url} className="v3-link" semLink="">
+                {fonte.titulo}
+              </LinkExterno>{" "}
+              · {fonte.veiculo} · {fonte.data}
+              {fonte.conferencia === "nao-conferido" && " · trecho não conferido"}
+              {fonte.demonstrativa && " · referência ilustrativa"}
+            </p>
+          </div>
+        ))}
+        {temInterpretacao(e) && (
+          <p className="m-0 flex flex-wrap items-center gap-2 v3-legenda text-v3-texto-2">
+            <ChipEpistemico tipo="inferencia" />
+            {e.interpretacao}
+          </p>
+        )}
+      </div>
+    ));
+}
+
 /** "Ver evidência" ao lado de uma afirmação: abre a fonte, o trecho e a interpretação, sem sair do lugar. */
 export function VerEvidencia({ evidencias, rotulo = "Ver evidência", perguntar }: { evidencias?: string[]; rotulo?: string; perguntar?: { rotulo: string } }) {
   const { ix } = useResultado();
@@ -230,34 +266,7 @@ export function VerEvidencia({ evidencias, rotulo = "Ver evidência", perguntar 
       </button>
       {aberto && (
         <div id={id} className="v3-entra mt-2 flex w-full basis-full flex-col gap-3 rounded-[10px] bg-v3-recuo p-4">
-          {lista.map((e) => (
-            <div key={e.id} className="flex flex-col gap-2">
-              <p className="m-0 v3-legenda text-v3-texto">
-                <span className="font-medium">O que a fonte mostra: </span>
-                {e.evidencia}
-              </p>
-              {numerosDasFontes(ix, [e.id]).map(({ n, fonte }) => (
-                <div key={fonte.id} className="flex flex-col gap-1">
-                  {fonte.trecho && <blockquote className="m-0 font-serifa text-[1.0625rem] leading-[1.65] text-v3-texto italic">“{fonte.trecho}”</blockquote>}
-                  <p className="m-0 v3-legenda text-v3-texto-2">
-                    <span className="v3-dados text-v3-acao">[{n}]</span>{" "}
-                    <LinkExterno href={fonte.url} className="v3-link" semLink="">
-                      {fonte.titulo}
-                    </LinkExterno>{" "}
-                    · {fonte.veiculo} · {fonte.data}
-                    {fonte.conferencia === "nao-conferido" && " · trecho não conferido"}
-                    {fonte.demonstrativa && " · referência ilustrativa"}
-                  </p>
-                </div>
-              ))}
-              {temInterpretacao(e) && (
-                <p className="m-0 flex flex-wrap items-center gap-2 v3-legenda text-v3-texto-2">
-                  <ChipEpistemico tipo="inferencia" />
-                  {e.interpretacao}
-                </p>
-              )}
-            </div>
-          ))}
+          <ListaDeEvidencias evidencias={evidencias} />
           {perguntar && (
             <button type="button" className="w-fit v3-link v3-legenda" onClick={() => focar({ tipo: "evidencia", rotulo: perguntar.rotulo })}>
               Perguntar à Iris sobre isto

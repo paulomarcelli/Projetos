@@ -137,7 +137,7 @@ describe("rotas", () => {
     expect(screen.queryByText(/%/)).not.toBeInTheDocument();
     unmount();
     em("/app/linha-do-tempo");
-    expect(await screen.findByText("A linha do tempo se monta a partir das suas investigações")).toBeInTheDocument();
+    expect(await screen.findByText("A linha do tempo se monta a partir das suas análises")).toBeInTheDocument();
   });
 
   it("endereços antigos de documentos são redirecionados", () => {

@@ -11,7 +11,7 @@
  */
 import type { Afirmacao, Evidencia, Fonte } from "../../../types/fonte";
 import type { Cenario, CenarioId, IncertezaCritica } from "../../../types/cenario";
-import type { EventoTempo, Sinal } from "../../../types/evento";
+import type { Sinal } from "../../../types/evento";
 import type { ResultadoDeInvestigacao } from "../../../types/investigacao";
 import type { Tema } from "../../../types/relacao";
 import { METODO } from "../../../config/metodo";
@@ -82,33 +82,6 @@ export function rompeComReferencia(r: ResultadoDeInvestigacao, c: Cenario): Rupt
     saida.push({ elemento: `${nome.get(rel.de) ?? rel.de} e ${nome.get(rel.para) ?? rel.para}`, referencia: er.texto, cenario: e.texto, tipo: "relacao" });
   }
   return saida;
-}
-
-export interface Marco {
-  id: string;
-  data: string;
-  ano: number;
-  texto: string;
-  inflexao: boolean;
-  condicao?: string;
-  categoria: EventoTempo["categoria"];
-  evidencias?: string[];
-}
-
-/** Os acontecimentos do cenário (projetados e condicionais), em ordem. */
-export function marcosDoCenario(r: ResultadoDeInvestigacao, c: Cenario): Marco[] {
-  return r.linhaDoTempo
-    .filter((e) => e.cenarios?.includes(c.id))
-    .sort((a, b) => a.ano - b.ano)
-    .map((e) => ({ id: e.id, data: e.data, ano: e.ano, texto: e.texto, inflexao: !!e.inflexao, condicao: e.condicao, categoria: e.categoria, evidencias: e.evidencias }));
-}
-
-/** Até três marcos para o resumo: o primeiro, a inflexão (se houver) e o último. */
-export function marcosResumidos(r: ResultadoDeInvestigacao, c: Cenario): Marco[] {
-  const todos = marcosDoCenario(r, c);
-  if (todos.length <= 3) return todos;
-  const inflexao = todos.find((m, i) => m.inflexao && i > 0 && i < todos.length - 1) ?? todos[Math.floor(todos.length / 2)];
-  return [todos[0], inflexao, todos[todos.length - 1]];
 }
 
 export function sinaisDoCenario(r: ResultadoDeInvestigacao, id: CenarioId): { reforcam: Sinal[]; enfraquecem: Sinal[] } {

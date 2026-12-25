@@ -26,7 +26,7 @@ export function CabecalhoDePagina({
         <h1 className="m-0 v3-titulo hz-titulo-pagina text-v3-texto">{titulo}</h1>
         {children && <div className="max-w-[65ch] v3-corpo text-v3-texto-2">{children}</div>}
       </div>
-      {acoes && <div className="flex shrink-0 flex-wrap gap-2">{acoes}</div>}
+      {acoes && <div className="flex max-w-full min-w-0 flex-wrap gap-2 max-sm:w-full">{acoes}</div>}
     </div>
   );
 }

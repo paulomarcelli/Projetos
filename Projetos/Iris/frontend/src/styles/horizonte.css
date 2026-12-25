@@ -748,6 +748,10 @@
   background: var(--color-v3-elevada);
   box-shadow: var(--shadow-v3-cartao), 0 0 0 1px var(--color-v3-linha);
 }
+/* no escuro, a superfície elevada quase some no trilho: a escolhida sobe um degrau para se ver qual é */
+:root:not([data-tema="claro"]) .iris-v3 .v3-segmentado-area > .hz-indicador {
+  background: var(--color-v3-areia);
+}
 .iris-v3 .v3-segmentado > .hz-indicador {
   border-radius: 999px;
   background: var(--color-v3-primario);
@@ -938,6 +942,16 @@
 @media (min-width: 1024px) {
   .iris-v3 .hz-topo-alinhado {
     padding-inline: max(3rem, calc((100% - var(--container-editorial)) / 2 + 2rem));
+  }
+  /* página de coluna ampla (mapa, linha do tempo): a barra alinha com a coluna dela */
+  .iris-v3:has(.coluna-pagina [data-largura="ampla"]) .hz-topo-alinhado {
+    padding-inline: max(3rem, calc((100% - var(--container-ampla)) / 2 + 2rem));
+  }
+}
+/* monitor grande: a coluna ampla cresce com a tela em vez de parar nos 1600 px e deixar um vazio dos dois lados */
+@media (min-width: 2100px) {
+  .iris-v3 {
+    --container-ampla: min(78vw, 125rem);
   }
 }
 

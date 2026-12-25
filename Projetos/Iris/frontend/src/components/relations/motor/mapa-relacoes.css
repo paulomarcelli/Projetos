@@ -1,152 +1,939 @@
 /*
- * Mapa de relações entre países no painel da análise (design-system-v3 §23). Só tokens v3 (v4.css): funciona nos
- * dois temas sem regra própria de tema. Movimento: a linha aparece por opacidade (200 ms) ao trocar de vista; nada
- * com "reduzir movimento".
+ * Mapa de relações (design-system-v3 §23). Só tokens v3/v4: funciona nos dois temas; o que é próprio do mapa (mar,
+ * terra, fronteira) sai deles e fica declarado aqui, uma vez.
+ *
+ * Cor com sentido: em Hoje a linha é neutra e só a tensão é âmbar; no cenário, só o que muda ganha a cor dele. Azul é
+ * sempre seleção. Movimento: a troca de vista aparece por opacidade; nada se move com "reduzir movimento".
  */
-.mapa-rel-caixa {
-  background: var(--color-v3-superficie);
+.mapa-rel {
+  --mapa-mar: color-mix(in srgb, var(--color-v3-acao) 3%, var(--color-v3-fundo));
+  --mapa-terra: #1a202b;
+  --mapa-fronteira: #12171f;
+  --mapa-citado: #28303f;
+  --mapa-foco: #343e50;
+  --mapa-linha: #a3adbf;
+  --mapa-tom: var(--mapa-linha);
+  container-type: inline-size;
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 16px;
+}
+:root[data-tema="claro"] .mapa-rel {
+  --mapa-mar: #e9edf3;
+  --mapa-terra: #fbfcfd;
+  --mapa-fronteira: #dfe4ec;
+  --mapa-citado: #dbe1ea;
+  --mapa-foco: #c6cedb;
+  --mapa-linha: #4b5567;
+}
+.mapa-rel [data-vista="A"] {
+  --mapa-tom: var(--color-v3-cenario-a);
+  --mapa-tom-suave: var(--color-v3-cenario-a-suave);
+}
+.mapa-rel [data-vista="B"] {
+  --mapa-tom: var(--color-v3-cenario-b);
+  --mapa-tom-suave: var(--color-v3-cenario-b-suave);
+}
+.mapa-rel [data-vista="C"] {
+  --mapa-tom: var(--color-v3-cenario-c);
+  --mapa-tom-suave: var(--color-v3-cenario-c-suave);
+}
+
+/* ------------------------------------------------------------------ barra */
+.mapa-rel-barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+}
+.iris-v3 .mapa-rel-segmentado {
+  display: inline-flex;
+  max-width: 100%;
   border: 1px solid var(--color-v3-linha);
-  border-radius: 14px;
-  touch-action: pan-y; /* o mapa não tem gesto próprio: a rolagem da página continua */
 }
-.mapa-rel-terra {
-  fill: var(--color-v3-recuo);
-  stroke: var(--color-v3-linha-forte);
-  stroke-width: 0.5;
-}
-:root[data-tema="claro"] .mapa-rel-terra {
-  fill: var(--color-v3-areia);
-  stroke: var(--color-v3-superficie);
-}
-.mapa-rel-terra[data-envolvido] {
-  fill: var(--color-v3-areia);
-}
-:root[data-tema="claro"] .mapa-rel-terra[data-envolvido] {
-  fill: var(--color-v3-linha-forte);
-}
-.mapa-rel-terra[data-selecionado] {
-  fill: color-mix(in srgb, var(--color-v3-acao) 28%, var(--color-v3-recuo));
-}
-
-.mapa-rel-rotulo {
-  font: 500 12.5px/1 var(--font-interface);
-  fill: var(--color-v3-texto-2);
-  stroke: var(--color-v3-superficie);
-  stroke-width: 4px;
-  stroke-linejoin: round;
-  paint-order: stroke;
-}
-/* país fora do recorte: o ponto apaga, o nome só passa para texto-3 (continua AA: 6,4 e 6,2:1) */
-.mapa-rel-no[data-apagado] .mapa-rel-rotulo {
-  fill: var(--color-v3-texto-3);
-}
-.mapa-rel-no[data-selecionado] .mapa-rel-rotulo {
-  fill: var(--color-v3-texto);
-  font-weight: 600;
-}
-
-/* foco do teclado: o anel é desenhado (outline em <g> não aparece em todos os navegadores) */
-.mapa-rel-alvo {
-  outline: none;
+.mapa-rel-segmentado > button {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 16px;
+  font: 500 calc(0.875rem * var(--escala-texto, 1)) / 1.2 var(--font-interface);
+  white-space: nowrap;
   cursor: pointer;
 }
-/* o anel global (.iris-v3 :focus-visible, fora de camada) desenharia um retângulo em volta do <g>: proibido */
-.iris-v3 .mapa-rel-alvo:focus-visible {
-  outline: none;
+.mapa-rel-segmentado > button[aria-checked="true"] {
+  color: var(--color-v3-texto);
 }
-.mapa-rel-anel {
-  fill: none;
-  stroke: var(--color-v3-foco);
-  opacity: 0;
+@media (hover: hover) and (pointer: fine) {
+  .mapa-rel-segmentado > button {
+    min-height: 34px;
+  }
+  .mapa-rel-segmentado > button:hover {
+    color: var(--color-v3-texto);
+  }
 }
-.mapa-rel-alvo:focus-visible .mapa-rel-anel {
-  opacity: 1;
+/* a letra leva sempre a cor do cenário: é ela que explica a cor das linhas */
+.mapa-rel-vistas > [data-opcao="A"] .v3-dados {
+  color: var(--color-v3-cenario-a);
+}
+.mapa-rel-vistas > [data-opcao="B"] .v3-dados {
+  color: var(--color-v3-cenario-b);
+}
+.mapa-rel-vistas > [data-opcao="C"] .v3-dados {
+  color: var(--color-v3-cenario-c);
+}
+/* o jeito de ver é secundário: fica sem moldura, para a vista (Hoje, A, B e C) ser a primeira escolha */
+.iris-v3 .mapa-rel-modos {
+  border-color: transparent;
+  margin-left: auto;
+  background: transparent;
+}
+:root .iris-v3 .mapa-rel-modos.mapa-rel-modos > .hz-indicador {
+  background: var(--color-v3-recuo);
+  box-shadow: none;
+}
+@container (max-width: 840px) {
+  .mapa-rel-modos .mapa-rel-so-largo {
+    display: none;
+  }
+}
+@container (max-width: 560px) {
+  .mapa-rel-so-largo {
+    display: none;
+  }
+}
+@container (max-width: 840px) {
+  .mapa-rel-barra {
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
+  .mapa-rel-segmentado > button {
+    min-width: 40px;
+    padding: 0 12px;
+  }
+}
+@container (max-width: 560px) {
+  .iris-v3 .mapa-rel-vistas {
+    display: grid;
+    flex: 1 1 auto;
+    grid-template-columns: auto repeat(3, minmax(0, 1fr));
+  }
+  .mapa-rel-segmentado > button {
+    padding: 0 8px;
+  }
+  .mapa-rel-vistas > button:first-of-type {
+    padding: 0 13px;
+  }
+}
+/* o período é um filtro: mora com a legenda, do tamanho dela */
+.mapa-rel-legenda > .hz-seletor {
+  width: auto;
+}
+.iris-v3 .mapa-rel-periodo {
+  min-height: 44px;
+  border-color: var(--color-v3-linha-forte);
+  border-radius: 9px;
+  font-size: calc(0.8125rem * var(--escala-texto, 1));
+  padding-block: 0;
+  padding-left: 12px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .iris-v3 .mapa-rel-periodo {
+    min-height: 34px;
+  }
 }
 
-.mapa-rel-linhas[data-vista] .mapa-rel-ligacao {
-  animation: mapa-rel-entra 200ms var(--ease-saida, ease-out) both;
+/* ------------------------------------------------------------------ palco: o mapa e o texto */
+.mapa-rel-palco {
+  --mapa-altura: clamp(400px, 56cqw, 480px);
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 16px;
+}
+.mapa-rel-palco[data-pagina] {
+  --mapa-altura: clamp(340px, 58dvh, 620px);
+}
+.mapa-rel-palco[data-largo] {
+  --mapa-altura: clamp(440px, calc(100dvh - var(--altura-topo, 64px) - 330px), 1080px);
+  display: grid;
+  overflow: hidden;
+  gap: 0;
+  grid-template-columns: minmax(0, 1fr) clamp(320px, 30%, 420px);
+  border: 1px solid var(--color-v3-linha-forte);
+  border-radius: 16px;
+}
+.mapa-rel-caixa {
+  position: relative;
+  overflow: hidden;
+  height: var(--mapa-altura);
+  border: 1px solid var(--color-v3-linha-forte);
+  border-radius: 16px;
+  background: var(--mapa-mar);
+  cursor: grab;
+  outline: none;
+  touch-action: pan-y; /* um dedo na vertical continua rolando a página; a pinça é do mapa */
+  -webkit-user-select: none;
+  user-select: none;
+}
+.mapa-rel-caixa[data-movendo] {
+  cursor: grabbing;
+}
+.mapa-rel-palco[data-largo] > .mapa-rel-caixa {
+  border: 0;
+  border-radius: 0;
+}
+/* o foco no mapa: um fio por dentro (o anel de fora cortaria no canto) */
+.iris-v3 .mapa-rel-caixa:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 2px var(--color-v3-foco);
+}
+.mapa-rel-lado {
+  position: relative;
+  min-width: 0;
+  outline: none;
+}
+.iris-v3 .mapa-rel-lado:focus-visible {
+  outline: none;
+}
+.mapa-rel-palco[data-largo] > .mapa-rel-lado {
+  height: var(--mapa-altura);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-left: 1px solid var(--color-v3-linha-forte);
+  background: var(--color-v3-superficie);
+  padding: 20px 20px 28px;
+}
+
+/* ------------------------------------------------------------------ desenho */
+.mapa-rel-svg {
+  display: block;
+}
+.mapa-rel-terra {
+  fill: var(--mapa-terra);
+  stroke: var(--mapa-fronteira);
+  stroke-width: 0.7;
+  transition: fill 240ms ease;
+}
+.mapa-rel-terra[data-papel="citado"] {
+  fill: var(--mapa-citado);
+}
+.mapa-rel-terra[data-papel="foco"] {
+  fill: var(--mapa-foco);
+}
+.mapa-rel-terra[data-papel="muda"] {
+  fill: color-mix(in srgb, var(--mapa-tom) 20%, var(--mapa-citado));
+}
+.mapa-rel-terra[data-papel="membro"] {
+  fill: color-mix(in srgb, var(--color-v3-acao) 26%, var(--mapa-terra));
+}
+.mapa-rel-terra[data-papel="selecionado"] {
+  fill: color-mix(in srgb, var(--color-v3-acao) 42%, var(--mapa-terra));
+}
+
+.mapa-rel-linha {
+  color: var(--mapa-linha);
+  transition: opacity 180ms ease;
+}
+.mapa-rel-linha[data-tom="tensiona"] {
+  color: var(--color-v3-atencao);
+}
+.mapa-rel-svg:not([data-vista="presente"]) .mapa-rel-linha {
+  color: var(--color-v3-texto-3);
+  opacity: 0.55;
+}
+.mapa-rel-svg:not([data-vista="presente"]) .mapa-rel-linha[data-muda] {
+  color: var(--mapa-tom);
+  opacity: 1;
+}
+/* com algo escolhido, só as linhas dele falam: vale também para o que muda no cenário */
+.mapa-rel-svg[data-vista] .mapa-rel-linhas > .mapa-rel-linha[data-apagada] {
+  opacity: 0.14;
+}
+.mapa-rel-svg[data-vista] .mapa-rel-linhas > .mapa-rel-linha[data-sobre] {
+  opacity: 1;
+}
+.mapa-rel-capa,
+.mapa-rel-traco,
+.mapa-rel-brilho,
+.mapa-rel-toque {
+  fill: none;
+  stroke-linecap: round;
+}
+/* a linha de cima abre um vão na de baixo: dá para seguir cada uma no cruzamento */
+.mapa-rel-capa {
+  stroke: var(--mapa-mar);
+  opacity: 0.75;
+}
+.mapa-rel-traco {
+  stroke: currentColor;
+}
+.mapa-rel-brilho {
+  stroke: var(--color-v3-acao);
+  opacity: 0.22;
+}
+.mapa-rel-seta {
+  fill: currentColor;
+  stroke: var(--mapa-mar);
+  stroke-width: 1.5;
+  paint-order: stroke;
+}
+.mapa-rel-toque {
+  stroke: transparent;
+  stroke-width: 20;
+  pointer-events: stroke;
+  cursor: pointer;
+}
+.mapa-rel-linhas {
+  animation: mapa-rel-entra 260ms var(--ease-saida, ease-out) both;
 }
 @keyframes mapa-rel-entra {
   from {
     opacity: 0;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .mapa-rel-linhas[data-vista] .mapa-rel-ligacao {
-    animation: none;
-  }
+
+.mapa-rel-fio {
+  stroke: var(--color-v3-texto-3);
+  stroke-width: 1;
 }
-:root[data-movimento="reduzido"]
-  .mapa-rel-linhas[data-vista]
-  .mapa-rel-ligacao {
-  animation: none;
+.mapa-rel-lugar {
+  fill: var(--color-v3-texto-3);
 }
 
-/* filtros: botões de 44 px de altura no toque, 36 px com mouse */
-.mapa-rel-opcao {
-  min-height: 44px;
-  border: 1px solid var(--color-v3-linha-forte);
-  border-radius: 10px;
-  background: var(--color-v3-superficie);
+/* a pílula: o que é (hoje) ou o que muda (no cenário) */
+.mapa-rel-pilula {
   color: var(--color-v3-texto-2);
-  padding: 0 12px;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font: 500 calc(0.875rem * var(--escala-texto, 1)) / 1.2 var(--font-interface);
-  transition:
-    background-color 150ms,
-    border-color 150ms,
-    color 150ms;
 }
-@media (pointer: fine) {
-  .mapa-rel-opcao {
-    min-height: 36px;
-  }
+.mapa-rel-pilula rect {
+  fill: var(--color-v3-superficie);
+  stroke: var(--color-v3-linha-campo);
+  stroke-width: 1;
+}
+.mapa-rel-pilula text {
+  fill: var(--color-v3-texto);
+  font: 500 12px/1 var(--font-interface);
+}
+.mapa-rel-pilula[data-tom="tensiona"] {
+  color: var(--color-v3-atencao);
+}
+.mapa-rel-pilula[data-tom="tensiona"] rect {
+  fill: var(--color-v3-atencao-suave);
+  stroke: var(--color-v3-atencao);
+}
+.mapa-rel-pilula[data-muda] {
+  color: var(--mapa-tom);
+}
+.mapa-rel-pilula[data-muda] rect {
+  fill: var(--mapa-tom-suave);
+  stroke: var(--mapa-tom);
+}
+.mapa-rel-pilula[data-selecionada] rect {
+  stroke: var(--color-v3-acao);
+  stroke-width: 2;
+}
+
+/* nós */
+.mapa-rel-no-pais {
+  fill: var(--color-v3-texto);
+  stroke: var(--mapa-mar);
+  stroke-width: 2;
+}
+.mapa-rel-no-org {
+  fill: var(--color-v3-superficie);
+  stroke: var(--color-v3-texto);
+  stroke-width: 2;
+}
+.mapa-rel-no-interno {
+  fill: var(--color-v3-superficie);
+  stroke: var(--color-v3-texto-2);
+  stroke-width: 1.75;
+}
+.mapa-rel-no-fora {
+  fill: var(--color-v3-superficie);
+  stroke: var(--color-v3-texto-2);
+  stroke-width: 1.6;
+  stroke-dasharray: 2 2;
+}
+.mapa-rel-halo {
+  fill: color-mix(in srgb, var(--color-v3-acao) 24%, transparent);
+  stroke: var(--color-v3-acao);
+  stroke-width: 1.5;
+}
+.mapa-rel-marca {
+  transition: opacity 180ms ease;
+}
+.mapa-rel-marca[data-apagado] {
+  opacity: 0.35;
+}
+.mapa-rel-rotulo {
+  fill: var(--color-v3-texto);
+  stroke: var(--mapa-mar);
+  stroke-width: 3.5px;
+  stroke-linejoin: round;
+  paint-order: stroke;
+  font: 500 12.5px/1 var(--font-interface);
+}
+.mapa-rel-rotulo[data-foco] {
+  font-weight: 650;
+}
+/* fora do recorte: o ponto apaga e o nome só recua (continua legível) */
+.mapa-rel-rotulo[data-apagado] {
+  fill: var(--color-v3-texto-3);
+}
+.mapa-rel-extra {
+  fill: var(--color-v3-texto-3);
+  font-size: 11.5px;
+  font-weight: 500;
+}
+
+/* foco do teclado: o anel é desenhado (outline em <g> não aparece em todo navegador, e o anel global faria um
+   retângulo em volta do grupo: proibido) */
+.mapa-rel-alvo {
+  cursor: pointer;
+  outline: none;
+}
+.iris-v3 .mapa-rel-alvo:focus-visible {
+  outline: none;
+}
+.mapa-rel-anel {
+  fill: none;
+  opacity: 0;
+  stroke: var(--color-v3-foco);
+  stroke-linecap: round;
+}
+.mapa-rel-alvo:focus-visible > .mapa-rel-anel {
+  opacity: 0.85;
+}
+
+.mapa-rel-dica {
+  pointer-events: none;
+}
+.mapa-rel-dica rect {
+  fill: var(--color-v3-elevada);
+  stroke: var(--color-v3-linha-forte);
+  filter: drop-shadow(0 6px 14px rgb(0 0 0 / 0.28));
+}
+.mapa-rel-dica text {
+  fill: var(--color-v3-texto-2);
+  font: 400 12px/1 var(--font-interface);
+}
+.mapa-rel-dica .mapa-rel-dica-titulo {
+  fill: var(--color-v3-texto);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* landing: as linhas se desenham uma a uma quando o mapa entra na tela (data-visivel no quadro) */
+[data-desenha] .mapa-rel-traco,
+[data-desenha] .mapa-rel-capa {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+[data-desenha] ~ *,
+[data-desenha] .mapa-rel-pilula {
+  opacity: 0;
+}
+[data-visivel] [data-desenha] .mapa-rel-traco,
+[data-visivel] [data-desenha] .mapa-rel-capa {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 900ms cubic-bezier(0.16, 1, 0.3, 1) calc(400ms + var(--i, 0) * 280ms);
+}
+[data-visivel] [data-desenha] .mapa-rel-pilula {
+  opacity: 1;
+  transition: opacity 400ms ease 1500ms;
+}
+
+/* ------------------------------------------------------------------ por cima do mapa */
+.mapa-rel-controles {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  display: flex;
+  overflow: hidden;
+  flex-direction: column;
+  border: 1px solid var(--color-v3-linha-forte);
+  border-radius: 12px;
+  background: var(--color-v3-superficie);
+  box-shadow: var(--shadow-v3-cartao);
+}
+.mapa-rel-controles button,
+.mapa-rel-fechar button {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  color: var(--color-v3-texto-2);
+  cursor: pointer;
+}
+.mapa-rel-controles button + button {
+  border-top: 1px solid var(--color-v3-linha);
+}
+/* na caixa estreita os controles deitam: uma faixa baixa cobre menos mapa que uma coluna */
+.mapa-rel-caixa[data-estreita] > .mapa-rel-controles {
+  right: 10px;
+  bottom: 10px;
+  flex-direction: row;
+}
+.mapa-rel-caixa[data-estreita] > .mapa-rel-controles button + button {
+  border-top: 0;
+  border-left: 1px solid var(--color-v3-linha);
+}
+.mapa-rel-caixa[data-estreita] > .mapa-rel-soltos {
+  bottom: 10px;
+  left: 10px;
+  max-width: calc(100% - 214px);
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.mapa-rel-caixa[data-estreita] .mapa-rel-solto {
+  min-height: 46px;
+}
+.mapa-rel-controles button:disabled {
+  color: color-mix(in srgb, var(--color-v3-texto-3) 45%, transparent);
+  cursor: default;
+}
+.iris-v3 .mapa-rel-controles button:focus-visible {
+  border-radius: 10px;
+  outline-offset: -3px;
 }
 @media (hover: hover) and (pointer: fine) {
-  .mapa-rel-opcao:hover {
-    border-color: var(--color-v3-linha-campo);
+  .mapa-rel-controles button {
+    width: 38px;
+    height: 38px;
+  }
+  .mapa-rel-controles button:not(:disabled):hover,
+  .mapa-rel-fechar button:hover {
+    background: var(--color-v3-recuo);
     color: var(--color-v3-texto);
   }
 }
-.mapa-rel-opcao[aria-pressed="true"] {
-  background: var(--color-v3-acao-suave);
+.mapa-rel-fechar button {
+  border-radius: 12px;
+}
+.mapa-rel-soltos {
+  position: absolute;
+  bottom: 12px;
+  left: 12px;
+  display: flex;
+  max-width: calc(100% - 86px);
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.mapa-rel-solto {
+  min-height: 34px;
+  border: 1px dashed var(--color-v3-linha-campo);
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--color-v3-superficie) 92%, transparent);
+  color: var(--color-v3-texto);
+  cursor: pointer;
+  font: 500 calc(0.8125rem * var(--escala-texto, 1)) / 1.2 var(--font-interface);
+  padding: 0 11px;
+}
+.mapa-rel-solto[aria-pressed="true"] {
+  border-style: solid;
   border-color: var(--color-v3-acao);
-  color: var(--color-v3-texto);
+  background: var(--color-v3-acao-suave);
 }
-.mapa-rel-opcao[data-vista="A"][aria-pressed="true"] {
-  background: var(--color-v3-cenario-a-suave);
-  border-color: var(--color-v3-cenario-a);
-  color: var(--color-v3-cenario-a);
-}
-.mapa-rel-opcao[data-vista="B"][aria-pressed="true"] {
-  background: var(--color-v3-cenario-b-suave);
-  border-color: var(--color-v3-cenario-b);
-  color: var(--color-v3-cenario-b);
-}
-.mapa-rel-opcao[data-vista="C"][aria-pressed="true"] {
-  background: var(--color-v3-cenario-c-suave);
-  border-color: var(--color-v3-cenario-c);
-  color: var(--color-v3-cenario-c);
-}
-/* tipo ligado: fica neutro (seis botões acesos em azul viravam ruído); desligado: o texto risca e apaga */
-.mapa-rel-opcao[data-tipo][aria-pressed="true"] {
+.mapa-rel-vazio {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  left: 16px;
+  width: fit-content;
+  max-width: calc(100% - 32px);
+  margin: 0 auto;
+  border: 1px solid var(--color-v3-linha-forte);
+  border-radius: 12px;
   background: var(--color-v3-superficie);
-  border-color: var(--color-v3-linha-campo);
-  color: var(--color-v3-texto);
+  color: var(--color-v3-texto-2);
+  font: 400 calc(0.875rem * var(--escala-texto, 1)) / 1.5 var(--font-interface);
+  padding: 10px 14px;
+  pointer-events: none;
+  text-align: center;
+  text-wrap: balance;
 }
-/* tipo desligado: o traço fica, o texto risca */
-.mapa-rel-opcao[data-tipo][aria-pressed="false"] {
+
+/* ------------------------------------------------------------------ legenda, que também filtra */
+.mapa-rel-legenda {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+}
+.mapa-rel-legenda > details {
+  margin-left: auto;
+}
+.mapa-rel-legenda > details[open] {
+  width: 100%;
+  margin-left: 0;
+}
+.mapa-rel-chaves {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 4px;
+  margin-left: -10px;
+}
+.mapa-rel-chave {
+  display: inline-flex;
+  min-height: 40px;
+  align-items: center;
+  gap: 7px;
+  border-radius: 9px;
+  color: var(--color-v3-texto-2);
+  cursor: pointer;
+  font: 500 calc(0.8125rem * var(--escala-texto, 1)) / 1.2 var(--font-interface);
+  padding: 0 10px;
+}
+.mapa-rel-chave svg {
+  color: var(--color-v3-texto-2);
+}
+.mapa-rel-chave[data-tom="tensiona"] svg {
+  color: var(--color-v3-atencao);
+}
+.mapa-rel-chave[data-muda] svg {
+  color: var(--mapa-tom);
+}
+.mapa-rel-chave[aria-pressed="false"] {
   color: var(--color-v3-texto-3);
   text-decoration: line-through;
 }
-.mapa-rel-opcao:disabled {
-  opacity: 0.55;
-  cursor: default;
+.mapa-rel-chave[aria-pressed="false"] svg {
+  opacity: 0.4;
+}
+@media (hover: hover) and (pointer: fine) {
+  .mapa-rel-chave {
+    min-height: 32px;
+  }
+  .mapa-rel-chave:hover {
+    background: var(--color-v3-recuo);
+    color: var(--color-v3-texto);
+  }
+}
+.mapa-rel-como-ler {
+  display: grid;
+  gap: 10px 28px;
+  margin: 4px 0 0;
+  padding: 0;
+  color: var(--color-v3-texto-2);
+  font: 400 calc(0.875rem * var(--escala-texto, 1)) / 1.5 var(--font-interface);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  list-style: none;
+}
+.mapa-rel-como-ler li {
+  display: grid;
+  align-items: start;
+  gap: 12px;
+  grid-template-columns: 30px minmax(0, 1fr);
+}
+.mapa-rel-como-ler svg {
+  margin-top: 4px;
+}
+.mapa-rel-mais {
+  color: var(--color-v3-texto-3);
+  font-weight: 500;
+}
+.mapa-rel-amostra path {
+  fill: none;
+  stroke: var(--mapa-linha);
+  stroke-linecap: round;
+}
+.mapa-rel-amostra .mapa-rel-amostra-seta {
+  fill: var(--mapa-linha);
+  stroke: none;
+}
+.mapa-rel-amostra[data-tensa] path {
+  stroke: var(--color-v3-atencao);
 }
 
+.mapa-rel-pe {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--color-v3-texto-3);
+  font: 400 calc(0.8125rem * var(--escala-texto, 1)) / 1.5 var(--font-interface);
+}
+
+/* ------------------------------------------------------------------ lista e detalhe */
+.mapa-rel-item {
+  display: grid;
+  width: calc(100% + 16px);
+  min-height: 44px;
+  align-items: center;
+  gap: 2px 10px;
+  border-radius: 9px;
+  color: var(--color-v3-texto-3);
+  cursor: pointer;
+  grid-template-columns: 15px minmax(0, 1fr) auto;
+  margin-inline: -8px;
+  padding: 6px 8px;
+  text-align: left;
+}
+.mapa-rel-item[data-tom="tensiona"] > svg {
+  color: var(--color-v3-atencao);
+}
+.mapa-rel-item[data-muda] > svg {
+  color: var(--mapa-tom);
+}
+.mapa-rel-item-par {
+  color: var(--color-v3-texto);
+  font: 500 calc(0.9375rem * var(--escala-texto, 1)) / 1.35 var(--font-interface);
+}
+.mapa-rel-item-que {
+  color: var(--color-v3-texto-3);
+  font: 400 calc(0.8125rem * var(--escala-texto, 1)) / 1.35 var(--font-interface);
+  text-align: right;
+}
+@media (hover: hover) and (pointer: fine) {
+  .mapa-rel-item {
+    min-height: 38px;
+  }
+  .mapa-rel-item:hover {
+    background: var(--color-v3-recuo);
+  }
+}
+.mapa-rel-disco {
+  display: inline-grid;
+  flex-shrink: 0;
+  place-items: center;
+  border: 1px solid var(--color-v3-linha-campo);
+  border-radius: 999px;
+  color: var(--color-v3-texto-2);
+}
+.mapa-rel-disco[data-tom="tensiona"] {
+  border-color: var(--color-v3-atencao);
+  background: var(--color-v3-atencao-suave);
+  color: var(--color-v3-atencao);
+}
+.mapa-rel-disco[data-muda] {
+  border-color: var(--mapa-tom);
+  background: var(--mapa-tom-suave);
+  color: var(--mapa-tom);
+}
+.mapa-rel-selo {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--color-v3-texto-2);
+  font: 500 calc(0.8125rem * var(--escala-texto, 1)) / 1.3 var(--font-interface);
+}
+.mapa-rel-selo[data-muda] {
+  color: var(--mapa-tom);
+}
+/* a mesma relação nos quatro momentos: colunas sem caixa; só a vista aberta tem fundo */
+.mapa-rel-momentos {
+  display: grid;
+  gap: 4px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin-inline: -8px;
+}
+.mapa-rel-momento {
+  display: flex;
+  min-height: 54px;
+  flex-direction: column;
+  gap: 2px;
+  border-radius: 9px;
+  color: var(--color-v3-texto);
+  cursor: pointer;
+  padding: 7px 8px;
+  text-align: left;
+}
+.mapa-rel-momento[data-vista="A"] .v3-dados,
+.mapa-rel-momento[data-vista="B"] .v3-dados,
+.mapa-rel-momento[data-vista="C"] .v3-dados {
+  color: var(--mapa-tom);
+}
+.mapa-rel-momento-texto {
+  color: var(--color-v3-texto-2);
+  font: 400 calc(0.75rem * var(--escala-texto, 1)) / 1.3 var(--font-interface);
+}
+.mapa-rel-momento[aria-pressed="true"] {
+  background: var(--color-v3-recuo);
+}
+:root[data-tema="claro"] .mapa-rel-momento[aria-pressed="true"] {
+  background: var(--color-v3-fundo);
+}
+@media (hover: hover) and (pointer: fine) {
+  .mapa-rel-momento:not(:disabled):hover {
+    background: var(--color-v3-recuo);
+  }
+}
+.mapa-rel-momento:disabled {
+  cursor: default;
+}
 .mapa-rel-citacao {
   border-left: 2px solid var(--color-v3-linha-forte);
   padding-left: 12px;
+}
+
+/* ------------------------------------------------------------------ comparar */
+.mapa-rel-comparar {
+  display: grid;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+@container (min-width: 700px) {
+  .mapa-rel-comparar {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.mapa-rel-mini {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  flex-direction: column;
+  border: 1px solid var(--color-v3-linha-forte);
+  border-radius: 16px;
+  background: var(--color-v3-superficie);
+  cursor: pointer;
+  text-align: left;
+}
+.mapa-rel-mini-caixa {
+  width: 100%;
+  height: clamp(200px, 50cqw, 300px);
+  border-bottom: 1px solid var(--color-v3-linha);
+  background: var(--mapa-mar);
+}
+@container (min-width: 700px) {
+  .mapa-rel-mini-caixa {
+    height: clamp(200px, 24cqw, 380px);
+  }
+}
+.mapa-rel-mini[data-vista="A"] .mapa-rel-mini-letra,
+.mapa-rel-mini[data-vista="B"] .mapa-rel-mini-letra,
+.mapa-rel-mini[data-vista="C"] .mapa-rel-mini-letra {
+  color: var(--mapa-tom);
+}
+@media (hover: hover) and (pointer: fine) {
+  .mapa-rel-mini:hover {
+    border-color: var(--color-v3-linha-campo);
+  }
+}
+
+/* ------------------------------------------------------------------ tabela */
+.mapa-rel-tabela-caixa {
+  overflow-x: auto;
+  border: 1px solid var(--color-v3-linha-forte);
+  border-radius: 16px;
+  background: var(--color-v3-superficie);
+}
+.mapa-rel-tabela {
+  width: 100%;
+  min-width: 700px;
+  border-collapse: separate;
+  border-spacing: 0;
+  color: var(--color-v3-texto);
+  font: 400 calc(0.875rem * var(--escala-texto, 1)) / 1.4 var(--font-interface);
+}
+.mapa-rel-tabela th,
+.mapa-rel-tabela td {
+  border-bottom: 1px solid var(--color-v3-linha);
+  padding: 6px 12px;
+  text-align: left;
+  vertical-align: middle;
+}
+.mapa-rel-tabela thead th {
+  padding-block: 12px;
+  vertical-align: bottom;
+}
+.mapa-rel-tabela tbody tr:last-child > * {
+  border-bottom: 0;
+}
+.mapa-rel-tabela th:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  min-width: 150px;
+  background: var(--color-v3-superficie);
+  font-weight: 500;
+}
+.mapa-rel-tabela thead th[data-vista="A"] .v3-dados,
+.mapa-rel-tabela thead th[data-vista="B"] .v3-dados,
+.mapa-rel-tabela thead th[data-vista="C"] .v3-dados {
+  color: var(--mapa-tom);
+}
+.mapa-rel-celula {
+  display: inline-flex;
+  min-height: 40px;
+  align-items: center;
+  gap: 8px;
+  border-radius: 8px;
+  color: var(--color-v3-texto-2);
+  cursor: pointer;
+  text-align: left;
+}
+.mapa-rel-tabela td[data-muda] .mapa-rel-celula {
+  color: var(--color-v3-texto);
+}
+.mapa-rel-tabela td[data-muda] .mapa-rel-celula > svg {
+  color: var(--mapa-tom);
+}
+@media (hover: hover) and (pointer: fine) {
+  .mapa-rel-celula:hover > span:last-child {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+
+/* ------------------------------------------------------------------ tela cheia */
+.mapa-rel-cheio {
+  position: fixed;
+  z-index: 60;
+  inset: 0;
+  gap: 12px;
+  background: var(--color-v3-fundo);
+  outline: none;
+  overflow-y: auto;
+  padding: max(12px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+}
+.mapa-rel-cheio .mapa-rel-barra {
+  flex-wrap: nowrap;
+}
+.mapa-rel-cheio .mapa-rel-palco {
+  --mapa-altura: 100%;
+  min-height: 0;
+  flex: 1 1 auto;
+}
+/* no celular o mapa ocupa a tela, e a legenda e a lista vêm logo abaixo, rolando */
+.mapa-rel-cheio .mapa-rel-palco:not([data-largo]) {
+  --mapa-altura: max(340px, calc(100dvh - 270px));
+  flex: none;
+}
+.mapa-rel-cheio .mapa-rel-palco[data-largo] {
+  grid-template-rows: minmax(0, 1fr);
+}
+.mapa-rel-cheio .mapa-rel-caixa {
+  touch-action: none; /* aqui o mapa é a tela: os dois eixos são dele */
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mapa-rel-linhas {
+    animation: none;
+  }
+  .mapa-rel-terra,
+  .mapa-rel-linha,
+  .mapa-rel-marca {
+    transition: none;
+  }
+}
+:root[data-movimento="reduzido"] .mapa-rel-linhas {
+  animation: none;
+}
+:root[data-movimento="reduzido"] :is(.mapa-rel-terra, .mapa-rel-linha, .mapa-rel-marca) {
+  transition: none;
+}
+
+@media print {
+  .mapa-rel-barra,
+  .mapa-rel-lado > button,
+  .mapa-rel-legenda > details {
+    display: none;
+  }
 }

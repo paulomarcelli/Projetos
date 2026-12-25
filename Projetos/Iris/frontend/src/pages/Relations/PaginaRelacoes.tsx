@@ -25,9 +25,24 @@ export function PaginaRelacoes() {
   const r = resultados.find((x) => x.id === id) ?? resultados[0];
   return (
     <>
-      <CabecalhoDePagina rotulo="Mapa de relações" titulo="Mapa de relações">
-        As relações entre países de cada análise sua, hoje e em cada cenário (A, B e C).
-      </CabecalhoDePagina>
+      <CabecalhoDePagina
+        rotulo="Mapa de relações"
+        titulo="Mapa de relações"
+        acoes={
+          r && (
+            <label className="flex w-full min-w-0 flex-col sm:w-auto">
+              <span className="sr-only">Análise</span>
+              <SeletorNativo value={r.id} onChange={(e) => navegar(ROTAS.relacoesDe(e.target.value), { replace: true })} className="py-2 sm:max-w-[24rem]">
+                {resultados.map((x) => (
+                  <option key={x.id} value={x.id}>
+                    Análise: {rotuloCurto(x)}
+                  </option>
+                ))}
+              </SeletorNativo>
+            </label>
+          )
+        }
+      />
       {carregando && !r ? (
         <EstadoV3 tipo="carregando" titulo="Buscando as suas análises" moldura={false} />
       ) : !r ? (
@@ -43,23 +58,13 @@ export function PaginaRelacoes() {
           você excluir a conversa, a análise sai daqui também.
         </EstadoV3>
       ) : (
-        <div className="flex flex-col gap-8">
-          <label className="flex w-full max-w-[30rem] flex-col gap-1.5 v3-legenda text-v3-texto-2">
-            <span className="sr-only">Análise</span>
-            <SeletorNativo value={r.id} onChange={(e) => navegar(ROTAS.relacoesDe(e.target.value), { replace: true })} className="py-2">
-              {resultados.map((x) => (
-                <option key={x.id} value={x.id}>
-                  Análise: {rotuloCurto(x)}
-                </option>
-              ))}
-            </SeletorNativo>
-          </label>
-          <ProvedorDoResultado key={r.id} r={r}>
+        <ProvedorDoResultado key={r.id} r={r}>
+          <div data-largura="ampla">
             <Suspense fallback={<p className="m-0 v3-legenda text-v3-texto-3">Carregando o mapa de relações…</p>}>
               <MapaDeRelacoes nivel={2} />
             </Suspense>
-          </ProvedorDoResultado>
-        </div>
+          </div>
+        </ProvedorDoResultado>
       )}
     </>
   );

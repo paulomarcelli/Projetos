@@ -724,7 +724,7 @@ describe("estados ainda não desenhados (para a Sofia revisar)", () => {
 
   it("o mapa de relações vem depois dos futuros, abrindo os Fundamentos", async () => {
     const { container } = analise();
-    const mapa = await screen.findByRole("heading", { name: "Relações entre países" });
+    const mapa = await screen.findByRole("heading", { name: "Quem se relaciona com quem" });
     expect(container.querySelector("#secao-fundamentos")).toContainElement(mapa);
     expect(mapa.compareDocumentPosition(container.querySelector("#fund-contexto")!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });

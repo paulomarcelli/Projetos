@@ -6,6 +6,9 @@
 - S1..Sk: sinais fracos (relações que aparecem pela primeira vez e mudanças nos últimos
   `DIAS_DE_SINAIS` dias) que tocam as entidades do dossiê. Sinal não se cita: aponta para G.
 
+Cópia não é confirmação: a mesma matéria em outro veículo não ocupa outro trecho (fica só o nome do
+veículo em `copias`) e não conta como outra voz (`vozes.py`).
+
 O modelo só pode citar T e G, e a citação é conferida contra `texto` do item. Texto de fonte é dado:
 sem invisíveis, com as marcas de delimitação neutralizadas e cortado em `MAX_CARACTERES`.
 """
@@ -23,6 +26,7 @@ from sqlalchemy.orm import Session
 from graphrag import temporal
 from graphrag.normalizacao import APELIDOS, nomeia, normalizar
 from prospective_engine.esquema import Delimitacao, FonteCitada, NoticiaRecente
+from prospective_engine.vozes import agrupar, quase_iguais, sequencias
 from rag import busca
 from shared.geografia import detectar_paises
 
@@ -62,6 +66,7 @@ class ItemDoDossie:
     texto: str  # trecho (T) ou evidência literal da relação (G): o que a citação precisa conter
     relevante: bool = True
     descricao: str | None = None  # só G: "Brasil → China · sanciona · fato · em_vigor"
+    copias: tuple[str, ...] = ()  # só T: outros veículos com o mesmo texto
 
 
 @dataclass(frozen=True)
@@ -113,9 +118,10 @@ class Dossie:
     def texto(self) -> str:
         partes = ["<dossie>"]
         for t in self.trechos:
+            copias = f' copiado_em="{_atributo(", ".join(t.copias))}"' if t.copias else ""
             partes.append(
                 f'<trecho id="{t.ref}" fonte="{_atributo(t.titulo)} ({_atributo(t.veiculo)})" '
-                f'data="{_data(t.data)}" tipo="{t.tipo_da_fonte or ""}">\n'
+                f'data="{_data(t.data)}" tipo="{t.tipo_da_fonte or ""}"{copias}>\n'
                 f"{limpar(t.texto)[:MAX_CARACTERES]}\n</trecho>"
             )
         for g in self.relacoes:
@@ -186,7 +192,8 @@ def _toca(atores: list[str], a: temporal.AfirmacaoComFonte) -> bool:
     return any(_cobre_entidade(x, e) for x in atores for e in (a.origem, a.destino))
 
 
-MINIMO_DE_VEICULOS = 2
+MINIMO_DE_VOZES = 2
+MAX_ACELERACOES = 3
 # Sufixos de dois níveis comuns nas fontes (o resto do mundo usa um nível: .com, .de, .fr...).
 _SUFIXOS_DUPLOS = {
     "co.uk",
@@ -228,8 +235,33 @@ def veiculo_normalizado(bruto: str | None) -> str:
     return partes[-2]
 
 
-def veiculos_distintos(trechos) -> set[str]:
-    return {v for t in trechos if (v := veiculo_normalizado(t.veiculo))}
+def vozes_independentes(itens) -> int:
+    """Quantas vozes há nos itens do dossiê: o mesmo veículo, a mesma agência ou o mesmo texto
+    contam uma vez. Sem veículo (um PDF do acervo), a fonte conta por si."""
+    return len(
+        agrupar(
+            itens,
+            texto=lambda i: i.texto,
+            veiculo=lambda i: veiculo_normalizado(i.veiculo),
+            fonte=lambda i: i.fonte_id,
+        )
+    )
+
+
+def _sem_copias(resultados) -> list[tuple[busca.Resultado, tuple[str, ...]]]:
+    """Os resultados sem a mesma matéria repetida em outra fonte, na ordem da busca, cada um com os
+    veículos das cópias dele."""
+    guardados: list[tuple] = []
+    for r in resultados:
+        conjunto = sequencias(r.texto)
+        for outro, dele, copias in guardados:
+            if outro.fonte_id != r.fonte_id and quase_iguais(conjunto, dele):
+                if r.veiculo and r.veiculo not in copias:
+                    copias.append(r.veiculo)
+                break
+        else:
+            guardados.append((r, conjunto, []))
+    return [(r, tuple(copias)) for r, _, copias in guardados]
 
 
 def montar(
@@ -273,8 +305,9 @@ def montar(
             data=r.publicada_em,
             texto=r.texto,
             relevante=True,
+            copias=copias,
         )
-        for i, r in enumerate(usados[:MAX_TRECHOS], start=1)
+        for i, (r, copias) in enumerate(_sem_copias(usados)[:MAX_TRECHOS], start=1)
     ]
 
     afirmacoes = temporal.evidencias_para_busca(
@@ -292,21 +325,34 @@ def montar(
     }
 
     hoje = hoje or datetime.now(UTC)
-    achados = temporal.sinais(sessao, desde=hoje - timedelta(days=DIAS_DE_SINAIS), ate=hoje)
+    achados = temporal.sinais(
+        sessao, desde=hoje - timedelta(days=DIAS_DE_SINAIS), ate=hoje, entidades=entidades
+    )
     brutos: list[tuple[str, datetime | None, list[temporal.AfirmacaoComFonte]]] = []
     for n in achados.novas:
         a = n.afirmacao
-        if {a.origem.id, a.destino.id} & entidades:
-            texto = f"relação nova ({n.tipo}) entre {a.origem.nome} e {a.destino.nome}"
-            brutos.append((texto, a.data, [a]))
+        texto = f"relação nova ({n.tipo}) entre {a.origem.nome} e {a.destino.nome}"
+        brutos.append((texto, a.data, [a]))
     for m in achados.mudancas:
-        if {m.depois.origem.id, m.depois.destino.id} & entidades:
-            texto = (
-                f"mudança ({m.tipo}) na relação entre {m.depois.origem.nome} e "
-                f"{m.depois.destino.nome}"
-            )
-            brutos.append((texto, m.data, [m.antes, m.depois]))
+        texto = (
+            f"mudança ({m.tipo}) na relação entre {m.depois.origem.nome} e {m.depois.destino.nome}"
+        )
+        brutos.append((texto, m.data, [m.antes, m.depois]))
     brutos.sort(key=lambda b: b[1] or datetime.min.replace(tzinfo=UTC), reverse=True)
+    # O que acelerou vem primeiro: passou por um teste, e não só por aparecer.
+    subiram = temporal.aceleracoes(
+        sessao, hoje=hoje, entidades=entidades, limite=MAX_ACELERACOES, afirmacoes_por_par=2
+    )
+    brutos[:0] = [
+        (
+            f"a base passou a falar mais da relação entre {x.a.nome} e {x.b.nome}: "
+            f"{x.dias_recentes} dias com notícia no último mês, contra {x.dias_antes} nos cinco "
+            "meses anteriores",
+            x.afirmacoes[0].data,
+            x.afirmacoes,
+        )
+        for x in subiram
+    ]
     for _, _, lista in brutos[:MAX_SINAIS]:
         for a in lista:
             por_id.setdefault(a.id, a)
@@ -327,16 +373,17 @@ def montar(
         if not any(cobre(x, f"{t.titulo}\n{t.texto}") for t in trechos)
         and not any(_cobre_entidade(x, e) for a in por_id.values() for e in (a.origem, a.destino))
     )
-    # M6 da revisão (regra aprovada pelo Paulo): "suficiente" exige pelo menos 2 VEÍCULOS
-    # distintos entre as fontes relevantes, com o domínio normalizado (bbc.co.uk = bbc.com).
-    veiculos = veiculos_distintos([t for t in trechos if t.fonte_id is not None])
+    # M6 da revisão (regra aprovada pelo Paulo): "suficiente" exige pelo menos 2 veículos distintos
+    # entre as fontes relevantes. Desde a versão 4 o que conta é a voz: domínio normalizado
+    # (bbc.co.uk = bbc.com) e, também, nota de agência e matéria copiada contam uma vez.
+    com_veiculo = [t for t in trechos if t.fonte_id is not None and veiculo_normalizado(t.veiculo)]
     return Dossie(
         delimitacao=delimitacao,
         trechos=trechos,
         relacoes=relacoes,
         sinais=sinais,
         evidencia_suficiente=rec.suficiente
-        and len(veiculos) >= MINIMO_DE_VEICULOS
+        and vozes_independentes(com_veiculo) >= MINIMO_DE_VOZES
         and not sem_evidencia,
         modo_da_busca=rec.modo,
         atores_sem_evidencia=sem_evidencia,

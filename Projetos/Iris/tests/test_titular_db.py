@@ -3,14 +3,23 @@
 
 from __future__ import annotations
 
+import os
 import uuid
 from datetime import UTC, datetime
 
+import pytest
 from sqlalchemy import select, text
 from test_auth_db import CONTA, _app, _cliente, _csrf, limpo
 from test_grafo_temporal_db import banco, fabrica
 
 from database.models import Document, OptimizerEvent, ProspectiveAnalysis, User
+
+pytestmark = [
+    pytest.mark.integration,
+    pytest.mark.skipif(
+        not os.environ.get("IRIS_TEST_DATABASE_URL"), reason="defina IRIS_TEST_DATABASE_URL"
+    ),
+]
 
 TEXTO = "O Brasil e a Argentina assinaram o tratado de 1991 com o Paraguai e o Uruguai."
 LICENCA = {"origin": "https://exemplo.org/t", "license": "dominio_publico"}

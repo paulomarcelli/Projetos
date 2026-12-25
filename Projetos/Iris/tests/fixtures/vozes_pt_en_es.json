@@ -1,0 +1,90 @@
+{
+  "sobre": "Conjunto escrito para medir a detecção de cópias (prospective_engine/vozes.py). Textos inventados, no estilo de título e resumo de notícia. Em cada história: 'original' e 'copias' são a mesma matéria (cortes, título trocado, retoques); 'outras' cobrem o mesmo assunto com texto próprio.",
+  "historias": [
+    {
+      "original": "Países andinos fecham acordo para vigiar fronteira amazônica\n\nMinistros da Defesa de quatro países andinos assinaram nesta terça-feira, em Quito, um acordo para patrulhar em conjunto trechos da fronteira amazônica usados por garimpo ilegal e tráfico de armas. O texto prevê troca de imagens de satélite e uma base comum até meados do ano que vem.",
+      "copias": [
+        "Acordo prevê patrulha conjunta na Amazônia\n\nMinistros da Defesa de quatro países andinos assinaram nesta terça-feira (8), em Quito, um acordo para patrulhar em conjunto trechos da fronteira amazônica usados por garimpo ilegal e tráfico de armas.",
+        "Garimpo ilegal na mira de quatro países\n\nMinistros da Defesa de quatro países andinos assinaram, em Quito, um acordo para patrulhar em conjunto trechos da fronteira usados por garimpo ilegal e tráfico de armas. O texto prevê troca de imagens de satélite e uma base comum até meados do próximo ano."
+      ],
+      "outras": [
+        "O que muda com a vigilância comum na Amazônia\n\nA criação de uma força andina para a fronteira amazônica atende a um pedido antigo do Equador, mas esbarra em orçamento: nenhum dos quatro governos disse quanto vai pagar. Especialistas ouvidos pela reportagem duvidam do prazo.",
+        "Quito sedia encontro de ministros da Defesa\n\nA reunião desta terça terminou com a assinatura de um compromisso de patrulha na região amazônica. Para o ministro equatoriano, o garimpo virou problema de segurança nacional."
+      ]
+    },
+    {
+      "original": "Banco central turco mantém juros e lira volta a cair\n\nO banco central da Turquia manteve a taxa básica de juros pela terceira reunião seguida, apesar da pressão de empresários por cortes. A lira perdeu valor frente ao dólar logo depois do anúncio, e o governo voltou a culpar especuladores estrangeiros pela alta dos preços de alimentos.",
+      "copias": [
+        "Turquia segura juros; moeda recua\n\nO banco central da Turquia manteve a taxa básica de juros pela terceira reunião seguida, apesar da pressão de empresários por cortes. A lira perdeu valor frente ao dólar logo depois do anúncio.",
+        "Lira turca cai após decisão sobre juros\n\nO Banco Central da Turquia manteve a taxa básica pela terceira reunião seguida, apesar da pressão de empresários por cortes. A lira perdeu valor ante o dólar logo depois do anúncio, e o governo voltou a culpar especuladores estrangeiros pela alta dos preços."
+      ],
+      "outras": [
+        "Por que Ancara não cede nos juros\n\nCom a inflação de alimentos ainda alta, a autoridade monetária turca preferiu esperar mais um trimestre antes de afrouxar a política. A decisão desagradou exportadores, que contavam com crédito mais barato."
+      ]
+    },
+    {
+      "original": "EU ministers split over port security plan\n\nEuropean Union interior ministers failed on Monday to agree on a joint plan to screen foreign ownership of major ports, with Greece and Hungary asking for more time. The Commission said it would present a revised text in the spring after talks with port operators.",
+      "copias": [
+        "Port ownership plan stalls in Brussels\n\nEuropean Union interior ministers failed on Monday to agree on a joint plan to screen foreign ownership of major ports, with Greece and Hungary asking for more time.",
+        "Greece, Hungary delay EU port screening\n\nEU interior ministers failed on Monday to agree on a joint plan to screen foreign ownership of major ports, with Greece and Hungary asking for more time. The Commission said it would present a revised text in spring after talks with operators."
+      ],
+      "outras": [
+        "Who owns Europe's harbours?\n\nA proposal to vet investors in the bloc's largest harbours has run into resistance from capitals that rely on Asian capital to modernise their terminals. Diplomats say Athens fears losing a planned expansion at Piraeus.",
+        "Brussels to rewrite harbour rules\n\nThe European Commission will go back to the drawing board after governments could not settle their differences on vetting investors in seaports, officials said late on Monday."
+      ]
+    },
+    {
+      "original": "Cancilleres del Caribe piden fondo contra huracanes\n\nLos cancilleres de doce países del Caribe pidieron este jueves la creación de un fondo regional para responder a huracanes, financiado en parte por los grandes emisores de carbono. La propuesta se llevará a la próxima cumbre del clima y cuenta con el apoyo de varias islas del Pacífico.",
+      "copias": [
+        "El Caribe quiere un fondo para huracanes\n\nLos cancilleres de doce países del Caribe pidieron este jueves la creación de un fondo regional para responder a huracanes, financiado en parte por los grandes emisores de carbono."
+      ],
+      "outras": [
+        "La factura del clima en las islas\n\nCada temporada de huracanes deja a los gobiernos caribeños más endeudados. Por eso la idea de una caja común, pagada por quienes más contaminan, ha ganado fuerza entre los ministros de Exteriores de la región.",
+        "Cumbre caribeña termina con pedido a países ricos\n\nDoce gobiernos firmaron una declaración que reclama dinero para la reconstrucción tras las tormentas. Estados Unidos no comentó."
+      ]
+    },
+    {
+      "original": "Quênia e Uganda retomam obra da ferrovia\n\nOs governos do Quênia e de Uganda anunciaram a retomada da ferrovia que liga o porto de Mombaça ao interior do continente, parada desde o fim do financiamento chinês. As obras recomeçam no primeiro semestre, com dinheiro de um consórcio europeu e de bancos africanos.",
+      "copias": [
+        "Ferrovia de Mombaça sai do papel com dinheiro europeu\n\nOs governos do Quênia e de Uganda anunciaram a retomada da ferrovia que liga o porto de Mombaça ao interior do continente, parada desde o fim do financiamento chinês. As obras recomeçam no primeiro semestre."
+      ],
+      "outras": [
+        "Trilhos africanos viram disputa entre Pequim e Bruxelas\n\nDepois que a China parou de emprestar para a linha que sai de Mombaça, europeus viram uma chance de ganhar espaço na África Oriental. O contrato novo exige trens elétricos e compras locais."
+      ]
+    },
+    {
+      "original": "Seoul and Tokyo open talks on undersea cables\n\nSouth Korea and Japan have opened talks on protecting undersea cables in the East China Sea, officials from both countries said on Friday, after two unexplained cuts this year. The talks will look at joint patrols and shared repair ships.",
+      "copias": [
+        "South Korea, Japan discuss cable protection\n\nSouth Korea and Japan have opened talks on protecting undersea cables in the East China Sea, officials from both countries said on Friday, after two unexplained cuts this year."
+      ],
+      "outras": [
+        "Cable cuts push old rivals together\n\nTwo breaks in telecom lines have done what years of diplomacy could not: bring navies from Seoul and Tokyo to the same table. A shared repair fleet is one of the ideas being studied, according to people familiar with the discussions."
+      ]
+    },
+    {
+      "original": "Brasil abre consulta sobre exportação de minerais críticos\n\nO governo brasileiro abriu nesta quarta-feira uma consulta pública sobre regras para exportar minerais críticos, como lítio e terras raras. A proposta exige que parte do processamento seja feita no país e recebeu críticas de mineradoras, que falam em perda de investimento.",
+      "copias": [
+        "Lítio: governo quer processamento no país\n\nO governo brasileiro abriu nesta quarta-feira (2) uma consulta pública sobre regras para exportar minerais críticos, como lítio e terras raras. A proposta exige que parte do processamento seja feita no país.",
+        "Mineradoras criticam proposta para minerais críticos\n\nO governo abriu nesta quarta uma consulta pública sobre regras para exportar minerais críticos, como lítio e terras raras. A proposta exige que parte do processamento seja feita no país e recebeu críticas de mineradoras, que falam em perda de investimento."
+      ],
+      "outras": [
+        "Brasil quer vender bateria, e não pedra\n\nA regra em discussão obriga quem extrai lítio a refinar uma fatia aqui dentro. Economistas lembram que a Indonésia fez o mesmo com o níquel, com resultado misto.",
+        "Entenda a consulta sobre terras raras\n\nEmpresas, universidades e estados têm 60 dias para opinar sobre a nova política de exportação de minerais usados em baterias e ímãs. O texto final deve sair no próximo semestre."
+      ]
+    },
+    {
+      "original": "Missão da ONU deixa cidade no norte do Mali\n\nA missão das Nações Unidas concluiu a retirada de sua última base no norte do Mali, informou um porta-voz neste domingo. Moradores relataram a chegada de combatentes de grupos rivais poucas horas depois da saída do comboio, e organizações humanitárias suspenderam a entrega de alimentos.",
+      "copias": [
+        "Tropas da ONU saem do norte do Mali\n\nA missão das Nações Unidas concluiu a retirada de sua última base no norte do Mali, informou um porta-voz neste domingo. Moradores relataram a chegada de combatentes de grupos rivais poucas horas depois da saída do comboio."
+      ],
+      "outras": [
+        "Vazio de poder no Sahel preocupa vizinhos\n\nArgélia e Níger reforçaram a vigilância na fronteira depois do fim da operação de paz no Mali. O temor é que grupos armados disputem as cidades que os capacetes azuis deixaram.",
+        "Ajuda humanitária para no norte malinês\n\nCaminhões com comida ficaram retidos em Gao depois que a escolta internacional foi embora. Agências dizem que não há garantia de segurança para seguir viagem."
+      ]
+    }
+  ],
+  "declaracao_comum": [
+    "Chanceler defende diálogo\n\nEm Genebra, o chanceler afirmou que \"não haverá paz duradoura sem a volta dos observadores\" e cobrou prazo. A oposição no parlamento reagiu mal ao discurso e pediu que ele explique o voto do país na semana passada.",
+    "Analistas veem recuo na fala sobre observadores\n\nPara três professores ouvidos pelo jornal, a frase \"não haverá paz duradoura sem a volta dos observadores\" abre espaço para negociar o cronograma militar, algo que o governo rejeitava até ontem."
+  ]
+}

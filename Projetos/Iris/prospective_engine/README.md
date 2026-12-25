@@ -1,7 +1,8 @@
-# `prospective_engine/` · Motor de inteligência prospectiva (Fase 4)
+# `prospective_engine/` · Motor de inteligência prospectiva
 
-Da pergunta e da delimitação (horizonte, região, atores) a uma análise prospectiva: conjuntura,
-atores, forças e tendências, incertezas críticas e três cenários de papel fixo:
+Da pergunta e da delimitação (horizonte, região, atores) a uma análise prospectiva: conjuntura e
+acontecimentos com data, atores e o lado de cada um, forças e como mexem umas nas outras,
+incertezas críticas, opções postas à prova, um curinga e três cenários de papel fixo:
 - **A**, continuidade (cor `cenario-a`);
 - **B**, transformação (`cenario-b`);
 - **C**, ruptura (`cenario-c`).
@@ -10,18 +11,27 @@ Cada cenário traz narrativa, premissas, linha do tempo, sinais, implicações e
 contra. A Iris faz análise prospectiva, não previsão: plausibilidade, confiança e qualidade da
 evidência saem só em palavras, e nada sai com probabilidade em número.
 
+De onde vêm os métodos, com as fontes: [`docs/PROSPECTIVA.md`](../docs/PROSPECTIVA.md).
+
 ## Como funciona
 
 ```
 Delimitacao → dossie.montar (sem LLM) → etapa "estrutura" → etapa "cenarios" → AnaliseProspectiva
-                                         deepseek-flash      deepseek-v4-pro      → frontend.para_resultado
-                                         sem raciocínio      com raciocínio
+              vozes.py                   deepseek-flash      deepseek-v4-pro      → frontend.para_resultado
+                                         sem raciocínio      com raciocínio          (calculo.py)
+                                         └── validacao.py e datas.py conferem as duas respostas ──┘
 ```
+
+O modelo de linguagem **descreve**; as contas são da Iris. O que se calcula (papel das forças,
+tensões, veredito das opções) não é pedido ao modelo nem gravado: sai na hora da conversão, e as
+análises guardadas melhoram quando a conta melhora.
 
 ### Dossiê (`dossie.py`)
 
 O dossiê junta a busca híbrida (`rag.busca.recuperar`) com o grafo temporal: as relações dos
-trechos achados e os sinais recentes (relação nova, mudança) que tocam os atores.
+trechos achados e os sinais recentes que tocam os atores. São três tipos de sinal: relação nova,
+mudança e par de que a base passou a falar mais que o normal (`graphrag/ritmo.py`: conta dias com
+notícia, compara com o ritmo da base inteira e corrige para o acaso).
 
 Com atores na delimitação, só entram:
 - trechos que mencionam algum ator, pelo nome, pelo apelido (OTAN/NATO, ONU/UN) ou por nome e
@@ -34,8 +44,15 @@ Taiwan.
 
 `evidencia_suficiente` exige três coisas:
 - a busca suficiente;
-- trechos de pelo menos 2 fontes;
+- trechos de pelo menos 2 vozes independentes;
 - todos os atores mencionados.
+
+**Voz independente (`vozes.py`).** Dez jornais com a mesma nota da Reuters são uma confirmação, e
+não dez. Contam como uma voz só: a mesma fonte, o mesmo veículo (pelo domínio), a mesma agência
+creditada no texto e textos quase iguais (sequências de quatro palavras; medido em 35 textos em pt,
+en e es: cópias acima de 0,51 de texto em comum, matérias diferentes abaixo de 0,17, corte em 0,4).
+A cópia não ocupa outro trecho do dossiê: fica o nome do veículo em `copias`. Limite: tradução da
+mesma nota não é reconhecida.
 
 O ator que falta vai para `atores_sem_evidencia`, para o prompt ("não afirme como fato") e para
 as limitações. Sem nada relevante, o dossiê fica vazio: nenhum modelo é chamado e o estado é
@@ -52,8 +69,14 @@ confere toda resposta (`validacao.py`); o modelo pode errar, a análise não pod
 - "fato" no futuro vira inferência;
 - com evidência fina, a confiança fica limitada a "baixa";
 - o que for descartado é contado em `descartes` e aparece em "Como esta análise foi feita";
-- a qualidade da evidência sai por regra (número de VEÍCULOS distintos citados: três matérias do
-  mesmo jornal contam como um), não da opinião do modelo;
+- a qualidade da evidência sai por regra (número de vozes independentes citadas), não da opinião do
+  modelo;
+- acontecimento precisa de fato citado, e a data só vai até onde a fonte vai (`datas.py`): sem o
+  dia no texto, fica o mês; sem ano no texto nem data de publicação que o explique, sai. Quem decide
+  se já ocorreu ou está marcado é a data, e compromisso vencido sem desfecho conhecido sai;
+- influência entre forças: só entre forças da lista, uma por par e sentido; posição de ator: uma por
+  incerteza, com o lado vazio quando o dossiê não mostra;
+- opção precisa ter sido posta à prova nos três futuros; curinga que repete um dos três sai;
 - dois cenários com a mesma posição em todas as incertezas são recusados (com uma incerteza só,
   basta A e C ficarem em lados diferentes);
 - sinal a observar precisa de prazo próprio dentro do horizonte e de `nao_ocorreu` (o que mostraria
@@ -68,8 +91,27 @@ confere toda resposta (`validacao.py`); o modelo pode errar, a análise não pod
   vazio e a análise sai;
 - a varredura final `textos_com_probabilidade` passa por toda a análise.
 
-Resposta inválida não entra no cache, e o motor pede de novo uma vez, dizendo o motivo da recusa. A tentativa recusada conta
-com o custo real (os tokens da resposta), e a exceção leva as chamadas pagas e o texto recusado.
+Resposta inválida não entra no cache, e o motor pede de novo uma vez, dizendo o motivo da recusa. A
+tentativa recusada conta com o custo real (os tokens da resposta), e a exceção leva as chamadas
+pagas e o texto recusado.
+
+### As contas (`calculo.py`)
+
+| O que sai | Como | De onde vem |
+|---|---|---|
+| Papel de cada força: motriz, de ligação, dependente ou autônoma | influência direta e indireta, em cadeias de até três passos | análise estrutural (MICMAC) |
+| Tensões de um futuro: "X sobe, embora Y empurre para baixo" | o rumo de cada força comparado com o que as outras empurram | balanço de impactos cruzados (CIB) |
+| O que se move igual nos três futuros | mesmo rumo em A, B e C | elementos predeterminados |
+| Para que lado pesam os atores, e quem ainda não escolheu | lado e capacidade, em palavras | jogo de atores (MACTOR) |
+| Veredito da opção: robusta, ajustável, condicional, aposta ou descartada | o resultado em cada futuro | teste de estresse (wind-tunnelling) |
+| Conferências: eixos independentes, incertezas que saem das forças certas, futuros coerentes | regras do método | manuais de cenários |
+
+**A regra que vale para todas:** a força de uma influência e a capacidade de um ator vêm do modelo de
+linguagem, em três palavras. Cada conta é refeita com três escalas de peso, e o resultado só é dito
+quando as três concordam. Se ele depende do peso escolhido, a Iris não diz nada.
+
+Tudo isso leva menos de 1 ms por análise (medido em 25/12/2026), em Python puro: o que demora é o
+modelo. Trocar por C++ não mudaria o tempo de resposta.
 
 **Teto por análise:** antes de cada etapa, o custo máximo (preço de pico, saída máxima) precisa
 caber no teto (`PROSPECTIVE_MAX_USD`, padrão US$ 0,25).
@@ -87,7 +129,7 @@ comparação falha, a leitura aparece sem conclusão. É o mesmo modelo nas duas
 mesmos, e concordância não é confirmação. Antes de ligar para todos, rodar `avaliar --rival` nos casos
 e ler, uma a uma, as divergências (`rival` em cada resultado): elas ajudam ou só diferem?
 
-**Tamanho:** a etapa de cenários tem 32000 tokens de saída. O raciocínio do v4-pro conta
+**Tamanho:** a etapa de estrutura tem 8000 tokens de saída, e a de cenários, 32000. O raciocínio do v4-pro conta
 nesse total: com 16000, 3 de 7 respostas vieram cortadas na avaliação real. É o teto da tarefa
 `raciocinio` no TokenGuard (`LLM_MAX_OUTPUT_TOKENS_RACIOCINIO`); as outras tarefas seguem com
 `LLM_MAX_OUTPUT_TOKENS`. O prompt também limita listas e textos.
@@ -114,8 +156,10 @@ O contrato das rotas está em `docs/BACKEND.md` ("Motor prospectivo").
 ## Compatibilidade com o frontend (`frontend.py`)
 
 `para_resultado(analise)` devolve exatamente o `ResultadoDeInvestigacao` de
-`frontend/src/types/investigacao.ts`, sem mudar o frontend. A saída é conferida com `tsc --strict`
-contra uma cópia dos tipos.
+`frontend/src/types/investigacao.ts`. As duas pontas testam o mesmo arquivo,
+`frontend/src/test/motor-v4.json`: ele sai de `tests/analise_v4.py` (uma análise completa, com fontes
+inventadas), o teste do servidor falha se estiver desatualizado, e o da interface abre as telas com
+ele. Campo opcional só aparece quando há o que dizer: análise antiga sai sem os novos.
 
 **Mapeamentos:**
 
@@ -125,8 +169,15 @@ contra uma cópia dos tipos.
 | `Afirmacao.citacoes` | `Afirmacao.evidencias` (ids `e-t3-1`) |
 | `conjuntura`, `problema`, `relevancia` | `diagnostico.situacao/problema/relevancia` |
 | implicações dos cenários | `diagnostico.implicacoes` ("Cenário B: ...") e `Ator.implicacoes` por cenário |
-| `forcas` | `variaveis` (`estadoAtual`, `direcao` por cenário, `tendencia`) |
-| `incertezas` | `incertezas` (`porQue`); a primeira é a `principalIncerteza` |
+| `forcas` | `variaveis` (`estadoAtual`, `direcao` e `estados` por cenário, `tendencia`, `influencia` = impacto, `incerteza`) |
+| papel da força e tendência firme (`calculo.py`) | `variaveis[].papel`, `variaveis[].firme` |
+| `influencias` | `relacoesEntreFatores` |
+| `incertezas` | `incertezas` (`porQue`, `fatores`); a primeira é a `principalIncerteza` |
+| `posicoes` | `incertezas[].posicoes` e `incertezas[].balanco` |
+| `acontecimentos` | `linhaDoTempo` com `categoria` `observado`, ou `condicional` + `agendado` |
+| tensões do cenário (`calculo.py`) | `cenarios[].tensoes` (ausente = não houve o que conferir) |
+| `opcoes`, `curinga` | `opcoes` (com `veredito`), `curinga` |
+| conferências do método (`calculo.py`) | `conferencias` |
 | `sinais` | `sinais` (`variavel` = força; `nao_ocorreu` = `naoOcorreu`) |
 | `descartes` | `descartes` (motivo em palavras e quantidade) |
 | `forcas[].nivel` | `variaveis[].nivel` |
@@ -141,18 +192,20 @@ contra uma cópia dos tipos.
 | `limitacoes` | `limitacoes` (tipo `limitacao`); a primeira vira `avisoDeContexto` |
 | confiança dos cenários | `confianca` da análise = a menor das três |
 
-**Diferenças (o que o contrato prevê e a versão 1 do motor não preenche):**
-- `relacoes`, `blocos`, `mecanismos`, `consequencias`, `condicoes` e `tendencias` vêm vazios;
-- `dimensoes` vem vazio; `natureza` é "Exploratória"; `profundidade` é "Padrão";
+**O que o contrato prevê e o motor não preenche:**
+- `blocos`, `mecanismos`, `consequencias`, `condicoes`, `tendencias` e `dimensoes` vêm vazios;
+  `natureza` é "Exploratória" e `profundidade`, "Padrão";
 - `estimativa` nunca vem: não há probabilidade;
-- `pos` e `posRetrato` são esquemáticas (atores num círculo, na ordem); `mapa`, `coord` e
-  `notaNoMapa` não vêm;
-- **lacuna do contrato:** `GrupoRegional` não tem África. Países africanos e atores sem país vão
-  para `multilateral`. Proposta à Sofia: acrescentar `africa`;
-- `Fonte.natureza` é sempre `secundaria`: a base não distingue fonte primária. `Fonte.conferencia`
-  é sempre `conferido`, porque toda citação foi conferida no texto;
+- `pos` e `posRetrato` são esquemáticas (atores num círculo, na ordem); o mapa usa o país do ator;
+- `Fonte.natureza` é `primaria` só quando o domínio é de governo ou de organismo internacional
+  (`gov.br`, `europa.eu`, `un.org`…); o resto é `secundaria`. `Fonte.conferencia` é sempre
+  `conferido`, porque toda citação foi conferida no texto;
 - o estado (`gerando`, `pronta`, `evidencia_insuficiente`, `falhou`) não faz parte do
   `ResultadoDeInvestigacao`; vem no envelope da rota. Com `evidencia_insuficiente`, o resultado
   traz `cenarios: []`, a síntese e as limitações.
+
+**O que ainda falta medir.** As contas e a conferência estão testadas com respostas prontas. A
+qualidade do que o modelo real escreve nos campos novos (influências, posições, opções, curinga) só
+se sabe rodando `avaliar` nos casos, o que gasta crédito.
 
 Avaliação com casos reais: `agentes/relatorios/karol/2026-12-06-motor-prospectivo.md`.

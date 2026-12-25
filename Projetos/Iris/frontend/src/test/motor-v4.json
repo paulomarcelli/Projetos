@@ -1,0 +1,1588 @@
+{
+ "id": "05dd3533-75be-59e0-9a16-905188884ba4",
+ "pergunta": "Para onde vai a venda de soja brasileira à China até 2032?",
+ "natureza": "Exploratória",
+ "horizonte": {
+  "inicio": 2027,
+  "fim": 2032
+ },
+ "escopo": "América do Sul; Ásia-Pacífico e Oceania · atores: Brasil, China",
+ "dimensoes": [],
+ "profundidade": "Padrão",
+ "origem": "Gerada pelo motor prospectivo da Iris (prospectiva-4; modelos: estrutura: modelo-de-teste, cenarios: modelo-de-teste) a partir da base de documentos e notícias. As citações foram conferidas no texto da fonte.",
+ "atualizadoEm": "2026-12-06",
+ "versao": 1,
+ "avisoDeContexto": {
+  "tipo": "limitacao",
+  "texto": "Base usada: 6 trechos e 1 relação do grafo, de 6 fontes, publicadas entre 30/09/2026 e 02/12/2026. 1 matéria copiada por outros veículos ficou de fora da contagem. O que não está na base não entrou."
+ },
+ "sintese": "O Brasil segue como o maior fornecedor, mas a China diversifica e cobra preço. O que decide é quanto Pequim compra dos Estados Unidos e se o Brasil abre outros destinos.",
+ "principalIncerteza": "i1",
+ "metodos": [
+  {
+   "nome": "Análise de atores",
+   "finalidade": "Identificar quem pode mudar o sistema, com que interesses.",
+   "aplicacao": "aplicado",
+   "como": "Atores identificados no dossiê de evidências, cada interesse com tipo e citação."
+  },
+  {
+   "nome": "Incertezas críticas",
+   "finalidade": "Achar os fatores de alto impacto cuja evolução é incerta.",
+   "aplicacao": "parcial",
+   "como": "Cada força recebeu um impacto e uma incerteza, em palavras, e as incertezas críticas saem das que mais pesam e têm rumo incerto. A classificação é do modelo, sem consulta a especialistas."
+  },
+  {
+   "nome": "Construção de cenários",
+   "finalidade": "Gerar futuros alternativos coerentes a partir das incertezas.",
+   "aplicacao": "aplicado",
+   "como": "Três cenários de papel fixo (continuidade, transformação, ruptura), com a posição de cada um nos polos das incertezas."
+  },
+  {
+   "nome": "Análise de tendências",
+   "finalidade": "Separar continuidades de mudanças.",
+   "aplicacao": "parcial",
+   "como": "Forças e tendências descritas a partir das fontes da base, sem séries históricas."
+  },
+  {
+   "nome": "Indicadores prospectivos",
+   "finalidade": "Definir sinais observáveis que reforçam ou enfraquecem cada cenário.",
+   "aplicacao": "aplicado",
+   "como": "Sinais com leitura, onde acompanhar, prazo e o que mostraria que não ocorreram, ligados às forças."
+  },
+  {
+   "nome": "Análise estrutural (MICMAC)",
+   "finalidade": "Ver quais forças movem o sistema e quais são resultado dele.",
+   "aplicacao": "parcial",
+   "como": "O modelo descreve as influências diretas; a Iris calcula as indiretas e o papel de cada força, e só diz o papel que não muda com o peso das influências. Sem especialistas para preencher a matriz."
+  },
+  {
+   "nome": "Coerência dos futuros (impactos cruzados)",
+   "finalidade": "Achar onde um futuro contradiz as influências entre as forças.",
+   "aplicacao": "aplicado",
+   "como": "Em cada futuro, a Iris compara o rumo de cada força com o que as outras empurrariam, e mostra as tensões que a narrativa precisa explicar."
+  },
+  {
+   "nome": "Jogo de atores (MACTOR)",
+   "finalidade": "Ver para que lado cada ator puxa e com que capacidade.",
+   "aplicacao": "parcial",
+   "como": "Lado e capacidade de cada ator em cada incerteza, em palavras, lidos do dossiê. Sem a matriz completa de meios e objetivos."
+  },
+  {
+   "nome": "Teste das opções nos futuros (wind-tunnelling)",
+   "finalidade": "Separar o que se sustenta em qualquer futuro do que é aposta.",
+   "aplicacao": "aplicado",
+   "como": "Cada opção foi posta à prova em A, B e C. O veredito sai por regra: robusta, robusta com ajustes, depende do futuro, aposta ou não se sustenta."
+  },
+  {
+   "nome": "Curinga",
+   "finalidade": "Lembrar o acontecimento pouco plausível que mudaria tudo.",
+   "aplicacao": "parcial",
+   "como": "Um acontecimento fora dos três futuros, com o primeiro sinal dele. É hipótese do modelo a partir do dossiê."
+  },
+  {
+   "nome": "Leitura por teorias de RI",
+   "finalidade": "Comparar o que cada lente destaca no caso e o que deixa de fora.",
+   "aplicacao": "parcial",
+   "como": "O modelo lê o caso por realismo, institucionalismo liberal e construtivismo. São interpretações, sem revisão de especialista nem consulta às obras."
+  },
+  {
+   "nome": "Backcasting",
+   "finalidade": "Traçar caminhos de um futuro desejado até o presente.",
+   "aplicacao": "nao-aplicado",
+   "como": "Não aplicado: a análise é exploratória, sem futuro de referência."
+  }
+ ],
+ "premissas": [
+  {
+   "tipo": "hipotese",
+   "texto": "O Brasil continua colhendo safras grandes."
+  }
+ ],
+ "incertezas": [
+  {
+   "id": "i1",
+   "nome": "Compra da China nos Estados Unidos",
+   "pergunta": "Quanto a China vai comprar dos Estados Unidos?",
+   "polos": [
+    "Compra limitada",
+    "Compra ampla"
+   ],
+   "porQue": {
+    "tipo": "inferencia",
+    "texto": "O anúncio não diz a quantidade.",
+    "evidencias": [
+     "e-t1-1"
+    ]
+   },
+   "fatores": [
+    "f1"
+   ],
+   "posicoes": [
+    {
+     "ator": "a2",
+     "polo": 1,
+     "capacidade": "decisiva",
+     "porQue": "Anunciou que vai ampliar."
+    },
+    {
+     "ator": "a3",
+     "polo": 1,
+     "capacidade": "influente",
+     "porQue": "Quer recuperar a venda."
+    },
+    {
+     "ator": "a1",
+     "polo": 0,
+     "capacidade": "limitada",
+     "porQue": "Perde espaço e pouco pode fazer."
+    }
+   ],
+   "balanco": {
+    "lado": 1,
+    "semLado": []
+   }
+  },
+  {
+   "id": "i2",
+   "nome": "Novos destinos para a soja",
+   "pergunta": "O Brasil abre outros mercados a tempo?",
+   "polos": [
+    "Segue na China",
+    "Abre outros destinos"
+   ],
+   "porQue": {
+    "tipo": "inferencia",
+    "texto": "A meta para 2028 ainda é intenção.",
+    "evidencias": [
+     "e-t3-2"
+    ]
+   },
+   "fatores": [
+    "f6"
+   ],
+   "posicoes": [
+    {
+     "ator": "a1",
+     "polo": 1,
+     "capacidade": "influente",
+     "porQue": "Negocia com o Sudeste Asiático."
+    },
+    {
+     "ator": "a5",
+     "polo": 0,
+     "capacidade": "influente",
+     "porQue": "Preferem o comprador que conhecem."
+    },
+    {
+     "ator": "a4",
+     "polo": null,
+     "capacidade": "influente",
+     "porQue": "Compra, mas com a origem provada."
+    }
+   ],
+   "balanco": {
+    "lado": null,
+    "semLado": []
+   }
+  }
+ ],
+ "atores": [
+  {
+   "id": "a1",
+   "nome": "Brasil",
+   "curto": "Brasil",
+   "tipo": "estado",
+   "grupo": "brasil",
+   "pos": {
+    "x": 500,
+    "y": 90
+   },
+   "posRetrato": {
+    "x": 300,
+    "y": 90
+   },
+   "papel": "Maior exportador de soja.",
+   "caracteristicas": [
+    {
+     "tipo": "inferencia",
+     "texto": "Vender mais e depender menos.",
+     "evidencias": [
+      "e-t3-3"
+     ]
+    }
+   ],
+   "implicacoes": {
+    "A": "Brasil vende mais e ganha menos por tonelada.",
+    "B": "Brasil reduz a dependência.",
+    "C": "Sem implicação específica descrita neste cenário."
+   },
+   "iso": "BRA",
+   "isoNum": "076"
+  },
+  {
+   "id": "a2",
+   "nome": "China",
+   "curto": "China",
+   "tipo": "estado",
+   "grupo": "asia",
+   "pos": {
+    "x": 861,
+    "y": 249
+   },
+   "posRetrato": {
+    "x": 519,
+    "y": 325
+   },
+   "papel": "Maior comprador.",
+   "caracteristicas": [
+    {
+     "tipo": "inferencia",
+     "texto": "Garantir oferta barata, de vários países.",
+     "evidencias": [
+      "e-t1-4"
+     ]
+    }
+   ],
+   "implicacoes": {
+    "A": "Sem implicação específica descrita neste cenário.",
+    "B": "Sem implicação específica descrita neste cenário.",
+    "C": "Sem implicação específica descrita neste cenário."
+   },
+   "iso": "CHN",
+   "isoNum": "156"
+  },
+  {
+   "id": "a3",
+   "nome": "Estados Unidos",
+   "curto": "Estados Unidos",
+   "tipo": "estado",
+   "grupo": "americas",
+   "pos": {
+    "x": 723,
+    "y": 506
+   },
+   "posRetrato": {
+    "x": 435,
+    "y": 705
+   },
+   "papel": "Concorrente que voltou ao mercado chinês.",
+   "caracteristicas": [
+    {
+     "tipo": "hipotese",
+     "texto": "Recuperar a venda perdida."
+    }
+   ],
+   "implicacoes": {
+    "A": "Sem implicação específica descrita neste cenário.",
+    "B": "Sem implicação específica descrita neste cenário.",
+    "C": "Sem implicação específica descrita neste cenário."
+   },
+   "iso": "USA",
+   "isoNum": "840"
+  },
+  {
+   "id": "a4",
+   "nome": "União Europeia",
+   "curto": "União Europeia",
+   "tipo": "organizacao",
+   "grupo": "multilateral",
+   "pos": {
+    "x": 277,
+    "y": 506
+   },
+   "posRetrato": {
+    "x": 165,
+    "y": 705
+   },
+   "papel": "Define a regra de origem do grão.",
+   "caracteristicas": [
+    {
+     "tipo": "inferencia",
+     "texto": "Comprar grão sem desmatamento.",
+     "evidencias": [
+      "e-t4-5"
+     ]
+    }
+   ],
+   "implicacoes": {
+    "A": "Sem implicação específica descrita neste cenário.",
+    "B": "Sem implicação específica descrita neste cenário.",
+    "C": "Sem implicação específica descrita neste cenário."
+   }
+  },
+  {
+   "id": "a5",
+   "nome": "Exportadores de soja",
+   "curto": "Exportadores de soja",
+   "tipo": "grupo",
+   "grupo": "multilateral",
+   "pos": {
+    "x": 139,
+    "y": 249
+   },
+   "posRetrato": {
+    "x": 81,
+    "y": 325
+   },
+   "papel": "Escolhem para quem vender.",
+   "caracteristicas": [
+    {
+     "tipo": "hipotese",
+     "texto": "Manter o comprador que conhecem."
+    }
+   ],
+   "implicacoes": {
+    "A": "Sem implicação específica descrita neste cenário.",
+    "B": "Sem implicação específica descrita neste cenário.",
+    "C": "Exportadores perdem renda e crédito."
+   }
+  }
+ ],
+ "blocos": [],
+ "relacoes": [],
+ "variaveis": [
+  {
+   "id": "f1",
+   "nome": "Compra chinesa de soja americana",
+   "porQueImporta": "Cada navio americano é um brasileiro a menos.",
+   "estadoAtual": {
+    "tipo": "fato",
+    "texto": "A China vai ampliar a compra dos Estados Unidos.",
+    "evidencias": [
+     "e-t1-6"
+    ]
+   },
+   "direcao": {
+    "A": "Fica perto do anunciado.",
+    "B": "Passa do anunciado.",
+    "C": "Vira compra de longo prazo."
+   },
+   "tendencia": "sobe",
+   "nivel": "sistema",
+   "influencia": "alta",
+   "incerteza": "alta",
+   "papel": "motriz",
+   "estados": {
+    "A": "estavel",
+    "B": "sobe",
+    "C": "sobe"
+   }
+  },
+  {
+   "id": "f2",
+   "nome": "Venda brasileira à China",
+   "porQueImporta": "É a renda do setor.",
+   "estadoAtual": {
+    "tipo": "fato",
+    "texto": "A China comprou a maior parte em 2025.",
+    "evidencias": [
+     "e-t3-7"
+    ]
+   },
+   "direcao": {
+    "A": "Cresce em volume, com margem menor.",
+    "B": "Perde espaço ano a ano.",
+    "C": "Cai rápido a partir de 2028."
+   },
+   "tendencia": "oscila",
+   "nivel": "estado",
+   "influencia": "alta",
+   "incerteza": "moderada",
+   "papel": "dependente",
+   "estados": {
+    "A": "sobe",
+    "B": "cai",
+    "C": "cai"
+   }
+  },
+  {
+   "id": "f3",
+   "nome": "Menos farelo na ração chinesa",
+   "porQueImporta": "Reduz a demanda de todos os fornecedores.",
+   "estadoAtual": {
+    "tipo": "fato",
+    "texto": "Pequim manteve a meta para 2030.",
+    "evidencias": [
+     "e-t5-8"
+    ]
+   },
+   "direcao": {
+    "A": "Avança devagar.",
+    "B": "Meta de 2030 cumprida.",
+    "C": "Passa da meta."
+   },
+   "tendencia": "sobe",
+   "nivel": "estado",
+   "influencia": "moderada",
+   "incerteza": "baixa",
+   "estados": {
+    "A": "sobe",
+    "B": "sobe",
+    "C": "sobe"
+   },
+   "firme": true
+  },
+  {
+   "id": "f4",
+   "nome": "Exigência de rastrear a origem",
+   "porQueImporta": "Fecha mercado para quem não provar a origem.",
+   "estadoAtual": {
+    "tipo": "fato",
+    "texto": "A lei europeia exige rastrear o grão.",
+    "evidencias": [
+     "e-t4-9"
+    ]
+   },
+   "direcao": {
+    "A": "Vale a partir de 2027.",
+    "B": "Vira requisito comum.",
+    "C": "Fecha a porta da Europa."
+   },
+   "tendencia": "sobe",
+   "nivel": "sistema",
+   "influencia": "moderada",
+   "incerteza": "baixa",
+   "papel": "autonoma",
+   "estados": {
+    "A": "sobe",
+    "B": "sobe",
+    "C": "sobe"
+   },
+   "firme": true
+  },
+  {
+   "id": "f5",
+   "nome": "Custo de levar o grão ao porto",
+   "porQueImporta": "Tira a vantagem de preço.",
+   "estadoAtual": {
+    "tipo": "fato",
+    "texto": "A fila em Santos passou de vinte dias.",
+    "evidencias": [
+     "e-t6-10"
+    ]
+   },
+   "direcao": {
+    "A": "A fila continua.",
+    "B": "A ferrovia entra em operação.",
+    "C": "A fila piora na safra."
+   },
+   "tendencia": "oscila",
+   "nivel": "estado",
+   "influencia": "moderada",
+   "incerteza": "alta",
+   "papel": "motriz",
+   "estados": {
+    "A": "estavel",
+    "B": "cai",
+    "C": "sobe"
+   }
+  },
+  {
+   "id": "f6",
+   "nome": "Abertura de novos mercados",
+   "porQueImporta": "É a saída da dependência.",
+   "estadoAtual": {
+    "tipo": "fato",
+    "texto": "O ministério quer vender ao Sudeste Asiático até 2028.",
+    "evidencias": [
+     "e-t3-11"
+    ]
+   },
+   "direcao": {
+    "A": "Promessas sem contrato.",
+    "B": "Três acordos até 2030.",
+    "C": "Negociações param."
+   },
+   "tendencia": "estavel",
+   "nivel": "estado",
+   "influencia": "alta",
+   "incerteza": "alta",
+   "papel": "dependente",
+   "estados": {
+    "A": "estavel",
+    "B": "sobe",
+    "C": "cai"
+   }
+  }
+ ],
+ "relacoesEntreFatores": [
+  {
+   "de": "f1",
+   "para": "f2",
+   "sentido": "freia",
+   "forca": "forte",
+   "texto": "A compra americana ocupa o lugar.",
+   "tipo": "inferencia"
+  },
+  {
+   "de": "f3",
+   "para": "f2",
+   "sentido": "freia",
+   "forca": "media",
+   "texto": "Menos ração com soja, menos compra.",
+   "tipo": "inferencia"
+  },
+  {
+   "de": "f5",
+   "para": "f2",
+   "sentido": "freia",
+   "forca": "media",
+   "texto": "O frete encarece o grão brasileiro.",
+   "tipo": "inferencia"
+  },
+  {
+   "de": "f4",
+   "para": "f6",
+   "sentido": "freia",
+   "forca": "media",
+   "texto": "Sem prova de origem, a porta fecha.",
+   "tipo": "inferencia"
+  },
+  {
+   "de": "f2",
+   "para": "f6",
+   "sentido": "freia",
+   "forca": "media",
+   "texto": "Vendendo bem, falta pressa de mudar.",
+   "tipo": "inferencia"
+  },
+  {
+   "de": "f5",
+   "para": "f6",
+   "sentido": "freia",
+   "forca": "fraca",
+   "texto": "Frete caro atrapalha destino novo.",
+   "tipo": "inferencia"
+  }
+ ],
+ "cenarios": [
+  {
+   "id": "A",
+   "arquetipo": "Continuidade",
+   "nome": "Freguês exigente",
+   "ideia": "A China segue comprando do Brasil e usa os Estados Unidos para baixar o preço.",
+   "impacto": "Brasil vende mais e ganha menos por tonelada.",
+   "sintese": "A compra americana fica perto do anunciado e serve de argumento na mesa. O Brasil vende mais, com desconto, e a pressa de buscar outros mercados some.",
+   "posicao": {
+    "i1": 0,
+    "i2": 0
+   },
+   "premissas": [
+    {
+     "tipo": "hipotese",
+     "texto": "A China quer preço, e não romper com o Brasil."
+    }
+   ],
+   "premissaChave": {
+    "texto": "A compra americana não passa do anunciado.",
+    "seCair": "O futuro B ou o C ganha força, conforme os novos mercados."
+   },
+   "tendencias": [],
+   "incertezas": [
+    "i1",
+    "i2"
+   ],
+   "atoresDecisivos": [
+    "a1"
+   ],
+   "mecanismos": [],
+   "gatilhos": [
+    "Contratos de janeiro fechados com desconto."
+   ],
+   "condicoes": [],
+   "consequencias": [],
+   "indicadores": [
+    "s3"
+   ],
+   "favoraveis": [
+    {
+     "tipo": "fato",
+     "texto": "A China já compra a maior parte.",
+     "evidencias": [
+      "e-t3-12"
+     ]
+    },
+    {
+     "tipo": "inferencia",
+     "texto": "Os compradores pedem desconto, e não cancelam.",
+     "evidencias": [
+      "e-t2-13"
+     ]
+    }
+   ],
+   "contrarias": [
+    {
+     "tipo": "fato",
+     "texto": "O anúncio aponta compra maior.",
+     "evidencias": [
+      "e-t1-14"
+     ]
+    }
+   ],
+   "limitacoes": [
+    "Qualidade da evidência: moderada. 2 veículos independentes sustentam o cenário com citação conferida (2 textos); a busca achou evidência suficiente para a pergunta.",
+    "Confiança da análise: moderada. Três fontes, um só mês de dados."
+   ],
+   "revisao": [
+    "Volume de soja americana embarcada para a China: Acima da média dos últimos anos, a compra ampla começou."
+   ],
+   "plausibilidade": {
+    "nivel": "moderada a alta",
+    "justificativa": "É o que já se vê nos contratos de janeiro."
+   },
+   "tensoes": [
+    {
+     "fator": "f2",
+     "texto": "“Venda brasileira à China” sobe neste futuro, embora “Menos farelo na ração chinesa” empurre para baixo."
+    },
+    {
+     "fator": "f6",
+     "texto": "“Abertura de novos mercados” fica estável neste futuro, embora “Exigência de rastrear a origem” e “Venda brasileira à China” empurrem para baixo."
+    }
+   ]
+  },
+  {
+   "id": "B",
+   "arquetipo": "Transformação",
+   "nome": "Vários balcões",
+   "ideia": "A China compra mais dos Estados Unidos, e o Brasil responde com novos destinos.",
+   "impacto": "Brasil reduz a dependência.",
+   "sintese": "A venda à China cai, e o susto acelera acordos no Sudeste Asiático. Quem provou a origem do grão entra primeiro. O Brasil termina com mais compradores.",
+   "posicao": {
+    "i1": 1,
+    "i2": 1
+   },
+   "premissas": [
+    {
+     "tipo": "hipotese",
+     "texto": "O governo usa a perda para acelerar acordos."
+    }
+   ],
+   "premissaChave": {
+    "texto": "Os acordos sanitários saem até 2028.",
+    "seCair": "Sem eles, a perda na China vira o futuro C."
+   },
+   "tendencias": [],
+   "incertezas": [
+    "i1",
+    "i2"
+   ],
+   "atoresDecisivos": [
+    "a1"
+   ],
+   "mecanismos": [],
+   "gatilhos": [
+    "Acordo sanitário assinado."
+   ],
+   "condicoes": [],
+   "consequencias": [],
+   "indicadores": [
+    "s1",
+    "s2"
+   ],
+   "favoraveis": [
+    {
+     "tipo": "fato",
+     "texto": "O ministério quer novos mercados até 2028.",
+     "evidencias": [
+      "e-t3-15"
+     ]
+    },
+    {
+     "tipo": "fato",
+     "texto": "A China amplia a compra americana.",
+     "evidencias": [
+      "e-t1-16"
+     ]
+    }
+   ],
+   "contrarias": [
+    {
+     "tipo": "fato",
+     "texto": "A ferrovia não tem data.",
+     "evidencias": [
+      "e-t6-17"
+     ]
+    }
+   ],
+   "limitacoes": [
+    "Qualidade da evidência: moderada. 2 veículos independentes sustentam o cenário com citação conferida (2 textos); a busca achou evidência suficiente para a pergunta.",
+    "Confiança da análise: baixa. Depende de uma meta ainda sem prazo."
+   ],
+   "revisao": [],
+   "plausibilidade": {
+    "nivel": "moderada",
+    "justificativa": "Há intenção oficial, sem contrato."
+   },
+   "tensoes": []
+  },
+  {
+   "id": "C",
+   "arquetipo": "Ruptura",
+   "nome": "Porto cheio, navio vazio",
+   "ideia": "A China troca de fornecedor, e o Brasil não tem para quem vender o que sobra.",
+   "impacto": "Exportadores perdem renda e crédito.",
+   "sintese": "A compra americana vira contrato longo. A lei europeia barra parte do grão, os acordos novos não saem e a safra encontra o porto cheio. O preço cai no campo.",
+   "posicao": {
+    "i1": 1,
+    "i2": 0
+   },
+   "premissas": [
+    {
+     "tipo": "hipotese",
+     "texto": "Os Estados Unidos entregam o que prometeram."
+    }
+   ],
+   "tendencias": [],
+   "incertezas": [
+    "i1",
+    "i2"
+   ],
+   "atoresDecisivos": [
+    "a5"
+   ],
+   "mecanismos": [],
+   "gatilhos": [
+    "Contrato longo entre China e Estados Unidos."
+   ],
+   "condicoes": [],
+   "consequencias": [],
+   "indicadores": [
+    "s1"
+   ],
+   "favoraveis": [
+    {
+     "tipo": "fato",
+     "texto": "Pequim quer menos farelo na ração.",
+     "evidencias": [
+      "e-t5-18"
+     ]
+    },
+    {
+     "tipo": "fato",
+     "texto": "A fila no porto já passou de vinte dias.",
+     "evidencias": [
+      "e-t6-19"
+     ]
+    }
+   ],
+   "contrarias": [
+    {
+     "tipo": "fato",
+     "texto": "A China ainda compra a maior parte.",
+     "evidencias": [
+      "e-t3-20"
+     ]
+    }
+   ],
+   "limitacoes": [
+    "Qualidade da evidência: moderada. 2 veículos independentes sustentam o cenário com citação conferida (2 textos); a busca achou evidência suficiente para a pergunta.",
+    "Confiança da análise: moderada. Cada peça tem fonte; a soma, não."
+   ],
+   "revisao": [
+    "Acordo sanitário com um país do Sudeste Asiático: Assinado, abre o primeiro destino novo.",
+    "Desconto pedido nos contratos de janeiro: Desconto pequeno indica que a China ainda precisa do grão."
+   ],
+   "plausibilidade": {
+    "nivel": "baixa a moderada",
+    "justificativa": "Pede várias quedas ao mesmo tempo."
+   },
+   "tensoes": []
+  }
+ ],
+ "opcoes": [
+  {
+   "id": "o1",
+   "nome": "Fechar contratos longos com a China",
+   "descricao": "Trocar preço por volume garantido, em contratos de cinco anos.",
+   "quem": "a5",
+   "veredito": "condicional",
+   "cenarios": {
+    "A": {
+     "resultado": "funciona",
+     "porQue": "Segura o volume e o desconto."
+    },
+    "B": {
+     "resultado": "ajuste",
+     "porQue": "Precisa de cláusula de saída."
+    },
+    "C": {
+     "resultado": "falha",
+     "porQue": "A China não assina."
+    }
+   }
+  },
+  {
+   "id": "o2",
+   "nome": "Rastrear a origem do grão",
+   "descricao": "Sistema único de origem, da fazenda ao navio.",
+   "quem": "a1",
+   "veredito": "ajustavel",
+   "cenarios": {
+    "A": {
+     "resultado": "funciona",
+     "porQue": "Vale para a Europa e ajuda no preço."
+    },
+    "B": {
+     "resultado": "funciona",
+     "porQue": "É a entrada nos mercados novos."
+    },
+    "C": {
+     "resultado": "ajuste",
+     "porQue": "Só salva se ficar pronto antes de 2028."
+    }
+   }
+  },
+  {
+   "id": "o3",
+   "nome": "Esperar o preço melhorar",
+   "descricao": "Guardar a safra e vender depois.",
+   "quem": "a5",
+   "veredito": "aposta",
+   "cenarios": {
+    "A": {
+     "resultado": "ajuste",
+     "porQue": "Só com armazém próprio."
+    },
+    "B": {
+     "resultado": "falha",
+     "porQue": "O preço não volta."
+    },
+    "C": {
+     "resultado": "falha",
+     "porQue": "Falta comprador, e não preço."
+    }
+   }
+  }
+ ],
+ "curinga": {
+  "evento": "Uma praga nova atinge as lavouras do Centro-Oeste",
+  "como": "Um fungo resistente se espalha em duas safras.",
+  "primeiroSinal": "Alerta sanitário em mais de um estado.",
+  "oQueMudaria": "Falta grão, e a disputa passa a ser por quem o Brasil atende primeiro."
+ },
+ "horizontes": [
+  {
+   "id": "h1",
+   "nome": "Horizonte da análise",
+   "inicio": 2027,
+   "fim": 2032
+  }
+ ],
+ "linhaDoTempo": [
+  {
+   "id": "t-f-1",
+   "data": "2025",
+   "ano": 2025,
+   "categoria": "observado",
+   "texto": "China compra a maior parte da soja do Brasil.",
+   "atores": [
+    "a1",
+    "a2"
+   ],
+   "evidencias": [
+    "e-t3-21"
+   ]
+  },
+  {
+   "id": "t-f-2",
+   "data": "out. 2026",
+   "ano": 2026,
+   "categoria": "observado",
+   "texto": "Estados Unidos e China fecham acordo em Genebra.",
+   "atores": [
+    "a2",
+    "a3"
+   ],
+   "evidencias": [
+    "e-t1-22"
+   ]
+  },
+  {
+   "id": "t-f-3",
+   "data": "nov. 2026",
+   "ano": 2026,
+   "categoria": "observado",
+   "texto": "Fila de navios em Santos passa de vinte dias.",
+   "atores": [],
+   "evidencias": [
+    "e-t6-23"
+   ]
+  },
+  {
+   "id": "t-f-4",
+   "data": "30 nov. 2026",
+   "ano": 2026,
+   "categoria": "observado",
+   "texto": "China anuncia compra maior de soja americana.",
+   "atores": [
+    "a2"
+   ],
+   "evidencias": [
+    "e-t1-24"
+   ]
+  },
+  {
+   "id": "t-f-5",
+   "data": "dez. 2027",
+   "ano": 2027,
+   "categoria": "condicional",
+   "agendado": true,
+   "texto": "Lei europeia passa a valer para grandes empresas.",
+   "atores": [],
+   "evidencias": [
+    "e-t4-25"
+   ]
+  },
+  {
+   "id": "t-a-1",
+   "data": "2027",
+   "ano": 2027,
+   "categoria": "projetado",
+   "texto": "Contratos com desconto maior.",
+   "cenarios": [
+    "A"
+   ],
+   "atores": []
+  },
+  {
+   "id": "t-a-2",
+   "data": "2030",
+   "ano": 2030,
+   "categoria": "projetado",
+   "texto": "China continua a maior compradora.",
+   "cenarios": [
+    "A"
+   ],
+   "atores": [
+    "a2"
+   ]
+  },
+  {
+   "id": "t-b-1",
+   "data": "2028",
+   "ano": 2028,
+   "categoria": "projetado",
+   "texto": "Primeiro acordo no Sudeste Asiático.",
+   "cenarios": [
+    "B"
+   ],
+   "atores": []
+  },
+  {
+   "id": "t-b-2",
+   "data": "2031",
+   "ano": 2031,
+   "categoria": "projetado",
+   "texto": "Metade do ganho vem de fora da China.",
+   "cenarios": [
+    "B"
+   ],
+   "atores": [
+    "a2"
+   ]
+  },
+  {
+   "id": "t-c-1",
+   "data": "2028",
+   "ano": 2028,
+   "categoria": "projetado",
+   "texto": "Queda forte na venda à China.",
+   "cenarios": [
+    "C"
+   ],
+   "atores": [
+    "a2"
+   ]
+  },
+  {
+   "id": "t-c-2",
+   "data": "2029",
+   "ano": 2029,
+   "categoria": "projetado",
+   "texto": "Parte da safra fica sem comprador.",
+   "cenarios": [
+    "C"
+   ],
+   "atores": []
+  }
+ ],
+ "sinais": [
+  {
+   "id": "s1",
+   "sinal": "Volume de soja americana embarcada para a China",
+   "variavel": "f1",
+   "favorece": [
+    "B",
+    "C"
+   ],
+   "enfraquece": [
+    "A"
+   ],
+   "leitura": "Acima da média dos últimos anos, a compra ampla começou.",
+   "ondeAcompanhar": "Alfândega chinesa, todo mês",
+   "quando": "Primeiro semestre de 2027",
+   "naoOcorreu": "O semestre fecha dentro da média."
+  },
+  {
+   "id": "s2",
+   "sinal": "Acordo sanitário com um país do Sudeste Asiático",
+   "variavel": "f6",
+   "favorece": [
+    "B"
+   ],
+   "enfraquece": [
+    "C"
+   ],
+   "leitura": "Assinado, abre o primeiro destino novo.",
+   "ondeAcompanhar": "Ministério da Agricultura",
+   "quando": "Até dezembro de 2028",
+   "naoOcorreu": "O ano de 2028 termina sem assinatura."
+  },
+  {
+   "id": "s3",
+   "sinal": "Desconto pedido nos contratos de janeiro",
+   "variavel": "f2",
+   "favorece": [
+    "A"
+   ],
+   "enfraquece": [
+    "C"
+   ],
+   "leitura": "Desconto pequeno indica que a China ainda precisa do grão.",
+   "ondeAcompanhar": "Bolsa de Chicago e portos",
+   "quando": "Janeiro de 2027",
+   "naoOcorreu": "Os contratos saem pelo preço de sempre."
+  }
+ ],
+ "leiturasTeoricas": [
+  {
+   "teoria": "realismo",
+   "leitura": "A China não aceita depender de um só fornecedor de comida.",
+   "incertezas": [
+    "i1"
+   ],
+   "deixaDeFora": "O peso das empresas na escolha do vendedor.",
+   "cenario": "C"
+  },
+  {
+   "teoria": "institucionalismo",
+   "leitura": "Regra sanitária e regra de origem abrem ou fecham mercados.",
+   "incertezas": [
+    "i2"
+   ],
+   "deixaDeFora": "A disputa entre China e Estados Unidos.",
+   "cenario": "B"
+  }
+ ],
+ "limitacoes": [
+  {
+   "tipo": "limitacao",
+   "texto": "Base usada: 6 trechos e 1 relação do grafo, de 6 fontes, publicadas entre 30/09/2026 e 02/12/2026. 1 matéria copiada por outros veículos ficou de fora da contagem. O que não está na base não entrou."
+  },
+  {
+   "tipo": "limitacao",
+   "texto": "Plausibilidade, confiança e qualidade da evidência estão em palavras: a Iris não atribui probabilidade numérica a cenários."
+  },
+  {
+   "tipo": "limitacao",
+   "texto": "As fontes cobrem só três meses."
+  }
+ ],
+ "descartes": [],
+ "revisoes": [
+  {
+   "data": "2026-12-06",
+   "texto": "Gerada pelo motor (prospectiva-4)."
+  }
+ ],
+ "diagnostico": {
+  "situacao": [
+   {
+    "tipo": "fato",
+    "texto": "A China vai ampliar a compra de soja americana.",
+    "evidencias": [
+     "e-t1-26"
+    ]
+   },
+   {
+    "tipo": "fato",
+    "texto": "Compradores chineses já pedem desconto ao produtor brasileiro.",
+    "evidencias": [
+     "e-t2-27"
+    ]
+   },
+   {
+    "tipo": "fato",
+    "texto": "A fila de navios em Santos passou de vinte dias.",
+    "evidencias": [
+     "e-t6-28"
+    ]
+   }
+  ],
+  "problema": {
+   "tipo": "inferencia",
+   "texto": "O Brasil depende de um comprador que está abrindo alternativas.",
+   "evidencias": [
+    "e-t3-29",
+    "e-t1-30"
+   ]
+  },
+  "relevancia": {
+   "tipo": "inferencia",
+   "texto": "Se a China comprar menos, não há outro destino do mesmo tamanho.",
+   "evidencias": [
+    "e-t3-31"
+   ]
+  },
+  "implicacoes": [
+   {
+    "tipo": "inferencia",
+    "texto": "Cenário A: Brasil vende mais e ganha menos por tonelada."
+   },
+   {
+    "tipo": "inferencia",
+    "texto": "Cenário B: Brasil reduz a dependência."
+   },
+   {
+    "tipo": "inferencia",
+    "texto": "Cenário C: Exportadores perdem renda e crédito."
+   }
+  ]
+ },
+ "confianca": {
+  "nivel": "baixa",
+  "justificativa": "Depende de uma meta ainda sem prazo.",
+  "criterio": "A menor confiança entre os três cenários; fontes, cobertura e coerência."
+ },
+ "conferencias": [
+  {
+   "texto": "As incertezas críticas saem de forças que pesam na resposta e têm rumo incerto.",
+   "ok": true
+  },
+  {
+   "texto": "Os dois eixos são independentes: um não decide o outro.",
+   "ok": true
+  },
+  {
+   "texto": "O futuro A vai contra parte das influências entre as forças. A página do futuro diz onde.",
+   "ok": false
+  },
+  {
+   "texto": "O teste separou as opções: nem todas aguentam os três futuros.",
+   "ok": true
+  }
+ ],
+ "evidencias": [
+  {
+   "id": "e-t1-1",
+   "afirmacao": "O anúncio não diz a quantidade.",
+   "tipo": "evidencia",
+   "evidencia": "vai ampliar a compra de soja dos Estados Unidos",
+   "fontes": [
+    "8b396cf1-b493-5dfb-a15d-c9d3a35b9449"
+   ],
+   "interpretacao": "O anúncio não diz a quantidade.",
+   "implicacao": "Incerteza: Compra da China nos Estados Unidos"
+  },
+  {
+   "id": "e-t3-2",
+   "afirmacao": "A meta para 2028 ainda é intenção.",
+   "tipo": "evidencia",
+   "evidencia": "quer abrir mercados no Sudeste Asiático até 2028",
+   "fontes": [
+    "9529a52e-bf30-5d26-978a-205228a9c143"
+   ],
+   "interpretacao": "A meta para 2028 ainda é intenção.",
+   "implicacao": "Incerteza: Novos destinos para a soja"
+  },
+  {
+   "id": "e-t3-3",
+   "afirmacao": "Vender mais e depender menos.",
+   "tipo": "evidencia",
+   "evidencia": "quer abrir mercados no Sudeste Asiático até 2028",
+   "fontes": [
+    "9529a52e-bf30-5d26-978a-205228a9c143"
+   ],
+   "interpretacao": "Vender mais e depender menos.",
+   "implicacao": "Ator: Brasil"
+  },
+  {
+   "id": "e-t1-4",
+   "afirmacao": "Garantir oferta barata, de vários países.",
+   "tipo": "evidencia",
+   "evidencia": "vai ampliar a compra de soja dos Estados Unidos",
+   "fontes": [
+    "8b396cf1-b493-5dfb-a15d-c9d3a35b9449"
+   ],
+   "interpretacao": "Garantir oferta barata, de vários países.",
+   "implicacao": "Ator: China"
+  },
+  {
+   "id": "e-t4-5",
+   "afirmacao": "Comprar grão sem desmatamento.",
+   "tipo": "evidencia",
+   "evidencia": "exige rastrear a origem do grão",
+   "fontes": [
+    "ea7aee53-686e-5eef-901a-e866650d59c3"
+   ],
+   "interpretacao": "Comprar grão sem desmatamento.",
+   "implicacao": "Ator: União Europeia"
+  },
+  {
+   "id": "e-t1-6",
+   "afirmacao": "A China vai ampliar a compra dos Estados Unidos.",
+   "tipo": "evidencia",
+   "evidencia": "vai ampliar a compra de soja dos Estados Unidos",
+   "fontes": [
+    "8b396cf1-b493-5dfb-a15d-c9d3a35b9449"
+   ],
+   "interpretacao": "",
+   "implicacao": "Força: Compra chinesa de soja americana"
+  },
+  {
+   "id": "e-t3-7",
+   "afirmacao": "A China comprou a maior parte em 2025.",
+   "tipo": "evidencia",
+   "evidencia": "a China comprou a maior parte da soja exportada pelo Brasil",
+   "fontes": [
+    "9529a52e-bf30-5d26-978a-205228a9c143"
+   ],
+   "interpretacao": "",
+   "implicacao": "Força: Venda brasileira à China"
+  },
+  {
+   "id": "e-t5-8",
+   "afirmacao": "Pequim manteve a meta para 2030.",
+   "tipo": "evidencia",
+   "evidencia": "a meta de reduzir o farelo de soja na ração animal",
+   "fontes": [
+    "8bcd6a8c-ec49-5121-9bb9-b7cb03c34bf2"
+   ],
+   "interpretacao": "",
+   "implicacao": "Força: Menos farelo na ração chinesa"
+  },
+  {
+   "id": "e-t4-9",
+   "afirmacao": "A lei europeia exige rastrear o grão.",
+   "tipo": "evidencia",
+   "evidencia": "exige rastrear a origem do grão",
+   "fontes": [
+    "ea7aee53-686e-5eef-901a-e866650d59c3"
+   ],
+   "interpretacao": "",
+   "implicacao": "Força: Exigência de rastrear a origem"
+  },
+  {
+   "id": "e-t6-10",
+   "afirmacao": "A fila em Santos passou de vinte dias.",
+   "tipo": "evidencia",
+   "evidencia": "a fila de navios passou de vinte dias em novembro",
+   "fontes": [
+    "97f16258-668e-5dcf-83c0-ea4df36f2f50"
+   ],
+   "interpretacao": "",
+   "implicacao": "Força: Custo de levar o grão ao porto"
+  },
+  {
+   "id": "e-t3-11",
+   "afirmacao": "O ministério quer vender ao Sudeste Asiático até 2028.",
+   "tipo": "evidencia",
+   "evidencia": "quer abrir mercados no Sudeste Asiático até 2028",
+   "fontes": [
+    "9529a52e-bf30-5d26-978a-205228a9c143"
+   ],
+   "interpretacao": "",
+   "implicacao": "Força: Abertura de novos mercados"
+  },
+  {
+   "id": "e-t3-12",
+   "afirmacao": "A China já compra a maior parte.",
+   "tipo": "evidencia",
+   "evidencia": "a China comprou a maior parte da soja exportada pelo Brasil",
+   "fontes": [
+    "9529a52e-bf30-5d26-978a-205228a9c143"
+   ],
+   "interpretacao": "",
+   "implicacao": "Cenário A: a favor"
+  },
+  {
+   "id": "e-t2-13",
+   "afirmacao": "Os compradores pedem desconto, e não cancelam.",
+   "tipo": "evidencia",
+   "evidencia": "os compradores chineses pedem desconto nos contratos de janeiro",
+   "fontes": [
+    "f9b82e4a-4814-5828-8e71-fa17f98bab77"
+   ],
+   "interpretacao": "Os compradores pedem desconto, e não cancelam.",
+   "implicacao": "Cenário A: a favor"
+  },
+  {
+   "id": "e-t1-14",
+   "afirmacao": "O anúncio aponta compra maior.",
+   "tipo": "evidencia",
+   "evidencia": "vai ampliar a compra de soja dos Estados Unidos",
+   "fontes": [
+    "8b396cf1-b493-5dfb-a15d-c9d3a35b9449"
+   ],
+   "interpretacao": "",
+   "implicacao": "Cenário A: contra"
+  },
+  {
+   "id": "e-t3-15",
+   "afirmacao": "O ministério quer novos mercados até 2028.",
+   "tipo": "evidencia",
+   "evidencia": "quer abrir mercados no Sudeste Asiático até 2028",
+   "fontes": [
+    "9529a52e-bf30-5d26-978a-205228a9c143"
+   ],
+   "interpretacao": "",
+   "implicacao": "Cenário B: a favor"
+  },
+  {
+   "id": "e-t1-16",
+   "afirmacao": "A China amplia a compra americana.",
+   "tipo": "evidencia",
+   "evidencia": "vai ampliar a compra de soja dos Estados Unidos",
+   "fontes": [
+    "8b396cf1-b493-5dfb-a15d-c9d3a35b9449"
+   ],
+   "interpretacao": "",
+   "implicacao": "Cenário B: a favor"
+  },
+  {
+   "id": "e-t6-17",
+   "afirmacao": "A ferrovia não tem data.",
+   "tipo": "evidencia",
+   "evidencia": "segue sem data de conclusão",
+   "fontes": [
+    "97f16258-668e-5dcf-83c0-ea4df36f2f50"
+   ],
+   "interpretacao": "",
+   "implicacao": "Cenário B: contra"
+  },
+  {
+   "id": "e-t5-18",
+   "afirmacao": "Pequim quer menos farelo na ração.",
+   "tipo": "evidencia",
+   "evidencia": "a meta de reduzir o farelo de soja na ração animal",
+   "fontes": [
+    "8bcd6a8c-ec49-5121-9bb9-b7cb03c34bf2"
+   ],
+   "interpretacao": "",
+   "implicacao": "Cenário C: a favor"
+  },
+  {
+   "id": "e-t6-19",
+   "afirmacao": "A fila no porto já passou de vinte dias.",
+   "tipo": "evidencia",
+   "evidencia": "a fila de navios passou de vinte dias em novembro",
+   "fontes": [
+    "97f16258-668e-5dcf-83c0-ea4df36f2f50"
+   ],
+   "interpretacao": "",
+   "implicacao": "Cenário C: a favor"
+  },
+  {
+   "id": "e-t3-20",
+   "afirmacao": "A China ainda compra a maior parte.",
+   "tipo": "evidencia",
+   "evidencia": "a China comprou a maior parte da soja exportada pelo Brasil",
+   "fontes": [
+    "9529a52e-bf30-5d26-978a-205228a9c143"
+   ],
+   "interpretacao": "",
+   "implicacao": "Cenário C: contra"
+  },
+  {
+   "id": "e-t3-21",
+   "afirmacao": "China compra a maior parte da soja do Brasil.",
+   "tipo": "evidencia",
+   "evidencia": "a China comprou a maior parte da soja exportada pelo Brasil",
+   "fontes": [
+    "9529a52e-bf30-5d26-978a-205228a9c143"
+   ],
+   "interpretacao": "",
+   "implicacao": "Acontecimento"
+  },
+  {
+   "id": "e-t1-22",
+   "afirmacao": "Estados Unidos e China fecham acordo em Genebra.",
+   "tipo": "evidencia",
+   "evidencia": "depois do acordo fechado em Genebra em outubro de 2026",
+   "fontes": [
+    "8b396cf1-b493-5dfb-a15d-c9d3a35b9449"
+   ],
+   "interpretacao": "",
+   "implicacao": "Acontecimento"
+  },
+  {
+   "id": "e-t6-23",
+   "afirmacao": "Fila de navios em Santos passa de vinte dias.",
+   "tipo": "evidencia",
+   "evidencia": "a fila de navios passou de vinte dias em novembro",
+   "fontes": [
+    "97f16258-668e-5dcf-83c0-ea4df36f2f50"
+   ],
+   "interpretacao": "",
+   "implicacao": "Acontecimento"
+  },
+  {
+   "id": "e-t1-24",
+   "afirmacao": "China anuncia compra maior de soja americana.",
+   "tipo": "evidencia",
+   "evidencia": "vai ampliar a compra de soja dos Estados Unidos",
+   "fontes": [
+    "8b396cf1-b493-5dfb-a15d-c9d3a35b9449"
+   ],
+   "interpretacao": "",
+   "implicacao": "Acontecimento"
+  },
+  {
+   "id": "e-t4-25",
+   "afirmacao": "Lei europeia passa a valer para grandes empresas.",
+   "tipo": "evidencia",
+   "evidencia": "passa a valer em dezembro de 2027 para as grandes empresas",
+   "fontes": [
+    "ea7aee53-686e-5eef-901a-e866650d59c3"
+   ],
+   "interpretacao": "",
+   "implicacao": "Acontecimento"
+  },
+  {
+   "id": "e-t1-26",
+   "afirmacao": "A China vai ampliar a compra de soja americana.",
+   "tipo": "evidencia",
+   "evidencia": "vai ampliar a compra de soja dos Estados Unidos",
+   "fontes": [
+    "8b396cf1-b493-5dfb-a15d-c9d3a35b9449"
+   ],
+   "interpretacao": "",
+   "implicacao": "Conjuntura"
+  },
+  {
+   "id": "e-t2-27",
+   "afirmacao": "Compradores chineses já pedem desconto ao produtor brasileiro.",
+   "tipo": "evidencia",
+   "evidencia": "os compradores chineses pedem desconto nos contratos de janeiro",
+   "fontes": [
+    "f9b82e4a-4814-5828-8e71-fa17f98bab77"
+   ],
+   "interpretacao": "",
+   "implicacao": "Conjuntura"
+  },
+  {
+   "id": "e-t6-28",
+   "afirmacao": "A fila de navios em Santos passou de vinte dias.",
+   "tipo": "evidencia",
+   "evidencia": "a fila de navios passou de vinte dias em novembro",
+   "fontes": [
+    "97f16258-668e-5dcf-83c0-ea4df36f2f50"
+   ],
+   "interpretacao": "",
+   "implicacao": "Conjuntura"
+  },
+  {
+   "id": "e-t3-29",
+   "afirmacao": "O Brasil depende de um comprador que está abrindo alternativas.",
+   "tipo": "evidencia",
+   "evidencia": "a China comprou a maior parte da soja exportada pelo Brasil",
+   "fontes": [
+    "9529a52e-bf30-5d26-978a-205228a9c143"
+   ],
+   "interpretacao": "O Brasil depende de um comprador que está abrindo alternativas.",
+   "implicacao": "Problema estratégico"
+  },
+  {
+   "id": "e-t1-30",
+   "afirmacao": "O Brasil depende de um comprador que está abrindo alternativas.",
+   "tipo": "evidencia",
+   "evidencia": "vai ampliar a compra de soja dos Estados Unidos",
+   "fontes": [
+    "8b396cf1-b493-5dfb-a15d-c9d3a35b9449"
+   ],
+   "interpretacao": "O Brasil depende de um comprador que está abrindo alternativas.",
+   "implicacao": "Problema estratégico"
+  },
+  {
+   "id": "e-t3-31",
+   "afirmacao": "Se a China comprar menos, não há outro destino do mesmo tamanho.",
+   "tipo": "evidencia",
+   "evidencia": "a China comprou a maior parte da soja exportada pelo Brasil",
+   "fontes": [
+    "9529a52e-bf30-5d26-978a-205228a9c143"
+   ],
+   "interpretacao": "Se a China comprar menos, não há outro destino do mesmo tamanho.",
+   "implicacao": "Relevância"
+  }
+ ],
+ "fontes": [
+  {
+   "id": "8b396cf1-b493-5dfb-a15d-c9d3a35b9449",
+   "titulo": "China amplia compra de soja americana",
+   "veiculo": "agencia-a.example",
+   "data": "2026-12-01",
+   "url": "https://agencia-a.example/1",
+   "natureza": "secundaria",
+   "genero": "Reportagem",
+   "trecho": "vai ampliar a compra de soja dos Estados Unidos",
+   "conferencia": "conferido"
+  },
+  {
+   "id": "f9b82e4a-4814-5828-8e71-fa17f98bab77",
+   "titulo": "Seca atrasa plantio em Mato Grosso",
+   "veiculo": "jornal-b.example",
+   "data": "2026-11-20",
+   "url": "https://jornal-b.example/2",
+   "natureza": "secundaria",
+   "genero": "Reportagem",
+   "trecho": "os compradores chineses pedem desconto nos contratos de janeiro",
+   "conferencia": "conferido"
+  },
+  {
+   "id": "9529a52e-bf30-5d26-978a-205228a9c143",
+   "titulo": "Balanço da exportação de grãos",
+   "veiculo": "ministerio.gov.zz",
+   "data": "2026-11-10",
+   "url": "https://ministerio.gov.zz/3",
+   "natureza": "primaria",
+   "genero": "Documento oficial",
+   "trecho": "quer abrir mercados no Sudeste Asiático até 2028",
+   "conferencia": "conferido"
+  },
+  {
+   "id": "ea7aee53-686e-5eef-901a-e866650d59c3",
+   "titulo": "O que muda com a lei europeia",
+   "veiculo": "revista-c.example",
+   "data": "2026-10-15",
+   "url": "https://revista-c.example/4",
+   "natureza": "secundaria",
+   "genero": "Reportagem",
+   "trecho": "exige rastrear a origem do grão",
+   "conferencia": "conferido"
+  },
+  {
+   "id": "8bcd6a8c-ec49-5121-9bb9-b7cb03c34bf2",
+   "titulo": "Pequim mantém meta para a ração",
+   "veiculo": "jornal-d.example",
+   "data": "2026-09-30",
+   "url": "https://jornal-d.example/5",
+   "natureza": "secundaria",
+   "genero": "Reportagem",
+   "trecho": "a meta de reduzir o farelo de soja na ração animal",
+   "conferencia": "conferido"
+  },
+  {
+   "id": "97f16258-668e-5dcf-83c0-ea4df36f2f50",
+   "titulo": "Fila de navios em Santos",
+   "veiculo": "radio-e.example",
+   "data": "2026-12-02",
+   "url": "https://radio-e.example/6",
+   "natureza": "secundaria",
+   "genero": "Reportagem",
+   "trecho": "a fila de navios passou de vinte dias em novembro",
+   "conferencia": "conferido"
+  }
+ ],
+ "noticiasRecentes": []
+}

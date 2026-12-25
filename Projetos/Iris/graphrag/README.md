@@ -14,7 +14,8 @@ contradiz uma antiga vira **mudança registrada**, nunca sobrescrita. Detalhes e
 | `extracao_temporal.py` | Prompt JSON delimitado (texto de fonte é dado), validação depois do modelo (entidade, predicado, evidência literal, datas, ISO3), `ExtratorTemporal` pelo `ClienteLLM`. |
 | `temporal_bd.py` | Gravação com o retrato da fonte, extração incremental (`graph_extractions`), estimativa de custo, teto em US$. |
 | `mudancas.py` | Mudanças no tempo por par (inversão, novo tipo, encerramento, retomada, concretização, intensificação, atenuação), na ordem da data do documento. |
-| `temporal.py` | Consultas: vizinhança num período, evolução de um par, sinais fracos, evidências para a busca, relações entre países para o mapa. |
+| `temporal.py` | Consultas: vizinhança num período, evolução de um par, sinais fracos, pares que aceleraram, evidências para a busca, relações entre países para o mapa. |
+| `ritmo.py` | A conta dos pares que aceleraram: dias com notícia, ritmo da base inteira e correção para o acaso. |
 | `extrair.py` | `python -m graphrag.extrair` (`--estimar`, `--amostra N`, `--limite N`, `--teto-usd`, `--eventos`). |
 | `normalizacao.py` | Resolução de nomes (acentos, caixa, apelidos como EUA/USA). |
 | `armazenamento.py` | Retrato da fonte; gravação do extrator antigo (Fase 2 das notícias). |

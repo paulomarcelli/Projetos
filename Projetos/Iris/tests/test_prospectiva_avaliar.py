@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 
+import analise_v4
 import pytest
 from test_prospectiva_motor import CENARIOS, ESTRUTURA, motor, sdk_em_sequencia
 from test_prospectiva_validacao import dossie
@@ -29,6 +30,17 @@ def test_medir_conta_afirmacoes_citacoes_e_cenarios(analise):
         assert {"a_favor", "contra", "marcos", "sinais", "plausibilidade", "confianca"} <= set(c)
     assert 0 <= m["semelhanca_maxima_entre_narrativas"] <= 1
     assert m["fontes_citadas"] == len(analise.fontes)
+
+
+def test_medir_o_que_a_versao_4_acrescentou():
+    m = medir(analise_v4.analise(), espera="suficiente")
+    assert m["acontecimentos"] == {"ocorridos": 4, "marcados": 1}
+    assert (m["influencias"], m["posicoes"], m["curinga"]) == (6, 6, True)
+    assert m["forcas_com_impacto_e_incerteza"] == m["forcas"] == 6
+    assert set(m["opcoes"].values()) == {"condicional", "ajustavel", "aposta"}
+    assert [c["tensoes"] for c in m["cenarios"].values()] == [2, 0, 0]
+    assert len(m["conferencias_que_falharam"]) == 1
+    json.dumps(m)  # vai para avaliacao.json
 
 
 def test_espera_fina_confere_a_evidencia_e_a_confianca(make_settings):

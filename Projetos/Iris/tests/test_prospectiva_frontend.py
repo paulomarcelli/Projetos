@@ -1,10 +1,11 @@
 """Conversor da análise prospectiva para o `ResultadoDeInvestigacao` do frontend
-(frontend/src/types/investigacao.ts). O frontend não muda: o conversor se adapta a ele."""
+(frontend/src/types/investigacao.ts)."""
 
 from __future__ import annotations
 
 import json
 
+import analise_v4
 import pytest
 from test_prospectiva_motor import CENARIOS, ESTRUTURA, motor, sdk_em_sequencia
 from test_prospectiva_validacao import dossie
@@ -22,7 +23,7 @@ TIPOS_EPISTEMICOS = {
     "incerteza",
     "limitacao",
 }
-GRUPOS = {"brasil", "americas", "europa", "asia", "multilateral"}
+GRUPOS = {"brasil", "americas", "europa", "africa", "asia", "multilateral"}
 REGIOES_DO_FRONT = {
     "america-norte",
     "america-sul",
@@ -294,3 +295,143 @@ def test_analise_antiga_nao_ganha_metodo_nem_campo_novo(analise):
     assert not {"leiturasTeoricas", "precedentes"} & set(r)
     assert "nivel" not in r["variaveis"][0]
     assert "Leitura por teorias de RI" not in [m["nome"] for m in r["metodos"]]
+
+
+# ------------------------------------------------------------------ versão 4
+
+
+@pytest.fixture(scope="module")
+def v4():
+    return para_resultado(analise_v4.analise())
+
+
+def test_o_arquivo_que_a_interface_testa_esta_em_dia():
+    """Os testes da interface abrem este JSON. Se o conversor mudou, regrave:
+    PYTHONPATH=. python tests/analise_v4.py"""
+    assert analise_v4.ARQUIVO.read_text("utf-8") == analise_v4.texto_para_a_interface()
+
+
+def test_v4_nada_do_exemplo_se_perde_na_conferencia(v4):
+    assert v4["descartes"] == [] and textos_com_probabilidade(v4) == []
+
+
+def test_v4_forca_com_peso_papel_e_rumo_em_cada_futuro(v4):
+    f = {x["id"]: x for x in v4["variaveis"]}
+    assert (f["f1"]["influencia"], f["f1"]["incerteza"]) == ("alta", "alta")
+    assert f["f1"]["papel"] == "motriz" and f["f2"]["papel"] == "dependente"
+    assert f["f1"]["estados"] == {"A": "estavel", "B": "sobe", "C": "sobe"}
+    assert [k for k, x in f.items() if x.get("firme")] == ["f3", "f4"]
+    ligacoes = v4["relacoesEntreFatores"]
+    assert len(ligacoes) == 6 and ligacoes[0] == {
+        "de": "f1",
+        "para": "f2",
+        "sentido": "freia",
+        "forca": "forte",
+        "texto": "A compra americana ocupa o lugar.",
+        "tipo": "inferencia",
+    }
+
+
+def test_v4_o_futuro_diz_o_que_precisa_explicar(v4):
+    a, b, c = v4["cenarios"]
+    assert [t["fator"] for t in a["tensoes"]] == ["f2", "f6"]
+    assert "“Venda brasileira à China” sobe neste futuro, embora" in a["tensoes"][0]["texto"]
+    assert b["tensoes"] == [] and c["tensoes"] == []  # conferidos, sem contradição
+
+
+def test_v4_atores_em_cada_lado_da_incerteza(v4):
+    compra, destinos = v4["incertezas"]
+    assert compra["fatores"] == ["f1"] and compra["balanco"] == {"lado": 1, "semLado": []}
+    assert compra["posicoes"][0] == {
+        "ator": "a2",
+        "polo": 1,
+        "capacidade": "decisiva",
+        "porQue": "Anunciou que vai ampliar.",
+    }
+    assert destinos["balanco"]["lado"] is None  # dois influentes, um de cada lado
+    assert [p["polo"] for p in destinos["posicoes"]] == [1, 0, None]
+
+
+def test_v4_opcoes_com_veredito_e_curinga(v4):
+    assert [(o["nome"], o["veredito"]) for o in v4["opcoes"]] == [
+        ("Fechar contratos longos com a China", "condicional"),
+        ("Rastrear a origem do grão", "ajustavel"),
+        ("Esperar o preço melhorar", "aposta"),
+    ]
+    assert v4["opcoes"][0]["cenarios"]["C"] == {
+        "resultado": "falha",
+        "porQue": "A China não assina.",
+    }
+    atores = {a["id"] for a in v4["atores"]}
+    assert all(o["quem"] in atores for o in v4["opcoes"])
+    assert set(v4["curinga"]) == {"evento", "como", "primeiroSinal", "oQueMudaria"}
+
+
+def test_v4_linha_do_tempo_com_fatos_e_compromissos(v4):
+    evidencias = {e["id"]: e for e in v4["evidencias"]}
+    fatos = [t for t in v4["linhaDoTempo"] if t["categoria"] == "observado"]
+    assert [t["data"] for t in fatos] == ["2025", "out. 2026", "nov. 2026", "30 nov. 2026"]
+    assert all(evidencias[e]["fontes"] for t in fatos for e in t["evidencias"])
+    assert fatos[1]["atores"] == ["a2", "a3"]
+    (marcado,) = [t for t in v4["linhaDoTempo"] if t.get("agendado")]
+    assert (marcado["data"], marcado["categoria"]) == ("dez. 2027", "condicional")
+    assert "cenarios" not in marcado  # vale para os três
+
+
+def test_v4_documento_oficial_e_fonte_primaria(v4):
+    assert [f["veiculo"] for f in v4["fontes"] if f["natureza"] == "primaria"] == [
+        "ministerio.gov.zz"
+    ]
+
+
+@pytest.mark.parametrize(
+    ("url", "oficial"),
+    [
+        ("https://www.gov.br/mre/pt-br", True),
+        ("https://www.state.gov/x", True),
+        ("https://europa.eu/a", True),
+        ("https://commission.europa.eu/a", True),
+        ("https://www.un.org/en/", True),
+        ("https://www.gob.mx/sre", True),
+        ("https://governo.example/a", False),
+        ("https://gov.jornal.com/a", False),
+        ("https://falsogov.br/a", False),
+        ("https://www.reuters.com/world/europa.eu", False),
+        (None, False),
+        ("", False),
+    ],
+)
+def test_so_o_dominio_diz_que_a_fonte_e_oficial(url, oficial):
+    from prospective_engine.frontend import _oficial
+
+    assert _oficial(url) is oficial
+
+
+def test_v4_so_diz_o_metodo_que_usou(v4, resultado):
+    def nomes(r, *aplicacoes):
+        return {m["nome"] for m in r["metodos"] if m["aplicacao"] in aplicacoes}
+
+    novos = {
+        "Análise estrutural (MICMAC)",
+        "Coerência dos futuros (impactos cruzados)",
+        "Jogo de atores (MACTOR)",
+        "Teste das opções nos futuros (wind-tunnelling)",
+        "Curinga",
+    }
+    assert novos <= nomes(v4, "aplicado", "parcial")
+    assert not novos & nomes(
+        resultado, "aplicado", "parcial"
+    )  # a análise curta não traz nada disso
+    assert "Análise estrutural (MICMAC)" in nomes(resultado, "nao-aplicado")
+
+
+def test_v4_conferencias_do_metodo_com_o_que_nao_passou(v4, resultado):
+    assert [c["ok"] for c in v4["conferencias"]] == [True, True, False, True]
+    assert "futuro A" in v4["conferencias"][2]["texto"]
+    assert "conferencias" not in resultado
+
+
+def test_pais_africano_tem_grupo_proprio():
+    from prospective_engine.frontend import GRUPO_DA_REGIAO
+
+    assert GRUPO_DA_REGIAO["africa"] == "africa" and set(GRUPO_DA_REGIAO.values()) <= GRUPOS

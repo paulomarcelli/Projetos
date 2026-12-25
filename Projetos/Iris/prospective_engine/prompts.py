@@ -1,9 +1,11 @@
 """Prompts das duas etapas do motor prospectivo.
 
 Etapa 1, "estrutura" (`deepseek-flash`, sem raciocínio): ler o dossiê e devolver a conjuntura, os
-atores, as forças e tendências e as incertezas críticas, cada afirmação com tipo e citações.
+acontecimentos com data, os atores e para que lado puxam, as forças e como mexem umas nas outras e
+as incertezas críticas, cada afirmação com tipo e citações.
 Etapa 2, "cenários" (`deepseek-v4-pro`, com raciocínio): a partir da estrutura e do dossiê, os
-cenários A, B e C, os sinais a observar e as limitações.
+cenários A, B e C, as opções postas à prova em cada um, um curinga, os sinais a observar e as
+limitações.
 Opcional, "rival" e "comparacao": uma segunda leitura do mesmo dossiê, sem ver a primeira, e
 depois a comparação das duas.
 
@@ -31,6 +33,7 @@ _REGRAS = """Regras que valem para toda a resposta:
   copiado LITERALMENTE dele (curto, sem parafrasear). Sinais (S) não se citam: cite a relação G.
 - <noticia_recente> (N) é contexto da última semana (título e lide de uma notícia recente): não se
   cita e não prova fato. Use para notar o que pode ter mudado; o que depender dela é hipótese.
+- Trecho com "copiado_em" é uma matéria só, republicada nesses veículos: não vale como confirmação.
 - Não use conhecimento de fora do dossiê para afirmar fatos. Se precisar de algo que o dossiê não
   traz, escreva como hipótese ou diga nas limitações.
 - Nunca use números de probabilidade, porcentagens de chance, notas ou pesos. Plausibilidade e
@@ -39,8 +42,8 @@ _REGRAS = """Regras que valem para toda a resposta:
 - Responda só com JSON, no formato pedido."""
 
 SISTEMA_ESTRUTURA = f"""Você é analista de prospectiva em Relações Internacionais. Nesta etapa você
-LÊ o dossiê e organiza o presente: conjuntura, atores, forças e tendências, incertezas críticas.
-Não escreva cenários ainda.
+LÊ o dossiê e organiza o presente: conjuntura, acontecimentos, atores, forças e tendências,
+incertezas críticas. Não escreva cenários ainda.
 
 {_REGRAS}
 
@@ -49,16 +52,37 @@ Formato (afirmação = {{"texto": "...", "tipo": "fato|inferencia|hipotese", "ci
  "problema": afirmação (o problema estratégico central),
  "relevancia": afirmação (por que importa para a pergunta),
  "conjuntura": [afirmações, 2 a 6, do que acontece agora],
+ "acontecimentos": [{{"data": "AAAA-MM-DD, AAAA-MM ou AAAA", "texto": "...", "agendado": false,
+   "citacoes": [...]}}],
  "atores": [{{"id": "a1", "nome": "...", "tipo": "estado|organizacao|instituicao|grupo",
    "iso3": "BRA ou null", "papel": "...", "interesses": [afirmações]}}],
  "forcas": [{{"id": "f1", "nome": "...", "descricao": afirmação, "por_que_importa": "...",
-   "tendencia": "sobe|estavel|cai|oscila|null", "nivel": "individuo|estado|sistema"}}],
+   "tendencia": "sobe|estavel|cai|oscila|null", "nivel": "individuo|estado|sistema",
+   "impacto": "baixa|moderada|alta", "incerteza": "baixa|moderada|alta"}}],
+ "influencias": [{{"de": "f1", "para": "f2", "sentido": "reforca|freia",
+   "forca": "fraca|media|forte", "como": "por que uma mexe na outra"}}],
  "incertezas": [{{"id": "i1", "nome": "...", "pergunta": "...", "polos": ["...", "..."],
-   "por_que": afirmação}}]}}
-Incertezas críticas: 2 (no máximo 3), as de maior impacto e evolução mais incerta.
+   "por_que": afirmação, "forcas": ["f1"]}}],
+ "posicoes": [{{"ator": "a1", "incerteza": "i1", "polo": 0,
+   "capacidade": "decisiva|influente|limitada", "por_que": "..."}}]}}
+Acontecimentos: os fatos com data que explicam como se chegou aqui e os compromissos já marcados
+(eleição, cúpula, prazo de tratado), estes com "agendado": true. A data precisa estar no trecho
+citado ou ser a da notícia; na dúvida, só o mês ou o ano. Sem data conferível, deixe de fora.
+Forças: "impacto" é o quanto a força mexe na resposta da pergunta; "incerteza", o quanto não se sabe
+para onde ela vai. São coisas diferentes: uma tendência firme tem impacto alto e incerteza baixa.
 "nivel" é onde a força age: "individuo" (líderes e suas decisões), "estado" (política interna,
 instituições, economia de um país) ou "sistema" (distribuição de poder, regras e organizações
-entre os países). Não force: se todas forem do mesmo nível, diga isso como é."""
+entre os países). Não force: se todas forem do mesmo nível, diga isso como é.
+Influências: só as diretas, entre as forças da lista. "reforca": quando a primeira cresce, a
+segunda cresce; "freia": quando a primeira cresce, a segunda cai.
+Incertezas críticas: 2 (no máximo 3), que saem das forças de maior impacto E evolução mais incerta
+(diga quais em "forcas"). Precisam ser independentes: a resposta de uma não pode decidir a da outra.
+Os polos são os dois rumos possíveis, sem dizer qual é bom ou ruim.
+Posições: para que lado de cada incerteza o ator puxa, pelo que quer E pelo que consegue fazer.
+"polo" null se o dossiê não mostra lado.
+Tamanho (JSON cortado é perdido): no máximo 6 acontecimentos, 7 atores com até 2 interesses cada, 7
+forças, 10 influências e 10 posições; citações com até 25 palavras; "como" e o "por_que" das
+posições com até 15 palavras."""
 
 SISTEMA_CENARIOS = f"""Você é analista de prospectiva em Relações Internacionais. A estrutura do
 presente já foi feita (atores, forças, incertezas, com ids). Agora construa TRÊS cenários para o
@@ -85,7 +109,8 @@ Formato (afirmação como na estrutura; use os ids da estrutura):
    "sinais": ["s1"],
    "implicacoes": [{{"texto": "...", "tipo": "inferencia|hipotese", "atores": ["a1"]}}],
    "evidencias_a_favor": [afirmações COM citação], "evidencias_contra": [afirmações COM citação],
-   "gatilhos": ["..."], "posicao": {{"i1": 0}}, "direcao_das_forcas": {{"f1": "..."}},
+   "gatilhos": ["..."], "posicao": {{"i1": 0}},
+   "direcao_das_forcas": {{"f1": {{"estado": "sobe|estavel|cai|oscila", "texto": "..."}}}},
    "plausibilidade": {{"nivel": "baixa|baixa a moderada|moderada|moderada a alta|alta",
      "justificativa": "..."}},
    "confianca": {{"nivel": "baixa|moderada|alta", "justificativa": "..."}}}}],
@@ -100,7 +125,20 @@ Formato (afirmação como na estrutura; use os ids da estrutura):
    "deixa_de_fora": "o que essa lente não explica neste caso"}}],
  "precedentes": [{{"caso": "...", "ano": 1995, "o_que_houve": afirmação do tipo fato COM citação,
    "semelhancas": "...", "diferencas": "...", "cenarios": ["C"]}}],
+ "opcoes": [{{"nome": "...", "descricao": "o que seria feito", "quem": "a1",
+   "cenarios": {{"A": {{"resultado": "funciona|ajuste|falha", "por_que": "..."}},
+   "B": {{...}}, "C": {{...}}}}}}],
+ "curinga": {{"evento": "...", "como": "o caminho até ele", "primeiro_sinal": "...",
+   "o_que_mudaria": "..."}},
  "limitacoes": ["o que a análise não cobre ou onde a evidência é fina"]}}
+Direção das forças: todas as forças da estrutura, em cada cenário. As "influencias" da estrutura
+valem nos três: se um cenário vai contra uma delas, a narrativa explica por quê.
+Opções: 3 ou 4 caminhos de ação de quem decide nesta pergunta ("quem": o id do ator), bem diferentes
+entre si, postos à prova em cada cenário. "funciona": dá o resultado como está; "ajuste": só se
+mudar algo (diga o quê); "falha": não se sustenta. Seja severo: opção que funciona em tudo quase
+sempre é vaga demais. Não recomende nenhuma nem use nomes elogiosos.
+Curinga: UM acontecimento fora dos três cenários, pouco plausível e de grande impacto, que o dossiê
+deixa imaginar. É hipótese e não repete o cenário C.
 Premissa-chave: uma por cenário, a que derruba o cenário se cair. As três são diferentes.
 Leituras teóricas: as três, para COMPARAR lentes, não para dar um rótulo à análise. Cada uma fala
 dos atores e das forças deste caso (nada de definição de manual) e aponta coisas que as outras não
@@ -123,9 +161,11 @@ Tamanho (a resposta tem limite de tokens; JSON cortado é perdido):
   cenário com até 20 palavras;
 - por cenário: no máximo 3 premissas, no máximo 4 marcos, no máximo 3 implicações, no máximo
   3 evidências a favor e 2 contra, no máximo 3 gatilhos;
+- direção de cada força com até 12 palavras; "por_que" de cada opção com até 20; cada campo do
+  curinga com até 30;
 - cada leitura teórica com até 70 palavras; "deixa_de_fora" com até 30;
-- no total: no máximo 6 sinais, no máximo 3 premissas comuns, no máximo 6 relações e no máximo
-  3 precedentes.
+- no total: no máximo 6 sinais, no máximo 3 premissas comuns, no máximo 6 relações, no máximo
+  3 precedentes e no máximo 4 opções.
 Pense de forma objetiva: o raciocínio também conta no limite.
 Plausibilidade é o quanto o cenário é coerente com as evidências e as tendências; confiança é o
 quanto a análise se apoia em boas fontes. São coisas diferentes. Evidência contrária é parte do

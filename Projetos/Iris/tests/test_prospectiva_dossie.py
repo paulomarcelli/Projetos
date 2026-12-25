@@ -9,7 +9,7 @@ import uuid
 from datetime import UTC, datetime
 
 import pytest
-from test_grafo_temporal_db import _noticia, banco, documento_id, fabrica, grafo
+from test_grafo_temporal_db import _noticia, banco, base_cheia, documento_id, fabrica, grafo
 
 from prospective_engine.dossie import Dossie, ItemDoDossie, cobre, limpar, montar
 from prospective_engine.esquema import Delimitacao
@@ -187,11 +187,72 @@ def test_m6_veiculo_normalizado(bruto, esperado):
 
 
 def test_m6_duas_fontes_do_mesmo_veiculo_nao_bastam():
-    from prospective_engine.dossie import veiculos_distintos
+    from prospective_engine.dossie import vozes_independentes
 
     mesmos = [_item(veiculo="bbc.co.uk"), _item(veiculo="www.bbc.com")]
-    assert veiculos_distintos(mesmos) == {"bbc"}
-    assert veiculos_distintos([*mesmos, _item(veiculo="reuters.com")]) == {"bbc", "reuters"}
+    assert vozes_independentes(mesmos) == 1
+    outro = _item(veiculo="reuters.com", texto="Pequim promete responder às sanções brasileiras.")
+    assert vozes_independentes([*mesmos, outro]) == 2
+
+
+@pytest.mark.integration
+@com_banco
+def test_par_que_acelerou_chega_ao_motor_como_primeiro_sinal(base_cheia, fabrica):
+    _, hoje = base_cheia
+    pergunta = Delimitacao(
+        pergunta="Para onde vai a relação entre Irã e Catar?",
+        horizonte={"inicio": 2027, "fim": 2030},
+        atores=["Irã", "Catar"],
+    )
+    with fabrica() as s:
+        d = montar(s, pergunta, embeddings=None, reranqueador=None, hoje=hoje)
+    primeiro = d.sinais[0]
+    assert "a base passou a falar mais da relação entre Irã e Catar: 8 dias" in primeiro.texto
+    assert primeiro.refs and set(primeiro.refs) <= {g.ref for g in d.relacoes}
+
+
+# --- versão 4: a mesma matéria em vários veículos é uma voz só
+
+NOTA = (
+    "O ministério da Agricultura informou nesta quinta-feira que a exportação de soja para a China "
+    "caiu em novembro, depois de três meses de alta, e atribuiu a queda ao atraso na colheita e à "
+    "fila de navios no porto de Santos."
+)
+OUTRA = (
+    "Produtores de Mato Grosso dizem que a safra atrasou por causa da seca e que os compradores "
+    "chineses passaram a pedir desconto nos contratos de janeiro, segundo a associação do setor."
+)
+
+
+def test_materia_copiada_nao_ocupa_outro_trecho_nem_vira_outra_voz():
+    from prospective_engine.dossie import _sem_copias, vozes_independentes
+
+    def achado(texto, veiculo):
+        return _item(texto=texto, veiculo=veiculo, fonte_id=uuid.uuid4())
+
+    primeira = achado(NOTA, "agenciabrasil.ebc.com.br")
+    copia = achado("Economia. " + NOTA + " Leia mais.", "jornal.example")
+    outra = achado(OUTRA, "valor.example")
+    itens = [primeira, copia, outra]
+    assert _sem_copias(itens) == [(primeira, ("jornal.example",)), (outra, ())]
+    assert vozes_independentes(itens) == 2
+
+
+def test_trechos_da_mesma_fonte_nao_sao_copia():
+    """Dois trechos do mesmo documento se sobrepõem de propósito: os dois ficam."""
+    from prospective_engine.dossie import _sem_copias
+
+    fonte = uuid.uuid4()
+    itens = [_item(texto=NOTA, fonte_id=fonte), _item(texto=NOTA, fonte_id=fonte)]
+    assert _sem_copias(itens) == [(i, ()) for i in itens]
+
+
+def test_o_dossie_diz_onde_a_materia_saiu_copiada():
+    def texto(**extra):
+        return Dossie(delimitacao=D, trechos=[_item(texto=NOTA, **extra)]).texto()
+
+    assert 'copiado_em="jornal.example"' in texto(copias=("jornal.example",))
+    assert "copiado_em" not in texto()
 
 
 @pytest.mark.integration

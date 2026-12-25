@@ -4,6 +4,7 @@
 - `evolucao`: a linha do tempo de um par (todas as afirmações, na ordem da data do documento) e as
   mudanças detectadas (graphrag/mudancas.py);
 - `sinais`: sinais fracos de um período: relações que aparecem pela primeira vez e mudanças;
+- `aceleracoes`: pares de que a base passou a falar bem mais que o normal (graphrag/ritmo.py);
 - `evidencias_para_busca`: afirmações do grafo para juntar aos trechos da busca híbrida;
 - `relacoes_entre_paises`: saída para o mapa (`shared.esquemas.RelacaoEntrePaises`, ISO alfa-3).
 
@@ -25,12 +26,14 @@ from __future__ import annotations
 import uuid
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 
-from sqlalchemy import and_, exists, or_, select
+from sqlalchemy import Date as DataSQL
+from sqlalchemy import and_, cast, exists, func, or_, select
 from sqlalchemy.orm import Session, aliased
 
 from database.models import GraphEntity, GraphRelation, GraphRelationChange, Source
+from graphrag import ritmo
 from graphrag.consulta import entidades_na_pergunta
 from graphrag.normalizacao import normalizar
 from graphrag.predicados import PREDICADOS
@@ -104,6 +107,17 @@ class Evolucao:
 class RelacaoNova:
     tipo: str
     afirmacao: AfirmacaoComFonte
+
+
+@dataclass(frozen=True)
+class Aceleracao:
+    """Um par de que a base passou a falar mais do que vinha falando."""
+
+    a: EntidadeDoGrafo
+    b: EntidadeDoGrafo
+    dias_recentes: int  # dias com notícia do par nos últimos `ritmo.DIAS_RECENTES`
+    dias_antes: int  # nos `ritmo.DIAS_DE_COMPARACAO` anteriores
+    afirmacoes: list[AfirmacaoComFonte]  # as recentes, da mais nova para a mais antiga
 
 
 @dataclass
@@ -188,14 +202,15 @@ def _por_ids(sessao: Session, ids: set[int]) -> dict[int, AfirmacaoComFonte]:
 
 
 def _mudancas(sessao: Session, *condicoes, limite: int | None = None) -> list[MudancaComAfirmacoes]:
+    """Na ordem das datas. Com limite, ficam as mais recentes."""
     consulta = (
         select(GraphRelationChange)
         .where(*condicoes)
-        .order_by(GraphRelationChange.doc_date, GraphRelationChange.id)
+        .order_by(GraphRelationChange.doc_date.desc(), GraphRelationChange.id.desc())
     )
     if limite is not None:
         consulta = consulta.limit(limite)
-    linhas = sessao.scalars(consulta).all()
+    linhas = sessao.scalars(consulta).all()[::-1]
     afirmacoes = _por_ids(sessao, {m.before_id for m in linhas} | {m.after_id for m in linhas})
     return [
         MudancaComAfirmacoes(
@@ -264,9 +279,13 @@ def sinais(
     *,
     desde: datetime,
     ate: datetime | None = None,
+    entidades: set[int] | None = None,
     limite: int = 100,
 ) -> Sinais:
-    """Relações cujo (par, tipo) aparece pela primeira vez no período, e mudanças do período.
+    """Relações cujo (par, tipo) aparece pela primeira vez no período, e mudanças do período, na
+    ordem das datas. Com `entidades`, só o que toca alguma delas; passou do limite, ficam as mais
+    recentes (antes ficavam as mais antigas da base inteira, e quem filtrava depois não achava
+    nada).
 
     Tudo no banco, com limite: só as afirmações do período entram na consulta, e "primeira vez"
     é um NOT EXISTS de afirmação anterior do mesmo par e tipo (índice par + tipo + data, 0006).
@@ -304,13 +323,17 @@ def sinais(
     ]
     if ate is not None:
         condicoes.append(GraphRelation.doc_date <= ate)
+    if entidades is not None:
+        condicoes.append(
+            or_(GraphRelation.source_id.in_(entidades), GraphRelation.target_id.in_(entidades))
+        )
     origem, destino = aliased(GraphEntity), aliased(GraphEntity)
     linhas = sessao.execute(
         select(GraphRelation, origem, destino)
         .join(origem, origem.id == GraphRelation.source_id)
         .join(destino, destino.id == GraphRelation.target_id)
         .where(*condicoes)
-        .order_by(GraphRelation.doc_date, GraphRelation.id)
+        .order_by(GraphRelation.doc_date.desc(), GraphRelation.id.desc())
         .limit(limite)
     ).all()
     novas = [RelacaoNova(tipo=r.map_type, afirmacao=_afirmacao(r, o, d)) for r, o, d in linhas]
@@ -318,7 +341,73 @@ def sinais(
     condicoes = [GraphRelationChange.doc_date >= desde]
     if ate is not None:
         condicoes.append(GraphRelationChange.doc_date <= ate)
+    if entidades is not None:
+        condicoes.append(
+            or_(
+                GraphRelationChange.entity_a.in_(entidades),
+                GraphRelationChange.entity_b.in_(entidades),
+            )
+        )
     return Sinais(novas=novas, mudancas=_mudancas(sessao, *condicoes, limite=limite))
+
+
+def aceleracoes(
+    sessao: Session,
+    *,
+    hoje: datetime,
+    entidades: set[int] | None = None,
+    limite: int = 10,
+    afirmacoes_por_par: int = 3,
+) -> list[Aceleracao]:
+    """Os pares cuja presença na base subiu no último mês mais do que a da base toda. O critério,
+    e por que ele conta dias e não matérias, está em `graphrag/ritmo.py`."""
+    corte = hoje - timedelta(days=ritmo.DIAS_RECENTES)
+    inicio = corte - timedelta(days=ritmo.DIAS_DE_COMPARACAO)
+    dia = cast(func.timezone("UTC", GraphRelation.doc_date), DataSQL)
+    recente = GraphRelation.doc_date > corte
+    pares = (
+        select(
+            func.least(GraphRelation.source_id, GraphRelation.target_id).label("a"),
+            func.greatest(GraphRelation.source_id, GraphRelation.target_id).label("b"),
+            func.count(dia.distinct()).filter(recente).label("recentes"),
+            func.count(dia.distinct()).filter(~recente).label("antes"),
+        )
+        .where(GraphRelation.doc_date > inicio, GraphRelation.doc_date <= hoje)
+        .group_by("a", "b")
+        .cte("pares")
+    )
+    total = sessao.execute(select(func.sum(pares.c.recentes), func.sum(pares.c.antes))).one()
+    condicoes = [pares.c.recentes >= ritmo.MINIMO_DE_DIAS, pares.c.antes > 0]
+    if entidades is not None:
+        condicoes.append(or_(pares.c.a.in_(entidades), pares.c.b.in_(entidades)))
+    linhas = sessao.execute(select(pares).where(*condicoes).order_by("a", "b")).all()
+    contagens = [ritmo.Contagem(x.recentes, x.antes) for x in linhas]
+    base = ritmo.Contagem(int(total[0] or 0), int(total[1] or 0))
+    saida = []
+    for i in ritmo.acelerados(contagens, base)[:limite]:
+        x = linhas[i]
+        par = or_(
+            and_(GraphRelation.source_id == x.a, GraphRelation.target_id == x.b),
+            and_(GraphRelation.source_id == x.b, GraphRelation.target_id == x.a),
+        )
+        recentes = _consultar(
+            sessao,
+            par,
+            recente,
+            GraphRelation.doc_date <= hoje,
+            limite=afirmacoes_por_par,
+        )
+        primeira = recentes[0]
+        saida.append(
+            Aceleracao(
+                a=primeira.origem,
+                b=primeira.destino,
+                dias_recentes=x.recentes,
+                dias_antes=x.antes,
+                afirmacoes=recentes,
+            )
+        )
+    return saida
 
 
 def evidencias_para_busca(

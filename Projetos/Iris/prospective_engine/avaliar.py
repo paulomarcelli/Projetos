@@ -12,7 +12,9 @@ Métricas (por regra, sem outro modelo como juiz): estado e se bate com o espera
 tipo; citações (todas conferidas literalmente no código); fatos sem citação (tem de ser 0); textos
 com probabilidade em número (tem de ser 0); por cenário, evidências a favor e contra, marcos e
 sinais; a maior semelhança entre as narrativas (palavras em comum; perto de 1 = cenários
-repetidos); descartes da validação; tokens, custo e tempo.
+repetidos); o que a versão 4 acrescentou (acontecimentos com data, influências, posições, opções e o
+veredito de cada uma, curinga) e o que as contas acharam (`calculo.py`: tensões em cada futuro e
+conferências do método que não passaram); descartes da validação; tokens, custo e tempo.
 """
 
 from __future__ import annotations
@@ -26,6 +28,7 @@ from dataclasses import asdict, dataclass
 from itertools import combinations
 from pathlib import Path
 
+from prospective_engine import calculo
 from prospective_engine.esquema import AnaliseProspectiva, Delimitacao, textos_com_probabilidade
 from prospective_engine.motor import TETO_PADRAO_USD, MotorProspectivo
 from prospective_engine.validacao import ErroDeAnalise, cenarios_sem_sinal_proprio
@@ -126,6 +129,23 @@ def medir(analise: AnaliseProspectiva, *, espera: str) -> dict:
         "forcas_por_nivel": {
             n: sum(f.nivel == n for f in analise.forcas) for n in ("individuo", "estado", "sistema")
         },
+        "forcas_com_impacto_e_incerteza": sum(
+            bool(f.impacto and f.incerteza) for f in analise.forcas
+        ),
+        "acontecimentos": {
+            "ocorridos": sum(not x.agendado for x in analise.acontecimentos),
+            "marcados": sum(x.agendado for x in analise.acontecimentos),
+        },
+        "influencias": len(analise.influencias),
+        "papeis_das_forcas": calculo.papeis_das_forcas(
+            [f.id for f in analise.forcas], analise.influencias
+        ),
+        "tendencias_firmes": calculo.tendencias_firmes(analise),
+        "posicoes": len(analise.posicoes),
+        # Vereditos todos iguais, ou tudo "robusta": o teste das opções foi brando demais.
+        "opcoes": {o.nome: calculo.veredito(o) for o in analise.opcoes},
+        "curinga": analise.curinga is not None,
+        "conferencias_que_falharam": [c.texto for c in calculo.conferencias(analise) if not c.ok],
         "leituras_teoricas": [x.teoria for x in analise.leituras_teoricas],
         "precedentes": len(analise.precedentes),
         "cenarios_sem_premissa_chave": [
@@ -138,6 +158,7 @@ def medir(analise: AnaliseProspectiva, *, espera: str) -> dict:
                 "contra": len(c.evidencias_contra),
                 "marcos": len(c.linha_do_tempo),
                 "sinais": len(c.sinais),
+                "tensoes": len(calculo.coerencia(c, analise.influencias).tensoes),
                 "plausibilidade": c.plausibilidade.nivel,
                 "confianca": c.confianca_da_analise.nivel,
                 "qualidade": c.qualidade_das_evidencias.nivel,

@@ -9,6 +9,10 @@ Regras do método (decisão do Paulo, 04/12/2026), impostas aqui e não só no p
   separadas, em palavras;
 - os papéis dos cenários são fixos: A continuidade, B transformação, C ruptura, com a cor de
   cada um (tokens `--color-v3-cenario-a/b/c` da interface).
+
+Os campos do prospectiva-4 (influências, posições, acontecimentos, opções, curinga) são opcionais:
+uma análise antiga abre sem eles. O que se CALCULA a partir deles (papel de cada força, coerência
+dos futuros, lado dos atores, veredito das opções) não é gravado: sai de `calculo.py` na hora.
 """
 
 from __future__ import annotations
@@ -25,6 +29,7 @@ from shared.esquemas import (
     Avaliacao,
     Cenario,
     Horizonte,
+    Ordinal,
     PapelDoCenario,
     Plausibilidade,
     TextoProspectivo,
@@ -33,11 +38,12 @@ from shared.esquemas import (
 )
 from shared.geografia import REGIOES
 
-VERSAO_DO_MOTOR = "prospectiva-3"
+VERSAO_DO_MOTOR = "prospectiva-4"
 
 TipoProspectivo = Literal["fato", "inferencia", "hipotese"]
 NivelDeAnalise = Literal["individuo", "estado", "sistema"]
 TeoriaDeRI = Literal["realismo", "institucionalismo", "construtivismo"]
+EstadoDaForca = Literal["sobe", "estavel", "cai", "oscila"]
 Ref = Annotated[str, StringConstraints(pattern=r"^[TG]\d{1,3}$")]
 Ident = Annotated[str, StringConstraints(pattern=r"^[a-z]{1,2}\d{1,3}$")]
 Curto = Annotated[TextoProspectivo, StringConstraints(max_length=300)]
@@ -135,9 +141,30 @@ class Forca(_Modelo):
     nome: Curto
     descricao: Afirmacao
     por_que_importa: Longo
-    tendencia: Literal["sobe", "estavel", "cai", "oscila"] | None = None
+    tendencia: EstadoDaForca | None = None
     # Onde a força age, nos três níveis de análise de RI. Vazio nas análises até prospectiva-2.
     nivel: NivelDeAnalise | None = None
+    # O quanto mexe na resposta da pergunta e o quanto não se sabe para onde vai. Vazios até
+    # prospectiva-3.
+    impacto: Ordinal | None = None
+    incerteza: Ordinal | None = None
+
+
+class Influencia(_Modelo):
+    """Uma força mexe em outra, de forma direta. `reforca`: quando a primeira cresce, a segunda
+    cresce; `freia`: quando a primeira cresce, a segunda cai. É leitura da Iris, nunca fato."""
+
+    de: Ident
+    para: Ident
+    sentido: Literal["reforca", "freia"]
+    forca: Literal["fraca", "media", "forte"]
+    como: Curto
+
+    @model_validator(mode="after")
+    def _duas_forcas(self) -> Influencia:
+        if self.de == self.para:
+            raise ValueError("uma força não influencia ela mesma")
+        return self
 
 
 class Incerteza(_Modelo):
@@ -146,6 +173,32 @@ class Incerteza(_Modelo):
     pergunta: Curto
     polos: tuple[Curto, Curto]
     por_que: Afirmacao
+    forcas: list[Ident] = Field(default_factory=list)  # as forças de que ela sai
+
+
+class PosicaoDoAtor(_Modelo):
+    """Para que lado de uma incerteza o ator puxa, pelo que quer e pelo que consegue fazer. Sem
+    polo, a base não mostra lado."""
+
+    ator: Ident
+    incerteza: Ident
+    polo: Literal[0, 1] | None = None
+    capacidade: Literal["decisiva", "influente", "limitada"]
+    por_que: Curto
+
+
+class Acontecimento(_Modelo):
+    """Fato com data conferida na fonte (`data`: AAAA, AAAA-MM ou AAAA-MM-DD, só até onde a fonte
+    vai). `agendado`: compromisso que ainda não aconteceu e que a fonte documenta."""
+
+    data: Annotated[str, StringConstraints(pattern=r"^\d{4}(?:-\d{2}(?:-\d{2})?)?$")]
+    texto: Longo
+    agendado: bool = False
+    citacoes: list[Citacao] = Field(min_length=1)
+
+    @property
+    def ano(self) -> int:
+        return int(self.data[:4])
 
 
 class Marco(_Modelo):
@@ -210,6 +263,39 @@ class Precedente(_Modelo):
         return self
 
 
+class ProvaDaOpcao(_Modelo):
+    """O que acontece com uma opção dentro de um futuro."""
+
+    resultado: Literal["funciona", "ajuste", "falha"]
+    por_que: Curto
+
+
+class Opcao(_Modelo):
+    """Um caminho de ação de quem decide, posto à prova nos três futuros (wind-tunnelling). A Iris
+    não recomenda: diz onde cada caminho se sustenta."""
+
+    id: Ident
+    nome: Curto
+    descricao: Longo
+    quem: Ident | None = None  # o ator que decide
+    cenarios: dict[Literal["A", "B", "C"], ProvaDaOpcao]
+
+    @model_validator(mode="after")
+    def _nos_tres(self) -> Opcao:
+        if set(self.cenarios) != {"A", "B", "C"}:
+            raise ValueError("a opção precisa ser testada em A, B e C")
+        return self
+
+
+class Curinga(_Modelo):
+    """Acontecimento fora dos três futuros, de plausibilidade baixa e impacto alto. É hipótese."""
+
+    evento: Curto
+    como: Longo
+    primeiro_sinal: Curto
+    o_que_mudaria: Longo
+
+
 class CenarioProspectivo(_Modelo):
     papel: PapelDoCenario
     nome: Curto
@@ -225,6 +311,8 @@ class CenarioProspectivo(_Modelo):
     gatilhos: list[Longo] = Field(default_factory=list)
     posicao: dict[Ident, Literal[0, 1] | None] = Field(default_factory=dict)
     direcao_das_forcas: dict[Ident, Longo] = Field(default_factory=dict)
+    # Só o estado, para o cálculo da coerência. Vazio nas análises até prospectiva-3.
+    estado_das_forcas: dict[Ident, EstadoDaForca] = Field(default_factory=dict)
     plausibilidade: Plausibilidade
     confianca_da_analise: Avaliacao
     qualidade_das_evidencias: Avaliacao
@@ -276,6 +364,7 @@ MudancaDaRelacao = Literal[
 ]
 MAX_RELACOES_DA_ANALISE = 6
 MAX_PRECEDENTES = 3
+MAX_OPCOES = 4
 
 
 class EstadoDaRelacao(_Modelo):
@@ -352,14 +441,19 @@ class AnaliseProspectiva(_Modelo):
     problema: Afirmacao | None = None
     relevancia: Afirmacao | None = None
     conjuntura: list[Afirmacao] = Field(default_factory=list)
+    acontecimentos: list[Acontecimento] = Field(default_factory=list)
     atores: list[Ator] = Field(default_factory=list)
     forcas: list[Forca] = Field(default_factory=list)
+    influencias: list[Influencia] = Field(default_factory=list)
     incertezas: list[Incerteza] = Field(default_factory=list)
+    posicoes: list[PosicaoDoAtor] = Field(default_factory=list)
     premissas_comuns: list[Afirmacao] = Field(default_factory=list)
     sinais: list[SinalAObservar] = Field(default_factory=list)
     cenarios: list[CenarioProspectivo] = Field(default_factory=list)
     leituras_teoricas: list[LeituraTeorica] = Field(default_factory=list, max_length=3)
     precedentes: list[Precedente] = Field(default_factory=list, max_length=MAX_PRECEDENTES)
+    opcoes: list[Opcao] = Field(default_factory=list, max_length=MAX_OPCOES)
+    curinga: Curinga | None = None
     limitacoes: list[Longo] = Field(default_factory=list)
     fontes: list[FonteCitada] = Field(default_factory=list)
     noticias_recentes: list[NoticiaRecente] = Field(default_factory=list, max_length=5)

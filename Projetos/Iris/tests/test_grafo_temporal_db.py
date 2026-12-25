@@ -496,6 +496,75 @@ def test_sinais_fracos_relacoes_novas_e_que_mudaram(grafo, fabrica):
         assert {n.tipo for n in tudo.novas} == {"cooperacao", "conflito"}
 
 
+@pytest.fixture
+def base_cheia(fabrica):
+    """Uma base com meses de notícias: trinta pares no ritmo de sempre, um que disparou no último
+    mês (Irã e Catar) e um que apareceu ontem (Brasil e Angola)."""
+    hoje = D(2026, 12, 6, 12)
+    nomes = [f"País {n:02}" for n in range(31)] + ["Irã", "Catar", "Brasil", "Angola"]
+    with fabrica.begin() as s:
+        entidades = {
+            n: GraphEntity(name=n, normalized_name=n.lower(), kind="pais", aliases=[])
+            for n in nomes
+        }
+        s.add_all(entidades.values())
+        s.flush()
+        ids = {n: e.id for n, e in entidades.items()}
+
+        def materia(a, b, dias, vez=0):
+            texto = f"{a} e {b} se reúnem, {dias} dias atrás, {vez}."
+            s.add(
+                GraphRelation(
+                    source_id=ids[a],
+                    target_id=ids[b],
+                    kind="coopera_com",
+                    map_type="cooperacao",
+                    evidence=texto,
+                    chunk_sha256="0" * 64,
+                    extractor="falso",
+                    doc_title=texto,
+                    doc_date=hoje - timedelta(days=dias),
+                )
+            )
+
+        for n in range(30):  # a cada dez dias, seis meses seguidos
+            for dias in range(n % 10, 180, 10):
+                materia(nomes[n], nomes[n + 1], dias)
+        for dias in (0, 2, 3, 5, 8, 11, 15, 21):
+            materia("Irã", "Catar", dias)
+        materia("Catar", "Irã", 90)  # no outro sentido é o mesmo par
+        for vez in range(12):  # doze matérias no mesmo dia continuam sendo um dia
+            materia("Brasil", "Angola", 1, vez)
+    return ids, hoje
+
+
+def test_aceleracao_aponta_so_o_par_que_disparou(base_cheia, fabrica):
+    ids, hoje = base_cheia
+    with fabrica() as s:
+        (x,) = temporal.aceleracoes(s, hoje=hoje)
+        assert {x.a.nome, x.b.nome} == {"Irã", "Catar"}
+        assert (x.dias_recentes, x.dias_antes) == (8, 1)
+        assert len(x.afirmacoes) == 3 and x.afirmacoes[0].data == hoje  # a mais nova primeiro
+        assert temporal.aceleracoes(s, hoje=hoje, entidades={ids["Irã"]}) == [x]
+        assert temporal.aceleracoes(s, hoje=hoje, entidades={ids["Brasil"]}) == []
+        assert temporal.aceleracoes(s, hoje=hoje, entidades=set()) == []
+        # antes de subir, o par não era sinal
+        assert temporal.aceleracoes(s, hoje=hoje - timedelta(days=40)) == []
+
+
+def test_sinais_dos_atores_aparecem_mesmo_com_a_base_cheia(base_cheia, fabrica):
+    """Antes, o limite pegava as relações mais antigas da base inteira: a do Brasil, de ontem,
+    nunca chegava ao motor."""
+    ids, hoje = base_cheia
+    desde = hoje - timedelta(days=200)
+    with fabrica() as s:
+        do_brasil = temporal.sinais(s, desde=desde, entidades={ids["Brasil"]}, limite=5)
+        assert {n.afirmacao.destino.nome for n in do_brasil.novas} == {"Angola"}
+        ultimas = temporal.sinais(s, desde=desde, limite=1)  # cortou: fica a mais recente
+        assert [n.afirmacao.origem.nome for n in ultimas.novas] == ["Brasil"]
+        assert temporal.sinais(s, desde=desde, entidades=set()).novas == []
+
+
 def test_evidencias_do_grafo_para_a_busca(grafo, fabrica, documento_id):  # noqa: F811
     with fabrica() as s:
         pela_pergunta = temporal.evidencias_para_busca(s, "Como estão Brasil e China?", [])

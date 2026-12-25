@@ -43,12 +43,14 @@ from shared.llm.tokens import estimar_mensagens
 
 logger = logging.getLogger(__name__)
 
-SAIDA_ESTRUTURA = 4000
+SAIDA_ESTRUTURA = 8000
 SAIDA_CENARIOS = 32000  # inclui o raciocínio (com 16000, o JSON vinha cortado)
 SAIDA_RIVAL = 16000  # inclui o raciocínio; o JSON é bem menor que o dos cenários
 SAIDA_COMPARACAO = 1500
-PROVAVEL_ESTRUTURA = 2500
-PROVAVEL_CENARIOS = 13000
+# Medidos até a versão 3 (2500 e 13000), mais a conta do que a versão 4 pede a mais. Ainda não
+# medidos com o modelo real.
+PROVAVEL_ESTRUTURA = 4500
+PROVAVEL_CENARIOS = 14500
 PROVAVEL_RIVAL = 7000  # suposição: ainda não medido com o modelo real
 PROVAVEL_COMPARACAO = 600
 TENTATIVAS = 2
@@ -106,6 +108,10 @@ def _fontes_citadas(valor, achadas: set[str]) -> set[str]:
     return achadas
 
 
+def _conta(n: int, um: str, varios: str) -> str:
+    return f"{n} {um if n == 1 else varios}"
+
+
 def _limitacoes_da_base(dossie: Dossie) -> list[str]:
     saida = []
     if not dossie.evidencia_suficiente:
@@ -120,9 +126,18 @@ def _limitacoes_da_base(dossie: Dossie) -> list[str]:
         )
     datas = sorted(i.data.date() for i in dossie.trechos + dossie.relacoes if i.data)
     periodo = f", publicadas entre {datas[0]:%d/%m/%Y} e {datas[-1]:%d/%m/%Y}" if datas else ""
+    repetidas = sum(len(t.copias) for t in dossie.trechos)
+    copias = ""
+    if repetidas:
+        copias = (
+            f" {_conta(repetidas, 'matéria copiada', 'matérias copiadas')} por outros veículos "
+            f"{'ficou' if repetidas == 1 else 'ficaram'} de fora da contagem."
+        )
     saida.append(
-        f"Base usada: {len(dossie.trechos)} trechos e {len(dossie.relacoes)} relações do grafo, "
-        f"de {len(dossie.fontes())} fontes{periodo}. O que não está na base não entrou."
+        f"Base usada: {_conta(len(dossie.trechos), 'trecho', 'trechos')} e "
+        f"{_conta(len(dossie.relacoes), 'relação', 'relações')} do grafo, de "
+        f"{_conta(len(dossie.fontes()), 'fonte', 'fontes')}{periodo}.{copias} O que não está na "
+        "base não entrou."
     )
     saida.append(
         "Plausibilidade, confiança e qualidade da evidência estão em palavras: a Iris não atribui "
@@ -362,7 +377,7 @@ class MotorProspectivo:
                 sistema,
                 usuario,
                 SAIDA_ESTRUTURA,
-                lambda texto: interpretar_estrutura(texto, dossie),
+                lambda texto: interpretar_estrutura(texto, dossie, hoje=hoje),
                 chamadas,
             )
             avisar("cenarios")
@@ -389,9 +404,12 @@ class MotorProspectivo:
             problema=estrutura.problema,
             relevancia=estrutura.relevancia,
             conjuntura=estrutura.conjuntura,
+            acontecimentos=estrutura.acontecimentos,
             atores=estrutura.atores,
             forcas=estrutura.forcas,
+            influencias=estrutura.influencias,
             incertezas=estrutura.incertezas,
+            posicoes=estrutura.posicoes,
             premissas_comuns=cenarios.premissas_comuns,
             sinais=cenarios.sinais,
             cenarios=cenarios.cenarios,
@@ -399,6 +417,8 @@ class MotorProspectivo:
             relacoes=cenarios.relacoes,
             leituras_teoricas=cenarios.leituras_teoricas,
             precedentes=cenarios.precedentes,
+            opcoes=cenarios.opcoes,
+            curinga=cenarios.curinga,
             descartes=dict(estrutura.descartes + cenarios.descartes),
             modelos=dict(self.modelos),
             gerada_em=hoje,

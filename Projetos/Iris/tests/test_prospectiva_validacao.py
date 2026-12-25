@@ -312,9 +312,9 @@ def test_regra_da_qualidade():
 @pytest.mark.parametrize(
     ("veiculos", "nivel", "diz"),
     [
-        (("bbc.com", "www.bbc.co.uk", "bbc.com"), "baixa", "1 veículo distinto"),
-        (("bbc.com", "dw.com", "bbc.com"), "moderada", "2 veículos distintos"),
-        (("", "", ""), "alta", "3 veículos distintos"),  # sem veículo, a fonte conta por si
+        (("bbc.com", "www.bbc.co.uk", "bbc.com"), "baixa", "1 veículo independente"),
+        (("bbc.com", "dw.com", "bbc.com"), "moderada", "2 veículos independentes"),
+        (("", "", ""), "alta", "3 veículos independentes"),  # sem veículo, a fonte conta por si
     ],
 )
 def test_qualidade_conta_veiculos_e_nao_materias(veiculos, nivel, diz):
@@ -643,3 +643,286 @@ def test_premissa_chave_e_opcional():
 def test_prompt_pede_comparacao_e_proibe_caso_da_memoria():
     assert "para COMPARAR lentes" in prompts.SISTEMA_CENARIOS
     assert "não use casos da memória" in prompts.SISTEMA_CENARIOS
+
+
+# ------------------------------------------------------------------ versão 4: o que entrou no motor
+
+HOJE = datetime(2026, 12, 6, tzinfo=UTC)
+DUAS_FORCAS = [
+    estrutura_bruta()["forcas"][0] | {"impacto": "alto", "incerteza": "Média"},
+    {
+        "id": "f-sancao",
+        "nome": "Regime de sanções",
+        "descricao": af("As sanções estão em vigor.", "fato", SANCAO),
+        "por_que_importa": "Abre a escalada.",
+        "impacto": "alta",
+        "incerteza": "não sei",
+    },
+]
+
+
+def _v4(**extra):
+    return interpretar_estrutura(
+        json.dumps(estrutura_bruta(forcas=DUAS_FORCAS) | extra), dossie(), hoje=HOJE
+    )
+
+
+def test_impacto_e_incerteza_da_forca_em_palavras():
+    e = _v4()
+    assert (e.forcas[0].impacto, e.forcas[0].incerteza) == ("alta", "moderada")
+    assert (e.forcas[1].impacto, e.forcas[1].incerteza) == ("alta", None)  # falta não derruba
+
+
+def test_influencia_usa_o_id_do_modelo_e_sai_com_o_canonico():
+    boa = {
+        "de": "f-sancao",
+        "para": "f-comercio",
+        "sentido": "freia",
+        "forca": "forte",
+        "como": "Encarece a compra.",
+    }
+    ruins = [
+        boa,  # par repetido
+        boa | {"de": "f-comercio", "para": "f-comercio"},  # sobre si mesma
+        boa | {"de": "f-comercio", "para": "f-inexistente"},
+        boa | {"de": "f-comercio", "para": "f-sancao", "sentido": "depende"},
+        boa | {"de": "f-comercio", "para": "f-sancao", "forca": "9"},
+        boa | {"de": "f-comercio", "para": "f-sancao", "como": ""},
+        "texto solto",
+    ]
+    e = _v4(influencias=[boa, *ruins])
+    (x,) = e.influencias
+    assert (x.de, x.para, x.sentido, x.forca) == ("f2", "f1", "freia", "forte")
+    assert e.descartes["influencia_invalida"] == len(ruins)
+
+
+def test_quando_uma_forca_cai_a_influencia_continua_na_certa():
+    """O primeiro item da lista sai; os ids canônicos andam uma casa e a ligação vai junto."""
+    sem_descricao = {"id": "f-ruim", "nome": "Sem descrição"}
+    e = _v4(
+        forcas=[sem_descricao, *DUAS_FORCAS],
+        influencias=[
+            {
+                "de": "f-sancao",
+                "para": "f-comercio",
+                "sentido": "freia",
+                "forca": "media",
+                "como": "Encarece.",
+            }
+        ],
+    )
+    nomes = {f.id: f.nome for f in e.forcas}
+    assert nomes[e.influencias[0].de] == "Regime de sanções"
+    assert nomes[e.influencias[0].para] == "Dependência comercial"
+
+
+def test_incerteza_diz_de_que_forcas_sai():
+    bruta = estrutura_bruta()["incertezas"][0] | {"forcas": ["f-comercio", "f-nada"]}
+    assert _v4(incertezas=[bruta]).incertezas[0].forcas == ["f1"]
+    assert _v4().incertezas[0].forcas == []  # análise que não diz continua valendo
+
+
+def test_posicao_do_ator_na_incerteza():
+    boa = {
+        "ator": "china",
+        "incerteza": "i-escalada",
+        "polo": "1",
+        "capacidade": "decisiva",
+        "por_que": "Pode taxar a soja.",
+    }
+    e = _v4(
+        posicoes=[
+            boa,
+            boa,  # repetida
+            boa | {"ator": "brasil", "polo": None, "capacidade": "influente"},
+            boa | {"ator": "marte"},
+            boa | {"ator": "brasil", "polo": 2},
+            boa | {"ator": "brasil", "polo": True},
+        ]
+    )
+    assert [(p.ator, p.incerteza, p.polo, p.capacidade) for p in e.posicoes] == [
+        ("a2", "i1", 1, "decisiva"),
+        ("a1", "i1", None, "influente"),
+    ]
+    assert e.descartes["posicao_invalida"] == 4
+
+
+def test_acontecimento_so_com_fonte_e_so_ate_onde_a_data_vai():
+    def fato(data, cit, **extra):
+        return {"data": data, "texto": f"Fato de {data}.", "citacoes": [cit]} | extra
+
+    sancao, retaliacao = ({"ref": r, "citacao": c} for r, c in (SANCAO, RETALIACAO))
+    e = _v4(
+        acontecimentos=[
+            fato("2026-12-03", sancao),  # o texto diz "dezembro de 2026": o dia cai
+            fato("2026-11-30", retaliacao),  # sem data no texto: vale a da publicação (1/12)
+            fato("2021-05", retaliacao),  # nada confirma
+            fato("2026-12", {"ref": "T1", "citacao": "frase que não está lá"}),
+            fato("2026-12", sancao, texto=""),
+        ]
+    )
+    assert [(a.data, a.agendado) for a in e.acontecimentos] == [
+        ("2026-11", False),
+        ("2026-12", False),
+    ]
+    assert e.acontecimentos[0].citacoes[0].fonte_id == F2
+    assert e.descartes["data_sem_conferencia"] == 1
+    assert e.descartes["acontecimento_invalido"] == 2
+
+
+def test_compromisso_marcado_vale_e_vencido_sai():
+    d = dossie()
+    d.trechos[0] = replace(
+        d.trechos[0],
+        texto="A cúpula será em março de 2027, em Brasília; o prazo vence em 3 de dezembro de "
+        "2026. O tratado termina em 2041.",
+    )
+    bruto = estrutura_bruta(
+        problema=af("O Brasil sancionou.", "inferencia"),
+        conjuntura=[af("A China anunciou retaliação.", "fato", RETALIACAO)],
+        acontecimentos=[
+            {
+                "data": data,
+                "texto": f"Compromisso de {data}.",
+                "agendado": agendado,
+                "citacoes": [{"ref": "T1", "citacao": citacao}],
+            }
+            for data, agendado, citacao in [
+                ("2027-03", True, "A cúpula será em março de 2027"),
+                ("2027-03", False, "em março de 2027, em Brasília"),  # o modelo esqueceu de marcar
+                ("2026-12-03", True, "o prazo vence em 3 de dezembro de 2026"),  # venceu
+                ("2041", True, "O tratado termina em 2041"),  # depois do horizonte
+            ]
+        ],
+    )
+    e = interpretar_estrutura(json.dumps(bruto), d, hoje=HOJE)
+    assert [(a.data, a.agendado) for a in e.acontecimentos] == [("2027-03", True)] * 1
+    assert e.descartes["acontecimento_invalido"] == 2
+
+
+def test_a_segunda_etapa_recebe_o_que_a_primeira_achou():
+    e = _v4(
+        influencias=[
+            {
+                "de": "f-sancao",
+                "para": "f-comercio",
+                "sentido": "freia",
+                "forca": "forte",
+                "como": "Encarece a compra.",
+            }
+        ],
+        posicoes=[
+            {
+                "ator": "china",
+                "incerteza": "i-escalada",
+                "polo": 1,
+                "capacidade": "decisiva",
+                "por_que": "Pode taxar.",
+            }
+        ],
+    )
+    dados = json.loads(e.para_prompt())
+    assert dados["influencias"] == ["f2 freia f1 (forte)"]
+    assert dados["posicoes"] == [
+        {"ator": "a2", "incerteza": "i1", "polo": 1, "capacidade": "decisiva"}
+    ]
+    assert dados["forcas"][0]["impacto"] == "alta"
+
+
+# --- na segunda etapa
+
+
+def _v4_cenarios(*cenarios, **extra):
+    return interpretar_cenarios(json.dumps(cenarios_brutos(*cenarios, **extra)), dossie(), _v4())
+
+
+def test_estado_da_forca_em_cada_futuro_e_o_texto_solto_de_antes():
+    novo = {"f1": {"estado": "cai", "texto": "Perde peso."}, "f2": {"estado": "voa", "texto": "x"}}
+    r = _v4_cenarios(
+        cenario_bruto("A", direcao_das_forcas=novo), cenario_bruto("B"), cenario_bruto("C")
+    )
+    a, b, _ = r.cenarios
+    assert a.direcao_das_forcas == {"f1": "Perde peso.", "f2": "x"}
+    assert a.estado_das_forcas == {"f1": "cai"}  # estado que não existe não vira outro
+    assert b.direcao_das_forcas == {"f1": "Pesa mais."} and b.estado_das_forcas == {}
+
+
+def test_lista_no_lugar_do_objeto_e_erro_tratado():
+    """Antes dava AttributeError, que o motor não sabe tratar."""
+    r = _v4_cenarios(*(cenario_bruto(p, direcao_das_forcas=["f1"]) for p in "ABC"))
+    assert [c.direcao_das_forcas for c in r.cenarios] == [{}, {}, {}]
+    with pytest.raises(ErroDeAnalise, match="mesma posição"):  # sem posição, não há três futuros
+        _v4_cenarios(*(cenario_bruto(p, posicao=["i1"]) for p in "ABC"))
+
+
+def opcao_bruta(nome="Diversificar", **extra):
+    base = {
+        "nome": nome,
+        "descricao": "Abrir outros mercados para a soja.",
+        "quem": "a1",
+        "cenarios": {
+            "A": {"resultado": "funciona", "por_que": "Há tempo."},
+            "B": {"resultado": "ajuste", "por_que": "Pede crédito."},
+            "C": {"resultado": "falha", "por_que": "Não dá tempo."},
+        },
+    }
+    return base | extra
+
+
+def test_opcao_precisa_ser_provada_nos_tres_futuros():
+    sem_c = {k: v for k, v in opcao_bruta()["cenarios"].items() if k != "C"}
+    r = _v4_cenarios(
+        opcoes=[
+            opcao_bruta(cenarios=sem_c),
+            opcao_bruta(quem="ninguém"),
+            opcao_bruta("", descricao="x"),
+            *(opcao_bruta(f"Outra {n}") for n in range(4)),
+        ]
+    )
+    assert [(o.id, o.nome, o.quem) for o in r.opcoes[:2]] == [
+        ("o1", "Diversificar", None),
+        ("o2", "Outra 0", "a1"),
+    ]
+    assert len(r.opcoes) == 4 and r.descartes["opcao_invalida"] == 3
+    assert r.opcoes[0].cenarios["B"].resultado == "ajuste"
+
+
+CURINGA = {
+    "evento": "Um acidente fecha o porto de Santos por semanas",
+    "como": "Colisão de navios no canal.",
+    "primeiro_sinal": "Aviso da autoridade portuária.",
+    "o_que_mudaria": "A soja para antes de qualquer tarifa.",
+}
+
+
+def test_curinga_completo_entra_e_repeticao_de_futuro_nao():
+    assert _v4_cenarios(curinga=CURINGA).curinga.evento == CURINGA["evento"]
+    assert _v4_cenarios().curinga is None
+    r = _v4_cenarios(curinga=CURINGA | {"primeiro_sinal": ""})
+    assert r.curinga is None and r.descartes["curinga_invalido"] == 1
+    futuros = [cenario_bruto(p) for p in "AB"]
+    ruptura = cenario_bruto("C", nome="Porto parado", ideia="Um acidente fecha o porto de Santos.")
+    r = _v4_cenarios(*futuros, ruptura, curinga=CURINGA | {"evento": "Acidente fecha o porto"})
+    assert r.curinga is None
+
+
+def test_probabilidade_escondida_nos_campos_novos_tambem_cai():
+    r = _v4_cenarios(
+        curinga=CURINGA | {"como": "Há 5% de chance de colisão."},
+        opcoes=[opcao_bruta(descricao="Tem 80% de chance de dar certo.")],
+    )
+    assert r.curinga is None and r.opcoes == []
+
+
+def test_nota_de_agencia_republicada_conta_uma_voz():
+    """Três jornais com a mesma nota da Reuters: uma voz, evidência baixa."""
+    nota = "(Reuters) - O Brasil impôs sanções à China e abriu uma disputa comercial."
+    d = dossie()
+    d.trechos = [replace(t, texto=f"{nota} Jornal {n}.") for n, t in enumerate(d.trechos)]
+    fatos = [
+        interpretar_estrutura(
+            json.dumps(estrutura_bruta(conjuntura=[af("Sanção.", "fato", (ref, SANCAO[1]))])), d
+        ).conjuntura[0]
+        for ref in ("T1", "T2", "T3")
+    ]
+    assert qualidade_das_evidencias(fatos, d, suficiente=True).nivel == "baixa"

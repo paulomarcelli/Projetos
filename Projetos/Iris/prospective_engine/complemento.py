@@ -23,6 +23,7 @@ from dataclasses import dataclass, field
 from optimizer.cache import hash_do_conteudo
 from optimizer.cache_semantico import CacheSemantico, ContextoSemantico
 from optimizer.precos import custo_para_orcamento
+from prospective_engine import calculo
 from prospective_engine.conversa import detectar_intencao
 from prospective_engine.esquema import AnaliseProspectiva
 from prospective_engine.frontend import para_resultado
@@ -30,11 +31,19 @@ from prospective_engine.validacao import ErroDeAnalise, _json
 from shared.esquemas import sem_probabilidade_numerica
 from shared.llm.provedores import ClienteLLM
 
-VERSAO_DO_COMPLEMENTO = "complemento-2"
+VERSAO_DO_COMPLEMENTO = "complemento-3"
 ANTERIORES_NO_PROMPT = 3
 SAIDA_MAXIMA = 2000
 MAX_AFIRMACOES = 8
 TIPOS = ("fato", "inferencia", "hipotese", "limitacao")
+VEREDITOS = {
+    "robusta": "robusta: funciona nos três futuros",
+    "ajustavel": "funciona nos três, com ajustes",
+    "condicional": "depende do futuro: falha em um",
+    "aposta": "aposta: só se sustenta em um",
+    "descartada": "não se sustenta em nenhum",
+}
+RESULTADOS = {"funciona": "funciona", "ajuste": "só com ajuste", "falha": "falha"}
 
 SISTEMA = """Você é a Iris, analista de prospectiva em Relações Internacionais. Uma análise já foi
 feita (entre <analise> e </analise>) e a pessoa faz uma pergunta seguinte sobre ela.
@@ -57,14 +66,50 @@ Regras:
 
 
 def _resumo(analise: AnaliseProspectiva) -> dict:
-    return {
+    """O que a pessoa vê na tela, em nomes (o modelo não precisa dos ids internos). Campo que a
+    análise não tem fica de fora."""
+    atores = {a.id: a.nome for a in analise.atores}
+    forcas = {f.id: f.nome for f in analise.forcas}
+    papeis = calculo.papeis_das_forcas(list(forcas), analise.influencias)
+    resumo = {
         "pergunta": analise.delimitacao.pergunta,
         "horizonte": analise.delimitacao.horizonte.model_dump(),
         "sintese": analise.sintese,
         "conjuntura": [a.texto for a in analise.conjuntura],
+        "acontecimentos": [
+            {"data": a.data, "texto": a.texto, "situacao": "marcado" if a.agendado else "ocorreu"}
+            for a in analise.acontecimentos
+        ],
         "atores": [{"nome": a.nome, "papel": a.papel} for a in analise.atores],
-        "forcas": [{"nome": f.nome, "descricao": f.descricao.texto} for f in analise.forcas],
-        "incertezas": [{"nome": i.nome, "pergunta": i.pergunta} for i in analise.incertezas],
+        "forcas": [
+            _sem_vazios(
+                nome=f.nome,
+                descricao=f.descricao.texto,
+                impacto=f.impacto,
+                incerteza=f.incerteza,
+                papel_no_sistema=papeis.get(f.id),
+            )
+            for f in analise.forcas
+        ],
+        "influencias": [
+            f"{forcas[x.de]} {'reforça' if x.sentido == 'reforca' else 'freia'} {forcas[x.para]}: "
+            f"{x.como}"
+            for x in analise.influencias
+        ],
+        "incertezas": [
+            _sem_vazios(
+                nome=i.nome,
+                pergunta=i.pergunta,
+                polos=list(i.polos),
+                atores=[
+                    f"{atores[p.ator]} (capacidade {p.capacidade}): "
+                    f"{'sem lado definido' if p.polo is None else i.polos[p.polo]}. {p.por_que}"
+                    for p in analise.posicoes
+                    if p.incerteza == i.id
+                ],
+            )
+            for i in analise.incertezas
+        ],
         "cenarios": [
             {
                 "papel": c.papel,
@@ -77,9 +122,28 @@ def _resumo(analise: AnaliseProspectiva) -> dict:
             }
             for c in analise.cenarios
         ],
+        "opcoes": [
+            _sem_vazios(
+                nome=o.nome,
+                descricao=o.descricao,
+                quem=atores.get(o.quem or ""),
+                veredito=VEREDITOS[calculo.veredito(o)],
+                cenarios={
+                    p: f"{RESULTADOS[x.resultado]}: {x.por_que}"
+                    for p, x in sorted(o.cenarios.items())
+                },
+            )
+            for o in analise.opcoes
+        ],
+        "curinga": analise.curinga.model_dump() if analise.curinga else None,
         "sinais": [{"sinal": s.sinal, "leitura": s.leitura} for s in analise.sinais],
         "limitacoes": analise.limitacoes,
     }
+    return _sem_vazios(**resumo)
+
+
+def _sem_vazios(**campos) -> dict:
+    return {k: v for k, v in campos.items() if v not in (None, [], {})}
 
 
 def _dado(texto: str) -> str:

@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import json
 
+import analise_v4
 import pytest
 from test_prospectiva_motor import CENARIOS, ESTRUTURA, motor, sdk_em_sequencia
 from test_prospectiva_validacao import dossie
@@ -46,6 +47,21 @@ def test_prompt_traz_a_analise_as_evidencias_e_a_pergunta(analise, ids):
     assert "Como isso afeta o Brasil?" in usuario and "brasil" in usuario
     assert all(i in usuario for i in ids)  # o modelo vê os ids que pode citar
     assert analise.cenarios[0].nome in usuario
+
+
+def test_prompt_traz_opcoes_atores_e_influencias_em_nomes(analise):
+    """A pessoa pergunta "que opção aguenta os três futuros?": o modelo precisa ver o veredito."""
+    _, usuario = mensagens(analise_v4.analise(), "O que o Brasil pode fazer?", "brasil")
+    dados = json.loads(usuario.split("<analise>\n")[1].split("\n</analise>")[0])
+    assert dados["opcoes"][1]["veredito"] == "funciona nos três, com ajustes"
+    assert dados["opcoes"][1]["cenarios"]["C"].startswith("só com ajuste: ")
+    assert dados["influencias"][0].startswith("Compra chinesa de soja americana freia Venda")
+    assert dados["incertezas"][0]["atores"][0].startswith("China (capacidade decisiva): Compra am")
+    assert dados["acontecimentos"][-1]["situacao"] == "marcado"
+    assert dados["forcas"][0]["papel_no_sistema"] == "motriz"
+    assert dados["curinga"]["evento"]
+    _, antigo = mensagens(analise, "O que o Brasil pode fazer?", "brasil")
+    assert not any(c in antigo for c in ('"opcoes"', '"curinga"', '"influencias"', "null"))
 
 
 def test_interpretar_aceita_ids_validos_e_descarta_o_resto(ids):

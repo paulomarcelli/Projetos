@@ -1,24 +1,31 @@
 """Conversor: `AnaliseProspectiva` → `ResultadoDeInvestigacao` (frontend/src/types/investigacao.ts).
 
-O frontend não muda: este módulo produz exatamente o formato que a interface já consome, em
-camelCase. As diferenças do contrato (o que o motor ainda não preenche e as escolhas de mapeamento)
-estão em prospective_engine/README.md. Em resumo:
+Este módulo produz exatamente o formato que a interface consome, em camelCase. O que o motor ainda
+não preenche e as escolhas de mapeamento estão em prospective_engine/README.md. Em resumo:
 
 - cada citação conferida vira uma `Evidencia` (o trecho literal em `evidencia`), e cada afirmação
   aponta para as suas evidências; a fonte só entra se alguma evidência a usa;
 - plausibilidade em palavras, nunca `estimativa`; a confiança da análise (geral) é a menor entre os
   cenários; a qualidade da evidência e a confiança de cada cenário vão para `limitacoes` do cenário;
-- `relacoes`, `blocos`, `mecanismos` e `consequencias` vêm vazios na versão 1 do motor;
+- o que se calcula sobre a análise (`calculo.py`) entra aqui, na conversão: papel das forças,
+  tensões de cada futuro, lado dos atores, veredito das opções e conferências do método;
+- campo opcional só aparece quando há o que dizer: uma análise antiga sai sem os novos;
+- `blocos`, `tendencias`, `mecanismos`, `condicoes` e `consequencias` vêm vazios;
 - as posições dos atores (`pos`, `posRetrato`) são esquemáticas: um círculo, na ordem dos atores.
 """
 
 from __future__ import annotations
 
 import math
+import re
 from typing import Any
+from urllib.parse import urlsplit
 
+from prospective_engine import calculo, datas
+from prospective_engine.dossie import cobre
 from prospective_engine.esquema import (
     ARQUETIPO_DO_PAPEL,
+    Acontecimento,
     Afirmacao,
     AnaliseProspectiva,
     CenarioProspectivo,
@@ -74,16 +81,17 @@ MOTIVOS_DO_DESCARTE = {
     "sinal_sem_prazo": "Sinais sem prazo próprio",
     "sinal_invalido": "Sinais incompletos",
     "marco_fora_do_horizonte": "Marcos fora do horizonte",
+    "data_sem_conferencia": "Acontecimentos com data que a fonte não confirma",
     "precedente_invalido": "Precedentes sem fonte, ano ou diferenças",
     "futuro_do_rival_invalido": "Futuros da segunda leitura sem citação a favor e contra",
     "referencia_sem_conferencia": "Leituras teóricas com referência não conferida",
 }
 OUTROS_DESCARTES = "Itens incompletos, repetidos ou fora do formato"
 
-# GrupoRegional do frontend: brasil | americas | europa | asia | multilateral. A África não tem
-# grupo no contrato: países africanos e atores sem país vão para "multilateral" (lacuna
-# documentada).
+# GrupoRegional do frontend: brasil | americas | europa | africa | asia | multilateral (atores sem
+# país).
 GRUPO_DA_REGIAO = {
+    "africa": "africa",
     "america-norte": "americas",
     "america-sul": "americas",
     "europa": "europa",
@@ -93,6 +101,12 @@ GRUPO_DA_REGIAO = {
     "asia-pacifico": "asia",
 }
 
+METODO_ESTRUTURAL = {
+    "nome": "Análise estrutural (MICMAC)",
+    "finalidade": "Medir influência e dependência entre variáveis.",
+    "aplicacao": "nao-aplicado",
+    "como": "Não aplicada: exigiria uma matriz de variáveis preenchida por especialistas.",
+}
 METODOS = [
     {
         "nome": "Análise de atores",
@@ -127,12 +141,7 @@ METODOS = [
         "como": "Sinais com leitura, onde acompanhar, prazo e o que mostraria que não ocorreram, "
         "ligados às forças.",
     },
-    {
-        "nome": "Análise estrutural (MICMAC)",
-        "finalidade": "Medir influência e dependência entre variáveis.",
-        "aplicacao": "nao-aplicado",
-        "como": "Não aplicada: exigiria uma matriz de variáveis preenchida por especialistas.",
-    },
+    METODO_ESTRUTURAL,
     {
         "nome": "Backcasting",
         "finalidade": "Traçar caminhos de um futuro desejado até o presente.",
@@ -157,6 +166,55 @@ METODO_DOS_PRECEDENTES = {
 }
 
 
+# Do prospectiva-4 em diante. Trocam o método de mesmo nome quando a análise traz o que eles dizem.
+METODOS_COM_DADOS = {
+    "Incertezas críticas": {
+        "nome": "Incertezas críticas",
+        "finalidade": "Achar os fatores de alto impacto cuja evolução é incerta.",
+        "aplicacao": "parcial",
+        "como": "Cada força recebeu um impacto e uma incerteza, em palavras, e as incertezas "
+        "críticas saem das que mais pesam e têm rumo incerto. A classificação é do modelo, sem "
+        "consulta a especialistas.",
+    },
+    "Análise estrutural (MICMAC)": {
+        "nome": "Análise estrutural (MICMAC)",
+        "finalidade": "Ver quais forças movem o sistema e quais são resultado dele.",
+        "aplicacao": "parcial",
+        "como": "O modelo descreve as influências diretas; a Iris calcula as indiretas e o papel "
+        "de cada força, e só diz o papel que não muda com o peso das influências. Sem "
+        "especialistas para preencher a matriz.",
+    },
+}
+METODO_DA_COERENCIA = {
+    "nome": "Coerência dos futuros (impactos cruzados)",
+    "finalidade": "Achar onde um futuro contradiz as influências entre as forças.",
+    "aplicacao": "aplicado",
+    "como": "Em cada futuro, a Iris compara o rumo de cada força com o que as outras empurrariam, "
+    "e mostra as tensões que a narrativa precisa explicar.",
+}
+METODO_DOS_ATORES = {
+    "nome": "Jogo de atores (MACTOR)",
+    "finalidade": "Ver para que lado cada ator puxa e com que capacidade.",
+    "aplicacao": "parcial",
+    "como": "Lado e capacidade de cada ator em cada incerteza, em palavras, lidos do dossiê. Sem a "
+    "matriz completa de meios e objetivos.",
+}
+METODO_DAS_OPCOES = {
+    "nome": "Teste das opções nos futuros (wind-tunnelling)",
+    "finalidade": "Separar o que se sustenta em qualquer futuro do que é aposta.",
+    "aplicacao": "aplicado",
+    "como": "Cada opção foi posta à prova em A, B e C. O veredito sai por regra: robusta, robusta "
+    "com ajustes, depende do futuro, aposta ou não se sustenta.",
+}
+METODO_DO_CURINGA = {
+    "nome": "Curinga",
+    "finalidade": "Lembrar o acontecimento pouco plausível que mudaria tudo.",
+    "aplicacao": "parcial",
+    "como": "Um acontecimento fora dos três futuros, com o primeiro sinal dele. É hipótese do "
+    "modelo a partir do dossiê.",
+}
+
+
 METODO_DA_SEGUNDA_LEITURA = {
     "nome": "Segunda leitura independente",
     "finalidade": "Mostrar onde outra leitura do mesmo material discorda, sem eleger vencedora.",
@@ -175,6 +233,20 @@ def _grupo(tipo: str, iso3: str | None) -> str:
     return "multilateral"
 
 
+# Domínios de governos e organismos internacionais: o documento é do próprio ator, e não o relato de
+# outro. Só o domínio diz isso com segurança.
+_OFICIAIS = re.compile(
+    r"(?:^|\.)(?:gov|mil|gob|gouv|govt|go)(?:\.[a-z]{2})?$|(?:^|\.)gc\.ca$|(?:^|\.)admin\.ch$"
+    r"|(?:^|\.)(?:europa\.eu|un\.org|nato\.int|who\.int|wto\.org|imf\.org|worldbank\.org|oecd\.org"
+    r"|iaea\.org|icj-cij\.org|icc-cpi\.int|opec\.org|oas\.org|asean\.org|au\.int|mercosur\.int"
+    r"|osce\.org|ilo\.org|fao\.org|unhcr\.org|unicef\.org|iom\.int|state\.gov|kremlin\.ru)$"
+)
+
+
+def _oficial(url: str | None) -> bool:
+    return bool(_OFICIAIS.search((urlsplit(url or "").hostname or "").casefold()))
+
+
 def _posicao(i: int, total: int, cx: float, cy: float, rx: float, ry: float) -> dict:
     if total == 1:
         return {"x": cx, "y": cy}
@@ -188,6 +260,9 @@ class _Conversor:
         self.evidencias: dict[tuple[str, str, str], dict] = {}
         self.fontes_por_id = {str(f.id): f for f in analise.fontes}
         self.trecho_da_fonte: dict[str, str] = {}
+        self.papeis = calculo.papeis_das_forcas([f.id for f in analise.forcas], analise.influencias)
+        self.firmes = calculo.tendencias_firmes(analise)
+        self.balancos = calculo.balancos(analise.posicoes)
 
     # ---------------------------------------------------------------- afirmações e evidências
 
@@ -273,8 +348,100 @@ class _Conversor:
                 item["tendencia"] = f.tendencia
             if f.nivel:
                 item["nivel"] = f.nivel
+            if f.impacto:
+                item["influencia"] = f.impacto  # na interface: o quanto pesa na resposta
+            if f.incerteza:
+                item["incerteza"] = f.incerteza
+            if papel := self.papeis.get(f.id):
+                item["papel"] = papel
+            estados = {
+                c.papel: c.estado_das_forcas[f.id]
+                for c in self.a.cenarios
+                if f.id in c.estado_das_forcas
+            }
+            if estados:
+                item["estados"] = estados
+            if f.id in self.firmes:
+                item["firme"] = True
             saida.append(item)
         return saida
+
+    def incertezas(self) -> list[dict]:
+        saida = []
+        for i in self.a.incertezas:
+            item: dict[str, Any] = {
+                "id": i.id,
+                "nome": i.nome,
+                "pergunta": i.pergunta,
+                "polos": list(i.polos),
+                "porQue": self.afirmacao(i.por_que, f"Incerteza: {i.nome}"),
+            }
+            if i.forcas:
+                item["fatores"] = list(i.forcas)
+            posicoes = [
+                {
+                    "ator": p.ator,
+                    "polo": p.polo,
+                    "capacidade": p.capacidade,
+                    "porQue": p.por_que,
+                }
+                for p in self.a.posicoes
+                if p.incerteza == i.id
+            ]
+            if posicoes:
+                item["posicoes"] = posicoes
+            if balanco := self.balancos.get(i.id):
+                item["balanco"] = {"lado": balanco.lado, "semLado": list(balanco.sem_lado)}
+            saida.append(item)
+        return saida
+
+    def coerencia(self, c: CenarioProspectivo) -> dict:
+        """As tensões do futuro. Sem nada para conferir, o campo não sai: "coerente" seria chute."""
+        conta = calculo.coerencia(c, self.a.influencias)
+        if not conta.conferidas:
+            return {}
+        nomes = {f.id: f.nome for f in self.a.forcas}
+        return {
+            "tensoes": [
+                {"fator": t.forca, "texto": calculo.frase_da_tensao(t, nomes)}
+                for t in conta.tensoes
+            ]
+        }
+
+    def opcoes(self) -> list[dict]:
+        return [
+            {
+                "id": o.id,
+                "nome": o.nome,
+                "descricao": o.descricao,
+                **({"quem": o.quem} if o.quem else {}),
+                "veredito": calculo.veredito(o),
+                "cenarios": {
+                    p: {"resultado": x.resultado, "porQue": x.por_que}
+                    for p, x in sorted(o.cenarios.items())
+                },
+            }
+            for o in self.a.opcoes
+        ]
+
+    def acontecimento(self, n: int, x: Acontecimento) -> dict:
+        """Fato com data conferida (`observado`) ou compromisso marcado (`agendado`), que vale para
+        os três futuros."""
+        fato = Afirmacao(texto=x.texto, tipo="fato", citacoes=x.citacoes)
+        return {
+            "id": f"t-f-{n}",
+            "data": datas.rotulo(x.data),
+            "ano": x.ano,
+            "categoria": "condicional" if x.agendado else "observado",
+            **({"agendado": True} if x.agendado else {}),
+            "texto": x.texto,
+            "atores": self.citados(x.texto),
+            "evidencias": self.afirmacao(fato, "Acontecimento")["evidencias"],
+        }
+
+    def citados(self, texto: str) -> list[str]:
+        """Os atores da análise que o texto nomeia."""
+        return [a.id for a in self.a.atores if cobre(a.nome, texto)]
 
     def leituras(self) -> list[dict]:
         saida = []
@@ -347,6 +514,7 @@ class _Conversor:
                 "nivel": c.plausibilidade.nivel,
                 "justificativa": c.plausibilidade.justificativa,
             },
+            **self.coerencia(c),
         }
 
     def confianca(self) -> dict | None:
@@ -400,12 +568,28 @@ class _Conversor:
         return saida
 
     def metodos(self) -> list[dict]:
-        """Os fixos e, quando a análise os traz, a leitura por teorias e os precedentes. Uma análise
-        antiga não pode dizer que aplicou o que o motor da época não fazia."""
-        extras = [METODO_DAS_LEITURAS] if self.a.leituras_teoricas else []
-        extras += [METODO_DOS_PRECEDENTES] if self.a.precedentes else []
-        extras += [METODO_DA_SEGUNDA_LEITURA] if self.a.leitura_rival else []
-        return METODOS + extras
+        """Os fixos e, quando a análise traz o que eles dizem, os outros. Uma análise antiga não
+        pode dizer que aplicou o que o motor da época não fazia."""
+        a = self.a
+        feitos = set()
+        if any(f.impacto and f.incerteza for f in a.forcas):
+            feitos.add("Incertezas críticas")
+        if self.papeis:
+            feitos.add("Análise estrutural (MICMAC)")
+        fixos = [METODOS_COM_DADOS[m["nome"]] if m["nome"] in feitos else m for m in METODOS]
+        conferiu = any(calculo.coerencia(c, a.influencias).conferidas for c in a.cenarios)
+        extras = [
+            (conferiu, METODO_DA_COERENCIA),
+            (a.posicoes, METODO_DOS_ATORES),
+            (a.opcoes, METODO_DAS_OPCOES),
+            (a.curinga, METODO_DO_CURINGA),
+            (a.leituras_teoricas, METODO_DAS_LEITURAS),
+            (a.precedentes, METODO_DOS_PRECEDENTES),
+            (a.leitura_rival, METODO_DA_SEGUNDA_LEITURA),
+        ]
+        # O que não foi aplicado fica por último: o que foi feito vem antes.
+        todos = fixos + [m for tem, m in extras if tem]
+        return sorted(todos, key=lambda m: m["aplicacao"] == "nao-aplicado")
 
     def leitura_rival(self, x: LeituraRival) -> dict:
         onde = "Segunda leitura"
@@ -465,8 +649,14 @@ class _Conversor:
                     "veiculo": f.veiculo,
                     "data": f.publicada_em.date().isoformat() if f.publicada_em else "",
                     "url": f.url or "",
-                    "natureza": "secundaria",
-                    "genero": "Reportagem" if f.tipo == "noticia" else "Documento",
+                    "natureza": "primaria" if _oficial(f.url) else "secundaria",
+                    "genero": (
+                        "Documento oficial"
+                        if _oficial(f.url)
+                        else "Reportagem"
+                        if f.tipo == "noticia"
+                        else "Documento"
+                    ),
                     "trecho": self.trecho_da_fonte[fid],
                     "conferencia": "conferido",
                 }
@@ -506,21 +696,42 @@ class _Conversor:
             "principalIncerteza": a.incertezas[0].id if a.incertezas else "",
             "metodos": self.metodos() if a.cenarios else [],
             "premissas": self.afirmacoes(a.premissas_comuns, "Premissa comum aos cenários"),
-            "incertezas": [
-                {
-                    "id": i.id,
-                    "nome": i.nome,
-                    "pergunta": i.pergunta,
-                    "polos": list(i.polos),
-                    "porQue": self.afirmacao(i.por_que, f"Incerteza: {i.nome}"),
-                }
-                for i in a.incertezas
-            ],
+            "incertezas": self.incertezas(),
             "atores": self.atores(),
             "blocos": [],
             "relacoes": self.relacoes(),
             "variaveis": self.variaveis(),
+            **(
+                {
+                    "relacoesEntreFatores": [
+                        {
+                            "de": x.de,
+                            "para": x.para,
+                            "sentido": x.sentido,
+                            "forca": x.forca,
+                            "texto": x.como,
+                            "tipo": "inferencia",
+                        }
+                        for x in a.influencias
+                    ]
+                }
+                if a.influencias
+                else {}
+            ),
             "cenarios": [self.cenario(c) for c in a.cenarios],
+            **({"opcoes": self.opcoes()} if a.opcoes else {}),
+            **(
+                {
+                    "curinga": {
+                        "evento": a.curinga.evento,
+                        "como": a.curinga.como,
+                        "primeiroSinal": a.curinga.primeiro_sinal,
+                        "oQueMudaria": a.curinga.o_que_mudaria,
+                    }
+                }
+                if a.curinga
+                else {}
+            ),
             "horizontes": [
                 {
                     "id": "h1",
@@ -530,17 +741,20 @@ class _Conversor:
                 }
             ],
             "linhaDoTempo": [
-                {
-                    "id": f"t-{c.papel.lower()}-{n}",
-                    "data": str(m.ano),
-                    "ano": m.ano,
-                    "categoria": "inferido" if m.tipo == "inferencia" else "projetado",
-                    "texto": m.texto,
-                    "cenarios": [c.papel],
-                    "atores": [],
-                }
-                for c in a.cenarios
-                for n, m in enumerate(c.linha_do_tempo, 1)
+                *(self.acontecimento(n, x) for n, x in enumerate(a.acontecimentos, 1)),
+                *(
+                    {
+                        "id": f"t-{c.papel.lower()}-{n}",
+                        "data": str(m.ano),
+                        "ano": m.ano,
+                        "categoria": "inferido" if m.tipo == "inferencia" else "projetado",
+                        "texto": m.texto,
+                        "cenarios": [c.papel],
+                        "atores": self.citados(m.texto),
+                    }
+                    for c in a.cenarios
+                    for n, m in enumerate(c.linha_do_tempo, 1)
+                ),
             ],
             "sinais": [
                 {
@@ -567,6 +781,8 @@ class _Conversor:
             saida["diagnostico"] = diagnostico
         if (confianca := self.confianca()) is not None:
             saida["confianca"] = confianca
+        if conferencias := calculo.conferencias(a):
+            saida["conferencias"] = [{"texto": c.texto, "ok": c.ok} for c in conferencias]
         saida["evidencias"] = list(self.evidencias.values())
         saida["fontes"] = self.fontes()
         # Fase 7: contexto da semana, separado das fontes citadas (não é evidência).

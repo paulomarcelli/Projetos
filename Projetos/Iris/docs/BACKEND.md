@@ -183,7 +183,7 @@ pergunta ─┬─ BM25 (lemas spaCy pt/es/en, índice invertido em memória) �
           → adaptativa: 4 trechos; dobra (até 16) só se há evidência que não coube
 ```
 
-- **BM25 de verdade**: fórmula do Okapi (k1 = 1,5; b = 0,75) com o IDF do Lucene, sempre positivo. Com o IDF clássico, uma base de 1 ou 2 trechos (o primeiro PDF) não achava nada. As notas são conferidas contra o `rank-bm25`. Tokens: lemas do spaCy sem acento e sem stopwords. A lista do spaCy tirou palavras de conteúdo como "acuerdo", "estado" e "conselho", que voltaram. O índice é refeito quando a base muda.
+- **BM25 de verdade**: fórmula do Okapi (k1 = 1,5; b = 0,75) com o IDF do Lucene, sempre positivo. Com o IDF clássico, uma base de 1 ou 2 trechos (o primeiro PDF) não achava nada. As notas são conferidas contra o `rank-bm25`. Tokens: lemas do spaCy sem acento e sem stopwords. A lista do spaCy tirou palavras de conteúdo como "acuerdo", "estado" e "conselho", que voltaram. O índice é refeito quando a base muda. Os pesos ficam prontos em vetores do numpy: com 30 mil trechos sorteados, a consulta caiu de 65 ms para 0,7 ms (25/12/2026). Um módulo em C++ não traria ganho que se note.
 - **Filtros**: período (`desde`, `ate`), país (ISO alfa-3 ou nome inequívoco), região, tema, idioma, tipo (`pdf`, `noticia`) e credibilidade mínima. Valor inválido → 422 `invalid_filter` com o que é aceito.
 - **Adaptativa**: devolve `evidencia_suficiente` (2 trechos relevantes de fontes distintas). Quando é falso, a resposta deve dizer que a base é fina, em vez de completar.
 - `/news/search` e `/news/ask` usam a mesma busca, só com notícias, e mantêm o contrato com a interface.
@@ -253,8 +253,17 @@ Um grafo só (`graph_relations`, migração `0005`) sobre PDFs e notícias. Plan
 | `GET /search?grafo=true` | A busca híbrida de sempre e, em `grafo`, as afirmações dos trechos achados e das entidades citadas (com duas ou mais, só as relações entre elas), no período dos filtros e com os MESMOS filtros de fonte (tipo, país, região, tema, idioma, credibilidade); afirmação de fonte que já saiu da base fica de fora quando há filtro. |
 
 `/graph/signals` faz tudo no banco com limite (`limite` 1 a 500, padrão 100; índice par + tipo +
-data da `0006`): 0,05 s com 200 mil relações, contra 11,8 s antes. Ids de entidade fora do
-bigint → 422.
+data da `0006`): 0,01 s com 200 mil relações. Quando o limite corta, ficam as relações mais
+recentes. Ids de entidade fora do bigint → 422.
+
+**Pares que aceleraram (`graphrag/ritmo.py`, `temporal.aceleracoes`, 25/12/2026).** O dossiê do
+motor recebe também os pares de que a base passou a falar mais: os últimos 30 dias contra os 150
+anteriores. O normal é o ritmo da base inteira, porque ela cresce, e o par precisa passar dele. Conta
+dias com notícia, e não matérias: um despacho copiado por vinte jornais vale um dia. Só entra o par
+com pelo menos 3 dias recentes, o dobro do esperado e um teste binomial que sobrevive à correção de
+Benjamini–Hochberg (5%), porque com milhares de pares alguns dobram por acaso. Em vinte bases
+sorteadas de 2.000 pares, no máximo três deram algum alarme falso. Com 200 mil relações leva 0,24 s,
+e com os atores da pergunta, 0,15 s.
 
 #### Contrato estável de `GET /graph/countries` (consumido pelo mapa da interface)
 
@@ -301,7 +310,8 @@ Avaliação, casos e limitações: `agentes/relatorios/karol/2026-12-05-grafo-te
 ## Motor prospectivo (Fase 4, 06/12/2026)
 
 Da pergunta e da delimitação (horizonte, região, atores) a uma análise com conjuntura, atores,
-forças, incertezas e os cenários A continuidade, B transformação e C ruptura. Toda afirmação diz
+forças, incertezas, opções postas à prova e os cenários A continuidade, B transformação e C ruptura.
+Toda afirmação diz
 o tipo (fato, inferência ou hipótese) e cita trechos literais conferidos no código. A
 plausibilidade sai só em palavras. Como funciona, mapeamento para o frontend e diferenças:
 [`prospective_engine/README.md`](../prospective_engine/README.md).
@@ -317,7 +327,7 @@ Envelope:
 
 ```json
 {"id": "…", "pergunta": "…", "estado": "pronta", "criada_em": "…", "concluida_em": "…",
- "versao_do_motor": "prospectiva-3", "modelos": {"estrutura": "deepseek-flash",
+ "versao_do_motor": "prospectiva-4", "modelos": {"estrutura": "deepseek-flash",
  "cenarios": "deepseek-v4-pro"}, "custo_usd": 0.026, "chamadas": [{"etapa": "estrutura", …}],
  "erro": null, "delimitacao": {…}, "formato": "prospectiva", "analise": {…}}
 ```
@@ -706,10 +716,13 @@ Os testes geram os próprios PDFs (`tests/pdfs.py`), não baixam nada, não usam
 | `test_base_db.py` | base única: upload de PDF vira fonte com trechos por página e posição exata, incremental, ids mantidos ao reindexar, cache de vetores entre fontes, gatilho de imutabilidade, restrições, migração 0004 com dados (ida, indexação e volta, grafo intacto) |
 | `test_busca_unit.py`, `test_busca_db.py` | filtros validados (erro claro), diversidade, adaptativa (para cedo, expande, nova janela de rerank), pt/en/es, cada filtro no banco, rota `/search`, `/news/search` só com notícias, recuperador da LangChain, `python -m rag.indexar` |
 | `test_tokenizacao_bm25.py` | lemas do spaCy pt/en/es, stopwords, temas, BM25 conferido contra o `rank-bm25`, base de 1 e 2 trechos |
+| `test_vozes.py`, `test_datas.py`, `test_calculo.py`, `test_ritmo.py` | vozes independentes (35 textos em pt, en e es), datas que só vão até onde a fonte vai, papel das forças, tensões, vereditos e a regra das três escalas, relações que aceleraram e alarmes falsos |
+| `test_prospectiva_*.py`, `test_complemento.py` | dossiê, conferência das respostas do modelo, montagem, conversão para a interface (o mesmo `motor-v4.json` que a interface testa), rotas e avaliação |
 | `test_provedores.py`, `test_optimizer.py`, `test_llm_langchain.py`, `test_modelos_locais.py`, `test_esquemas.py`, `test_geografia.py` | DeepSeek e OpenAI com SDK simulado, erros sem vazar a chave, TokenGuard, cache, Monitor, preços e pico, modelos locais simulados, esquemas sem probabilidade numérica, países ISO |
 
 ### Verificações realizadas
 
+- **Motor `prospectiva-4` e servidor (25/12/2026):** 1.091 testes passando com PostgreSQL 16 + pgvector (967 antes). O índice BM25 em vetores deu o mesmo resultado que o anterior em 1.200 casos sorteados. Nenhuma chamada ao modelo real: a qualidade do que ele escreve nos campos novos falta medir com `prospective_engine.avaliar`, que gasta crédito.
 - **Inteligência, Fases 1 e 2 (04/12/2026):** 414 testes passando com PostgreSQL 16 + pgvector 0.6 (321 sem banco, 93 ignorados). Ruff sem apontamentos nos módulos do backend. Migração 0004 conferida contra os modelos (autogenerate sem diferenças) e com ida e volta numa cópia dos dados reais. Testes de mutação manuais nas partes críticas (ids mantidos ao reindexar, filtros, diversidade): todos detectados. Uma única chamada real à DeepSeek (teste de fumaça; ver o fim deste documento).
 - **Fase 2:** 189 testes passando com PostgreSQL 16 + pgvector real; 145 passando e 44 ignorados (integração) sem banco. Ruff sem apontamentos. A API foi iniciada com `uvicorn` e os cinco endpoints exercitados com `curl` (exemplos acima). Teste de mutação manual: 13 defeitos introduzidos de propósito; 11 detectados de imediato, 1 lacuna corrigida com um teste novo e 1 equivalente (não muda o comportamento).
 - **Fase 1:** endpoints de saúde, migração `0001` (upgrade, repetição, downgrade) e SQL offline.

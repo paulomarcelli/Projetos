@@ -10,15 +10,6 @@ import type { EventoTempo, Sinal } from "../../../types/evento";
 import type { ResultadoDeInvestigacao } from "../../../types/investigacao";
 import type { Intencao } from "../../../types/conversa";
 
-/** Sugestões mostradas depois de cada resposta (e reconhecidas quando digitadas). */
-export const SUGESTOES: { intencao: Exclude<Intencao, "livre">; texto: string }[] = [
-  { intencao: "brasil", texto: "Como isso afeta o Brasil?" },
-  { intencao: "interesses", texto: "Quais são os interesses dos países envolvidos?" },
-  { intencao: "alteracoes", texto: "O que poderia alterar esses cenários?" },
-  { intencao: "historia", texto: "Como essa situação evoluiu historicamente?" },
-  { intencao: "indicadores", texto: "Quais indicadores devemos acompanhar?" },
-];
-
 const PADROES: [Exclude<Intencao, "livre">, RegExp][] = [
   ["indicadores", /indicador|sinal|sinais|acompanhar|monitor/i],
   ["historia", /hist[óo]ri|evolu|antecedente|origem|linha do tempo|como chegamos/i],

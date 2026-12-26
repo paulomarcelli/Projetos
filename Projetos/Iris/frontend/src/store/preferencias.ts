@@ -1,11 +1,10 @@
 /**
  * Preferências de leitura deste navegador: tema de cor, tamanho do texto e o menu lateral.
  *
- * Por que um armazenamento próprio (e não um useState em cada componente): antes, cada uso de
- * `useTema()` guardava a sua cópia do tema. O botão do menu e o seletor das Configurações podiam
- * discordar até a página recarregar. Aqui há UMA fonte de verdade em memória, espelhada no
- * localStorage, e os componentes a leem com `useSyncExternalStore`: quem muda o tema em um lugar
- * vê a mudança em todos, no mesmo quadro.
+ * Por que um armazenamento próprio (e não um useState em cada componente): com uma cópia do tema em cada um, o botão da
+ * barra e o seletor das Configurações discordavam até a página recarregar. Aqui há UMA fonte de verdade em memória,
+ * espelhada no localStorage, e os componentes a leem com `useSyncExternalStore`: quem muda o tema em um lugar vê a
+ * mudança em todos, no mesmo quadro.
  *
  * Onde cada preferência age:
  *   - tema  → `data-tema="claro"` no <html>; o CSS troca só os VALORES dos tokens.
@@ -40,7 +39,7 @@ export const TAMANHOS: { id: TamanhoTexto; rotulo: string; px: number }[] = [
  */
 export const MENU = { min: 224, max: 360, padrao: 272, recolhido: 68 } as const;
 
-const CHAVES = { tema: "iris:tema", texto: "iris:texto", menu: "iris:menu", movimento: "iris:movimento", chat: "iris:chat-padrao", conversa: "iris:conversa-v4" } as const;
+const CHAVES = { tema: "iris:tema", texto: "iris:texto", menu: "iris:menu", movimento: "iris:movimento", conversa: "iris:conversa-v4" } as const;
 
 /**
  * Largura da conversa, à DIREITA da análise, em % (direção v4, §18): 25 a 45, padrão 32. A chave mudou de
@@ -56,8 +55,6 @@ interface Estado {
   texto: TamanhoTexto;
   menu: EstadoMenu;
   movimento: PreferenciaMovimento;
-  /** Abrir o chat da investigação junto com a análise (telas largas). */
-  chatPadrao: boolean;
   /** Largura da conversa com o painel da análise aberto, em %. */
   conversaPct: number;
 }
@@ -102,7 +99,6 @@ function lerMenu(): EstadoMenu {
 function lerMovimento(): PreferenciaMovimento {
   return ler(CHAVES.movimento) === "reduzido" ? "reduzido" : "sistema";
 }
-const lerChat = () => ler(CHAVES.chat) === "sim";
 const resolver = (t: PreferenciaTema) => (t === "claro" || (t === "sistema" && sistemaPedeClaro()) ? "claro" : "escuro");
 
 // ------------------------------------------------------------------ aplicação no documento
@@ -112,7 +108,7 @@ function aplicarMovimento(m: PreferenciaMovimento) {
   else delete document.documentElement.dataset.movimento;
 }
 
-/** O fundo da página nos dois temas (--color-v3-fundo em v4.css): também pinta a barra do navegador no celular. */
+/** O fundo da página nos dois temas (--color-v3-fundo em tokens.css): também pinta a barra do navegador no celular. */
 const FUNDO: Record<"claro" | "escuro", string> = { claro: "#f5f6f8", escuro: "#0b0e14" };
 
 function aplicarNoDocumento(e: Pick<Estado, "temaEfetivo" | "texto">) {
@@ -131,7 +127,7 @@ export const reaplicarTema = () => aplicarNoDocumento(estado);
 
 let estado: Estado = (() => {
   const tema = lerTema();
-  return { tema, temaEfetivo: resolver(tema), texto: lerTexto(), menu: lerMenu(), movimento: lerMovimento(), chatPadrao: lerChat(), conversaPct: limitarConversa(Number(ler(CHAVES.conversa)) || CONVERSA.padrao) };
+  return { tema, temaEfetivo: resolver(tema), texto: lerTexto(), menu: lerMenu(), movimento: lerMovimento(), conversaPct: limitarConversa(Number(ler(CHAVES.conversa)) || CONVERSA.padrao) };
 })();
 const ouvintes = new Set<() => void>();
 
@@ -205,11 +201,6 @@ export function ajustarConversa(pct: number, persistir = true) {
   if (conversaPct !== estado.conversaPct) atualizar({ conversaPct });
 }
 
-export function escolherChatPadrao(chatPadrao: boolean) {
-  gravar(CHAVES.chat, chatPadrao ? "sim" : "nao");
-  atualizar({ chatPadrao });
-}
-
 /** `persistir: false` durante o arraste (atualiza a tela a cada quadro, grava só ao soltar). */
 export function ajustarMenu(m: Partial<EstadoMenu>, persistir = true) {
   const menu = { largura: limitar(m.largura ?? estado.menu.largura), recolhido: m.recolhido ?? estado.menu.recolhido };
@@ -244,10 +235,4 @@ const obter = () => estado;
 /** Todas as preferências; o componente renderiza de novo só quando alguma muda. */
 export function usePreferencias() {
   return useSyncExternalStore(assinar, obter, obter);
-}
-
-/** Atalho com a mesma forma do antigo `useTema()`. */
-export function useTema() {
-  const { tema, temaEfetivo } = usePreferencias();
-  return { preferencia: tema, efetivo: temaEfetivo, escolher: escolherTema };
 }

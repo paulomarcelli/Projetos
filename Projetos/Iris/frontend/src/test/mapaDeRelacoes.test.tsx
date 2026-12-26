@@ -43,11 +43,9 @@ afterEach(() => {
 
 const montar = (nivel: 2 | 3 = 2) =>
   render(
-    <div className="iris-v3">
-      <ProvedorDoResultado r={r}>
-        <MapaDeRelacoes nivel={nivel} />
-      </ProvedorDoResultado>
-    </div>,
+    <ProvedorDoResultado r={r}>
+      <MapaDeRelacoes nivel={nivel} />
+    </ProvedorDoResultado>,
   );
 const vista = (nome: RegExp | string) => within(screen.getByRole("radiogroup", { name: "Vista: hoje ou um cenário" })).getByRole("radio", { name: nome });
 const modo = (nome: string) => within(screen.getByRole("radiogroup", { name: "Jeito de ver" })).getByRole("radio", { name: nome });

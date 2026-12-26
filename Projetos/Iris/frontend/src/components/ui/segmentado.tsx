@@ -22,7 +22,7 @@ export function Segmentado<T extends string>({ rotulo, valor, onMudar, opcoes, c
       ref={trilho}
       role="radiogroup"
       aria-label={rotulo}
-      className={`v3-segmentado-area hz-trilho ${classe}`}
+      className={`v3-segmentado-area ${classe}`}
       onKeyDown={(e) => {
         const passo = PASSO[e.key];
         if (!passo) return;

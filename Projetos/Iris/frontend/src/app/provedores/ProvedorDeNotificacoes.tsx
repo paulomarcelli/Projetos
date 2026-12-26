@@ -75,26 +75,26 @@ export function ProvedorDeNotificacoes({ children }: { children: ReactNode }) {
           <div
             key={n.id}
             role={n.tom === "erro" ? "alert" : "status"}
-            className="notificacao pointer-events-auto flex items-start gap-3 rounded-padrao border border-linha-forte bg-grafite p-3 shadow-[0_8px_24px_rgb(0_0_0/0.35)]"
+            className="notificacao pointer-events-auto flex items-center gap-3 rounded-[12px] border border-v3-linha-forte bg-v3-elevada py-1.5 pr-1.5 pl-4 shadow-v3-elevada"
             data-saindo={n.saindo || undefined}
           >
-            <span className="mt-0.5 shrink-0" aria-hidden="true">
+            <span className="shrink-0" aria-hidden="true">
               {n.tom === "sucesso" ? (
-                <Check size={16} className="text-positivo" />
+                <Check size={18} className="text-v3-sucesso" />
               ) : n.tom === "erro" ? (
-                <CircleAlert size={16} className="text-negativo" />
+                <CircleAlert size={18} className="text-v3-erro" />
               ) : (
-                <Info size={16} className="text-ciano" />
+                <Info size={18} className="text-v3-acao" />
               )}
             </span>
-            <p className="min-w-0 flex-1 text-legenda text-texto [overflow-wrap:anywhere]">{n.texto}</p>
+            <p className="m-0 min-w-0 flex-1 py-1.5 v3-legenda text-v3-texto [overflow-wrap:anywhere]">{n.texto}</p>
             <button
               type="button"
-              className="-m-1 shrink-0 rounded-fino p-1 text-texto-3 hover:text-texto"
+              className="grid size-11 shrink-0 place-items-center rounded-[10px] text-v3-texto-3 hover:text-v3-texto sm:size-9"
               aria-label="Fechar notificação"
               onClick={() => fechar(n.id)}
             >
-              <X size={14} aria-hidden="true" />
+              <X size={16} aria-hidden="true" />
             </button>
           </div>
         ))}

@@ -77,7 +77,7 @@ const ESTRELAS = {
 
 /**
  * A estrela da Iris. Até 24 px a estrela mínima sai (viraria um ponto borrado). As cores vêm de --iris-marca-1..3
- * (v4.css): mais claras no tema escuro, para o roxo não sumir no fundo.
+ * (tokens.css): mais claras no tema escuro, para o roxo não sumir no fundo.
  */
 export function EstrelaIris({ tamanho = 24, className = "" }: { tamanho?: number; className?: string }) {
   const id = useId().replace(/:/g, "");

@@ -39,7 +39,7 @@ export function LinhaDeInvestigacao({ item, aoRemover }: { item: ItemInvestigaca
   return (
     <li className="flex items-start gap-3 py-5">
       <div className="flex min-w-0 flex-1 flex-col gap-2">
-        <Link to={item.para} className="v3-abre v3-subtitulo text-v3-texto [overflow-wrap:anywhere]">
+        <Link to={item.para} className="v3-abre v3-subtitulo [overflow-wrap:anywhere]">
           {item.titulo}
         </Link>
         {item.futuros?.length ? (

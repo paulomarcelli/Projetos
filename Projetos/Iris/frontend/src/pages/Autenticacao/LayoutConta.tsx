@@ -1,16 +1,12 @@
 /**
- * Moldura única das telas de conta (design-system-v3.md §15.2, revista na §18.7 da direção v4): entrar, criar conta,
- * recuperar e redefinir senha. Tokens `--color-v3-*` (`.iris-v3`), claro e escuro pelo tema do app.
- *
- * v4 (sobre o trabalho da §15 da Karol): no lugar do `aside` de 600 px, o formulário fica num cartão centrado sobre um
- * fundo de grade fina com pontos de luz (CSS puro, `.v3-fundo-conta`; padrão do 21st.dev login-signup, reescrito). O
- * grafismo "presente e três futuros" continua, agora ao fundo e em baixa opacidade, com a legenda no rodapé.
+ * Moldura única das telas de conta: entrar, criar conta, recuperar e redefinir a senha. O estilo está em conta.css.
+ * - No computador, duas metades: à esquerda, a marca, com o arco do horizonte no pé; à direita, o formulário.
  * - Barra do topo (64 px; 80 no desktop): lockup à esquerda, "← Voltar ao site" à direita, em todos os tamanhos.
  * - Ordem no DOM = ordem visual (M5): a marca e a volta ao site vêm antes do `main` no Tab.
  * - Troca de tela (rev7): o conteúdo do cartão sai (6 px para cima, opacidade e 2 px de desfoque, 140 ms) e o novo
  *   entra (10 px de baixo, 280 ms, curva de saída); com "reduzir movimento", só a opacidade (Motion com
  *   reducedMotion="user"). O foco vai para o h1 novo.
- * - Cartão (rev7): do tablet em diante, superfície com fio e sombra elevada (.v4-cartao-conta, v4.css).
+ * - Cartão: do tablet em diante, superfície com fio e sombra elevada (.v4-cartao-conta). No celular, o formulário fica solto.
  */
 import { ArrowLeft } from "lucide-react";
 import { AnimatePresence, m } from "motion/react";
@@ -23,6 +19,7 @@ import { CAMADAS } from "../../components/landing/conteudo";
 import { ChipEpistemico } from "../../components/v3/primitivos";
 import { MARCA } from "../../config/marca";
 import { ROTAS } from "../../config/rotas";
+import "../../components/autenticacao/conta.css";
 
 const TIPO = { Fato: "fato", Inferência: "inferencia", Hipótese: "hipotese", Limitação: "limitacao" } as const;
 
@@ -115,7 +112,7 @@ export function LayoutConta() {
 
   return (
     <Movimento>
-      <div className="iris-v3 grid min-h-(--tela) bg-v3-fundo text-v3-texto lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
+      <div className="grid min-h-(--tela) lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
         <LadoDaMarca />
 
         <div className="relative flex min-h-(--tela) flex-col">

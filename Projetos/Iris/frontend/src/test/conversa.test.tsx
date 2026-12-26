@@ -4,14 +4,8 @@ import { MemoryRouter, useLocation } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { App } from "../app/App";
 import { ProvedorDeNotificacoes } from "../app/provedores/ProvedorDeNotificacoes";
-import { detectarIntencao, montarComplemento, SUGESTOES } from "../components/analysis/conversa/complementos";
-import { Complemento } from "../components/analysis/conversa/Complemento";
-import { Diagnostico } from "../components/analysis/conversa/resposta/Diagnostico";
-import { Dinamicas } from "../components/analysis/conversa/resposta/Dinamicas";
-import { Monitoramento } from "../components/analysis/conversa/resposta/Monitoramento";
-import { Prospectiva } from "../components/analysis/conversa/resposta/Prospectiva";
-import { ProvedorDoResultado } from "../components/analysis/investigacao/contexto";
-import { montarDiagnostico, montarDinamicas } from "../components/analysis/investigacao/estrutura";
+import { detectarIntencao, montarComplemento } from "../components/analysis/conversa/complementos";
+import { montarDiagnostico } from "../components/analysis/investigacao/estrutura";
 import { INVESTIGACAO_EXEMPLO as r } from "../previa/investigacao-exemplo";
 import { armazenamentoLocal } from "../hooks/useArmazenamentoLocal";
 import { ANO_ATUAL, deduzirAno, deduzirAtores, falaDoFuturo, prazoDoAno, reformular } from "../components/research/consulta/delimitacao";
@@ -25,7 +19,14 @@ afterEach(() => {
 
 describe("perguntas complementares", () => {
   it("reconhece o que a pessoa quer aprofundar", () => {
-    for (const s of SUGESTOES) expect(detectarIntencao(s.texto)).toBe(s.intencao);
+    for (const [pergunta, intencao] of [
+      ["O que acontece com o Brasil?", "brasil"],
+      ["Que interesses estão em jogo?", "interesses"],
+      ["O que poderia alterar os cenários?", "alteracoes"],
+      ["Como chegamos até aqui?", "historia"],
+      ["Quais indicadores acompanhar?", "indicadores"],
+    ])
+      expect(detectarIntencao(pergunta)).toBe(intencao);
     expect(detectarIntencao("E a Rússia, entra nisso?")).toBe("livre");
   });
 
@@ -39,85 +40,17 @@ describe("perguntas complementares", () => {
   });
 });
 
-describe("resposta da Iris", () => {
-  const comResultado = (ui: React.ReactNode) => render(<ProvedorDoResultado r={r}>{ui}</ProvedorDoResultado>);
-
-  it("diagnóstico: responde à pergunta e diz o que acontece, o problema central, por que importa e as implicações", () => {
-    comResultado(<Diagnostico />);
-    expect(screen.getByRole("heading", { name: "Diagnóstico estratégico" })).toBeInTheDocument();
-    expect(screen.getByText(r.sintese)).toBeInTheDocument();
-    for (const t of ["O que está acontecendo", "Problema estratégico central", "Por que importa", "Implicações para o futuro"])
-      expect(screen.getByText(t)).toBeInTheDocument();
-  });
-
-  it("dinâmicas: narrativa única, sem seções separadas de atores ou fatores", () => {
-    comResultado(<Dinamicas />);
-    expect(screen.getByRole("heading", { name: "Dinâmicas geopolíticas" })).toBeInTheDocument();
-    for (const t of ["Atores e interesses", "Atores estratégicos", "Fatores em jogo", "Fatores determinantes"])
-      expect(screen.queryByRole("heading", { name: t })).not.toBeInTheDocument();
-    expect(screen.getAllByRole("heading")).toHaveLength(1);
-  });
-
-  it("estrutura montada só com campos do resultado, sem trocar o tipo epistêmico de nenhuma afirmação", () => {
+describe("o presente da análise", () => {
+  it("montado só com campos do resultado, sem trocar o tipo de nenhuma afirmação", () => {
     const d = montarDiagnostico(r);
     const principal = r.incertezas.find((i) => i.id === r.principalIncerteza)!;
     expect(d.relevancia).toEqual(principal.porQue);
     // as implicações vêm das evidências e são leituras do analista (inferência), com a evidência de origem
+    expect(d.implicacoes.length).toBeGreaterThan(0);
     for (const a of d.implicacoes) {
       expect(a.tipo).toBe("inferencia");
       expect(r.evidencias.find((e) => e.id === a.evidencias![0])?.implicacao).toBe(a.texto);
     }
-    // nas dinâmicas, cada afirmação de característica, relação ou estado atual mantém o tipo com que foi declarada
-    const todas = montarDinamicas(r).flatMap((p) => p.afirmacoes);
-    for (const rel of r.relacoes.filter((x) => x.presente)) {
-      const achada = todas.find((a) => a.texto.endsWith(rel.presente!.texto));
-      if (achada) expect(achada.tipo).toBe(rel.presente!.tipo);
-    }
-  });
-
-  it("cenários: o núcleo, com um painel por futuro e tudo o que cada um precisa, sem probabilidade inventada", async () => {
-    const u = userEvent.setup();
-    comResultado(<Prospectiva gerando={false} aoVerNoMapa={() => {}} />);
-    expect(screen.getByText(/não previsões/)).toBeInTheDocument();
-    const abas = screen.getAllByRole("tab");
-    expect(abas).toHaveLength(r.cenarios.length);
-    expect(abas[0]).toHaveAttribute("aria-selected", "true");
-    for (const t of [
-      "Premissas",
-      "Condições para se materializar",
-      "O que favorece",
-      "O que dificulta",
-      "Riscos e incertezas",
-      "O que obrigaria a rever este cenário",
-    ])
-      expect(screen.getByRole("heading", { name: t })).toBeInTheDocument();
-    expect(screen.getByText("Probabilidade").parentElement).toHaveTextContent(/não há método nem dados/);
-    await u.click(abas[2]);
-    expect(abas[2]).toHaveAttribute("aria-selected", "true");
-    expect(screen.getByRole("article", { name: new RegExp(r.cenarios[2].nome) })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Comparação das trajetórias" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Premissas e variáveis críticas" })).toBeInTheDocument();
-  });
-
-  it("enquanto os cenários são gerados, mostra o lugar deles, sem conteúdo inventado", () => {
-    comResultado(<Prospectiva gerando aoVerNoMapa={() => {}} />);
-    expect(screen.getByText("Construindo os cenários prospectivos")).toBeInTheDocument();
-    expect(screen.queryByText(r.cenarios[0].nome)).not.toBeInTheDocument();
-  });
-
-  it("monitoramento: cada sinal diz qual cenário fortalece ou enfraquece e por quê", () => {
-    comResultado(<Monitoramento />);
-    expect(screen.getByRole("heading", { name: "Indicadores e monitoramento" })).toBeInTheDocument();
-    const s = r.sinais[0];
-    expect(screen.getByText(s.sinal)).toBeInTheDocument();
-    expect(screen.getByText(s.leitura)).toBeInTheDocument();
-    expect(screen.getAllByText(/fortalece|enfraquece/).length).toBeGreaterThan(0);
-    expect(screen.getByText(/A revisão automática depende do motor/)).toBeInTheDocument();
-  });
-
-  it("pergunta complementar fora do que o resultado cobre: diz que não foi processada", () => {
-    comResultado(<Complemento intencao="livre" />);
-    expect(screen.getByText(/Esta pergunta não foi processada/)).toBeInTheDocument();
   });
 });
 

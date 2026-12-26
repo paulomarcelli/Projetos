@@ -20,7 +20,7 @@ import type { CenarioId } from "../../../types/cenario";
 import type { AfirmacaoDaResposta, ContextoDoTurno, Conversa, Etapa, Turno } from "../../../types/conversa";
 import type { ResultadoDeInvestigacao } from "../../../types/investigacao";
 import { MarcaDaPlataforma } from "../../common/Marca";
-import { BotaoTema } from "../../common/SeletorTema";
+import { BotaoTema } from "../../common/BotaoTema";
 import { CaixaDePergunta } from "../../v3/CaixaDePergunta";
 import { ChipEpistemico, COR_CENARIO, LetraCenario } from "../../v3/primitivos";
 import { VerEvidencia } from "./pecas";
@@ -176,7 +176,7 @@ function CartaoDeFuturo({ r, id, compacto = false }: { r: ResultadoDeInvestigaca
       onClick={() => visao?.abrirCenario(id)}
       aria-label={`Cenário ${id}, ${c.nome}: abrir na análise`}
       data-citado={n ?? undefined}
-      className={`hz-cartao-futuro flex h-full flex-col gap-1.5 p-4 text-left ${n ? CLASSE_CITADO : ""}`}
+      className={`flex h-full flex-col gap-1.5 rounded-v3-painel border border-v3-linha bg-v3-superficie p-4 text-left shadow-v3-cartao transition-colors hover:border-v3-linha-forte hover:bg-v3-elevada ${n ? CLASSE_CITADO : ""}`}
     >
       <span className="flex items-center gap-2">
         <LetraCenario id={id} tamanho={22} />

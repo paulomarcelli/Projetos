@@ -10,13 +10,11 @@ não preenche e as escolhas de mapeamento estão em prospective_engine/README.md
 - o que se calcula sobre a análise (`calculo.py`) entra aqui, na conversão: papel das forças,
   tensões de cada futuro, lado dos atores, veredito das opções e conferências do método;
 - campo opcional só aparece quando há o que dizer: uma análise antiga sai sem os novos;
-- `blocos`, `tendencias`, `mecanismos`, `condicoes` e `consequencias` vêm vazios;
-- as posições dos atores (`pos`, `posRetrato`) são esquemáticas: um círculo, na ordem dos atores.
+- `blocos`, `tendencias`, `mecanismos`, `condicoes` e `consequencias` vêm vazios.
 """
 
 from __future__ import annotations
 
-import math
 import re
 from typing import Any
 from urllib.parse import urlsplit
@@ -248,13 +246,6 @@ def _oficial(url: str | None) -> bool:
     return bool(_OFICIAIS.search((urlsplit(url or "").hostname or "").casefold()))
 
 
-def _posicao(i: int, total: int, cx: float, cy: float, rx: float, ry: float) -> dict:
-    if total == 1:
-        return {"x": cx, "y": cy}
-    angulo = -math.pi / 2 + 2 * math.pi * i / total
-    return {"x": round(cx + rx * math.cos(angulo)), "y": round(cy + ry * math.sin(angulo))}
-
-
 class _Conversor:
     def __init__(self, analise: AnaliseProspectiva) -> None:
         self.a = analise
@@ -303,9 +294,8 @@ class _Conversor:
     # ---------------------------------------------------------------- partes
 
     def atores(self) -> list[dict]:
-        atores = self.a.atores
         saida = []
-        for i, ator in enumerate(atores):
+        for ator in self.a.atores:
             implicacoes = {}
             for papel in PAPEIS:
                 c = self._cenario(papel)
@@ -317,8 +307,6 @@ class _Conversor:
                 "curto": ator.nome if len(ator.nome) <= 24 else ator.nome[:23] + "…",
                 "tipo": ator.tipo,
                 "grupo": _grupo(ator.tipo, ator.iso3),
-                "pos": _posicao(i, len(atores), 500, 320, 380, 230),
-                "posRetrato": _posicao(i, len(atores), 300, 430, 230, 340),
                 "papel": ator.papel,
                 "caracteristicas": self.afirmacoes(ator.interesses, f"Ator: {ator.nome}"),
                 "implicacoes": implicacoes,

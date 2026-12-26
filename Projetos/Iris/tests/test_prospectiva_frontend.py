@@ -105,11 +105,9 @@ def test_fato_sempre_aponta_para_evidencia(resultado):
     assert fatos and all(a.get("evidencias") for a in fatos)
 
 
-def test_atores_no_quadro_com_grupo_e_implicacao_por_cenario(resultado):
+def test_atores_com_grupo_e_implicacao_por_cenario(resultado):
     for a in resultado["atores"]:
         assert a["grupo"] in GRUPOS
-        assert 0 <= a["pos"]["x"] <= 1000 and 0 <= a["pos"]["y"] <= 640
-        assert 0 <= a["posRetrato"]["x"] <= 600 and 0 <= a["posRetrato"]["y"] <= 860
         assert set(a["implicacoes"]) == {"A", "B", "C"}
     brasil = next(a for a in resultado["atores"] if a.get("iso") == "BRA")
     assert brasil["grupo"] == "brasil" and brasil["isoNum"] == "076"

@@ -15,6 +15,7 @@ import { useDados } from "../../hooks/useDados";
 import { useMidia } from "../../hooks/useMidia";
 import { listarDocumentos } from "../../services/api";
 import { tituloDoDocumento } from "../../utils/formatadores";
+import "./caixa-de-pergunta.css";
 
 export interface DocumentoAnexado {
   id: string;
@@ -110,7 +111,7 @@ export function CaixaDePergunta({
       )}
       <div
         data-ocupado={ocupado || undefined}
-        className={`v3-composer relative flex min-h-16 w-full items-end gap-1 border border-v3-linha-campo bg-v3-elevada p-[9px] shadow-v3-elevada ${linhas > 1 ? "rounded-[24px]" : "rounded-[32px]"}`}
+        className={`v3-composer relative flex min-h-16 w-full items-end gap-1 border p-[9px] ${linhas > 1 ? "rounded-[24px]" : "rounded-[32px]"}`}
       >
         <span aria-hidden="true" className="v3-feixe" />
         {docs.length > 0 && aoAnexar && (
@@ -140,13 +141,13 @@ export function CaixaDePergunta({
             if (e.key === "Enter" && !e.shiftKey) enviar(e);
           }}
           placeholder={celular && placeholderCelular ? placeholderCelular : placeholder}
-          className={`min-h-11 flex-1 resize-none bg-transparent py-2.5 v3-leitura text-v3-texto outline-none placeholder:text-v3-texto-3 focus-visible:outline-none ${docs.length > 0 && aoAnexar ? "pl-1" : "pl-3"}`}
+          className={`min-h-11 flex-1 resize-none bg-transparent py-2.5 v3-leitura text-v3-texto placeholder:text-v3-texto-3 ${docs.length > 0 && aoAnexar ? "pl-1" : "pl-3"}`}
         />
         <button
           type="submit"
           aria-label="Enviar"
           aria-disabled={vazio}
-          className={`grid size-11 shrink-0 place-items-center rounded-full transition-[background,color,box-shadow] ${vazio ? "bg-v3-recuo text-v3-texto-3" : "hz-enviar"}`}
+          className={`grid size-11 shrink-0 place-items-center rounded-full ${vazio ? "bg-v3-recuo text-v3-texto-3" : "hz-enviar"}`}
         >
           <ArrowUp size={20} strokeWidth={2.25} aria-hidden="true" />
         </button>

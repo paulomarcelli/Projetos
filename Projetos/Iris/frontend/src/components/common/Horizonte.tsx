@@ -9,6 +9,8 @@
  * Decorativo: aria-hidden. A entrada (a luz que nasce) para com "reduzir movimento" e com "Reduzir sempre".
  * Figma: arquivo "Iris · Horizonte (redesign v3, Sofia)", componente "Arco do horizonte".
  */
+import "./horizonte.css";
+
 export function ArcoDoHorizonte({ className = "" }: { className?: string }) {
   return (
     <div aria-hidden="true" className={`hz-arco ${className}`}>

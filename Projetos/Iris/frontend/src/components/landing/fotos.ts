@@ -4,6 +4,8 @@
  * são WebP em três larguras, em public/imagens/landing/ (recortados só por redimensionamento).
  * Nenhuma foto mostra pessoa identificável em destaque.
  */
+import { BASE_PUBLICA } from "../../config/env";
+
 export interface Foto {
   arquivo: string;
   larguras: number[];
@@ -17,7 +19,7 @@ export interface Foto {
   pagina: string;
 }
 
-const base = `${import.meta.env.BASE_URL}imagens/landing/`;
+const base = `${BASE_PUBLICA}imagens/landing/`;
 export const srcDe = (f: Foto, w: number) => `${base}${f.arquivo}-${w}.webp`;
 export const srcsetDe = (f: Foto) => f.larguras.map((w) => `${srcDe(f, w)} ${w}w`).join(", ");
 

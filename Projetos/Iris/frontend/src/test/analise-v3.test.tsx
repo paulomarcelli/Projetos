@@ -1,21 +1,20 @@
 /**
  * Análise v3/v4: a leitura contínua (Entender → Futuros → Fundamentos numa só rolagem, sem tablist), o método
- * prospectivo, a exploração do cenário, a conversa à direita (desktop) ou em aba (celular) e os escopos que protegem o
- * mapa e a landing.
+ * prospectivo, a exploração do cenário e a conversa à direita (desktop) ou em aba (celular).
  */
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import fs from "node:fs";
-import path from "node:path";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ProvedorDeNotificacoes } from "../app/provedores/ProvedorDeNotificacoes";
 import { LayoutDoApp } from "../components/layout/LayoutDoApp";
+import { ProvedorDoResultado } from "../components/analysis/investigacao/contexto";
 import { AnaliseDaInvestigacao } from "../components/analysis/v3/AnaliseDaInvestigacao";
 import { ExploracaoDoCenario } from "../components/analysis/v3/ExploracaoDoCenario";
 import { atoresNoCenario, cenarioDeReferencia, cenariosAlternativos, geradoPor, mudancasPorDimensao, papelDoCenario } from "../components/analysis/v3/prospectiva";
 import { respostaCompacta } from "../components/analysis/v3/respostaDoChat";
 import { etapasDoProgresso } from "../components/analysis/v3/ConversaDaInvestigacao";
+import { ParadaFundamentos } from "../components/analysis/v3/ParadaFundamentos";
 import { PainelMetodo } from "../components/analysis/v3/pecas";
 import { armazenamentoLocal } from "../hooks/useArmazenamentoLocal";
 import { INVESTIGACAO_EXEMPLO as r } from "../previa/investigacao-exemplo";
@@ -162,6 +161,34 @@ describe("leitura contínua (v4: sem barra de paradas)", () => {
     expect(outra.container.querySelector("#fund-sistema details")).toHaveAttribute("open");
     // o mapa detalhado antigo saiu de Fundamentos (06/12): o painel tem só o mapa novo
     expect(outra.container.querySelector("#fund-sistema [data-mapa-protegido]")).toBeNull();
+  });
+
+  it("as notícias da semana ficam junto das fontes, com link, e a tela diz que nenhuma afirmação se apoia nelas; sem notícias, nada aparece", () => {
+    const { unmount } = render(
+      <MemoryRouter>
+        <ProvedorDoResultado r={motor}>
+          <ParadaFundamentos inicial="referencias" />
+        </ProvedorDoResultado>
+      </MemoryRouter>,
+    );
+    const noticias = screen.getByRole("region", { name: "Notícias da semana" });
+    expect(noticias).toHaveTextContent("Lidas como contexto quando a análise foi feita. Nenhuma afirmação se apoia nelas.");
+    const [primeira, semData] = within(noticias).getAllByRole("listitem");
+    expect(within(primeira).getByRole("link", { name: /China e Brasil marcam reunião/ })).toHaveAttribute("href", "https://agencia-c.example/31");
+    expect(primeira).toHaveTextContent("agencia-c.example · 4 dez. 2026");
+    // sem data, só o veículo: nada de separador solto
+    expect(semData).toHaveTextContent(/jornal-b\.example$/);
+    // elas não entram na numeração das fontes citadas
+    expect(within(screen.getByRole("region", { name: "Fontes" })).queryByText(/marcam reunião/)).not.toBeInTheDocument();
+    unmount();
+    render(
+      <MemoryRouter>
+        <ProvedorDoResultado r={r}>
+          <ParadaFundamentos inicial="referencias" />
+        </ProvedorDoResultado>
+      </MemoryRouter>,
+    );
+    expect(screen.queryByRole("region", { name: "Notícias da semana" })).not.toBeInTheDocument();
   });
 
   it("os títulos descem um nível por vez (quem navega por títulos não cai num buraco)", async () => {
@@ -371,46 +398,6 @@ describe("exploração do cenário (camadas 2 e 3)", () => {
     expect(screen.getByText("Ator · Cenário C")).toBeInTheDocument();
     expect(screen.getByText(`“${ator.nome}”`)).toBeInTheDocument();
     expect(screen.getByRole("textbox", { name: "Pergunta para a Iris" })).toHaveAttribute("placeholder", "Pergunte sobre o cenário C…");
-  });
-});
-
-describe("escopos protegidos", () => {
-  const css = (f: string) => fs.readFileSync(path.resolve(__dirname, "../styles", f), "utf8");
-
-  it("os tokens v3 só existem dentro de .iris-v3; nenhum token antigo muda em :root", () => {
-    const v3 = css("v3.css");
-    // nenhuma regra de :root redefine token antigo (só o modo claro escopado em .iris-v3)
-    expect(v3).not.toMatch(/:root\s*\{[^}]*--color-(abismo|texto|ciano)/);
-    expect(v3).toMatch(/\.iris-v3\s*\{[^}]*--color-v3-fundo:\s*#0f1b24/);
-    // as variáveis antigas continuam com os valores de antes
-    const antigas = css("variaveis.css");
-    expect(antigas).toMatch(/--color-abismo:\s*#080c12/);
-    expect(antigas).toMatch(/--color-ciano:\s*#52c7e8/);
-    expect(antigas).toMatch(/--font-editorial:\s*"Inter Variable"/);
-  });
-
-  it(".escopo-mapa devolve ao mapa os valores antigos, nos dois temas", () => {
-    const v3 = css("v3.css");
-    const escuro = /\.iris-v3 \.escopo-mapa \{([^}]*)\}/.exec(v3)?.[1] ?? "";
-    expect(escuro).toMatch(/--color-abismo:\s*#080c12/);
-    expect(escuro).toMatch(/--color-ciano:\s*#52c7e8/);
-    expect(escuro).toMatch(/--font-editorial:\s*"Inter Variable"/);
-    expect(escuro).not.toMatch(/var\(--color-v3/);
-    const claro = /:root\[data-tema="claro"\] \.iris-v3 \.escopo-mapa \{([^}]*)\}/.exec(v3)?.[1] ?? "";
-    expect(claro).toMatch(/--color-abismo:\s*#f1f3f6/);
-    expect(claro).not.toMatch(/var\(--color-v3/);
-  });
-
-  it("/app/relacoes usa o mapa novo, com os tokens v3 (fora de .escopo-mapa)", () => {
-    const { container } = render(
-      <MemoryRouter initialEntries={["/app/relacoes"]}>
-        <LayoutDoApp>
-          <p>conteúdo do mapa</p>
-        </LayoutDoApp>
-      </MemoryRouter>,
-    );
-    expect(screen.getByText("conteúdo do mapa").closest(".escopo-mapa")).toBeNull();
-    expect(container.querySelector(".iris-v3")).not.toBeNull();
   });
 });
 

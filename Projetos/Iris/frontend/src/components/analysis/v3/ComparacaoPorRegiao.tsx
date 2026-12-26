@@ -10,6 +10,7 @@ import { COR_CENARIO, LetraCenario, TituloDeBloco } from "../../v3/primitivos";
 import { useResultado } from "../investigacao/contexto";
 import { Expansivel } from "./pecas";
 import { cenarioDeReferencia, cenariosAlternativos, regioesComparaveis } from "./prospectiva";
+import "./analise.css";
 
 export function ComparacaoPorRegiao() {
   const { r } = useResultado();

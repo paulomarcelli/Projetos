@@ -1,14 +1,16 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { Epistemico } from "../components/common/Epistemico";
 import { ParticleTitle } from "../components/ui/particle-title";
 import { ProvedorDeNotificacoes } from "../app/provedores/ProvedorDeNotificacoes";
-import { AlternarTema, SeletorTamanhoTexto, SeletorTema, SeletorTemaSegmentado } from "../components/common/SeletorTema";
+import { BotaoTema } from "../components/common/BotaoTema";
+import { ORDEM_DOS_TIPOS, SENTIDO_DO_TIPO } from "../components/relations/motor/rede";
 import { PainelBase } from "../components/research/base-cientifica/PainelBase";
-import { SeloStatus } from "../components/research/base-cientifica/StatusDocumento";
+import { ChipEpistemico, SENTIDO_DO_ESTATUTO } from "../components/v3/primitivos";
+import { PaginaSistemaDeDesign } from "../pages/SistemaDeDesign/PaginaSistemaDeDesign";
+import { escolherTema } from "../store/preferencias";
 
 function comApp(no: ReactNode) {
   return render(
@@ -21,21 +23,15 @@ function comApp(no: ReactNode) {
 beforeEach(() => window.localStorage.clear());
 afterEach(() => vi.unstubAllGlobals());
 
-describe("linguagem epistêmica", () => {
-  it("mostra rótulo em texto (não só cor) e explica o tipo", () => {
-    render(<Epistemico tipo="hipotese" />);
-    const el = screen.getByText("Hipótese");
-    expect(el.closest("span[title]")?.getAttribute("title")).toMatch(/Proposição a investigar/);
-  });
-
-  it("estado do documento tem texto acessível", () => {
-    render(<SeloStatus status="failed" />);
-    expect(screen.getByText("Falhou")).toBeInTheDocument();
+describe("o que cada frase é", () => {
+  it("o selo diz em palavra (não só em cor) e explica o que ela quer dizer", () => {
+    for (const [tipo, rotulo] of [["fato", "Fato"], ["inferencia", "Inferência"], ["hipotese", "Hipótese"], ["limitacao", "Limitação"]] as const) {
+      const { unmount } = render(<ChipEpistemico tipo={tipo} />);
+      expect(screen.getByText(rotulo)).toHaveAttribute("title", SENTIDO_DO_ESTATUTO[tipo]);
+      unmount();
+    }
   });
 });
-
-// "nova investigação": a Nova investigação conversacional (v3) está em conversa.test.tsx (pergunta curta recusada,
-// rascunho a cada resposta, listado em Minhas investigações, e o aviso de que o motor não processa a pergunta).
 
 describe("base científica", () => {
   it("conta o que a API devolve, sem somar o que não conhece", async () => {
@@ -81,63 +77,34 @@ describe("base científica", () => {
   });
 });
 
-describe("tema de cor", () => {
-  it("o seletor aplica o tema claro no documento, guarda a escolha e volta ao escuro", async () => {
-    const u = userEvent.setup();
-    render(<SeletorTema />);
-    await u.click(screen.getByRole("radio", { name: "Claro" }));
+describe("botão de tema da barra", () => {
+  afterEach(() => escolherTema("escuro"));
+
+  it("troca o tema na hora, guarda a escolha e o nome do botão diz o que o próximo clique faz", async () => {
+    render(<BotaoTema />);
+    await userEvent.click(screen.getByRole("button", { name: "Usar tema claro" }));
     expect(document.documentElement.dataset.tema).toBe("claro");
     expect(window.localStorage.getItem("iris:tema")).toBe("claro");
-    await u.click(screen.getByRole("radio", { name: "Escuro" }));
+    await userEvent.click(screen.getByRole("button", { name: "Usar tema escuro" }));
     expect(document.documentElement.dataset.tema).toBeUndefined();
-    expect(screen.getByRole("radio", { name: "Escuro" })).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByRole("button", { name: "Usar tema claro" })).toBeInTheDocument();
   });
 
-  it("o botão do menu e o seletor das Configurações compartilham o mesmo estado", async () => {
-    const u = userEvent.setup();
-    render(
-      <>
-        <AlternarTema />
-        <SeletorTema />
-      </>,
-    );
-    await u.click(screen.getByRole("radio", { name: "Escuro" }));
-    await u.click(screen.getByRole("button", { name: "Usar tema claro" }));
-    // Sem recarregar, o seletor já mostra a escolha feita no outro controle.
-    expect(screen.getByRole("radio", { name: "Claro" })).toHaveAttribute("aria-checked", "true");
+  it("acompanha a escolha feita em outro lugar (Configurações), sem recarregar", () => {
+    render(<BotaoTema />);
+    act(() => escolherTema("claro"));
     expect(screen.getByRole("button", { name: "Usar tema escuro" })).toBeInTheDocument();
   });
 });
 
-describe("tema no pé do menu", () => {
-  it("o controle segmentado mostra o tema em uso e troca pelo clique e pelas setas", async () => {
-    const u = userEvent.setup();
-    render(<SeletorTemaSegmentado />);
-    const grupo = screen.getByRole("radiogroup", { name: "Tema de cor" });
-    expect(grupo.querySelectorAll('[role="radio"]')).toHaveLength(2);
-    await u.click(screen.getByRole("radio", { name: "Claro" }));
-    expect(document.documentElement.dataset.tema).toBe("claro");
-    expect(screen.getByRole("radio", { name: "Claro" })).toHaveAttribute("aria-checked", "true");
-    await u.keyboard("{ArrowLeft}");
-    expect(screen.getByRole("radio", { name: "Escuro" })).toHaveAttribute("aria-checked", "true");
-    expect(document.documentElement.dataset.tema).toBeUndefined();
-  });
-});
-
-describe("tamanho do texto", () => {
-  it("aplica na hora, guarda a escolha e funciona pelas setas do teclado", async () => {
-    const u = userEvent.setup();
-    render(<SeletorTamanhoTexto />);
-    await u.click(screen.getByRole("radio", { name: /Confortável/ }));
-    expect(document.documentElement.dataset.texto).toBe("confortavel");
-    expect(window.localStorage.getItem("iris:texto")).toBe("confortavel");
-    // Grupo de rádio: a seta move e aplica.
-    await u.keyboard("{ArrowRight}");
-    expect(screen.getByRole("radio", { name: /Ampliada/ })).toHaveAttribute("aria-checked", "true");
-    expect(screen.getByRole("radio", { name: /Ampliada/ })).toHaveFocus();
-    expect(document.documentElement.dataset.texto).toBe("ampliada");
-    await u.click(screen.getByRole("radio", { name: /Padrão/ }));
-    expect(document.documentElement.dataset.texto).toBeUndefined();
+describe("Sistema de design", () => {
+  it("mostra as peças em uso: os três cenários, os tipos de frase e o significado de cada relação do mapa", () => {
+    comApp(<PaginaSistemaDeDesign />);
+    expect(screen.getByRole("heading", { level: 1, name: "Sistema de design" })).toBeInTheDocument();
+    expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual(["Cores", "Texto", "O que cada frase é", "Relações entre atores", "Peças"]);
+    for (const nome of ["Continuidade", "Transformação", "Ruptura"]) expect(screen.getByText(nome)).toBeInTheDocument();
+    expect(screen.getByText(SENTIDO_DO_ESTATUTO.hipotese)).toBeInTheDocument();
+    for (const t of ORDEM_DOS_TIPOS) expect(screen.getByText(SENTIDO_DO_TIPO[t])).toBeInTheDocument();
   });
 });
 

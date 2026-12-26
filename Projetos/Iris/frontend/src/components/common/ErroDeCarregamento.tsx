@@ -1,20 +1,18 @@
-import { CircleAlert, RotateCw } from "lucide-react";
+import { RotateCw } from "lucide-react";
 import type { ErroApi } from "../../services/api";
+import { AvisoV3 } from "../v3/primitivos";
 
+/** O que não carregou, por quê, e o botão para tentar de novo. O mesmo aviso de erro do resto da Iris. */
 export function ErroDeCarregamento({ erro, aoTentarDeNovo }: { erro: ErroApi; aoTentarDeNovo?: () => void }) {
   return (
-    <div role="alert" className="flex flex-col items-start gap-3 rounded-padrao border border-negativo/30 bg-negativo-suave p-4">
-      <p className="flex items-center gap-2 text-corpo text-texto">
-        <CircleAlert size={16} className="shrink-0 text-negativo" aria-hidden="true" />
-        {erro.status === 0 ? "API indisponível" : "Não foi possível carregar"}
-      </p>
-      <p className="max-w-[60ch] text-legenda text-texto-2">{erro.message}</p>
+    <AvisoV3 tipo="erro" titulo={erro.status === 0 ? "API indisponível" : "Não foi possível carregar"}>
+      <p className="m-0 max-w-[60ch]">{erro.message}</p>
       {aoTentarDeNovo && (
-        <button type="button" className="botao botao-secundario botao-pequeno" onClick={aoTentarDeNovo}>
+        <button type="button" className="mt-3 v3-botao v3-botao-secundario v3-botao-pequeno" onClick={aoTentarDeNovo}>
           <RotateCw size={14} aria-hidden="true" />
           Tentar de novo
         </button>
       )}
-    </div>
+    </AvisoV3>
   );
 }

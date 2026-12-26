@@ -208,15 +208,6 @@ describe("sidebar v3", () => {
     armazenamentoLocal.gravar(armazenamentoLocal.chaves.rascunhos, []);
   });
 
-  // v4 (04/12/2026): o Paulo liberou a landing e pediu o redesign nos tokens v3 (§17/§18.8): ela também é .iris-v3.
-  it("a plataforma e a landing recebem a classe .iris-v3", () => {
-    const { container, unmount } = em("/app/ajuda");
-    expect(container.querySelector(".iris-v3")).not.toBeNull();
-    unmount();
-    const landing = em("/");
-    expect(landing.container.querySelector(".iris-v3")).not.toBeNull();
-  });
-
   it("a marca da plataforma e a da landing são a estrela em gradiente com o nome em texto (Horizonte)", () => {
     const { unmount } = em("/app/ajuda");
     const menu = screen.getByRole("navigation", { name: "Menu lateral" });

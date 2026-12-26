@@ -299,9 +299,9 @@ export function ModulosDoCenario({ id, nivel = 1 }: { id: CenarioId; nivel?: Niv
               <Nome tabIndex={nivel === 1 ? -1 : undefined} data-titulo-cenario={nivel === 1 ? "" : undefined} className="m-0 hz-titulo-secao text-v3-texto outline-none">
                 <span className="sr-only">Cenário {c.id} ·</span> {c.nome}
               </Nome>
-              <p className="m-0 max-w-[var(--v4-leitura,68ch)] v3-leitura text-v3-texto">{c.sintese}</p>
+              <p className="m-0 max-w-leitura v3-leitura text-v3-texto">{c.sintese}</p>
               {c.plausibilidade && (
-                <p className="m-0 max-w-[var(--v4-leitura,68ch)] v3-legenda text-v3-texto-2">
+                <p className="m-0 max-w-leitura v3-legenda text-v3-texto-2">
                   <span className="font-medium text-v3-texto">Plausibilidade: {c.plausibilidade.nivel}.</span> {c.plausibilidade.justificativa}
                 </p>
               )}
@@ -334,7 +334,7 @@ export function ModulosDoCenario({ id, nivel = 1 }: { id: CenarioId; nivel?: Niv
           <Bloco nivel={nivel} titulo="Por que uma coisa leva à outra" apoio={c.mecanismos.every((m) => m.tipo === "inferencia") ? "São inferências da análise." : undefined}>
             <ul className="m-0 flex list-none flex-col gap-3.5 p-0">
               {c.mecanismos.map((m) => (
-                <li key={m.mecanismo} className="flex max-w-[var(--v4-leitura,68ch)] flex-col items-start">
+                <li key={m.mecanismo} className="flex max-w-leitura flex-col items-start">
                   <span className="v3-corpo text-v3-texto">{m.consequencia}</span>
                   <span className="v3-legenda text-v3-texto-2">
                     {m.condicao} <ArrowRight size={13} aria-label="leva a" className="mx-0.5 inline align-[-1px]" /> {m.mecanismo}
@@ -382,7 +382,7 @@ export function ModulosDoCenario({ id, nivel = 1 }: { id: CenarioId; nivel?: Niv
       {(c.premissaChave || c.premissas.length > 0 || c.tensoes) && (
         <Parte id={p("premissas")} nivel={nivel} titulo="Do que depende" apoio="O que este futuro supõe. São hipóteses.">
           {c.premissaChave && (
-            <div className="flex max-w-[var(--v4-leitura,68ch)] flex-col gap-1" data-premissa-chave>
+            <div className="flex max-w-leitura flex-col gap-1" data-premissa-chave>
               <p className="m-0 v3-legenda font-medium text-v3-texto-3">Premissa-chave</p>
               <p className="m-0 v3-subtitulo text-v3-texto">{c.premissaChave.texto}</p>
               <p className="m-0 v3-corpo text-v3-texto-2">
@@ -442,7 +442,7 @@ export function ModulosDoCenario({ id, nivel = 1 }: { id: CenarioId; nivel?: Niv
           ))}
         </Par>
         {c.limitacoes.length > 0 && (
-          <div className="flex max-w-[var(--v4-leitura,68ch)] flex-col gap-1 v3-legenda text-v3-texto-2">
+          <div className="flex max-w-leitura flex-col gap-1 v3-legenda text-v3-texto-2">
             <p className="m-0 font-medium text-v3-texto">Limites deste cenário</p>
             {c.limitacoes.map((l) => (
               <p key={l} className="m-0">

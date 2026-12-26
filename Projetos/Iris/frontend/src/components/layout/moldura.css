@@ -1,0 +1,59 @@
+/* A moldura do app (LayoutDoApp.tsx): o menu, a barra do topo e a coluna de conteúdo. */
+
+/* o menu e a coluna mudam de largura juntos */
+.v3-transicao-largura {
+  transition:
+    width 240ms var(--ease-gaveta),
+    padding 240ms var(--ease-gaveta);
+}
+
+/* ------------------------------------------------------------------ a barra do topo
+   É a única superfície com desfoque: a página passa por baixo dela. A trilha começa na mesma linha vertical do conteúdo. */
+.hz-topo {
+  padding-left: max(1rem, env(safe-area-inset-left));
+  padding-right: max(1rem, env(safe-area-inset-right));
+  background: color-mix(in srgb, var(--color-v3-fundo) 86%, transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  backdrop-filter: blur(18px) saturate(140%);
+}
+
+/* ------------------------------------------------------------------ a coluna de conteúdo
+   Uma coluna de leitura de 1200 px; quem precisa de espaço (mapa, linha do tempo) marca um descendente com
+   data-largura="ampla" e a coluna se abre, centrada, até 1600 px. O :has dispensa estado no React para isso. */
+.coluna-pagina {
+  /* o vão de cima e de baixo da coluna (ConteudoPrincipal.tsx): a tela que ocupa a janela inteira o desconta */
+  --respiro: 5.75rem;
+  max-width: var(--container-editorial);
+  transition: max-width var(--duracao-media) var(--ease-saida);
+}
+.coluna-pagina:has([data-largura="ampla"]) {
+  max-width: var(--container-ampla);
+}
+@media (min-width: 768px) {
+  .coluna-pagina {
+    --respiro: 6.25rem;
+  }
+}
+@media (min-width: 1024px) {
+  .coluna-pagina {
+    --respiro: 6.5rem;
+  }
+  .hz-topo {
+    padding-inline: max(3rem, calc((100% - var(--container-editorial)) / 2 + 2rem));
+  }
+  :has(> .hz-topo):has([data-largura="ampla"]) > .hz-topo {
+    padding-inline: max(3rem, calc((100% - var(--container-ampla)) / 2 + 2rem));
+  }
+}
+/* monitor grande: a coluna ampla cresce com a tela, em vez de parar nos 1600 px e deixar um vazio dos dois lados */
+@media (min-width: 2100px) {
+  :root {
+    --container-ampla: min(78vw, 125rem);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .coluna-pagina,
+  .v3-transicao-largura {
+    transition: none;
+  }
+}

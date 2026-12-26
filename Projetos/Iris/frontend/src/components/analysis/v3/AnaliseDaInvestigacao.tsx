@@ -152,7 +152,7 @@ function Divisor({ pct, container }: { pct: number; container: RefObject<HTMLDiv
         (e.target as HTMLElement).releasePointerCapture?.(e.pointerId);
         ajustarConversa(pct);
       }}
-      className="v3-divisor group relative -mx-2 flex w-4 shrink-0 cursor-col-resize items-center justify-center touch-none print:hidden"
+      className="group relative -mx-2 flex w-4 shrink-0 cursor-col-resize items-center justify-center touch-none focus-visible:-outline-offset-2 print:hidden"
     >
       <span aria-hidden="true" className="absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-v3-linha group-hover:bg-v3-linha-campo" />
       <span aria-hidden="true" className="relative h-9 w-1.5 rounded-full border border-v3-linha-forte bg-v3-elevada group-hover:border-v3-texto-3" />
@@ -180,7 +180,7 @@ function ControleDaArea({ aba, aoTrocar, analisePronta, preparando, novidade }: 
   };
   const trilho = useIndicadorDeslizante<HTMLDivElement>(aba);
   return (
-    <div ref={trilho} role="tablist" aria-label="Área de trabalho" className="v3-segmentado-area hz-trilho grid min-w-0 flex-1 grid-cols-2">
+    <div ref={trilho} role="tablist" aria-label="Área de trabalho" className="v3-segmentado-area grid min-w-0 flex-1 grid-cols-2">
       <IndicadorDeslizante />
       {abas.map((a, i) => {
         const sel = a.id === aba;
@@ -196,7 +196,7 @@ function ControleDaArea({ aba, aoTrocar, analisePronta, preparando, novidade }: 
             tabIndex={sel ? 0 : -1}
             onClick={() => aoTrocar(a.id)}
             onKeyDown={(e) => teclado(e, i)}
-            className="relative flex min-h-11 items-center justify-center gap-2 rounded-[10px] px-3 v3-legenda font-semibold"
+            className="relative flex min-h-11 items-center justify-center gap-2 px-3 v3-legenda font-semibold"
           >
             {a.icone}
             {a.nome}

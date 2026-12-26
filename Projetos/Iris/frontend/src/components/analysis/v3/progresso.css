@@ -1,0 +1,95 @@
+/* As etapas da análise enquanto ela é criada (progresso.tsx). Só a etapa em andamento se move. */
+
+/* o brilho da IA atravessa o nome da etapa que está rodando */
+.v3-brilho-texto {
+  background: linear-gradient(
+    90deg,
+    var(--color-v3-texto-2) 0%,
+    var(--color-v3-texto-2) 35%,
+    var(--hz-ia-1) 45%,
+    var(--hz-ia-2) 50%,
+    var(--hz-ia-3) 55%,
+    var(--color-v3-texto-2) 65%,
+    var(--color-v3-texto-2) 100%
+  );
+  background-size: 250% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: v3-brilho 2.2s linear infinite;
+}
+@keyframes v3-brilho {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -150% 0;
+  }
+}
+
+/* a linha que liga as etapas da lista */
+.v3-trilho > li::before {
+  content: "";
+  position: absolute;
+  left: 11.5px;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--color-v3-linha-forte);
+}
+.v3-trilho > li:first-child::before {
+  top: 50%;
+}
+.v3-trilho > li:last-child::before {
+  bottom: 50%;
+}
+.v3-trilho > li:only-child::before {
+  display: none;
+}
+
+/* o pontilhado entre as etapas lado a lado; o ponto corre só para a que está em andamento */
+.v3-fio-pipeline {
+  position: absolute;
+  top: 50%;
+  left: -6px;
+  width: 12px;
+  height: 0;
+  border-top: 2px dotted var(--color-v3-linha-campo);
+}
+.v3-fio-ativo {
+  border-top-color: var(--hz-ia-2);
+}
+.v3-fio-ativo::after {
+  content: "";
+  position: absolute;
+  top: -4px;
+  left: 0;
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--color-v3-acao);
+  animation: v3-corre 1.2s ease-in-out infinite;
+}
+@keyframes v3-corre {
+  from {
+    transform: translateX(-2px);
+    opacity: 0.2;
+  }
+  50% {
+    opacity: 1;
+  }
+  to {
+    transform: translateX(8px);
+    opacity: 0.2;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .v3-brilho-texto {
+    animation: none;
+    background: none;
+    color: inherit;
+  }
+  .v3-fio-ativo::after {
+    animation: none;
+  }
+}

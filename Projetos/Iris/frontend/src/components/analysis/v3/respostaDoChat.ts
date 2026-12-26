@@ -7,9 +7,8 @@ import type { CenarioId } from "../../../types/cenario";
 import type { ContextoDoTurno, Intencao } from "../../../types/conversa";
 import type { ResultadoDeInvestigacao } from "../../../types/investigacao";
 import { montarComplemento } from "../conversa/complementos";
-import type { FocoDoChat } from "./chatContexto";
 import type { Alvo } from "./visao";
-import { implicacaoDoAtor, type Parada } from "./prospectiva";
+import { implicacaoDoAtor } from "./prospectiva";
 
 export interface RespostaCompacta {
   abertura: string;
@@ -124,19 +123,6 @@ function respostaLivre(r: ResultadoDeInvestigacao, foco: ContextoDoTurno | undef
   };
 }
 
-/** Sugestões que a demonstração reconhece (conversa/complementos.ts), na voz do contexto. */
-export function sugestoesDoContexto(contexto: FocoDoChat | null): string[] {
-  // Sempre prospectivas: o que faria um futuro ganhar força, que sinal o antecipa, quem o move.
-  if (contexto?.cenario || contexto?.tipo === "cenario")
-    return [
-      contexto.cenario ? `O que faria o cenário ${contexto.cenario} ficar mais plausível?` : "O que faria este cenário ficar mais plausível?",
-      "Que sinal antecipa a ruptura?",
-      "Quais interesses movem os atores deste cenário?",
-      "Como este cenário afeta o Brasil?",
-    ];
-  return ["Que sinal antecipa a ruptura?", "O que faria um cenário alternativo ficar mais plausível?", "Quais atores têm interesse em cada futuro?", "Como os futuros afetam o Brasil?"];
-}
-
 // ------------------------------------------------------------------ referências [n] (spec v3 §14.4)
 
 /**
@@ -170,22 +156,4 @@ export function alvosDaResposta(r: ResultadoDeInvestigacao, intencao: Intencao, 
     default:
       return [];
   }
-}
-
-/** Sugestões prospectivas que mudam com a parada aberta no painel (spec v3 §14.4, item 5). Todas são reconhecidas pela
- *  demonstração (conversa/complementos.ts). */
-export function sugestoesDaParada(r: ResultadoDeInvestigacao | null, parada: Parada, cenario: CenarioId | null): string[] {
-  const c = cenario && r ? r.cenarios.find((x) => x.id === cenario) : undefined;
-  if (c) return [`O que impediria ${c.nome.charAt(0).toLowerCase()}${c.nome.slice(1)}?`, `Que sinal antecipa ${c.id}?`];
-  if (parada === "futuros") {
-    // A referência vem do dado (o tendencial), nunca da letra; sem ela, compara os dois primeiros cenários.
-    const ref = r?.cenarios.find((x) => x.arquetipo === "Continuidade");
-    const ids = r ? r.cenarios.map((x) => x.id) : [];
-    const base = ref?.id ?? ids[0];
-    const outros = ids.filter((x) => x !== base);
-    if (!base || !outros.length) return ["Que sinal aparece primeiro?", "O que decide o rumo?"];
-    return [`O que separa ${base} de ${outros[0]}?`, "Que sinal aparece primeiro?", `O que tornaria ${outros.at(-1)} menos plausível?`];
-  }
-  if (parada === "fundamentos") return ["Que evidência contraria a referência?", "Quais interesses movem os atores?"];
-  return [`O que mais pode mudar o rumo até ${r?.horizonte.fim ?? "o horizonte"}?`, "Que sinal de hoje favorece cada futuro?"];
 }

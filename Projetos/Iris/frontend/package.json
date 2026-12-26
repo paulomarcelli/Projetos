@@ -9,16 +9,13 @@
     "preview": "vite preview",
     "typecheck": "tsc -b",
     "test": "vitest run",
-    "gerar-regioes": "node scripts/gerar-regioes.mjs",
     "gerar-mapa": "node scripts/gerar-mapa.mjs",
-    "gerar-globo": "node scripts/gerar-globo.mjs",
     "build:previa": "tsc -b && vite build --mode previa"
   },
   "dependencies": {
     "@animate-ui/react": "^2.4.6",
     "@fontsource-variable/inter": "^5.3.0",
     "@fontsource-variable/source-serif-4": "^5.3.1",
-    "@fontsource/ibm-plex-mono": "^5.3.0",
     "d3-geo": "^3.1.1",
     "lucide-react": "^1.62.0",
     "motion": "^14.7.1",

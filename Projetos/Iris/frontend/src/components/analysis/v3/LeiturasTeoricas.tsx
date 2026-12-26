@@ -27,7 +27,7 @@ export function LeiturasTeoricas({ leituras }: { leituras: LeituraTeorica[] }) {
   const { r } = useResultado();
   return (
     <div className="flex flex-col gap-7">
-      <p className="m-0 max-w-[var(--v4-leitura,68ch)] v3-legenda text-v3-texto-2">São interpretações da Iris, sem revisão de especialista. Servem para comparar: nenhuma é a resposta certa.</p>
+      <p className="m-0 max-w-leitura v3-legenda text-v3-texto-2">São interpretações da Iris, sem revisão de especialista. Servem para comparar: nenhuma é a resposta certa.</p>
       <ul className="m-0 flex list-none flex-col gap-9 p-0">
         {leituras.map((l) => {
           const t = TEORIAS[l.teoria];
@@ -38,7 +38,7 @@ export function LeiturasTeoricas({ leituras }: { leituras: LeituraTeorica[] }) {
                 <h4 className="m-0 v3-corpo font-semibold text-v3-texto">{t.nome}</h4>
                 <p className="m-0 v3-legenda text-v3-texto-3">Olha para {t.olha}.</p>
               </div>
-              <div className="flex max-w-[var(--v4-leitura,68ch)] flex-col gap-1.5 v3-legenda text-v3-texto-2">
+              <div className="flex max-w-leitura flex-col gap-1.5 v3-legenda text-v3-texto-2">
                 <p className="m-0 v3-corpo text-v3-texto">{l.leitura}</p>
                 <p className="m-0">
                   <span className="text-v3-texto">Deixa de fora:</span> {l.deixaDeFora}
@@ -65,7 +65,7 @@ export function LeiturasTeoricas({ leituras }: { leituras: LeituraTeorica[] }) {
 
 export function Precedentes({ precedentes }: { precedentes: Precedente[] }) {
   return (
-    <section aria-label="Precedentes históricos" className="flex max-w-[var(--v4-leitura,68ch)] flex-col gap-4">
+    <section aria-label="Precedentes históricos" className="flex max-w-leitura flex-col gap-4">
       <h4 className="m-0 v3-corpo font-semibold text-v3-texto">Já aconteceu algo parecido?</h4>
       {precedentes.length ? (
         <ul className="m-0 flex list-none flex-col gap-7 p-0">

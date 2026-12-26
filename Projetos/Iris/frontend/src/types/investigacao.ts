@@ -1,18 +1,16 @@
 /**
- * Formato do RESULTADO de uma investigação prospectiva. Ainda não há API para isso: o tipo existe
- * para a interface ficar pronta e para a prévia mostrar um exemplo. Quando o motor existir, ele
- * deve devolver exatamente esta estrutura.
+ * Formato do RESULTADO de uma investigação prospectiva: o que o motor devolve (prospective_engine/esquema.py) e o que
+ * o exemplo da prévia imita.
  *
  * Princípio: a rastreabilidade é estrutural. Afirmações apontam para EVIDÊNCIAS; cada evidência
  * aponta para FONTES e declara a interpretação e a implicação prospectiva. Atores, relações,
  * cenários e eventos da linha do tempo usam as mesmas evidências.
  */
 
-import type { TipoEpistemico } from "../components/common/Epistemico";
 import type { Ator } from "./ator";
 import type { Cenario, CenarioId, IncertezaCritica, Variavel, Vista } from "./cenario";
 import type { EventoTempo, Horizonte, Sinal } from "./evento";
-import type { Afirmacao, Evidencia, Fonte } from "./fonte";
+import type { Afirmacao, Evidencia, Fonte, TipoEpistemico } from "./fonte";
 import type { Monitoramento } from "./monitoramento";
 import type { Relacao } from "./relacao";
 
@@ -56,14 +54,12 @@ export interface ConfiancaDaAnalise {
   criterio?: string;
 }
 
-/** Um risco ou uma oportunidade geopolítica, com quem ganha e quem perde (ids de atores). */
+/** Um risco ou uma oportunidade geopolítica. */
 export interface RiscoOuOportunidade {
   texto: string;
   tipo: TipoEpistemico;
   /** Em que cenários vale; ausente = em todos. */
   cenarios?: CenarioId[];
-  beneficiados?: string[];
-  prejudicados?: string[];
   evidencias?: string[];
 }
 
@@ -107,13 +103,6 @@ export interface Curinga {
 export interface Conferencia {
   texto: string;
   ok: boolean;
-}
-
-/** Um parágrafo das dinâmicas geopolíticas: afirmações rastreáveis, na ordem da narrativa. */
-export interface ParagrafoDeDinamica {
-  afirmacoes: Afirmacao[];
-  /** Atores citados no parágrafo (abrem o perfil). */
-  atores?: string[];
 }
 
 /** Notícia da última semana do tema (Fase 7): contexto marcado, não evidência. Só título, lide curto, veículo, data e
@@ -192,17 +181,13 @@ export interface ResultadoDeInvestigacao {
   impactoGeopolitico?: Afirmacao;
   /** Opcional (ainda não fornecido): confiança na análise. Nunca confundir com probabilidade de cenário. */
   confianca?: ConfiancaDaAnalise;
-  /** Opcionais (ainda não fornecidos): riscos e oportunidades, com atores beneficiados e prejudicados. */
+  /** Opcionais (ainda não fornecidos): riscos e oportunidades. */
   riscos?: RiscoOuOportunidade[];
   oportunidades?: RiscoOuOportunidade[];
   /** Opcional (motor prospectiva-4): como as forças mexem umas nas outras. */
   relacoesEntreFatores?: RelacaoEntreFatores[];
-  /** Opcional (ainda não fornecido): contexto histórico em afirmações rastreáveis. */
-  contextoHistorico?: Afirmacao[];
   /** Opcional: escrito pelo motor. Sem ele, montado dos campos abaixo. */
   diagnostico?: Diagnostico;
-  /** Opcional: a análise das dinâmicas como narrativa. Sem ela, montada de atores, relações e fatores. */
-  dinamicas?: ParagrafoDeDinamica[];
   /** Opcional (Fase 7): até 5 notícias recentes do tema, separadas das fontes citadas. */
   noticiasRecentes?: NoticiaRecente[];
   principalIncerteza: string; // id de IncertezaCritica

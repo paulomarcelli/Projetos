@@ -196,7 +196,6 @@ ele. Campo opcional só aparece quando há o que dizer: análise antiga sai sem 
 - `blocos`, `mecanismos`, `consequencias`, `condicoes`, `tendencias` e `dimensoes` vêm vazios;
   `natureza` é "Exploratória" e `profundidade`, "Padrão";
 - `estimativa` nunca vem: não há probabilidade;
-- `pos` e `posRetrato` são esquemáticas (atores num círculo, na ordem); o mapa usa o país do ator;
 - `Fonte.natureza` é `primaria` só quando o domínio é de governo ou de organismo internacional
   (`gov.br`, `europa.eu`, `un.org`…); o resto é `secundaria`. `Fonte.conferencia` é sempre
   `conferido`, porque toda citação foi conferida no texto;

@@ -72,12 +72,6 @@ describe("moldura de conta (§15.2, M5)", () => {
       unmount();
     }
   });
-
-  it("usa os tokens v3 (sem a pílula Cristal nem a foto)", () => {
-    const { container } = conta("/entrar");
-    expect(container.querySelector(".iris-v3")).not.toBeNull();
-    expect(container.innerHTML).not.toMatch(/sip-|plenario/);
-  });
 });
 
 describe("entrar", () => {

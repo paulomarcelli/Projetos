@@ -9,8 +9,6 @@ import { useRef, useState } from "react";
 
 export function MaisDaAnalise({ aoMetodo, aoBrief }: { aoMetodo: () => void; aoBrief: () => void }) {
   const [aberto, setAberto] = useState(false);
-  // o portal entra na moldura .iris-v3, onde os tokens valem
-  const [moldura, setMoldura] = useState<HTMLElement | null>(null);
   const botao = useRef<HTMLButtonElement>(null);
   const escolheu = useRef(false);
   const opcoes: { nome: string; Icone: LucideIcon; faz: () => void }[] = [
@@ -19,17 +17,11 @@ export function MaisDaAnalise({ aoMetodo, aoBrief }: { aoMetodo: () => void; aoB
     { nome: "Imprimir ou salvar em PDF", Icone: Printer, faz: () => window.print() },
   ];
   return (
-    <Popover.Root
-      open={aberto}
-      onOpenChange={(v) => {
-        if (v) setMoldura(document.querySelector<HTMLElement>(".iris-v3"));
-        setAberto(v);
-      }}
-    >
+    <Popover.Root open={aberto} onOpenChange={setAberto}>
       <Popover.Trigger ref={botao} aria-label="Mais opções da análise" className="grid size-11 shrink-0 place-items-center rounded-full text-v3-texto-2 hover:bg-v3-recuo hover:text-v3-texto aria-expanded:bg-v3-recuo print:hidden">
         <Ellipsis size={20} aria-hidden="true" />
       </Popover.Trigger>
-      <Popover.Portal container={moldura}>
+      <Popover.Portal>
         <Popover.Content
           aria-label="Opções da análise"
           align="end"

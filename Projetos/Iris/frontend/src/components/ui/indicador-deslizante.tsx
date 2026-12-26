@@ -7,16 +7,17 @@
  *
  * O que a receita pede e esta versão cumpre:
  * - uma superfície só, que desliza do item anterior para o novo (nunca duas cruzando opacidade);
- * - a mola `spring.selection` (rigidez 300, amortecimento 30), convertida para `linear()` do CSS em horizonte.css;
+ * - a mola `spring.selection` (rigidez 300, amortecimento 30), convertida para `linear()` do CSS em segmentado.css;
  * - os rótulos ficam por cima da superfície (z-index), e o teclado move como o clique;
  * - nada se move ao carregar a página: a primeira medida chega parada, a transição só liga no quadro seguinte;
  * - em repouso, acompanha o controle quando ele muda de tamanho (sem animar);
- * - movimento reduzido: a superfície salta (regra em horizonte.css).
+ * - movimento reduzido: a superfície salta (regra em segmentado.css).
  *
- * Uso: `const ref = useIndicadorDeslizante<HTMLDivElement>(valor)`; o contêiner recebe `ref` e a classe `hz-trilho`, e
- * o primeiro filho é `<IndicadorDeslizante />`. O item marcado é o filho com aria-selected ou aria-checked "true".
+ * Uso: `const ref = useIndicadorDeslizante<HTMLDivElement>(valor)`; o contêiner recebe `ref` e a classe
+ * `v3-segmentado-area`, e o primeiro filho é `<IndicadorDeslizante />`. O item marcado é o filho com aria-selected ou aria-checked "true".
  */
 import { useLayoutEffect, useRef } from "react";
+import "./segmentado.css";
 
 const SELETOR_MARCADO = ':scope > [aria-selected="true"], :scope > [aria-checked="true"]';
 

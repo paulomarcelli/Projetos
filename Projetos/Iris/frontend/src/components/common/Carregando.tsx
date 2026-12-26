@@ -1,5 +1,5 @@
 export function Esqueleto({ className = "" }: { className?: string }) {
-  return <span aria-hidden="true" className={`esqueleto block ${className}`} />;
+  return <span aria-hidden="true" className={`v3-esqueleto block ${className}`} />;
 }
 
 export function LinhasEsqueleto({ linhas = 3 }: { linhas?: number }) {

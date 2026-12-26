@@ -1,0 +1,23 @@
+/* O título de partículas (particle-title.tsx): a altura do texto (até duas linhas) mais uma faixa curta para a poeira. Nunca
+   empurra a caixa de pergunta para baixo. */
+.v4-titulo-particulas {
+  height: 7rem;
+}
+@media (min-width: 768px) {
+  .v4-titulo-particulas {
+    height: 7.5rem;
+  }
+}
+/* sem animação, a palavra de destaque ganha o gradiente da IA */
+.hz-texto-ia {
+  background: var(--hz-ia);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+@media (forced-colors: active) {
+  .hz-texto-ia {
+    background: none;
+    color: CanvasText;
+  }
+}

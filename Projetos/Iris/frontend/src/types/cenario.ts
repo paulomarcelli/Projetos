@@ -1,10 +1,10 @@
 /** Cenários (A, B, C), fatores de mudança e incertezas críticas. */
 
-import type { TipoEpistemico } from "../components/common/Epistemico";
-import type { RegiaoId } from "../components/relations/geo/regioes-def";
-import type { Afirmacao } from "./fonte";
+import type { Afirmacao, TipoEpistemico } from "./fonte";
 
 export type CenarioId = "A" | "B" | "C";
+/** Regiões do mundo que o motor usa para dizer onde uma consequência pesa. */
+export type RegiaoId = "america-norte" | "america-sul" | "europa" | "eurasia" | "mena" | "africa" | "asia-sul" | "asia-pacifico";
 /** O que o mapa e a linha do tempo mostram: o sistema observado ou um cenário. */
 export type Vista = "presente" | CenarioId;
 
@@ -45,8 +45,6 @@ export interface Variavel {
   tendencia?: EstadoDaForca;
   influencia?: NivelOrdinal;
   incerteza?: NivelOrdinal;
-  /** Ids de outras variáveis com que esta se relaciona. */
-  relacionadas?: string[];
   /** Opcional (motor prospectiva-3): onde a força age, nos três níveis de análise de RI. */
   nivel?: NivelDeAnalise;
   /** Opcional (motor prospectiva-4): o papel no sistema, calculado das influências (MICMAC). */

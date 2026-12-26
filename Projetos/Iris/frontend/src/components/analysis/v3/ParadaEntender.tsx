@@ -65,7 +65,7 @@ export function ParadaEntender({ semConversa = false }: { semConversa?: boolean 
       )}
 
       {alertas.length > 0 && (
-        <section aria-labelledby="limites" className="flex max-w-[var(--v4-leitura,68ch)] flex-col gap-1 v3-legenda text-v3-texto-2">
+        <section aria-labelledby="limites" className="flex max-w-leitura flex-col gap-1 v3-legenda text-v3-texto-2">
           <h3 id="limites" className="m-0 v3-legenda font-medium text-v3-texto">
             Limites desta análise
           </h3>
@@ -123,7 +123,7 @@ function ConjunturaEAtores() {
         Conjuntura e atores
       </TituloDeBloco>
       {contexto.length > 0 && (
-        <div className="flex max-w-[var(--v4-leitura,68ch)] flex-col items-start gap-1">
+        <div className="flex max-w-leitura flex-col items-start gap-1">
           <p className="m-0 v3-leitura text-v3-texto">{contexto.map((a) => a.texto).join(" ")}</p>
           {fontes.length > 0 && <VerEvidencia evidencias={fontes} />}
         </div>

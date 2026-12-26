@@ -6,20 +6,21 @@
  *   - `ListaDeEtapas`: a lista vertical ligada por um trilho (o que foi feito, o que está em andamento, o que falta);
  *   - `PipelineDoMetodo`: as 5 etapas em nós ligados por um fio pontilhado, com um ponto que corre só na etapa em
  *     andamento (referência 21st.dev ai-agent-pipeline). Fica no lugar da análise enquanto ela não existe.
- * O ponto que corre e o brilho do texto param com prefers-reduced-motion (v3.css).
+ * O ponto que corre e o brilho do texto param com "reduzir movimento" (progresso.css).
  */
 import { Check, ChevronDown, Loader2, Sparkles, X } from "lucide-react";
 import { useId, useState } from "react";
 import type { Etapa } from "../../../types/conversa";
 import type { ResultadoDeInvestigacao } from "../../../types/investigacao";
+import "./progresso.css";
 
-export type EstadoEtapa = "feita" | "andamento" | "aguardando" | "proxima" | "planejada" | "falhou";
+export type EstadoEtapa = "feita" | "andamento" | "aguardando" | "falhou";
 export interface ItemDeEtapa {
   titulo: string;
   achado: string;
   estado: EstadoEtapa;
 }
-export const PALAVRA_DA_ETAPA: Record<EstadoEtapa, string> = { feita: "feita", andamento: "em andamento", aguardando: "aguardando", proxima: "próxima fase", planejada: "planejada", falhou: "falhou" };
+const PALAVRA_DA_ETAPA: Record<EstadoEtapa, string> = { feita: "feita", andamento: "em andamento", aguardando: "aguardando", falhou: "falhou" };
 
 /** As 5 etapas depois da pergunta, com o estado vindo do motor (etapas emitidas). Nunca porcentagem. */
 export function etapasDoProgresso(etapas: Etapa[], r: ResultadoDeInvestigacao | null, falhou: boolean): ItemDeEtapa[] {
@@ -60,7 +61,7 @@ function Glifo({ e }: { e: EstadoEtapa }) {
         <X size={13} strokeWidth={2.5} />
       </span>
     );
-  return <span aria-hidden="true" className={`${base} bg-v3-fundo ${e === "aguardando" ? "border-v3-linha-campo" : "border-dashed border-v3-linha-campo"}`} />;
+  return <span aria-hidden="true" className={`${base} border-v3-linha-campo bg-v3-fundo`} />;
 }
 
 /** Lista vertical: um trilho liga os glifos; a etapa em andamento tem aria-current="step". */
@@ -72,7 +73,7 @@ export function ListaDeEtapas({ itens }: { itens: ItemDeEtapa[] }) {
           <Glifo e={x.estado} />
           <span className="flex min-w-0 flex-1 flex-col gap-0.5 pt-0.5">
             <span className="flex flex-wrap items-baseline justify-between gap-x-3">
-              <span className={`v3-corpo font-semibold ${x.estado === "aguardando" || x.estado === "planejada" ? "text-v3-texto-2" : "text-v3-texto"}`}>{x.titulo}</span>
+              <span className={`v3-corpo font-semibold ${x.estado === "aguardando" ? "text-v3-texto-2" : "text-v3-texto"}`}>{x.titulo}</span>
               <span className={`v3-dados ${x.estado === "andamento" ? "text-v3-acao" : x.estado === "falhou" ? "text-v3-erro" : "text-v3-texto-3"}`}>{PALAVRA_DA_ETAPA[x.estado]}</span>
             </span>
             <span className="v3-legenda text-v3-texto-2">{x.achado}</span>

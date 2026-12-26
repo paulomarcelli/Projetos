@@ -19,10 +19,10 @@ import { METODO } from "../../../config/metodo";
 import { contar, minuscula } from "../../../utils/formatadores";
 
 export type Parada = "entender" | "futuros" | "fundamentos";
-export const PARADAS: { id: Parada; numero: number; nome: string; descricao: string }[] = [
-  { id: "entender", numero: 1, nome: "Entender", descricao: "a conclusão em 1 minuto" },
-  { id: "futuros", numero: 2, nome: "Futuros", descricao: "os cenários e o que decide o rumo" },
-  { id: "fundamentos", numero: 3, nome: "Fundamentos", descricao: "por que chegamos aqui" },
+export const PARADAS: { id: Parada; nome: string }[] = [
+  { id: "entender", nome: "Entender" },
+  { id: "futuros", nome: "Futuros" },
+  { id: "fundamentos", nome: "Fundamentos" },
 ];
 export const paradaDoEndereco = (v: string | null): Parada | null => (v === "entender" || v === "futuros" || v === "fundamentos" ? v : null);
 

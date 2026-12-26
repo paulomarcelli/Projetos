@@ -59,12 +59,12 @@
   color: var(--color-v3-cenario-c);
 }
 /* o jeito de ver é secundário: fica sem moldura, para a vista (Hoje, A, B e C) ser a primeira escolha */
-.iris-v3 .mapa-rel-modos {
+.mapa-rel-modos {
   border-color: transparent;
   margin-left: auto;
   background: transparent;
 }
-:root .iris-v3 .mapa-rel-modos.mapa-rel-modos > .hz-indicador {
+.mapa-rel-modos > .hz-indicador {
   background: var(--color-v3-recuo);
   box-shadow: none;
 }
@@ -89,7 +89,7 @@
   }
 }
 @container (max-width: 560px) {
-  .iris-v3 .mapa-rel-vistas {
+  .mapa-rel-vistas {
     display: grid;
     flex: 1 1 auto;
     grid-template-columns: auto repeat(3, minmax(0, 1fr));
@@ -105,7 +105,7 @@
 .mapa-rel-legenda-fim > .hz-seletor {
   width: auto;
 }
-.iris-v3 .mapa-rel-periodo {
+.mapa-rel-periodo {
   min-height: 44px;
   border-color: var(--color-v3-linha-forte);
   border-radius: 9px;
@@ -114,8 +114,11 @@
   padding-left: 12px;
 }
 @media (hover: hover) and (pointer: fine) {
-  .iris-v3 .mapa-rel-periodo {
+  .mapa-rel-periodo {
     min-height: 34px;
+  }
+  .mapa-rel-periodo:hover {
+    border-color: var(--color-v3-texto-3);
   }
 }
 
@@ -160,16 +163,12 @@
   border-radius: 0;
 }
 /* o foco no mapa: um fio por dentro (o anel de fora cortaria no canto) */
-.iris-v3 .mapa-rel-caixa:focus-visible {
-  outline: none;
+.mapa-rel-caixa:focus-visible {
   box-shadow: inset 0 0 0 2px var(--color-v3-foco);
 }
 .mapa-rel-lado {
   position: relative;
   min-width: 0;
-  outline: none;
-}
-.iris-v3 .mapa-rel-lado:focus-visible {
   outline: none;
 }
 .mapa-rel-palco[data-largo] > .mapa-rel-lado {
@@ -369,9 +368,6 @@
   cursor: pointer;
   outline: none;
 }
-.iris-v3 .mapa-rel-alvo:focus-visible {
-  outline: none;
-}
 .mapa-rel-anel {
   fill: none;
   opacity: 0;
@@ -470,7 +466,7 @@
   color: color-mix(in srgb, var(--color-v3-texto-3) 45%, transparent);
   cursor: default;
 }
-.iris-v3 .mapa-rel-controles button:focus-visible {
+.mapa-rel-controles button:focus-visible {
   border-radius: 10px;
   outline-offset: -3px;
 }

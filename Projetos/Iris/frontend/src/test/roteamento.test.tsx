@@ -120,13 +120,12 @@ describe("index.html: compartilhamento e busca (M3, B8)", () => {
     const fs = await import("node:fs");
     const { escolherTema } = await import("../store/preferencias");
     const html = fs.readFileSync(`${process.cwd()}/index.html`, "utf8");
-    const css = fs.readFileSync(`${process.cwd()}/src/styles/v4.css`, "utf8");
+    const css = fs.readFileSync(`${process.cwd()}/src/styles/tokens.css`, "utf8");
     const fundos = [...css.matchAll(/--color-v3-fundo: (#[0-9a-f]{6});/g)].map((m) => m[1]);
     const [escuro, claro] = fundos;
     // o valor escrito no HTML, na folha de estilo e no script é o mesmo
     expect(/<meta name="theme-color" content="([^"]+)"/.exec(html)?.[1]).toBe(escuro);
     expect(html).toContain(`.content = "${claro}"`);
-    expect(css).toMatch(new RegExp(`body:has\\(\\.iris-v3\\) \\{\\s*background: ${escuro}`));
     const barra = document.createElement("meta");
     barra.name = "theme-color";
     document.head.append(barra);

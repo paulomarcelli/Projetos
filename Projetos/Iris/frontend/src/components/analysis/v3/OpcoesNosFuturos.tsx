@@ -31,7 +31,7 @@ export function OpcoesNosFuturos() {
             celulas: Object.fromEntries(Object.entries(o.cenarios).map(([id, x]) => [id, { prova: x.resultado }])),
             detalhe: (
               <div className="flex flex-col gap-3">
-                <p className="m-0 max-w-[var(--v4-leitura,68ch)] v3-corpo text-v3-texto-2">
+                <p className="m-0 max-w-leitura v3-corpo text-v3-texto-2">
                   {o.descricao}
                   {quem ? ` Quem decide: ${quem}.` : ""}
                 </p>
@@ -48,7 +48,7 @@ export function OpcoesNosFuturos() {
 /** O acontecimento que ninguém pôs nos futuros. Hipótese, e dita como tal. */
 export function ForaDosFuturos({ x }: { x: Curinga }) {
   return (
-    <section aria-labelledby="fora-dos-futuros" className="flex max-w-[var(--v4-leitura,68ch)] flex-col gap-2">
+    <section aria-labelledby="fora-dos-futuros" className="flex max-w-leitura flex-col gap-2">
       <TituloDeBloco id="fora-dos-futuros" nivel={3} apoio="Um acontecimento pouco provável que mudaria tudo. É hipótese.">
         E se o rumo for outro?
       </TituloDeBloco>

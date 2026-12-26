@@ -1,0 +1,84 @@
+/* As telas de conta (LayoutConta.tsx): entrar, criar conta, recuperar e redefinir a senha. */
+
+/* no computador, à esquerda, a marca numa superfície com o arco no pé; no celular, só o formulário */
+.v4-conta-lado {
+  border-right: 1px solid var(--color-v3-linha);
+  background: var(--color-v3-superficie);
+}
+.v4-conta-frase {
+  font-weight: 500;
+  font-size: clamp(2rem, 2.7vw, 2.75rem);
+  line-height: 1.12;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+/* do tablet em diante, o formulário ganha um cartão; no celular fica solto na página (o cartão só comeria largura) */
+@media (min-width: 640px) {
+  .v4-cartao-conta {
+    max-width: 452px;
+    padding: 36px 36px 32px;
+    border: 1px solid var(--color-v3-linha);
+    border-radius: 18px;
+    background: var(--color-v3-superficie);
+    box-shadow: var(--shadow-v3-elevada);
+  }
+}
+
+/* ------------------------------------------------------------------ "Continuar com o Google"
+   As cores são as das diretrizes do Google para o botão, nos dois temas. */
+.v4-botao-provedor {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-v3-padrao);
+  font-weight: 500;
+  font-size: calc(0.9375rem * var(--escala-texto));
+  line-height: 1.2;
+  white-space: nowrap;
+  text-decoration: none;
+  transition:
+    background-color 140ms var(--ease-saida),
+    border-color 140ms var(--ease-saida),
+    transform 160ms var(--ease-saida);
+}
+.v4-botao-provedor:active {
+  transform: scale(0.98);
+}
+.v4-provedor-google {
+  border-color: #8e918f;
+  background: #131314;
+  color: #e3e3e3;
+}
+:root[data-tema="claro"] .v4-provedor-google {
+  border-color: #747775;
+  background: #ffffff;
+  color: #1f1f1f;
+}
+@media (hover: hover) and (pointer: fine) {
+  .v4-provedor-google:hover {
+    background: #1c1d1f;
+  }
+  :root[data-tema="claro"] .v4-provedor-google:hover {
+    background: #f4f5f6;
+  }
+}
+/* "ou", entre o Google e o formulário */
+.v4-divisor-ou {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--color-v3-texto-3);
+  font-size: calc(0.8125rem * var(--escala-texto));
+}
+.v4-divisor-ou::before,
+.v4-divisor-ou::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--color-v3-linha-forte);
+}

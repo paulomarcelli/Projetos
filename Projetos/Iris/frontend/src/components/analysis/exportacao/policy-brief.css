@@ -1,9 +1,7 @@
 /*
- * POLICY BRIEF · visão de impressão (Karol, 04/12/2026). Arquivo próprio para não tocar no visual geral (v4 da Sofia).
- * Só tokens existentes: cores --color-v3-* (na impressão, v3.css já força os valores claros sob .iris-v3), fontes
- * --font-serifa (texto do documento, a serifada sóbria do Design System) e --font-interface (rótulos e barra), raios e
- * sombras v3. Cores de cenário pela LETRA, como no app: A continuidade, B transformação, C ruptura.
- * Sem animação. Impressão: A4 (regra injetada só com a visão aberta), só o documento, nada da interface.
+ * O policy brief (VisaoPolicyBrief.tsx): a folha A4 na tela e no papel. Só cores e formas de tokens.css, a serifada no texto do
+ * documento e a Inter nos rótulos e na barra. No papel sai sempre no tema claro. As cores dos futuros são as do app (A
+ * continuidade, B transformação, C ruptura). Sem animação; na impressão aparece só o documento.
  */
 @layer components {
   .pb-raiz {
@@ -371,19 +369,15 @@
 }
 
 /* ------------------------------------------------------------------ impressão: só o documento
-   A página A4 vem de um <style> que VisaoPolicyBrief.tsx põe no <head> só enquanto está aberta. */
+   A página A4 vem de um \3c style> que VisaoPolicyBrief.tsx põe no <head> só enquanto está aberta. */
 
 @media print {
   html[data-policy-brief] body > :not(:has(.pb-raiz)) {
     display: none !important;
   }
   html[data-policy-brief],
-  html[data-policy-brief] body,
-  html[data-policy-brief] .iris-v3 {
+  html[data-policy-brief] body {
     background: #fff;
-  }
-  html[data-policy-brief] .iris-v3 > :not(.pb-raiz) {
-    display: none !important;
   }
   html[data-policy-brief] .pb-raiz {
     position: static;

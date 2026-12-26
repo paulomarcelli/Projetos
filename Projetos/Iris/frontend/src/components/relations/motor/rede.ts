@@ -13,10 +13,10 @@
 import { organizacaoPeloNome } from "../geo/organizacoes";
 import type { Ator } from "../../../types/ator";
 import type { CenarioId, Vista } from "../../../types/cenario";
+import type { TipoEpistemico } from "../../../types/fonte";
 import type { Direcao, FonteDaRelacao, Ordinal, Periodo, RelacaoEntrePaises } from "../../../types/grafo";
 import type { ResultadoDeInvestigacao } from "../../../types/investigacao";
 import type { Mudanca, Relacao, Tema, TipoRelacao } from "../../../types/relacao";
-import type { TipoEpistemico } from "../../common/Epistemico";
 import { confiancaPelasFontes, direcaoDoTipo, fontesDasEvidencias, infoDoPais, noPeriodo, parDe } from "./dados";
 
 export const VISTAS: Vista[] = ["presente", "A", "B", "C"];

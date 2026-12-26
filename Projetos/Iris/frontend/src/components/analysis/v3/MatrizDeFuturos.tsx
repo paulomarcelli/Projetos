@@ -142,7 +142,7 @@ function DetalheDaIncerteza({ i }: { i: IncertezaCritica }) {
   const forcas = (i.fatores ?? []).map((id) => r.variaveis.find((v) => v.id === id)?.nome).filter((x): x is string => !!x);
   return (
     <div className="flex flex-col gap-5 pt-1 pb-6">
-      <div className="flex max-w-[var(--v4-leitura,68ch)] flex-col items-start gap-1">
+      <div className="flex max-w-leitura flex-col items-start gap-1">
         <p className="m-0 v3-corpo text-v3-texto">{i.porQue.texto}</p>
         {i.porQue.evidencias?.length ? <VerEvidencia evidencias={i.porQue.evidencias} /> : null}
       </div>
@@ -246,7 +246,7 @@ export function FuturosNoCruzamento({ m }: { m: Matriz | null }) {
                 className="an-linha"
                 resumo={<span className="v3-corpo font-medium text-v3-texto">Por que são {["zero", "um", "dois", "três"][r.cenarios.length] ?? r.cenarios.length} futuros, e não quatro?</span>}
               >
-                <p className="m-0 max-w-[var(--v4-leitura,68ch)] pb-5 v3-corpo text-v3-texto-2">{r.quadranteNaoDesenvolvido}</p>
+                <p className="m-0 max-w-leitura pb-5 v3-corpo text-v3-texto-2">{r.quadranteNaoDesenvolvido}</p>
               </Expansivel>
             )}
           </div>

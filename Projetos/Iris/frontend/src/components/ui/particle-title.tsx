@@ -18,6 +18,7 @@
  * - O h1 real fica no DOM (leitor de tela e testes); o canvas é aria-hidden.
  */
 import { useEffect, useRef, useState, type ElementType } from "react";
+import "./particle-title.css";
 
 type RGB = [number, number, number];
 type Box = { x: number; y: number; w: number; h: number };
@@ -316,7 +317,7 @@ function createEngine(cv: HTMLCanvasElement, text: string, pal: Palette, fonte: 
 /* Componente React                                                    */
 /* ------------------------------------------------------------------ */
 
-/** Paletas da Iris v4 (src/styles/v4.css): tinta = --color-v3-texto, página = --color-v3-fundo; o campo usa o
+/** Paletas da Iris v4 (src/styles/tokens.css): tinta = --color-v3-texto, página = --color-v3-fundo; o campo usa o
  *  gradiente da IA (--hz-ia-1/2/3). As manchas só colorem a poeira; não são desenhadas como fundo. */
 const CLARO: Palette = {
   ink: [14, 19, 28],

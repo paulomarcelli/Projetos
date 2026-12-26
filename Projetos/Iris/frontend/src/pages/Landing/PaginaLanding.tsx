@@ -118,7 +118,7 @@ export function PaginaLanding() {
   const inicial = useInicial();
   return (
     <Movimento>
-      <div className="iris-v3 lp7 min-h-(--tela) bg-v3-fundo text-v3-texto">
+      <div className="lp7 min-h-(--tela)">
         <LinkDeSalto
           alvo="conteudo"
           className="sr-only z-[60] bg-v3-primario px-4 py-2 text-v3-sobre-primario focus:not-sr-only focus:fixed focus:top-3 focus:left-3"

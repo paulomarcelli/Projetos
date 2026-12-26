@@ -1,15 +1,12 @@
 /**
- * Peças básicas do design system v3 (docs/redesign-v3/design-system-v3.md §5): chip epistêmico, estado (vazio,
- * carregando, erro), aviso, cabeçalho editorial, grafismos e letra de cenário. Só tokens v3; funcionam dentro de
- * .iris-v3 (a moldura da plataforma).
+ * Peças básicas do design system (docs/redesign-v3/design-system-v3.md §5): chip epistêmico, estado (vazio, carregando,
+ * erro), aviso, título de bloco, grafismos e letra de cenário.
  */
 import { AlertTriangle, Check, Info, Loader2 } from "lucide-react";
 import type { ReactNode } from "react";
-import type { TipoEpistemico } from "../common/Epistemico";
 import type { CenarioId } from "../../types/cenario";
+import type { TipoEpistemico } from "../../types/fonte";
 import { usePreferencias } from "../../store/preferencias";
-import cabecalhoClaro from "../../assets/grafismos/grafismo-cabecalho-coordenadas-claro.svg";
-import cabecalhoEscuro from "../../assets/grafismos/grafismo-cabecalho-coordenadas-escuro.svg";
 import vazioClaro from "../../assets/grafismos/grafismo-estado-vazio-claro.svg";
 import vazioEscuro from "../../assets/grafismos/grafismo-estado-vazio-escuro.svg";
 import cenariosClaro from "../../assets/grafismos/grafismo-cenarios-claro.svg";
@@ -39,7 +36,7 @@ const ROTULO: Record<TipoEpistemico, string> = {
   incerteza: "Incerteza",
   limitacao: "Limitação",
 };
-const DESCRICAO: Record<Estatuto, string> = {
+export const SENTIDO_DO_ESTATUTO: Record<Estatuto, string> = {
   fato: "Registrado pela fonte, sem interpretação.",
   inferencia: "Conclusão tirada das evidências; pode ser revista.",
   hipotese: "Proposição plausível, não comprovada.",
@@ -74,7 +71,7 @@ export function ChipEpistemico({ tipo, compacto = false }: { tipo: TipoEpistemic
   const ambar = e === "hipotese" || e === "incerteza";
   return (
     <span
-      title={DESCRICAO[e]}
+      title={SENTIDO_DO_ESTATUTO[e]}
       data-estatuto={e}
       className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border py-[2px] pr-2.5 pl-2 v3-legenda font-medium whitespace-nowrap ${
         ambar
@@ -110,20 +107,9 @@ export function LetraCenario({ id, tamanho = 28 }: { id: CenarioId; tamanho?: nu
   );
 }
 
-/** Traço curto + letra (cartões compactos, listas de futuros). */
-export function MarcaCenario({ id }: { id: CenarioId }) {
-  return (
-    <span className={`inline-flex items-center gap-1.5 v3-numeral ${COR_CENARIO[id].texto}`}>
-      <span aria-hidden="true" className={`inline-block h-[2px] w-2.5 ${COR_CENARIO[id].fundo}`} />
-      {id}
-    </span>
-  );
-}
-
 // ------------------------------------------------------------------ grafismos (Affinity, versões claro e escuro)
 
 const GRAFISMOS = {
-  cabecalho: { claro: cabecalhoClaro, escuro: cabecalhoEscuro, w: 1200, h: 160 },
   vazio: { claro: vazioClaro, escuro: vazioEscuro, w: 160, h: 96 },
   cenarios: { claro: cenariosClaro, escuro: cenariosEscuro, w: 320, h: 120 },
 } as const;
@@ -133,43 +119,6 @@ export function Grafismo({ nome, largura, className = "" }: { nome: keyof typeof
   const g = GRAFISMOS[nome];
   const w = largura ?? g.w;
   return <img src={g[temaEfetivo]} width={w} height={Math.round((w * g.h) / g.w)} alt="" aria-hidden="true" draggable={false} className={`block max-w-full ${className}`} />;
-}
-
-// ------------------------------------------------------------------ cabeçalho editorial
-
-/** Rótulo, título e linha de apoio. v4: sem o fio vinho por padrão e sem serifa (os títulos são Inter). */
-export function CabecalhoEditorial({
-  rotulo,
-  titulo,
-  children,
-  acoes,
-  manchete = false,
-  fio = false,
-}: {
-  rotulo?: ReactNode;
-  titulo: ReactNode;
-  children?: ReactNode;
-  acoes?: ReactNode;
-  manchete?: boolean;
-  fio?: boolean;
-}) {
-  return (
-    <header className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
-      <div className="flex min-w-0 max-w-[60rem] flex-col gap-3">
-        {rotulo && (
-          <p className="m-0 flex items-center gap-3 v3-rotulo text-v3-texto-3">
-            {fio && <span className="v3-fio" aria-hidden="true" />}
-            {rotulo}
-          </p>
-        )}
-        <h1 tabIndex={-1} data-titulo-pagina className={`m-0 text-v3-texto outline-none ${manchete ? "v3-manchete" : "v3-titulo"}`}>
-          {titulo}
-        </h1>
-        {children && <div className="max-w-[46rem] v3-corpo text-v3-texto-2">{children}</div>}
-      </div>
-      {acoes && <div className="flex shrink-0 flex-wrap gap-2">{acoes}</div>}
-    </header>
-  );
 }
 
 // ------------------------------------------------------------------ estado (3:274)
@@ -236,14 +185,12 @@ export function AvisoV3({ tipo = "alerta", titulo, children }: { tipo?: keyof ty
   );
 }
 
-/** Título de bloco dentro de uma página (Inter 20, v4). `discreto`: só reúne itens que têm título próprio e maior (os
- *  grupos de cenários), numa linha com o apoio, para o nome do cenário vencer. */
-export function TituloDeBloco({ children, id, numero, apoio, nivel = 2, discreto = false }: { children: ReactNode; id?: string; numero?: string; apoio?: ReactNode; nivel?: 2 | 3; discreto?: boolean }) {
+/** Título de bloco dentro de uma página (Inter 20, v4), com uma linha de apoio quando ela diz algo a mais. */
+export function TituloDeBloco({ children, id, apoio, nivel = 2 }: { children: ReactNode; id?: string; apoio?: ReactNode; nivel?: 2 | 3 }) {
   const H = nivel === 2 ? "h2" : "h3";
   return (
-    <div className={discreto ? "flex flex-wrap items-baseline gap-x-3" : "flex flex-col gap-1"}>
-      <H id={id} className={`m-0 flex items-baseline gap-2.5 text-v3-texto ${discreto ? "v3-corpo font-semibold" : "v3-secao"}`}>
-        {numero && <span className="v3-numeral text-v3-texto-3">{numero}</span>}
+    <div className="flex flex-col gap-1">
+      <H id={id} className="m-0 v3-secao text-v3-texto">
         {children}
       </H>
       {apoio && <p className="m-0 v3-legenda text-v3-texto-3">{apoio}</p>}

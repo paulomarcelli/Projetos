@@ -3,7 +3,7 @@
  * aquela, de onde ela vem e o que conferir. O que se repetiria em toda linha (fato, hipótese, "ver fonte") mora aqui.
  */
 import { Popover } from "radix-ui";
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { ROTAS } from "../../config/rotas";
 import type { CenarioId } from "../../types/cenario";
@@ -69,15 +69,13 @@ function Detalhe({ m, cenario }: { m: Marco; cenario?: CenarioId }) {
  * `ano`: "sempre" escreve a data inteira; "ouvinte" deixa o ano só para o leitor de tela (já está escrito acima).
  */
 export function MarcoDoTempo({ m, cenario, ancora, ano = "ouvinte" }: { m: Marco; cenario?: CenarioId; ancora?: string; ano?: "sempre" | "ouvinte" }) {
-  // o portal entra na moldura .iris-v3, onde os tokens valem
-  const [moldura, setMoldura] = useState<HTMLElement | null>(null);
   const premissa = m.especie === "premissa";
   const virada = m.virada && !premissa;
   const curta = premissa ? "Premissa" : ano === "sempre" ? m.data : m.noAno;
   return (
     <li className="tempo-marco" data-especie={m.especie} data-virada={virada || undefined} data-ancora={ancora}>
       <span aria-hidden="true" className="tempo-marca" />
-      <Popover.Root onOpenChange={(v) => v && setMoldura(document.querySelector<HTMLElement>(".iris-v3"))}>
+      <Popover.Root>
         <Popover.Trigger className="tempo-corpo">
           {(curta || virada) && (
             <span className="tempo-data">
@@ -89,7 +87,7 @@ export function MarcoDoTempo({ m, cenario, ancora, ano = "ouvinte" }: { m: Marco
           )}
           <span className="tempo-texto">{m.texto}</span>
         </Popover.Trigger>
-        <Popover.Portal container={moldura}>
+        <Popover.Portal>
           <Popover.Content className="tempo-detalhe" side="bottom" align="start" sideOffset={6} collisionPadding={16} aria-label={m.texto}>
             <Detalhe m={m} cenario={cenario} />
           </Popover.Content>

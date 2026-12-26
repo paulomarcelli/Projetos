@@ -1,0 +1,45 @@
+/* Sol e lua num desenho só (BotaoTema.tsx): o disco cresce e é mordido por um círculo de máscara, a lua crescente; os raios
+   giram e somem. Tudo por transform e opacity. */
+.astro-tema * {
+  transition:
+    transform 420ms var(--ease-saida),
+    opacity 260ms var(--ease-saida);
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.astro-mordida {
+  transform: translate(10px, -10px);
+}
+.astro-tema[data-lua] .astro-disco {
+  transform: scale(1.55);
+}
+.astro-tema[data-lua] .astro-mordida {
+  transform: none;
+}
+.astro-tema[data-lua] .astro-raios {
+  transform: rotate(-45deg) scale(0.4);
+  opacity: 0;
+}
+/* no cursor, gira um pouco; ao trocar de tema, dá um giro */
+.astro-tema {
+  transition: rotate 300ms var(--ease-saida);
+}
+.botao-tema:hover .astro-tema {
+  rotate: 18deg;
+}
+.botao-tema__giro {
+  animation: giro-do-astro 520ms var(--ease-saida);
+}
+@keyframes giro-do-astro {
+  from {
+    rotate: -90deg;
+    scale: 0.6;
+    opacity: 0.4;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .astro-tema,
+  .astro-tema * {
+    transition: none;
+  }
+}

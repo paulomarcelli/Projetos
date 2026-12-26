@@ -1,0 +1,160 @@
+/*
+ * IRIS · as cores, as formas e as sombras. A única definição de cada uma, nos dois temas.
+ *
+ * A noite fica, e a cor só aparece quando significa alguma coisa:
+ *   - neutros de tinta: o fundo recua e o conteúdo vem para a frente;
+ *   - uma cor de ação (azul), sólida, nos botões e nos links;
+ *   - os futuros: A continuidade (verde-água), B transformação (violeta), C ruptura (coral);
+ *   - âmbar é hipótese ou atenção; verde e vermelho, só estado real; o vinho, só detalhe institucional;
+ *   - o gradiente da IA (azul, violeta, rosa) fica no arco do horizonte e no "pensando".
+ * Contraste medido (WCAG 2.x): todo texto ≥ 4,5:1 sobre fundo, superfície, elevada e recuo, nos dois temas; borda de campo
+ * ≥ 3:1; texto branco no botão primário, 5,15:1 (escuro) e 6,15:1 (claro).
+ *
+ * Os prefixos `v3`, `hz` e `v4` lembram a versão em que o nome nasceu; hoje todos valem juntos, na página inteira.
+ * A letra, as larguras e as curvas de movimento estão em variaveis.css. A paleta antiga que continua lá (abismo, ciano…) não
+ * é usada por nenhuma tela: para escrever uma tela nova, use só estes nomes.
+ */
+
+/* ------------------------------------------------------------------ escuro (padrão) */
+@theme static {
+  /* superfícies, do fundo para a frente */
+  --color-v3-fundo: #0b0e14;
+  --color-v3-superficie: #11151d;
+  --color-v3-elevada: #171c26;
+  --color-v3-recuo: #151a23;
+  --color-v3-areia: #2a3140;
+  /* linhas */
+  --color-v3-linha: #1f2530;
+  --color-v3-linha-forte: #2d3441;
+  --color-v3-linha-campo: #5f6a7d;
+  /* texto */
+  --color-v3-texto: #eceef3;
+  --color-v3-texto-2: #b4bccb;
+  --color-v3-texto-3: #8f99ab;
+  /* ação */
+  --color-v3-acao: #8fb5ff;
+  --color-v3-acao-hover: #b0cbff;
+  --color-v3-acao-suave: #182235;
+  --color-v3-primario: #3563e6;
+  --color-v3-primario-hover: #2c58d6;
+  --color-v3-sobre-primario: #ffffff;
+  --color-v3-foco: #8fb5ff;
+  /* significado */
+  --color-v3-atencao: #f0c36d;
+  --color-v3-atencao-suave: #2a2417;
+  --color-v3-cenario-a: #5ed1bd;
+  --color-v3-cenario-a-suave: #10282a;
+  --color-v3-cenario-b: #ada2ff;
+  --color-v3-cenario-b-suave: #1f1d3a;
+  --color-v3-cenario-c: #ff9f87;
+  --color-v3-cenario-c-suave: #2f1d1c;
+  --color-v3-sucesso: #7bd8a4;
+  --color-v3-sucesso-suave: #12271d;
+  --color-v3-erro: #ff8f98;
+  --color-v3-erro-suave: #2f1a1f;
+  --color-v3-vinho: #c78bb5;
+  /* o que escurece a página atrás de uma janela */
+  --color-v3-veu: rgb(4 6 10 / 0.66);
+
+  /* formas: pílula nos controles, cantos largos nos painéis */
+  --radius-v3-fino: 8px;
+  --radius-v3-padrao: 999px;
+  --radius-v3-painel: 22px;
+
+  /* a medida de leitura do texto corrido (max-w-leitura) */
+  --container-leitura: 68ch;
+
+  /* números e datas na letra da interface, com algarismos da mesma largura (a de máquina dava ar de jornal) */
+  --font-dados: var(--font-interface);
+}
+/* As sombras também mudam com o tema. O Tailwind copia o valor escrito num @theme comum para dentro da classe shadow-v3-…, e
+   ela ficaria sempre com a do escuro: por isso o valor mora em :root e o tema só aponta para a variável. */
+@theme inline {
+  --shadow-v3-cartao: var(--shadow-v3-cartao);
+  --shadow-v3-elevada: var(--shadow-v3-elevada);
+}
+:root {
+  --shadow-v3-cartao: 0 1px 2px rgb(0 0 0 / 0.28);
+  --shadow-v3-elevada: 0 1px 2px rgb(0 0 0 / 0.3), 0 18px 40px -18px rgb(0 0 0 / 0.7);
+
+  /* o gradiente da IA */
+  --hz-ia-1: #5b8cff;
+  --hz-ia-2: #9a86ff;
+  --hz-ia-3: #e08fbf;
+  --hz-ia: linear-gradient(100deg, var(--hz-ia-1) 0%, var(--hz-ia-2) 55%, var(--hz-ia-3) 100%);
+  --hz-amanhecer: #ffe3a3; /* a ponta de luz do arco do horizonte */
+  /* a estrela da marca: mais clara no escuro, para não sumir no fundo */
+  --iris-marca-1: #9a74cf;
+  --iris-marca-2: #b596dc;
+  --iris-marca-3: #e9dcf3;
+  --v4-luz-palco: rgb(91 140 255 / 0.16); /* a luz baixa do palco da landing */
+}
+
+/* ------------------------------------------------------------------ claro
+   <html data-tema="claro">: escolha da pessoa, ou do sistema quando ela não escolheu (store/preferencias.ts). */
+:root[data-tema="claro"] {
+  color-scheme: light;
+  --color-v3-fundo: #f5f6f8;
+  --color-v3-superficie: #ffffff;
+  --color-v3-elevada: #ffffff;
+  --color-v3-recuo: #eef0f3;
+  --color-v3-areia: #dde1e7;
+  --color-v3-linha: #e4e7ec;
+  --color-v3-linha-forte: #ccd2db;
+  --color-v3-linha-campo: #7b8494;
+  --color-v3-texto: #0e131c;
+  --color-v3-texto-2: #3a4352;
+  --color-v3-texto-3: #596272;
+  --color-v3-acao: #2856d8;
+  --color-v3-acao-hover: #1d44b5;
+  --color-v3-acao-suave: #e8eefc;
+  --color-v3-primario: #2856d8;
+  --color-v3-primario-hover: #1d44b5;
+  --color-v3-sobre-primario: #ffffff;
+  --color-v3-foco: #2856d8;
+  --color-v3-atencao: #8a5700;
+  --color-v3-atencao-suave: #fbf2df;
+  --color-v3-cenario-a: #0b6e60;
+  --color-v3-cenario-a-suave: #e1f3ef;
+  --color-v3-cenario-b: #5440cc;
+  --color-v3-cenario-b-suave: #ecebfc;
+  --color-v3-cenario-c: #ad3f26;
+  --color-v3-cenario-c-suave: #fcece7;
+  --color-v3-sucesso: #1d7547;
+  --color-v3-sucesso-suave: #e3f3ea;
+  --color-v3-erro: #bb2335;
+  --color-v3-erro-suave: #fce8ea;
+  --color-v3-vinho: #7a2e5c;
+  --color-v3-veu: rgb(14 19 28 / 0.36);
+  --shadow-v3-cartao: 0 1px 2px rgb(14 19 28 / 0.05);
+  --shadow-v3-elevada: 0 1px 2px rgb(14 19 28 / 0.06), 0 18px 40px -20px rgb(14 19 28 / 0.22);
+
+  --hz-ia-1: #3a72f5;
+  --hz-ia-2: #7d5cf0;
+  --hz-ia-3: #c2427f;
+  --hz-amanhecer: #f2b84b;
+  --iris-marca-1: #5c3a8a;
+  --iris-marca-2: #8a62b0;
+  --iris-marca-3: #d4bde2;
+  --v4-luz-palco: rgb(40 86 216 / 0.09);
+}
+/* no papel a página é branca */
+@media print {
+  :root[data-tema="claro"] {
+    --color-v3-fundo: #ffffff;
+  }
+}
+
+/* ------------------------------------------------------------------ componentes copiados do shadcn e do 21st.dev
+   Eles pedem as cores pelos nomes de lá (bg-muted, text-foreground…): aqui cada nome aponta para o da Iris. */
+@theme inline {
+  --color-background: var(--color-v3-fundo);
+  --color-foreground: var(--color-v3-texto);
+  --color-card: var(--color-v3-superficie);
+  --color-muted: var(--color-v3-recuo);
+  --color-muted-foreground: var(--color-v3-texto-2);
+  --color-primary: var(--color-v3-primario);
+  --color-primary-foreground: var(--color-v3-sobre-primario);
+  --color-border: var(--color-v3-linha-forte);
+  --color-ring: var(--color-v3-foco);
+}

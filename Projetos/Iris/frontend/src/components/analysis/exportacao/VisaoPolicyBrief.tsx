@@ -8,7 +8,6 @@
  *
  * Sem dependência nova: o PDF sai da impressão do navegador. Enquanto a visão está aberta, <html data-policy-brief>
  * faz o CSS de impressão (policy-brief.css) esconder o resto da página e usar a página nomeada A4.
- * O portal vai para dentro da moldura .iris-v3, onde valem os tokens (e os de impressão, sempre claros).
  */
 import { Download, Printer, RotateCcw, X } from "lucide-react";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
@@ -155,7 +154,6 @@ export function VisaoPolicyBrief({
     }
   };
 
-  const alvo = (typeof document !== "undefined" && document.querySelector<HTMLElement>(".iris-v3")) || document.body;
   return createPortal(
     // tabIndex -1: um clique no texto da folha mantém o foco no diálogo (senão ele cai no body e o Esc não fecha)
     <div ref={caixa} role="dialog" aria-modal="true" aria-labelledby={`${idTitulo}-barra`} tabIndex={-1} className="pb-raiz" onKeyDown={teclado}>
@@ -225,6 +223,6 @@ export function VisaoPolicyBrief({
         </ContextoDeEdicao.Provider>
       </div>
     </div>,
-    alvo,
+    document.body,
   );
 }

@@ -1,0 +1,94 @@
+/* Escolher uma opção entre poucas: o trilho, os itens e a superfície que desliza de um para o outro (segmentado.tsx e
+   indicador-deslizante.tsx). É peça de várias telas: mora na
+   camada dos componentes, e a folha de cada tela pode vestir a sua por cima. */
+@layer components {
+  .v3-segmentado-area {
+    position: relative;
+    isolation: isolate;
+    gap: 4px;
+    padding: 4px;
+    border-radius: var(--radius-v3-padrao);
+    background: var(--color-v3-recuo);
+  }
+  .v3-segmentado-area > button {
+    position: relative;
+    z-index: 1;
+    border-radius: var(--radius-v3-padrao);
+    color: var(--color-v3-texto-2);
+  }
+  .v3-segmentado-area > [aria-selected="true"],
+  .v3-segmentado-area > [aria-checked="true"] {
+    color: var(--color-v3-texto);
+  }
+
+  /* ------------------------------------------------------------------ o compacto: o mapa, os sinais e as Configurações */
+  .v3-escolha {
+    display: inline-flex;
+    max-width: 100%;
+    border: 1px solid var(--color-v3-linha);
+  }
+  .v3-escolha > button {
+    display: inline-flex;
+    min-height: 44px;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 0 16px;
+    font: 500 calc(0.875rem * var(--escala-texto)) / 1.2 var(--font-interface);
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .v3-escolha > button {
+      min-height: 34px;
+    }
+    .v3-escolha > button:hover {
+      color: var(--color-v3-texto);
+    }
+  }
+  @media (max-width: 400px) {
+    .v3-escolha > button {
+      padding: 0 11px;
+    }
+  }
+
+  /* ------------------------------------------------------------------ a superfície que desliza (Animate UI, receita "indicator")
+     A mola é a spring.selection (rigidez 300, amortecimento 30, massa 1) convertida em linear(). */
+  .hz-indicador {
+    --mola: linear(0, 0.0663, 0.2059, 0.359, 0.5054, 0.6328, 0.7411, 0.8214, 0.8814, 0.9263, 0.9559, 0.9758, 0.9889, 0.9965, 1.0007, 1.0028, 1.0036, 1.0036, 1.0032, 1.0026, 1.0021, 1.0016, 1.0011, 1.0008, 1);
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 0;
+    width: var(--ind-w, 0);
+    height: var(--ind-h, 0);
+    translate: var(--ind-x, 0) var(--ind-y, 0);
+    border-radius: var(--radius-v3-padrao);
+    /* no escuro, a superfície elevada quase some no trilho: a escolhida sobe um degrau a mais para se ver qual é */
+    background: var(--color-v3-areia);
+    box-shadow: var(--shadow-v3-cartao), 0 0 0 1px var(--color-v3-linha);
+    pointer-events: none;
+    opacity: 0;
+  }
+  :root[data-tema="claro"] .hz-indicador {
+    background: var(--color-v3-elevada);
+  }
+  [data-indicador] > .hz-indicador {
+    opacity: 1;
+  }
+  [data-indicador="pronto"] > .hz-indicador {
+    transition:
+      translate 536ms var(--mola),
+      width 536ms var(--mola),
+      height 536ms var(--mola);
+  }
+  /* a cor do rótulo troca quando a superfície já está chegando (cerca de metade do caminho), não antes */
+  [data-indicador="pronto"] > button {
+    transition: color 160ms ease 70ms;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    [data-indicador="pronto"] > .hz-indicador {
+      transition: none;
+    }
+  }
+}

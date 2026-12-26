@@ -193,14 +193,6 @@
    "curto": "Brasil",
    "tipo": "estado",
    "grupo": "brasil",
-   "pos": {
-    "x": 500,
-    "y": 90
-   },
-   "posRetrato": {
-    "x": 300,
-    "y": 90
-   },
    "papel": "Maior exportador de soja.",
    "caracteristicas": [
     {
@@ -225,14 +217,6 @@
    "curto": "China",
    "tipo": "estado",
    "grupo": "asia",
-   "pos": {
-    "x": 861,
-    "y": 249
-   },
-   "posRetrato": {
-    "x": 519,
-    "y": 325
-   },
    "papel": "Maior comprador.",
    "caracteristicas": [
     {
@@ -257,14 +241,6 @@
    "curto": "Estados Unidos",
    "tipo": "estado",
    "grupo": "americas",
-   "pos": {
-    "x": 723,
-    "y": 506
-   },
-   "posRetrato": {
-    "x": 435,
-    "y": 705
-   },
    "papel": "Concorrente que voltou ao mercado chinês.",
    "caracteristicas": [
     {
@@ -286,14 +262,6 @@
    "curto": "União Europeia",
    "tipo": "organizacao",
    "grupo": "multilateral",
-   "pos": {
-    "x": 277,
-    "y": 506
-   },
-   "posRetrato": {
-    "x": 165,
-    "y": 705
-   },
    "papel": "Define a regra de origem do grão.",
    "caracteristicas": [
     {
@@ -316,14 +284,6 @@
    "curto": "Exportadores de soja",
    "tipo": "grupo",
    "grupo": "multilateral",
-   "pos": {
-    "x": 139,
-    "y": 249
-   },
-   "posRetrato": {
-    "x": 81,
-    "y": 325
-   },
    "papel": "Escolhem para quem vender.",
    "caracteristicas": [
     {
@@ -1596,5 +1556,22 @@
    "conferencia": "conferido"
   }
  ],
- "noticiasRecentes": []
+ "noticiasRecentes": [
+  {
+   "titulo": "China e Brasil marcam reunião sobre regra sanitária para março",
+   "lide": "As equipes técnicas voltam a se encontrar depois de seis meses.",
+   "veiculo": "agencia-c.example",
+   "data": "2026-12-04",
+   "url": "https://agencia-c.example/31",
+   "marca": "notícia recente"
+  },
+  {
+   "titulo": "Chuva volta ao Centro-Oeste e anima o plantio",
+   "lide": "",
+   "veiculo": "jornal-b.example",
+   "data": "",
+   "url": "https://jornal-b.example/32",
+   "marca": "notícia recente"
+  }
+ ]
 }

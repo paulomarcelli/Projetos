@@ -71,7 +71,7 @@ function Detalhe({ r, s, prazo = true, children }: { r: ResultadoDeInvestigacao;
   // o motor guarda o id da força; a análise antiga, o nome dela
   const forca = r.variaveis.find((v) => v.id === s.variavel)?.nome ?? s.variavel;
   return (
-    <div className="flex max-w-[var(--v4-leitura,68ch)] flex-col gap-1.5 pb-5 v3-legenda text-v3-texto-2">
+    <div className="flex max-w-leitura flex-col gap-1.5 pb-5 v3-legenda text-v3-texto-2">
       <p className="m-0 v3-corpo text-v3-texto-2">{s.leitura}</p>
       <p className="m-0">
         Onde verificar: {s.ondeAcompanhar}

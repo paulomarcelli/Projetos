@@ -1,6 +1,10 @@
 /** Fontes, evidências e afirmações: a cadeia de rastreabilidade. */
 
-import type { TipoEpistemico } from "../components/common/Epistemico";
+/**
+ * O que cada afirmação é. A tela mostra o tipo por forma e palavra (ChipEpistemico, em components/v3/primitivos):
+ * evidência conta como fato e cenário como hipótese.
+ */
+export type TipoEpistemico = "fato" | "evidencia" | "inferencia" | "hipotese" | "cenario" | "incerteza" | "limitacao";
 
 export type NaturezaFonte = "primaria" | "secundaria" | "terciaria";
 

@@ -44,12 +44,10 @@ export default function PainelLateralAnimado({ aberto, aoFechar, lado, rotulo, r
   const estavaAberto = useRef(false);
   if (aberto && !estavaAberto.current && typeof document !== "undefined") origem.current = document.activeElement as HTMLElement | null;
   estavaAberto.current = aberto;
-  // O portal vai para dentro da moldura .iris-v3: os tokens v3 (cores, raios, sombras) só valem lá dentro.
-  const moldura = typeof document !== "undefined" ? document.querySelector<HTMLElement>(".iris-v3") : null;
   return (
     <AnimateUIProvider reducedMotion={movimento === "reduzido" ? "always" : "user"}>
       <Dialog.Root open={aberto} onOpenChange={(v) => !v && aoFechar()}>
-        <Dialog.Portal container={moldura ?? undefined}>
+        <Dialog.Portal>
           <Dialog.Overlay className={cn("fixed inset-0 z-50 bg-v3-veu print:hidden", classeDoVeu)} />
           <Dialog.Content
             data-side={lado}

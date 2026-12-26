@@ -43,7 +43,7 @@ function Detalhe({ v }: { v: Variavel }) {
   const { saem, chegam } = influenciasDa(v.id, r.relacoesEntreFatores);
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex max-w-[var(--v4-leitura,68ch)] flex-col items-start gap-1">
+      <div className="flex max-w-leitura flex-col items-start gap-1">
         <p className="m-0 v3-corpo text-v3-texto-2">{v.porQueImporta}</p>
         <p className="m-0 v3-corpo text-v3-texto">Hoje: {v.estadoAtual.texto}</p>
         {v.estadoAtual.evidencias?.length ? <VerEvidencia evidencias={v.estadoAtual.evidencias} /> : null}

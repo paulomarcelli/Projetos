@@ -14,7 +14,6 @@ import { createPortal } from "react-dom";
 import { PREVIA } from "../../../config/env";
 import type { Conversa } from "../../../types/conversa";
 import { useResultado } from "../investigacao/contexto";
-import { PainelContextual } from "../investigacao/PainelContextual";
 import { contar } from "../../../utils/formatadores";
 import { rolarAte } from "../../../utils/movimento";
 import { useEtapas } from "../conversa/motor";
@@ -57,7 +56,7 @@ function Secao({ id, numero, apoio, children }: { id: Parada; numero: number; ap
         <h2 id={`titulo-${id}`} className="m-0 hz-titulo-secao text-v3-texto">
           {s.titulo}
         </h2>
-        {frase && <p className="m-0 max-w-(--v4-leitura) text-pretty v3-corpo text-v3-texto-2">{frase}</p>}
+        {frase && <p className="m-0 max-w-leitura text-pretty v3-corpo text-v3-texto-2">{frase}</p>}
       </header>
       {children}
     </section>
@@ -246,7 +245,6 @@ export function PainelDaAnalise({
         </div>
       </div>
       <BarraDoTrecho alvo={corpo} />
-      <PainelContextual />
       <PainelMetodo r={r} aberto={metodo} aoFechar={() => setMetodo(false)} />
       {brief && (
         <PolicyBriefDaAnalise

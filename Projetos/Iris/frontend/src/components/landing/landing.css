@@ -1,17 +1,12 @@
 /*
- * Landing da Iris, v8 (design-system-v3 §30, 08/12/2026). Usa os tokens `--color-v3-*` sob `.iris-v3`, com o
- * acabamento da v4 (v4.css): o mesmo fundo escuro azulado, a Inter, os cartões chapados de 22 px com fio de 1 px, as
- * pílulas, os botões arredondados, as marcas epistêmicas e as cores dos cenários do app. Quem sai da landing e entra
- * no app vê o mesmo produto. Os valores de variaveis.css não mudam: os tokens próprios ficam aqui (`--lp7-` de
- * estrutura, `--lp8-` de movimento).
- *
- * Histórico: a v7 tinha tom editorial (serifa, cantos retos, link sublinhado, tabela); o Paulo pediu o tom do app
- * (08/12/2026) e a v8 trocou tudo isso pela língua visual da v4, mantendo as fotos, o herói da v6 e o mapa.
+ * A página de apresentação (design-system-v3 §30). Fala a língua do app: o mesmo fundo, a Inter, os cartões chapados com fio de
+ * 1 px, as pílulas, os botões arredondados e as cores dos futuros. Quem sai daqui e entra no app vê o mesmo produto. As cores
+ * são as de tokens.css; aqui ficam só a estrutura (`--lp7-`) e o movimento (`--lp8-`) desta página.
  */
 .lp7 {
   --lp7-largura: 80rem; /* 1280 px de conteúdo */
   --lp7-margem: 1rem;
-  --lp7-raio: var(--radius-v3-painel, 22px); /* o cartão do app (22 px no Horizonte/v4) */
+  --lp7-raio: var(--radius-v3-painel); /* o cartão do app */
   --lp7-raio-palco: 14px; /* o recuo dentro do cartão */
   /* movimento (v8, §30): uma curva, quatro durações; as mesmas de revela.ts (DUR) */
   --lp8-curva: cubic-bezier(0.23, 1, 0.32, 1);
@@ -41,7 +36,7 @@
 }
 /* seção de destaque: a luz baixa do palco do app (v4-luz-palco) vinda do alto, sem faixa de cor nem corte */
 .lp7-campo {
-  background: radial-gradient(65% 380px at 50% 340px, var(--v4-luz-palco, transparent), transparent 75%);
+  background: radial-gradient(65% 380px at 50% 340px, var(--v4-luz-palco), transparent 75%);
 }
 
 /* ── tipografia: a do app (Inter); a hierarquia vem do tamanho, não do peso ─────────────────────────────────────── */
@@ -176,6 +171,20 @@
     border-color: var(--color-v3-linha-forte);
   }
 }
+/* o número do cartão */
+.lp7-numero {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border: 1px solid var(--color-v3-linha-forte);
+  border-radius: 999px;
+  background: var(--color-v3-recuo);
+  color: var(--color-v3-texto-2);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1;
+}
 .lp7-palco {
   background: var(--color-v3-recuo);
   border-radius: var(--lp7-raio-palco);
@@ -250,12 +259,12 @@
 /* ── herói: um palco mais escuro que a página, com uma luz baixa no horizonte ─────────────────────────────────── */
 .lp4-palco {
   background:
-    radial-gradient(60% 50% at 50% 0%, var(--v4-luz-palco, transparent), transparent 70%),
+    radial-gradient(60% 50% at 50% 0%, var(--v4-luz-palco), transparent 70%),
     linear-gradient(to bottom, var(--color-v3-recuo), var(--color-v3-fundo));
 }
 :root[data-tema="claro"] .lp4-palco {
   background:
-    radial-gradient(60% 50% at 50% 0%, var(--v4-luz-palco, transparent), transparent 70%),
+    radial-gradient(60% 50% at 50% 0%, var(--v4-luz-palco), transparent 70%),
     linear-gradient(to bottom, var(--color-v3-superficie), var(--color-v3-fundo));
 }
 
@@ -360,23 +369,6 @@
   }
 }
 
-/* mapa: o Brasil marca a presença com três ondas e para */
-.lp8-pulso {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: lp8-pulso 2.4s var(--lp8-curva) 2s 3 both;
-}
-@keyframes lp8-pulso {
-  from {
-    transform: scale(1);
-    opacity: 0.55;
-  }
-  to {
-    transform: scale(3.2);
-    opacity: 0;
-  }
-}
-
 /* navegação: traço sob a seção em que a leitura está */
 .lp8-ancora {
   position: relative;
@@ -402,8 +394,7 @@
 }
 
 /* botões e links da landing: apertar afunda um pouco; a seta anda ao passar o mouse */
-.lp7 .v3-botao:active,
-.lp7 .lp7-botao:active {
+.lp7 .v3-botao:active {
   transform: scale(0.97);
   transition-duration: 80ms;
 }
@@ -421,22 +412,14 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .lp8-abre,
-  .lp8-pulso {
+  .lp8-abre {
     animation: none;
-  }
-  .lp8-pulso {
-    opacity: 0;
   }
   .lp8-ancora::after,
   .lp8-seta {
     transition: none;
   }
 }
-:root[data-movimento="reduzido"] .lp8-abre,
-:root[data-movimento="reduzido"] .lp8-pulso {
+:root[data-movimento="reduzido"] .lp8-abre {
   animation: none;
-}
-:root[data-movimento="reduzido"] .lp8-pulso {
-  opacity: 0;
 }

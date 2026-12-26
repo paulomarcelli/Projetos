@@ -14,7 +14,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from prospective_engine.dossie import Dossie, ItemDoDossie
-from prospective_engine.esquema import AnaliseProspectiva, Delimitacao
+from prospective_engine.esquema import AnaliseProspectiva, Delimitacao, NoticiaRecente
 from prospective_engine.frontend import para_resultado
 from prospective_engine.motor import MotorProspectivo
 
@@ -52,6 +52,20 @@ def _item(ref, veiculo, dia, titulo, texto, **extra) -> ItemDoDossie:
 def dossie() -> Dossie:
     return Dossie(
         delimitacao=D,
+        noticias=[
+            NoticiaRecente(
+                titulo="China e Brasil marcam reunião sobre regra sanitária para março",
+                veiculo="agencia-c.example",
+                url="https://agencia-c.example/31",
+                publicada_em=datetime(2026, 12, 4, 9, tzinfo=UTC),
+                lide="As equipes técnicas voltam a se encontrar depois de seis meses.",
+            ),
+            NoticiaRecente(
+                titulo="Chuva volta ao Centro-Oeste e anima o plantio",
+                veiculo="jornal-b.example",
+                url="https://jornal-b.example/32",
+            ),
+        ],
         trechos=[
             _item(
                 "T1",

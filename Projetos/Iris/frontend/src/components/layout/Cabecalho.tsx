@@ -1,15 +1,14 @@
 /**
  * Barra superior v3 (Figma, todas as telas): trilha (onde a pessoa está), busca na base de conhecimento (a API real:
- * leva à lista da base filtrada; "/" foca o campo), tema e, quando a página tem chat (análise e cenário), o botão que
- * abre e fecha o painel. Abaixo de 1024 px, o botão de menu abre a gaveta.
+ * leva à lista da base filtrada; "/" foca o campo) e tema. Abaixo de 1024 px, o botão de menu abre a gaveta.
  */
-import { Menu, MessageSquare, PanelRight, Plus, Search } from "lucide-react";
+import { Menu, PanelRight, Plus, Search } from "lucide-react";
 import { useRef, useState, type FormEvent, type Ref } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import { ROTAS } from "../../config/rotas";
 import { useAtalhoDaBusca } from "../../hooks/useAtalhoDaBusca";
-import { useInterface, chat, type ItemDaTrilha } from "../../store/interface";
-import { BotaoTema } from "../common/SeletorTema";
+import { useInterface, type ItemDaTrilha } from "../../store/interface";
+import { BotaoTema } from "../common/BotaoTema";
 import { MarcaDaPlataforma } from "../common/Marca";
 import { DESTINOS, destinoAtivo } from "./MenuLateral";
 
@@ -69,14 +68,14 @@ function Busca() {
 
 export function Cabecalho({ ref, desktop, gavetaAberta, aoAbrirGaveta }: Props) {
   const { pathname } = useLocation();
-  const { trilha, chatDisponivel, chatAberto, barraLimpa, painel } = useInterface();
+  const { trilha, barraLimpa, painel } = useInterface();
   const itens = trilha ?? trilhaPadrao(pathname);
   // na própria Base, a busca é o campo da página: duas caixas iguais só confundem
   const comBusca = !barraLimpa && pathname.replace(/\/$/, "") !== ROTAS.base;
   return (
     <header
       ref={ref}
-      className={`hz-topo hz-topo-alinhado sticky top-0 z-30 flex h-16 items-center gap-3 border-b print:hidden max-md:h-14 ${barraLimpa ? "border-transparent" : "border-v3-linha"}`}
+      className={`hz-topo sticky top-0 z-30 flex h-16 items-center gap-3 border-b print:hidden max-md:h-14 ${barraLimpa ? "border-transparent" : "border-v3-linha"}`}
     >
       {!desktop && (
         <button
@@ -146,20 +145,6 @@ export function Cabecalho({ ref, desktop, gavetaAberta, aoAbrirGaveta }: Props) 
         <div className="flex shrink-0 items-center">
           <BotaoTema />
         </div>
-      )}
-      {chatDisponivel && (
-        <button
-          type="button"
-          onClick={chat.alternar}
-          aria-expanded={chatAberto}
-          aria-controls="chat-contextual"
-          className={`inline-flex h-9 shrink-0 items-center gap-2 rounded-[10px] border px-3 v3-legenda font-medium text-v3-texto max-md:size-11 max-md:justify-center max-md:px-0 ${
-            chatAberto ? "border-transparent bg-v3-recuo" : "border-v3-linha-campo hover:bg-v3-recuo"
-          }`}
-        >
-          <MessageSquare size={18} strokeWidth={1.75} aria-hidden="true" />
-          <span className="max-md:sr-only">Chat</span>
-        </button>
       )}
     </header>
   );

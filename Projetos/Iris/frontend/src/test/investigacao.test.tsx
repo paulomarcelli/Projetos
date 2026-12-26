@@ -45,7 +45,7 @@ describe("integridade do exemplo (rastreabilidade)", () => {
       expect(atores).toContain(b.ator);
       for (const m of Object.values(b.membros).flat()) expect(atores, b.id).toContain(m);
     }
-    for (const a of r.atores.filter((x) => x.tipo === "estado")) expect(a.mapa, a.id).toBeTruthy();
+    for (const a of r.atores.filter((x) => x.tipo === "estado")) expect(a.iso, a.id).toMatch(/^[A-Z]{3}$/); // é o que põe o país no mapa
     for (const c of r.cenarios) {
       for (const s of c.indicadores) expect(sinais).toContain(s);
       for (const a of c.atoresDecisivos) expect(atores).toContain(a);

@@ -241,7 +241,7 @@ export function ConfiancaDaAnalise({ r }: { r: ResultadoDeInvestigacao }) {
   const c = r.confianca;
   if (!c) return null;
   return (
-    <div className="flex max-w-[var(--v4-leitura,68ch)] flex-col gap-1.5 v3-legenda text-v3-texto-2">
+    <div className="flex max-w-leitura flex-col gap-1.5 v3-legenda text-v3-texto-2">
       <p className="m-0 flex flex-wrap items-baseline gap-x-3">
         <span>
           Confiança da análise: <span className="font-medium text-v3-texto">{c.nivel}</span>

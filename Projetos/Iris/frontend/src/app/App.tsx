@@ -21,7 +21,7 @@ function SeloDaPrevia() {
     };
   }, []);
   return (
-    <p ref={ref} role="note" className="print:hidden border-b border-linha bg-grafite px-4 py-1.5 text-center text-micro text-texto-2">
+    <p ref={ref} role="note" className="m-0 print:hidden border-b border-v3-linha bg-v3-recuo px-4 py-1.5 text-center v3-dados text-v3-texto-2">
       <span className="sm:hidden">Prévia com dados de exemplo</span>
       <span className="max-sm:hidden">Prévia estática · dados de exemplo · envio e remoção desativados</span>
     </p>

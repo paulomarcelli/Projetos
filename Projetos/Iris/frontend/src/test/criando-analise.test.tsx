@@ -1,17 +1,19 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import { CriandoAnalise, passosDaCriacao } from "../components/analysis/v3/CriandoAnalise";
+import { CriandoAnalise } from "../components/analysis/v3/CriandoAnalise";
+import { etapasDoProgresso } from "../components/analysis/v3/progresso";
 
 describe("Criando a análise", () => {
-  it("só as etapas começadas viram passos: as feitas e a em andamento, nunca porcentagem", () => {
-    expect(passosDaCriacao(["pergunta"])).toEqual([{ id: "Evidências", text: expect.stringMatching(/^Evidências: Buscando trechos/), status: "active" }]);
-    const p = passosDaCriacao(["pergunta", "evidencias", "atores"]);
-    expect(p.map((x) => [x.id, x.status])).toEqual([
-      ["Evidências", "complete"],
-      ["Sistema e atores", "active"],
-    ]);
-    expect(p.every((x) => !/%/.test(x.text))).toBe(true);
+  it("o estado de cada etapa sai das etapas emitidas pelo motor, nunca de uma porcentagem", () => {
+    const estados = (...e: Parameters<typeof etapasDoProgresso>[0]) => etapasDoProgresso(e, null, false).map((x) => x.estado);
+    expect(estados("pergunta")).toEqual(["andamento", "aguardando", "aguardando", "aguardando", "aguardando"]);
+    expect(estados("pergunta", "evidencias", "atores")).toEqual(["feita", "andamento", "aguardando", "aguardando", "aguardando"]);
+    // fatores e cenários saem juntos do motor
+    expect(estados("pergunta", "evidencias", "atores", "cenarios")).toEqual(["feita", "feita", "andamento", "andamento", "aguardando"]);
+    const parou = etapasDoProgresso(["pergunta", "evidencias", "atores"], null, true);
+    expect(parou[1]).toMatchObject({ estado: "falhou", achado: expect.stringMatching(/não se perdeu/) });
+    expect(parou.every((x) => !/%/.test(x.achado))).toBe(true);
   });
 
   it("mostra a pergunta, o pensando com as etapas e o tempo; parar interrompe a análise", async () => {

@@ -17,15 +17,6 @@ import { CaixaDePergunta } from "../../v3/CaixaDePergunta";
 import { TEXTO_AVISO_DE_IA } from "./avisoDeIA";
 import { etapasDoProgresso, PilulaPensando } from "./progresso";
 
-export type PassoDaCriacao = { id: string; text: string; status: "active" | "complete" };
-
-/** Só as etapas que já começaram: as feitas e a em andamento, cada uma com o que achou ou está fazendo. */
-export function passosDaCriacao(etapas: Etapa[]): PassoDaCriacao[] {
-  return etapasDoProgresso(etapas, null, false)
-    .filter((x) => x.estado === "feita" || x.estado === "andamento")
-    .map((x) => ({ id: x.titulo, text: `${x.titulo}: ${x.achado}`, status: x.estado === "feita" ? "complete" : "active" }));
-}
-
 /** `texto` vem da conversa: o que a pessoa digita enquanto a análise é criada continua no campo quando ela fica pronta. */
 export function CriandoAnalise({ pergunta, etapas, aoInterromper, texto, aoMudarTexto }: { pergunta: string; etapas: Etapa[]; aoInterromper: () => void; texto?: string; aoMudarTexto?: (v: string) => void }) {
   const [inicio] = useState(() => Date.now());

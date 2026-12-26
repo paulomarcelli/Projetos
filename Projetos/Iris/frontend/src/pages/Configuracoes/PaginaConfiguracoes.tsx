@@ -188,7 +188,7 @@ export function PaginaConfiguracoes() {
             <p className="m-0 max-w-[60ch] v3-corpo text-v3-texto-2">{MARCA.conceito}</p>
             <div className="flex flex-wrap gap-x-7">
               <LinkDaLinha para={ROTAS.ajuda}>Ajuda e metodologia</LinkDaLinha>
-              <LinkDaLinha para={ROTAS.designSystem}>Design system</LinkDaLinha>
+              <LinkDaLinha para={ROTAS.designSystem}>Sistema de design</LinkDaLinha>
             </div>
           </div>
           <Linha titulo="Estado do sistema">

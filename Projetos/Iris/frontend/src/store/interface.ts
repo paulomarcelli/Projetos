@@ -1,7 +1,6 @@
 /**
  * Estado de interface compartilhado pela moldura da plataforma e pelas páginas, fora do React (useSyncExternalStore):
- *   - chat: a página de análise diz que tem chat (disponivel) e a barra superior abre e fecha o painel;
- *   - trilha: a página diz onde a pessoa está ("Minhas investigações / Pergunta / Cenário A").
+ * a página diz onde a pessoa está (trilha), se a barra do topo fica limpa e se há uma análise aberta no painel.
  */
 import { useEffect, useSyncExternalStore } from "react";
 
@@ -10,8 +9,6 @@ export interface ItemDaTrilha {
   para?: string;
 }
 interface EstadoInterface {
-  chatDisponivel: boolean;
-  chatAberto: boolean;
   trilha: ItemDaTrilha[] | null;
   /** Entrada estilo chat: a barra superior fica limpa (sem busca), como na referência. */
   barraLimpa: boolean;
@@ -23,7 +20,7 @@ interface EstadoInterface {
   areaCheia: boolean;
 }
 
-let estado: EstadoInterface = { chatDisponivel: false, chatAberto: false, trilha: null, barraLimpa: false, rascunhoAtivo: null, painel: null, areaCheia: false };
+let estado: EstadoInterface = { trilha: null, barraLimpa: false, rascunhoAtivo: null, painel: null, areaCheia: false };
 const ouvintes = new Set<() => void>();
 function atualizar(p: Partial<EstadoInterface>) {
   estado = { ...estado, ...p };
@@ -37,13 +34,6 @@ const assinar = (f: () => void) => {
 export function useInterface() {
   return useSyncExternalStore(assinar, () => estado, () => estado);
 }
-
-export const chat = {
-  abrir: () => atualizar({ chatAberto: true }),
-  fechar: () => atualizar({ chatAberto: false }),
-  alternar: () => atualizar({ chatAberto: !estado.chatAberto }),
-  disponivel: (d: boolean, abertoInicial = false) => atualizar({ chatDisponivel: d, chatAberto: d ? abertoInicial : false }),
-};
 
 /** A página pede a barra superior limpa enquanto está montada. */
 export function useBarraLimpa() {

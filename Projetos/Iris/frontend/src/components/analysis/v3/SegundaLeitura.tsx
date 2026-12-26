@@ -33,14 +33,14 @@ export function SegundaLeitura({ x }: { x: LeituraRival }) {
   const igual = r.incertezas.find((i) => i.id === x.incertezaIgualA);
   return (
     <div className="flex flex-col gap-9">
-      <div className="flex max-w-[var(--v4-leitura,68ch)] flex-col gap-3">
+      <div className="flex max-w-leitura flex-col gap-3">
         <p className="m-0 v3-corpo text-v3-texto">{x.leitura}</p>
         <p className="m-0 v3-legenda text-v3-texto-3">
           Feita com as mesmas fontes, sem ver a primeira análise. É o mesmo modelo de IA: as duas podem errar do mesmo jeito, e concordar não prova nada. A Iris não diz qual está certa.
         </p>
       </div>
 
-      <section aria-label="O que mais decide o caso, nesta leitura" className="flex max-w-[var(--v4-leitura,68ch)] flex-col gap-2">
+      <section aria-label="O que mais decide o caso, nesta leitura" className="flex max-w-leitura flex-col gap-2">
         <h4 className="m-0 v3-corpo font-semibold text-v3-texto">O que mais decide o caso, nesta leitura</h4>
         <p className="m-0 v3-corpo text-v3-texto">{x.incerteza.pergunta}</p>
         <p className="m-0 v3-legenda text-v3-texto-2">
@@ -59,7 +59,7 @@ export function SegundaLeitura({ x }: { x: LeituraRival }) {
         <ul className="m-0 flex list-none flex-col gap-9 p-0">
           {x.futuros.map((f) => (
             <li key={f.id} data-futuro-rival={f.id} className="flex flex-col gap-3">
-              <div className="flex max-w-[var(--v4-leitura,68ch)] flex-col gap-1">
+              <div className="flex max-w-leitura flex-col gap-1">
                 <h5 className="m-0 v3-corpo font-medium text-v3-texto">{f.nome}</h5>
                 <p className="m-0 v3-corpo text-v3-texto-2">{f.ideia}</p>
                 {x.comparada && (

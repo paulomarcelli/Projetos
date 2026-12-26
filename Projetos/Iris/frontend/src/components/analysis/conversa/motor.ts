@@ -56,10 +56,6 @@ export function interromper(turnoId: string) {
   emAndamento.get(turnoId)?.controle.abort();
 }
 
-export function estaProcessando(turnoId: string) {
-  return emAndamento.has(turnoId);
-}
-
 async function processar(conversaId: string, turnoId: string, pergunta: string) {
   const conversa = lerConversa(conversaId);
   const anteriores = conversa?.turnos.filter((t) => t.id !== turnoId).map((t) => t.pergunta) ?? [];

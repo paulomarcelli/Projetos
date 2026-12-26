@@ -32,7 +32,7 @@ const PaginaRecuperarSenha = lazy(() => import("../pages/Autenticacao/PaginaRecu
 const PaginaRedefinirSenha = lazy(() => import("../pages/Autenticacao/PaginaRedefinirSenha"));
 
 /** Enquanto um pedaço carrega, só o fundo (sem esqueleto): a espera é curta e a página é de marca. */
-const Fundo = () => <div className="min-h-dvh bg-abismo" />;
+const Fundo = () => <div className="min-h-(--tela) bg-v3-fundo" />;
 
 function NaoEncontrado() {
   return (

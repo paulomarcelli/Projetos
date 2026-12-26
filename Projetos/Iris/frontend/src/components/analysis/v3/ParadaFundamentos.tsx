@@ -8,6 +8,7 @@ import { dataDaFonte } from "../../../utils/data";
 import { contar } from "../../../utils/formatadores";
 import { rolarAte } from "../../../utils/movimento";
 import { LinkDaFonte } from "../../common/LinkDaFonte";
+import { LinkExterno } from "../../common/LinkExterno";
 import { FatosNoTempo } from "../../tempo/LinhaDoTempo";
 import { fatosDaAnalise } from "../../tempo/tempo";
 import { useResultado } from "../investigacao/contexto";
@@ -61,10 +62,11 @@ function Atores() {
 const APLICACAO = { aplicado: "", parcial: " (em parte)", "nao-aplicado": " (não aplicado)" } as const;
 const NATUREZA = { primaria: "fonte primária", secundaria: "fonte secundária", terciaria: "fonte terciária" } as const;
 
-function Lista({ titulo, children }: { titulo: string; children: ReactNode }) {
+function Lista({ titulo, nota, children }: { titulo: string; nota?: string; children: ReactNode }) {
   return (
-    <section aria-label={titulo} className="flex max-w-[var(--v4-leitura,68ch)] flex-col gap-2">
+    <section aria-label={titulo} className="flex max-w-leitura flex-col gap-2">
       <h4 className="m-0 v3-corpo font-semibold text-v3-texto">{titulo}</h4>
+      {nota && <p className="m-0 v3-legenda text-v3-texto-2">{nota}</p>}
       <ul className="m-0 flex list-none flex-col gap-2 p-0 v3-legenda text-v3-texto-2">{children}</ul>
     </section>
   );
@@ -83,7 +85,7 @@ function Referencias() {
           {r.fontes.map((f) => (
             <li key={f.id} id={`fonte-${f.id}`} className="grid grid-cols-[2.25rem_minmax(0,1fr)]">
               <span className="v3-dados text-v3-texto-3">[{ix.numero.get(f.id)}]</span>
-              <div className="flex max-w-[var(--v4-leitura,68ch)] flex-col gap-1">
+              <div className="flex max-w-leitura flex-col gap-1">
                 <LinkDaFonte fonte={f} trecho={f.trecho} className="v3-corpo text-v3-texto hover:underline" semLink="v3-corpo text-v3-texto">
                   {f.titulo}
                 </LinkDaFonte>
@@ -99,6 +101,18 @@ function Referencias() {
           ))}
         </ol>
       </section>
+      {!!r.noticiasRecentes?.length && (
+        <Lista titulo="Notícias da semana" nota="Lidas como contexto quando a análise foi feita. Nenhuma afirmação se apoia nelas.">
+          {r.noticiasRecentes.map((n) => (
+            <li key={n.url} className="flex flex-col">
+              <LinkExterno href={n.url} className="w-fit text-v3-texto hover:underline">
+                {n.titulo}
+              </LinkExterno>
+              <span className="text-v3-texto-3">{[n.veiculo, dataDaFonte(n.data)].filter(Boolean).join(" · ")}</span>
+            </li>
+          ))}
+        </Lista>
+      )}
       <Lista titulo="Métodos">
         {r.metodos.map((m) => (
           <li key={m.nome}>
@@ -126,7 +140,7 @@ function Referencias() {
           ))}
         </Lista>
       )}
-      <p className="m-0 max-w-[var(--v4-leitura,68ch)] v3-legenda text-v3-texto-3">Origem: {r.origem}</p>
+      <p className="m-0 max-w-leitura v3-legenda text-v3-texto-3">Origem: {r.origem}</p>
     </div>
   );
 }

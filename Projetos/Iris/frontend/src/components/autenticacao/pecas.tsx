@@ -1,6 +1,5 @@
 /**
- * Peças das telas de conta v3 (design-system-v3.md §15.1; Figma, página 08). Só tokens `--color-v3-*` (a moldura
- * LayoutConta é `.iris-v3`).
+ * Peças das telas de conta (design-system-v3.md §15.1; Figma, página 08). O estilo próprio delas está em conta.css.
  *
  * Acessibilidade dos campos:
  * - cada campo tem <label> real; a dica (regras da senha) e o erro entram em `aria-describedby`;

@@ -378,6 +378,15 @@ def test_v4_linha_do_tempo_com_fatos_e_compromissos(v4):
     assert "cenarios" not in marcado  # vale para os três
 
 
+def test_v4_fonte_do_acervo_leva_ao_documento_na_pagina(v4):
+    do_acervo = [f for f in v4["fontes"] if "documento" in f]
+    assert [(f["documento"], f["pagina"]) for f in do_acervo] == [(do_acervo[0]["id"], 2)]
+    das_noticias = [f for f in v4["fontes"] if "documento" not in f]
+    assert das_noticias and not any("pagina" in f for f in das_noticias)
+    for e in v4["evidencias"]:
+        assert e.get("pagina") == (2 if e["fontes"] == [do_acervo[0]["id"]] else None)
+
+
 def test_v4_documento_oficial_e_fonte_primaria(v4):
     assert [f["veiculo"] for f in v4["fontes"] if f["natureza"] == "primaria"] == [
         "ministerio.gov.zz"

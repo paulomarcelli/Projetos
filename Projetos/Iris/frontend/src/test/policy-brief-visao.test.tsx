@@ -10,7 +10,7 @@ import { ProvedorDeNotificacoes } from "../app/provedores/ProvedorDeNotificacoes
 import { LayoutDoApp } from "../components/layout/LayoutDoApp";
 import { AnaliseDaInvestigacao } from "../components/analysis/v3/AnaliseDaInvestigacao";
 import { VisaoPolicyBrief } from "../components/analysis/exportacao/VisaoPolicyBrief";
-import { BotaoPolicyBrief } from "../components/analysis/exportacao/BotaoPolicyBrief";
+import { PolicyBriefDaAnalise } from "../components/analysis/exportacao/BotaoPolicyBrief";
 import { ProvedorDoResultado } from "../components/analysis/investigacao/contexto";
 import { armazenamentoLocal } from "../hooks/useArmazenamentoLocal";
 import { PROBABILIDADE_EM_NUMERO } from "../lib/policy-brief/gerar";
@@ -202,7 +202,7 @@ describe("delimitação da conversa no brief", () => {
             path="/app/conversas/:id"
             element={
               <ProvedorDoResultado r={r}>
-                <BotaoPolicyBrief />
+                <PolicyBriefDaAnalise aoFechar={() => {}} />
               </ProvedorDoResultado>
             }
           />
@@ -211,18 +211,16 @@ describe("delimitação da conversa no brief", () => {
     );
   }
 
-  it("a análise da própria conversa leva o recorte do aluno para a capa e a análise de conjuntura", async () => {
+  it("a análise da própria conversa leva o recorte do aluno para a capa e a análise de conjuntura", () => {
     abrir(r.id);
-    await userEvent.click(screen.getByRole("button", { name: "Exportar policy brief" }));
     const dialogo = screen.getByRole("dialog", { name: /policy brief/i });
     expect(within(dialogo).getAllByText("Cone Sul").length).toBe(2);
     expect(within(dialogo).getAllByText("2026–2035").length).toBe(2);
     expect(within(dialogo).getAllByText("Brasil, Sindicatos").length).toBe(2);
   });
 
-  it("análise de outra investigação (ex.: o exemplo aberto da conversa) não recebe o recorte do aluno", async () => {
+  it("análise de outra investigação (ex.: o exemplo aberto da conversa) não recebe o recorte do aluno", () => {
     abrir("outra-investigacao");
-    await userEvent.click(screen.getByRole("button", { name: "Exportar policy brief" }));
     const dialogo = screen.getByRole("dialog", { name: /policy brief/i });
     expect(within(dialogo).queryByText("Cone Sul")).not.toBeInTheDocument();
   });
@@ -233,9 +231,8 @@ describe("delimitação da conversa no brief", () => {
     expect(document.querySelector(".pb-capa")).toHaveTextContent("Em parceria comLaboratório Exemplo");
   });
 
-  it("análise de demonstração (prévia) não recebe o recorte do aluno: ela não responde à pergunta dele", async () => {
+  it("análise de demonstração (prévia) não recebe o recorte do aluno: ela não responde à pergunta dele", () => {
     abrir(r.id, true);
-    await userEvent.click(screen.getByRole("button", { name: "Exportar policy brief" }));
     expect(within(screen.getByRole("dialog", { name: /policy brief/i })).queryByText("Cone Sul")).not.toBeInTheDocument();
   });
 

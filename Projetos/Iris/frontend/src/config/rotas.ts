@@ -25,6 +25,14 @@ export const ROTAS = {
   rascunho: (id: string) => `/app/nova?rascunho=${encodeURIComponent(id)}`,
   base: "/app/base-cientifica",
   fonte: (id: string) => `/app/base-cientifica/${encodeURIComponent(id)}`,
+  /** O documento na página da citação, com o trecho marcado. Vai tudo no endereço: serve para recarregar e para mandar a alguém. */
+  trechoDaFonte: (id: string, pagina?: number | null, trecho?: string | null) => {
+    const busca = new URLSearchParams();
+    if (pagina) busca.set("p", String(pagina));
+    // citação longa: basta o começo para a marca cair no lugar certo
+    if (trecho) busca.set("trecho", trecho.length > 300 ? trecho.slice(0, trecho.lastIndexOf(" ", 300)) : trecho);
+    return `/app/base-cientifica/${encodeURIComponent(id)}${busca.size ? `?${busca}` : ""}`;
+  },
   mapas: "/app/mapas",
   cenarios: "/app/cenarios",
   sinais: "/app/sinais",

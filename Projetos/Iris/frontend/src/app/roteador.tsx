@@ -14,7 +14,8 @@ import { PaginaConversa } from "../pages/Research/PaginaConversa";
 import { PaginaExplorar } from "../pages/Research/PaginaExplorar";
 import { PaginaHistorico } from "../pages/Research/PaginaHistorico";
 import { PaginaFavoritos } from "../pages/Research/PaginaFavoritos";
-import { PaginaAjuda, PaginaMonitoramento } from "../pages/Modulos/PaginasDosModulos";
+import { PaginaAjuda } from "../pages/Ajuda/PaginaAjuda";
+import { PaginaMonitoramento } from "../pages/Monitoramento/PaginaMonitoramento";
 import { TituloDaRota } from "../utils/tituloDaPagina";
 
 const PaginaAnalise = lazy(() => import("../pages/Analysis/PaginaAnalise"));

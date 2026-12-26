@@ -1,6 +1,8 @@
 /**
  * EXEMPLO ILUSTRATIVO para a prévia. Elaborado pelo assistente de IA (Claude) a pedido do usuário,
- * com pesquisa na web em 27/10/2026. NÃO foi produzido pelo motor do Iris, que ainda não existe.
+ * com pesquisa na web em 27/10/2026. NÃO foi produzido pelo motor do Iris. O papel das forças, as tensões, o balanço
+ * dos atores, o veredito das opções e as conferências (25/12/2026) saíram das contas do motor
+ * (`prospective_engine/calculo.py`) sobre os julgamentos escritos aqui.
  *
  * Regras seguidas:
  * - fatos e evidências apontam para evidências; cada evidência aponta para fontes reais, cujo
@@ -22,8 +24,8 @@ export const INVESTIGACAO_EXEMPLO: ResultadoDeInvestigacao = {
   profundidade: "Padrão",
   origem:
     "Exemplo elaborado pelo assistente de IA (Claude) a pedido do usuário, com pesquisa na web em 27/10/2026. Não foi produzido pelo motor do Iris.",
-  atualizadoEm: "2026-10-27",
-  versao: 2,
+  atualizadoEm: "2026-12-25",
+  versao: 3,
 
   avisoDeContexto: {
     tipo: "fato",
@@ -48,7 +50,7 @@ export const INVESTIGACAO_EXEMPLO: ResultadoDeInvestigacao = {
       nome: "Incertezas críticas",
       finalidade: "Achar os fatores de alto impacto cuja evolução é incerta.",
       aplicacao: "parcial",
-      como: "Duas incertezas escolhidas por julgamento analítico a partir das fontes. Não houve matriz formal de impacto × incerteza nem consulta a especialistas.",
+      como: "Duas incertezas, tiradas das forças que mais pesam e têm rumo incerto. O peso e a incerteza de cada força estão em palavras, por julgamento, sem consulta a especialistas.",
     },
     {
       nome: "Construção de cenários (eixos)",
@@ -76,9 +78,27 @@ export const INVESTIGACAO_EXEMPLO: ResultadoDeInvestigacao = {
     },
     {
       nome: "Análise estrutural (MICMAC)",
-      finalidade: "Medir influência e dependência entre variáveis.",
-      aplicacao: "nao-aplicado",
-      como: "Não aplicada: exigiria uma matriz de variáveis preenchida por especialistas.",
+      finalidade: "Ver quais forças movem o sistema e quais são resultado dele.",
+      aplicacao: "parcial",
+      como: "As influências diretas entre as forças são julgamento; o papel de cada uma foi calculado a partir delas. Sem especialistas para preencher a matriz.",
+    },
+    {
+      nome: "Coerência dos futuros (impactos cruzados)",
+      finalidade: "Achar onde um futuro contradiz as influências entre as forças.",
+      aplicacao: "aplicado",
+      como: "Em cada futuro, o rumo de cada força foi comparado com o que as outras empurrariam.",
+    },
+    {
+      nome: "Jogo de atores (MACTOR)",
+      finalidade: "Ver para que lado cada ator puxa e com que capacidade.",
+      aplicacao: "parcial",
+      como: "Lado e capacidade dos atores em cada incerteza, em palavras. Sem a matriz completa de meios e objetivos.",
+    },
+    {
+      nome: "Teste das opções nos futuros (wind-tunnelling)",
+      finalidade: "Separar o que se sustenta em qualquer futuro do que é aposta.",
+      aplicacao: "aplicado",
+      como: "Três opções postas à prova em A, B e C. O veredito sai por regra.",
     },
     {
       nome: "Backcasting",
@@ -112,6 +132,14 @@ export const INVESTIGACAO_EXEMPLO: ResultadoDeInvestigacao = {
         texto: "O programa prometia aderir ao Escudo e, ao mesmo tempo, manter os laços com a China, que movimenta mais que o dobro do comércio com os EUA. As duas promessas entram em tensão se Washington pedir exclusividade.",
         evidencias: ["e-escudo", "e-programa-externo", "e-china"],
       },
+      fatores: ["v-eua", "v-china"],
+      posicoes: [
+        { ator: "eua", polo: 1, capacidade: "decisiva", porQue: "Lidera o Escudo e ganha com mais um membro." },
+        { ator: "china", polo: 0, capacidade: "influente", porQue: "Perde espaço se o Brasil limitar os seus investimentos." },
+        { ator: "agro", polo: 0, capacidade: "influente", porQue: "Depende das compras chinesas." },
+        { ator: "brasil", polo: null, capacidade: "decisiva", porQue: "Prometeu aderir ao Escudo e manter os laços com a China." },
+      ],
+      balanco: { lado: null, semLado: ["brasil"] },
     },
     {
       id: "i-stf",
@@ -123,6 +151,13 @@ export const INVESTIGACAO_EXEMPLO: ResultadoDeInvestigacao = {
         texto: "Há precedente: em 2023 o STF anulou, por 8 a 2, a graça concedida a Daniel Silveira. O programa também propunha limitar decisões do STF.",
         evidencias: ["e-graca", "e-stf-reforma"],
       },
+      fatores: ["v-instituicoes"],
+      posicoes: [
+        { ator: "brasil", polo: 1, capacidade: "decisiva", porQue: "Prometeu libertar o ex-presidente." },
+        { ator: "congresso", polo: 0, capacidade: "influente", porQue: "Pode mediar o conflito entre os Poderes." },
+        { ator: "stf", polo: null, capacidade: "decisiva", porQue: "Decide se o perdão vale; a reação não é conhecida." },
+      ],
+      balanco: { lado: null, semLado: ["stf"] },
     },
   ],
   quadranteNaoDesenvolvido:
@@ -779,6 +814,11 @@ export const INVESTIGACAO_EXEMPLO: ResultadoDeInvestigacao = {
       porQueImporta: "Define tarifas, cooperação de segurança e acesso a investimento.",
       estadoAtual: { tipo: "fato", texto: "Sobretaxas de até 37,5% e negociação sem acordo.", evidencias: ["e-tarifas-2026"] },
       direcao: { A: "Acordo comercial e inteligência", B: "Escudo e cooperação militar", C: "Apoio político, agenda parada" },
+      tendencia: "cai",
+      influencia: "alta",
+      incerteza: "alta",
+      papel: "motriz",
+      estados: { A: "sobe", B: "sobe", C: "estavel" },
     },
     {
       id: "v-china",
@@ -787,6 +827,25 @@ export const INVESTIGACAO_EXEMPLO: ResultadoDeInvestigacao = {
       porQueImporta: "Maior parceira comercial; compradora central do agronegócio.",
       estadoAtual: { tipo: "fato", texto: "27,2% da corrente de comércio em 2025.", evidencias: ["e-china"] },
       direcao: { A: "Comércio preservado", B: "Atrito e queda de compras", C: "Inércia" },
+      tendencia: "sobe",
+      influencia: "alta",
+      incerteza: "moderada",
+      papel: "dependente",
+      estados: { A: "estavel", B: "cai", C: "estavel" },
+    },
+    {
+      id: "v-rivalidade",
+      nivel: "sistema",
+      nome: "Rivalidade entre EUA e China",
+      porQueImporta: "Quanto maior, mais Washington e Pequim cobram um lado do Brasil.",
+      estadoAtual: { tipo: "inferencia", texto: "Competição estratégica, o pano de fundo das escolhas brasileiras." },
+      direcao: { A: "Segue; o Brasil evita escolher", B: "Segue; o Brasil escolhe os EUA em segurança", C: "Segue; o Brasil fica à margem" },
+      tendencia: "estavel",
+      influencia: "alta",
+      incerteza: "baixa",
+      papel: "motriz",
+      estados: { A: "estavel", B: "estavel", C: "estavel" },
+      firme: true,
     },
     {
       id: "v-instituicoes",
@@ -795,6 +854,23 @@ export const INVESTIGACAO_EXEMPLO: ResultadoDeInvestigacao = {
       porQueImporta: "O perdão ao ex-presidente pode abrir conflito com o STF e consumir capital político.",
       estadoAtual: { tipo: "evidencia", texto: "Promessa de libertar o pai; precedente de anulação em 2023.", evidencias: ["e-graca"] },
       direcao: { A: "Tensão contida", B: "Tensão recorrente", C: "Crise aberta" },
+      tendencia: "oscila",
+      influencia: "alta",
+      incerteza: "alta",
+      papel: "motriz",
+      estados: { A: "estavel", B: "oscila", C: "cai" },
+    },
+    {
+      id: "v-congresso",
+      nivel: "estado",
+      nome: "Base do governo no Congresso",
+      porQueImporta: "Sem maioria, a regra fiscal e os acordos não passam.",
+      estadoAtual: { tipo: "incerteza", texto: "A composição do Congresso eleito em 2026 não foi verificada." },
+      direcao: { A: "Coalizão com o centro", B: "Maioria para a agenda de segurança", C: "Fragmentada, sem coalizão estável" },
+      influencia: "moderada",
+      incerteza: "alta",
+      papel: "motriz",
+      estados: { A: "sobe", B: "estavel", C: "cai" },
     },
     {
       id: "v-fiscal",
@@ -803,6 +879,11 @@ export const INVESTIGACAO_EXEMPLO: ResultadoDeInvestigacao = {
       porQueImporta: "A credibilidade fiscal afeta câmbio, juros e investimento externo.",
       estadoAtual: { tipo: "evidencia", texto: "Plano sem estimativa consolidada de custos e economia.", evidencias: ["e-fiscal"] },
       direcao: { A: "Reforma parcial aprovada", B: "Reforma parcial; perdas no agro", C: "Agenda travada" },
+      tendencia: "estavel",
+      influencia: "moderada",
+      incerteza: "moderada",
+      papel: "dependente",
+      estados: { A: "sobe", B: "estavel", C: "cai" },
     },
     {
       id: "v-ue",
@@ -811,10 +892,24 @@ export const INVESTIGACAO_EXEMPLO: ResultadoDeInvestigacao = {
       porQueImporta: "Acesso ao mercado europeu, condicionado a fatores ambientais e políticos.",
       estadoAtual: { tipo: "fato", texto: "Vigência provisória; TJUE ainda decide.", evidencias: ["e-mercosul-ue"] },
       direcao: { A: "Avança", B: "Travado", C: "Desacelera" },
+      tendencia: "sobe",
+      influencia: "baixa",
+      incerteza: "moderada",
+      estados: { A: "sobe", B: "cai", C: "cai" },
     },
   ],
 
   // ---------------------------------------------------------------- leituras teóricas e precedentes
+
+  relacoesEntreFatores: [
+    { de: "v-rivalidade", para: "v-eua", sentido: "reforca", forca: "media", texto: "Com a disputa mais forte, Washington oferece mais a quem se alinha.", tipo: "inferencia" },
+    { de: "v-eua", para: "v-china", sentido: "freia", forca: "forte", texto: "Segurança com Washington pede limite ao investimento chinês.", tipo: "inferencia" },
+    { de: "v-congresso", para: "v-instituicoes", sentido: "reforca", forca: "media", texto: "Com base, o Congresso media o conflito entre os Poderes.", tipo: "inferencia" },
+    { de: "v-congresso", para: "v-fiscal", sentido: "reforca", forca: "forte", texto: "Quem aprova a regra fiscal é o Congresso.", tipo: "inferencia", evidencias: ["e-fiscal"] },
+    { de: "v-instituicoes", para: "v-fiscal", sentido: "reforca", forca: "media", texto: "Sem crise, sobra voto para a economia.", tipo: "inferencia" },
+    { de: "v-instituicoes", para: "v-ue", sentido: "reforca", forca: "media", texto: "Europeus olham o Estado de direito antes de ratificar.", tipo: "inferencia" },
+    { de: "v-china", para: "v-fiscal", sentido: "reforca", forca: "fraca", texto: "A venda à China ajuda a arrecadação.", tipo: "inferencia" },
+  ],
 
   leiturasTeoricas: [
     {
@@ -896,6 +991,7 @@ export const INVESTIGACAO_EXEMPLO: ResultadoDeInvestigacao = {
       sintese:
         "O Brasil se aproxima dos EUA por acordos comerciais e de inteligência, sem romper com a China. O conflito com o STF é contido. Muda o tom; as linhas gerais do comércio exterior continuam.",
       posicao: { "i-alinhamento": 0, "i-stf": 0 },
+      tensoes: [{ fator: "v-china", texto: "“Relação com a China” fica estável neste futuro, embora “Relação com os EUA” empurre para baixo." }],
       premissas: [
         { tipo: "hipotese", texto: "Acordo tarifário com os EUA no primeiro semestre de 2027." },
         { tipo: "hipotese", texto: "Adesão ao Escudo restrita a inteligência e combate ao crime, sem tropas." },
@@ -945,6 +1041,7 @@ export const INVESTIGACAO_EXEMPLO: ResultadoDeInvestigacao = {
       sintese:
         "O Brasil adere plenamente à agenda de segurança dos EUA e restringe investimentos chineses. Ganha um aliado forte e perde margem comercial: a inserção internacional muda de direção.",
       posicao: { "i-alinhamento": 1, "i-stf": 0 },
+      tensoes: [],
       premissas: [
         { tipo: "hipotese", texto: "Decreto de adesão plena ao Escudo das Américas em 2027." },
         { tipo: "hipotese", texto: "Restrições a investimento e tecnologia chineses." },
@@ -995,6 +1092,7 @@ export const INVESTIGACAO_EXEMPLO: ResultadoDeInvestigacao = {
       sintese:
         "O perdão ao ex-presidente abre um confronto entre Executivo e STF que domina o mandato. A política externa fica reativa e o país perde capacidade de influência.",
       posicao: { "i-alinhamento": null, "i-stf": 1 },
+      tensoes: [],
       premissas: [
         { tipo: "hipotese", texto: "Perdão presidencial a Jair Bolsonaro nos primeiros meses." },
         { tipo: "hipotese", texto: "O STF anula o perdão, como em 2023.", evidencias: ["e-graca"] },
@@ -1039,6 +1137,57 @@ export const INVESTIGACAO_EXEMPLO: ResultadoDeInvestigacao = {
   ],
 
   // ---------------------------------------------------------------- tempo
+  opcoes: [
+    {
+      id: "o-mercados",
+      nome: "Ampliar os compradores do agronegócio",
+      descricao: "Abrir mercados na Ásia, no Oriente Médio e na África, para depender menos de um comprador só.",
+      quem: "brasil",
+      veredito: "ajustavel",
+      cenarios: {
+        A: { resultado: "funciona", porQue: "Reduz o risco sem criar atrito com Pequim." },
+        B: { resultado: "funciona", porQue: "Compensa parte das compras chinesas perdidas." },
+        C: { resultado: "ajuste", porQue: "Anda pelas empresas, com o governo ocupado pela crise." },
+      },
+    },
+    {
+      id: "o-setores",
+      nome: "Negociar tarifas com os EUA setor por setor",
+      descricao: "Trocar a meta de um acordo amplo por reduções em produtos escolhidos, sem cláusula sobre outros países.",
+      quem: "brasil",
+      veredito: "condicional",
+      cenarios: {
+        A: { resultado: "funciona", porQue: "É o acordo parcial que este futuro supõe." },
+        B: { resultado: "ajuste", porQue: "Washington põe a segurança na mesma mesa." },
+        C: { resultado: "falha", porQue: "Sem agenda em Brasília, a negociação para." },
+      },
+    },
+    {
+      id: "o-militar",
+      nome: "Aderir ao Escudo com cooperação militar",
+      descricao: "Entrar na aliança por inteiro, e não só na troca de inteligência.",
+      quem: "brasil",
+      veredito: "aposta",
+      cenarios: {
+        A: { resultado: "falha", porQue: "Quebra o equilíbrio com a China que sustenta este futuro." },
+        B: { resultado: "funciona", porQue: "É o que abre este futuro." },
+        C: { resultado: "falha", porQue: "Falta voto no Congresso e prioridade no governo." },
+      },
+    },
+  ],
+  curinga: {
+    evento: "Estados Unidos e China fecham um acordo amplo",
+    como: "As duas potências trocam a disputa por um pacto de comércio e tecnologia.",
+    primeiroSinal: "Cúpula entre os dois presidentes com corte mútuo de tarifas.",
+    oQueMudaria: "A escolha entre Washington e Pequim perde o sentido, e o alinhamento do Brasil deixa de valer como moeda de troca.",
+  },
+  conferencias: [
+    { texto: "As incertezas críticas saem de forças que pesam na resposta e têm rumo incerto.", ok: true },
+    { texto: "Os dois eixos são independentes: um não decide o outro.", ok: true },
+    { texto: "O futuro A vai contra parte das influências entre as forças. A página do futuro diz onde.", ok: false },
+    { texto: "O teste separou as opções: nem todas aguentam os três futuros.", ok: true },
+  ],
+
   horizontes: [
     { id: "antecedentes", nome: "Antecedentes", inicio: 2025, fim: 2026 },
     { id: "curto", nome: "Curto prazo", inicio: 2027, fim: 2027 },
@@ -1226,7 +1375,7 @@ export const INVESTIGACAO_EXEMPLO: ResultadoDeInvestigacao = {
   ],
 
   limitacoes: [
-    { tipo: "limitacao", texto: "Exemplo elaborado por um assistente de IA, não pelo motor do Iris nem pela base científica da plataforma." },
+    { tipo: "limitacao", texto: "Exemplo elaborado por um assistente de IA, não pelo motor da Iris nem a partir da Base de conhecimento." },
     { tipo: "limitacao", texto: "Fontes majoritariamente jornalísticas (14 de 16). Só uma é primária, e não pôde ser lida automaticamente." },
     { tipo: "incerteza", texto: "A composição do Congresso eleito em 2026 não foi verificada." },
     { tipo: "limitacao", texto: "Nenhuma probabilidade é atribuída aos cenários: não há método nem dados para isso." },
@@ -1256,5 +1405,6 @@ export const INVESTIGACAO_EXEMPLO: ResultadoDeInvestigacao = {
   revisoes: [
     { data: "27 out. 2026", texto: "Versão 1: primeira simulação, com fontes lidas por resumo de busca." },
     { data: "27 out. 2026", texto: "Versão 2: fontes lidas na íntegra. Corrigidos: as tarifas de 2026 (25% + 12,5%, e não 50%); a classificação de PCC e CV, que já existia; removidos dois números que as fontes não sustentavam (a participação de 74,2% de três produtos e a avaliação de que Jair continuaria inelegível mesmo com perdão)." },
+    { data: "25 dez. 2026", texto: "Versão 3: entram a influência entre as forças, a posição dos atores em cada incerteza, três opções postas à prova nos três futuros e uma hipótese fora deles. Nenhuma fonte nova." },
   ],
 };

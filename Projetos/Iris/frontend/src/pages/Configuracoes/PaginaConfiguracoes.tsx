@@ -1,250 +1,202 @@
 /**
- * Configurações (Figma 14:1552): aparência, leitura e preferências, guardadas neste navegador (store/preferencias.ts):
- * tema (claro, escuro, sistema), tamanho do texto com prévia, movimento, menu lateral e chat por padrão. Depois, o
- * acervo, a conta (ainda sem serviço, dito assim), o estado do sistema (/health/ready) e as referências.
+ * Configurações (design-system-v3 §35): cada escolha vale na hora, e a própria página é a prévia. Tudo fica neste
+ * navegador (store/preferencias.ts), menos a conta. Nenhuma linha abre, então não há divisória; o estado do sistema é a
+ * exceção: uma frase, com o detalhe para quem quiser.
  */
-import { ChevronRight, RotateCw } from "lucide-react";
-import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { ChevronDown, ChevronRight, RotateCw } from "lucide-react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
-import { autenticacao, situacao, type Situacao } from "../../services/autenticacao";
-import { IndicadorDeslizante, useIndicadorDeslizante } from "../../components/ui/indicador-deslizante";
 import { CabecalhoDePagina } from "../../components/layout/CabecalhoDePagina";
-import { EstadoV3 } from "../../components/v3/primitivos";
+import { Segmentado } from "../../components/ui/segmentado";
 import { MARCA } from "../../config/marca";
 import { ROTAS } from "../../config/rotas";
 import { useDados } from "../../hooks/useDados";
 import { prontidao } from "../../services/api";
+import { autenticacao, situacao, type Situacao } from "../../services/autenticacao";
 import {
   ajustarMenu,
-  escolherChatPadrao,
   escolherMovimento,
   escolherTema,
   escolherTexto,
+  TAMANHOS,
   usePreferencias,
   type PreferenciaMovimento,
   type PreferenciaTema,
   type TamanhoTexto,
 } from "../../store/preferencias";
 
-/** Segmentado v3 como grupo de rádio: Tab entra no marcado; setas trocam. */
-function Segmentado<T extends string>({ rotulo, valor, opcoes, aoEscolher }: { rotulo: string; valor: T; opcoes: { id: T; rotulo: string }[]; aoEscolher: (v: T) => void }) {
-  const refs = useRef<(HTMLButtonElement | null)[]>([]);
-  const teclado = (e: KeyboardEvent, i: number) => {
-    const passo = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
-    if (!passo) return;
-    e.preventDefault();
-    const alvo = (i + passo + opcoes.length) % opcoes.length;
-    aoEscolher(opcoes[alvo].id);
-    refs.current[alvo]?.focus();
-  };
-  const trilho = useIndicadorDeslizante<HTMLDivElement>(valor);
+function Grupo({ id, titulo, children }: { id: string; titulo: string; children: ReactNode }) {
   return (
-    <div ref={trilho} role="radiogroup" aria-label={rotulo} className="v3-segmentado hz-trilho max-w-full flex-wrap">
-      <IndicadorDeslizante />
-      {opcoes.map((o, i) => (
-        <button
-          key={o.id}
-          ref={(el) => void (refs.current[i] = el)}
-          type="button"
-          role="radio"
-          aria-checked={valor === o.id}
-          tabIndex={valor === o.id ? 0 : -1}
-          onClick={() => aoEscolher(o.id)}
-          onKeyDown={(e) => teclado(e, i)}
-        >
-          {o.rotulo}
-        </button>
-      ))}
+    <section aria-labelledby={id} className="flex flex-col gap-7">
+      <h2 id={id} className="m-0 v3-secao text-v3-texto">
+        {titulo}
+      </h2>
+      {children}
+    </section>
+  );
+}
+
+/** O nome à esquerda e a escolha à direita, sempre na mesma coluna; no celular, a escolha fica embaixo do nome. */
+function Linha({ titulo, apoio, children }: { titulo: string; apoio?: string; children: ReactNode }) {
+  return (
+    <div className="grid gap-x-10 gap-y-2.5 md:grid-cols-[18rem_minmax(0,1fr)]">
+      <div className="flex flex-col md:pt-1.5">
+        <h3 className="m-0 v3-corpo font-medium text-v3-texto">{titulo}</h3>
+        {apoio && <p className="m-0 max-w-[40ch] v3-legenda text-v3-texto-2">{apoio}</p>}
+      </div>
+      <div className="flex min-w-0 flex-col items-start justify-center">{children}</div>
     </div>
   );
 }
 
-function Linha({ titulo, descricao, children, id }: { titulo: string; descricao: ReactNode; children: ReactNode; id?: string }) {
+function LinkDaLinha({ para, children }: { para: string; children: ReactNode }) {
   return (
-    <section aria-labelledby={id} className="grid gap-4 border-b border-v3-linha py-5 md:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] md:gap-10 xl:grid-cols-[minmax(0,1fr)_minmax(0,32rem)]">
-      <div className="flex flex-col gap-1">
-        <h3 id={id} className="m-0 v3-corpo font-semibold text-v3-texto">
-          {titulo}
-        </h3>
-        <p className="m-0 max-w-[46ch] v3-legenda text-v3-texto-2">{descricao}</p>
-      </div>
-      <div className="flex min-w-0 flex-col items-start gap-4">{children}</div>
-    </section>
+    <Link to={para} className="inline-flex min-h-11 items-center gap-1 v3-link v3-corpo md:min-h-9">
+      {children}
+      <ChevronRight size={16} aria-hidden="true" />
+    </Link>
   );
 }
 
-/** Um grupo de ajustes: o nome à esquerda no desktop, os ajustes à direita. */
-function Grupo({ id, titulo, children }: { id: string; titulo: string; children: ReactNode }) {
-  return (
-    <section aria-labelledby={id} className="grid border-t border-v3-linha-forte pt-5 xl:grid-cols-[13rem_minmax(0,1fr)] xl:gap-x-8">
-      <h2 id={id} className="m-0 v3-secao text-v3-texto xl:pt-4">
-        {titulo}
-      </h2>
-      <div className="min-w-0 [&>section:last-child]:border-b-0">{children}</div>
-    </section>
-  );
-}
+// ------------------------------------------------------------------ estado do sistema (/health/ready)
 
-const NOMES: Record<string, string> = { database: "Banco de dados (PostgreSQL)", pgvector: "Extensão pgvector", llm: "Modelo de linguagem (opcional)" };
+const NOMES: Record<string, string> = { database: "Banco de dados", pgvector: "Busca por significado", llm: "Modelo de linguagem" };
 const ESTADOS: Record<string, { texto: string; ponto: string }> = {
-  ok: { texto: "Operacional", ponto: "bg-v3-sucesso" },
-  configured: { texto: "Configurado", ponto: "bg-v3-sucesso" },
-  unavailable: { texto: "Indisponível", ponto: "bg-v3-erro" },
-  missing: { texto: "Ausente: rode as migrações", ponto: "bg-v3-erro" },
-  not_configured: { texto: "Não configurado", ponto: "border border-v3-texto-3" },
-  previa: { texto: "Não conectado (prévia estática)", ponto: "border border-v3-texto-3" },
+  ok: { texto: "Funcionando", ponto: "bg-v3-sucesso" },
+  configured: { texto: "Ligado", ponto: "bg-v3-sucesso" },
+  unavailable: { texto: "Fora do ar", ponto: "bg-v3-erro" },
+  missing: { texto: "Falta instalar: rode as migrações", ponto: "bg-v3-erro" },
+  not_configured: { texto: "Desligado", ponto: "border border-v3-texto-3" },
+  previa: { texto: "Sem servidor nesta prévia", ponto: "border border-v3-texto-3" },
 };
+const estadoDe = (v: string) => ESTADOS[v] ?? { texto: v, ponto: "border border-v3-texto-3" };
+
+/** A pior notícia primeiro: é a que muda o que a pessoa pode fazer. */
+function resumoDoSistema(itens: [string, string][]): { texto: string; ponto: string } {
+  const quais = (...v: string[]) => itens.filter(([, x]) => v.includes(x)).map(([k]) => (NOMES[k] ?? k).toLowerCase());
+  const falhas = quais("unavailable", "missing");
+  if (falhas.length) return { texto: `Com problema: ${falhas.join(", ")}`, ponto: ESTADOS.unavailable.ponto };
+  if (quais("previa").length) return ESTADOS.previa;
+  const desligados = quais("not_configured");
+  if (desligados.length) return { texto: `Desligado: ${desligados.join(", ")}`, ponto: ESTADOS.not_configured.ponto };
+  return { texto: "Tudo funcionando", ponto: ESTADOS.ok.ponto };
+}
+
+function Situado({ texto, ponto }: { texto: string; ponto: string }) {
+  return (
+    <span className="inline-flex items-center gap-2">
+      <span aria-hidden="true" className={`inline-block size-2 shrink-0 rounded-full ${ponto}`} />
+      {texto}
+    </span>
+  );
+}
 
 function EstadoDoSistema() {
-  const estado = useDados(prontidao, []);
-  if (estado.tipo === "carregando") return <EstadoV3 tipo="carregando" titulo="Verificando o serviço" moldura={false} />;
-  if (estado.tipo === "erro")
-    return (
-      <EstadoV3
-        tipo="erro"
-        titulo="API indisponível"
-        acao={
-          <button type="button" className="v3-botao v3-botao-secundario v3-botao-pequeno" onClick={estado.recarregar}>
-            Tentar de novo
-          </button>
-        }
-      >
-        {estado.erro.message}
-      </EstadoV3>
-    );
+  const { estado, recarregar } = useDados(prontidao, []);
+  if (estado.tipo === "carregando") return <p className="m-0 v3-corpo text-v3-texto-3">Verificando…</p>;
+  const itens = estado.tipo === "ok" ? Object.entries({ ...estado.dados.checks, ...estado.dados.optional }) : [];
   return (
-    <div className="flex w-full flex-col gap-2">
-      <dl className="m-0 w-full">
-        {Object.entries({ ...estado.dados.checks, ...(estado.dados.optional ?? {}) }).map(([k, v]) => {
-          const e = ESTADOS[v] ?? { texto: v, ponto: "border border-v3-texto-3" };
-          return (
-            <div key={k} className="flex items-center justify-between gap-4 border-b border-v3-linha py-2.5">
-              <dt className="v3-legenda text-v3-texto">{NOMES[k] ?? k}</dt>
-              <dd className="m-0 flex items-center gap-2 v3-legenda text-v3-texto-2">
-                <span aria-hidden="true" className={`inline-block size-2 rounded-full ${e.ponto}`} />
-                {e.texto}
-              </dd>
-            </div>
-          );
-        })}
-      </dl>
-      <div className="flex items-center gap-3">
-        <span className="v3-dados text-v3-texto-3">GET /health/ready</span>
-        <button type="button" className="v3-botao v3-botao-fantasma v3-botao-pequeno" onClick={estado.recarregar}>
+    <details className="v3-expansivel w-full max-w-[26rem]">
+      <summary className="inline-flex min-h-11 items-center gap-2 rounded-[10px] v3-corpo text-v3-texto md:min-h-9">
+        <Situado {...(estado.tipo === "erro" ? { texto: "O servidor não respondeu", ponto: ESTADOS.unavailable.ponto } : resumoDoSistema(itens))} />
+        <ChevronDown size={18} aria-hidden="true" className="v3-seta shrink-0 text-v3-texto-3" />
+      </summary>
+      <div className="flex flex-col items-start gap-3 pt-2">
+        {estado.tipo === "erro" ? (
+          <p className="m-0 v3-legenda text-v3-texto-2">{estado.erro.message}</p>
+        ) : (
+          <dl className="m-0 grid w-full grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-1.5 v3-legenda">
+            {itens.map(([k, v]) => (
+              <div key={k} className="contents">
+                <dt className="text-v3-texto-2">{NOMES[k] ?? k}</dt>
+                <dd className="m-0 text-v3-texto">
+                  <Situado {...estadoDe(v)} />
+                </dd>
+              </div>
+            ))}
+          </dl>
+        )}
+        <button type="button" className="v3-botao v3-botao-secundario v3-botao-pequeno" onClick={recarregar}>
           <RotateCw size={14} aria-hidden="true" />
           Verificar de novo
         </button>
       </div>
-    </div>
+    </details>
   );
 }
 
-export function PaginaConfiguracoes() {
-  const { tema, texto, movimento, menu, chatPadrao } = usePreferencias();
-  return (
-    <div className="flex flex-col gap-10">
-      <CabecalhoDePagina titulo="Configurações">
-        Aparência, leitura e preferências. Ficam guardadas neste navegador.
-      </CabecalhoDePagina>
+// ------------------------------------------------------------------ página
 
-      <Grupo id="grupo-leitura" titulo="Aparência e leitura">
-        <Linha id="cfg-tema" titulo="Tema" descricao={'Claro e escuro desenhados separadamente. "Sistema" segue o aparelho. A impressão e o PDF saem sempre no claro.'}>
-          <Segmentado<PreferenciaTema>
-            rotulo="Tema de cor"
-            valor={tema}
-            aoEscolher={(t) => escolherTema(t)}
-            opcoes={[
-              { id: "claro", rotulo: "Claro" },
-              { id: "escuro", rotulo: "Escuro" },
-              { id: "sistema", rotulo: "Sistema" },
-            ]}
-          />
-        </Linha>
-        <Linha id="cfg-texto" titulo="Tamanho do texto" descricao="Aumenta o texto sem mudar o tamanho dos espaços, dos ícones e do mapa.">
-          <Segmentado<TamanhoTexto>
-            rotulo="Tamanho do texto"
-            valor={texto}
-            aoEscolher={escolherTexto}
-            opcoes={[
-              { id: "padrao", rotulo: "Padrão" },
-              { id: "confortavel", rotulo: "Confortável" },
-              { id: "ampliada", rotulo: "Ampliada" },
-            ]}
-          />
-          <div className="w-full rounded-[8px] border border-v3-linha bg-v3-superficie p-4" role="group" aria-label="Prévia do tamanho do texto">
-            <p className="m-0 mb-2 v3-rotulo text-v3-texto-3">Prévia</p>
-            <p className="m-0 v3-sintese text-v3-texto">A integração tende a avançar por acordos setoriais.</p>
-            <p className="m-0 mt-1 v3-leitura text-v3-texto-2">Texto corrido em {texto === "padrao" ? 17 : texto === "confortavel" ? 19 : 21} px. Os títulos crescem junto.</p>
+export function PaginaConfiguracoes() {
+  const { tema, texto, movimento, menu } = usePreferencias();
+  return (
+    <>
+      <CabecalhoDePagina titulo="Configurações">As escolhas valem na hora e ficam salvas neste navegador.</CabecalhoDePagina>
+      <div className="flex max-w-[56rem] flex-col gap-14">
+        <Grupo id="grupo-leitura" titulo="Aparência e leitura">
+          <Linha titulo="Tema" apoio="A impressão e o PDF saem sempre no claro.">
+            <Segmentado<PreferenciaTema>
+              rotulo="Tema"
+              valor={tema}
+              onMudar={(t) => escolherTema(t)}
+              classe="v3-escolha"
+              opcoes={[
+                { id: "claro", conteudo: "Claro" },
+                { id: "escuro", conteudo: "Escuro" },
+                { id: "sistema", conteudo: "Do aparelho" },
+              ]}
+            />
+          </Linha>
+          <Linha titulo="Tamanho do texto" apoio="Só o texto cresce. Ícones e mapa ficam iguais.">
+            <Segmentado<TamanhoTexto> rotulo="Tamanho do texto" valor={texto} onMudar={escolherTexto} classe="v3-escolha" opcoes={TAMANHOS.map((t) => ({ id: t.id, conteudo: t.rotulo }))} />
+          </Linha>
+          <Linha titulo="Movimento">
+            <Segmentado<PreferenciaMovimento>
+              rotulo="Movimento"
+              valor={movimento}
+              onMudar={escolherMovimento}
+              classe="v3-escolha"
+              opcoes={[
+                { id: "sistema", conteudo: "Do aparelho" },
+                { id: "reduzido", conteudo: "Sempre reduzido" },
+              ]}
+            />
+          </Linha>
+          <Linha titulo="Menu lateral" apoio="Em telas largas.">
+            <Segmentado<"aberto" | "icones">
+              rotulo="Menu lateral"
+              valor={menu.recolhido ? "icones" : "aberto"}
+              onMudar={(v) => ajustarMenu({ recolhido: v === "icones" })}
+              classe="v3-escolha"
+              opcoes={[
+                { id: "aberto", conteudo: "Aberto" },
+                { id: "icones", conteudo: "Só os ícones" },
+              ]}
+            />
+          </Linha>
+        </Grupo>
+        <Grupo id="grupo-conta" titulo="Conta e acervo">
+          <Linha titulo="Conta">
+            <ContaAtual />
+          </Linha>
+          <Linha titulo="Acervo" apoio="Os documentos da base e o envio de arquivos.">
+            <LinkDaLinha para={ROTAS.acervo}>Gerenciar acervo</LinkDaLinha>
+          </Linha>
+        </Grupo>
+        <Grupo id="grupo-sobre" titulo="Sobre a Iris">
+          <div className="-mt-3 flex flex-col gap-1">
+            <p className="m-0 max-w-[60ch] v3-corpo text-v3-texto-2">{MARCA.conceito}</p>
+            <div className="flex flex-wrap gap-x-7">
+              <LinkDaLinha para={ROTAS.ajuda}>Ajuda e metodologia</LinkDaLinha>
+              <LinkDaLinha para={ROTAS.designSystem}>Design system</LinkDaLinha>
+            </div>
           </div>
-        </Linha>
-        <Linha id="cfg-movimento" titulo="Movimento" descricao="Transições curtas explicam de onde as coisas vêm. Você pode desligar.">
-          <Segmentado<PreferenciaMovimento>
-            rotulo="Movimento"
-            valor={movimento}
-            aoEscolher={escolherMovimento}
-            opcoes={[
-              { id: "sistema", rotulo: "Seguir o sistema" },
-              { id: "reduzido", rotulo: "Reduzir sempre" },
-            ]}
-          />
-        </Linha>
-      </Grupo>
-      <Grupo id="grupo-trabalho" titulo="Área de trabalho">
-        <Linha id="cfg-menu" titulo="Menu lateral" descricao="Começar com o menu aberto ou só com ícones (telas largas).">
-          <Segmentado<"expandido" | "recolhido">
-            rotulo="Menu lateral"
-            valor={menu.recolhido ? "recolhido" : "expandido"}
-            aoEscolher={(v) => ajustarMenu({ recolhido: v === "recolhido" })}
-            opcoes={[
-              { id: "expandido", rotulo: "Expandido" },
-              { id: "recolhido", rotulo: "Recolhido" },
-            ]}
-          />
-        </Linha>
-        <Linha id="cfg-chat" titulo="Chat da investigação" descricao="Em telas largas, o chat pode abrir junto com a análise.">
-          <div className="flex items-center gap-3 v3-legenda text-v3-texto">
-            <button
-              type="button"
-              role="switch"
-              aria-checked={chatPadrao}
-              aria-labelledby="rotulo-chat-padrao"
-              onClick={() => escolherChatPadrao(!chatPadrao)}
-              className={`relative h-6 w-11 shrink-0 rounded-full border transition-colors ${chatPadrao ? "border-v3-primario bg-v3-primario" : "border-v3-linha-campo bg-v3-recuo"}`}
-            >
-              <span aria-hidden="true" className={`absolute top-0.5 left-0 size-[18px] rounded-full transition-transform ${chatPadrao ? "translate-x-[22px] bg-v3-sobre-primario" : "translate-x-0.5 bg-v3-texto-2"}`} />
-            </button>
-            <span id="rotulo-chat-padrao">Abrir o chat por padrão</span>
-          </div>
-        </Linha>
-        <Linha id="cfg-acervo" titulo="Acervo" descricao="Documentos da base e envio de arquivos.">
-          <Link to={ROTAS.acervo} className="inline-flex min-h-11 items-center gap-1 v3-link v3-legenda md:min-h-6">
-            Gerenciar acervo
-            <ChevronRight size={16} aria-hidden="true" />
-          </Link>
-        </Linha>
-      </Grupo>
-      <Grupo id="grupo-conta" titulo="Conta e sistema">
-        <Linha id="cfg-conta" titulo="Conta" descricao="Entrar, sair e dados da conta.">
-          <ContaAtual />
-        </Linha>
-        <Linha id="cfg-sistema" titulo="Estado do sistema" descricao="O que a API responde agora, sem estimativa.">
-          <EstadoDoSistema />
-        </Linha>
-        <Linha id="cfg-sobre" titulo="Sobre" descricao={MARCA.descritor}>
-          <p className="m-0 v3-legenda text-v3-texto-2">{MARCA.conceito}</p>
-          <div className="flex flex-wrap gap-x-5 gap-y-2">
-            <Link to={ROTAS.ajuda} className="inline-flex min-h-11 items-center gap-1 v3-link v3-legenda md:min-h-6">
-              Ajuda e metodologia
-              <ChevronRight size={16} aria-hidden="true" />
-            </Link>
-            <Link to={ROTAS.designSystem} className="inline-flex min-h-11 items-center gap-1 v3-link v3-legenda md:min-h-6">
-              Design system
-              <ChevronRight size={16} aria-hidden="true" />
-            </Link>
-          </div>
-        </Linha>
-      </Grupo>
-    </div>
+          <Linha titulo="Estado do sistema">
+            <EstadoDoSistema />
+          </Linha>
+        </Grupo>
+      </div>
+    </>
   );
 }
 
@@ -264,13 +216,13 @@ function ContaAtual() {
       vivo = false;
     };
   }, []);
-  if (estado.tipo === "carregando") return <p className="m-0 v3-legenda text-v3-texto-3">Verificando a sessão…</p>;
+  if (estado.tipo === "carregando") return <p className="m-0 v3-corpo text-v3-texto-3">Verificando…</p>;
   const u = estado.s?.usuario;
   if (!estado.s)
-    return <p className="m-0 v3-legenda text-v3-texto-2">Não foi possível falar com o servidor agora. Rascunhos e conversas continuam neste navegador.</p>;
+    return <p className="m-0 v3-corpo text-v3-texto-2">Não foi possível falar com o servidor agora. Rascunhos e conversas continuam neste navegador.</p>;
   if (!u)
     return (
-      <p className="m-0 v3-legenda text-v3-texto-2">
+      <p className="m-0 v3-corpo text-v3-texto-2">
         Você não entrou numa conta.{" "}
         <Link to={ROTAS.entrar} className="v3-link">
           Entrar

@@ -1,7 +1,7 @@
 /**
  * Os trechos DENTRO dos textos do acervo e das notícias (GET /search) para o que está no campo da Base. A lista filtra
  * título, autoria e ano a cada tecla; esta parte pergunta ao servidor, então espera a pessoa parar de escrever e desiste
- * do pedido anterior. Cada trecho é literal e leva à página de onde saiu.
+ * do pedido anterior. Cada trecho é literal e leva à página de onde saiu, já marcado no texto.
  */
 import { ExternalLink, Loader2 } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -19,7 +19,7 @@ function Trecho({ t }: { t: TrechoDaBase }) {
   return (
     <li className="flex flex-col gap-1.5 border-t border-v3-linha py-4">
       {!externo ? (
-        <Link to={`${ROTAS.fonte(t.fonte_id)}${t.pagina ? `?p=${t.pagina}` : ""}`} className={classe}>
+        <Link to={ROTAS.trechoDaFonte(t.fonte_id, t.pagina, t.texto)} className={classe}>
           {t.titulo}
         </Link>
       ) : t.url && /^https?:\/\//i.test(t.url) ? (

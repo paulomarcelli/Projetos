@@ -139,11 +139,15 @@ def _limitacoes_da_base(dossie: Dossie) -> list[str]:
         f"{_conta(len(dossie.fontes()), 'fonte', 'fontes')}{periodo}.{copias} O que não está na "
         "base não entrou."
     )
-    saida.append(
-        "Plausibilidade, confiança e qualidade da evidência estão em palavras: a Iris não atribui "
-        "probabilidade numérica a cenários."
-    )
     return saida
+
+
+# Vale para toda análise: entra por último, depois do que limita ESTA análise. A tela mostra os dois
+# primeiros limites à vista e o resto na lista completa.
+SEM_NUMERO = (
+    "Plausibilidade, confiança e qualidade da evidência estão em palavras: a Iris não atribui "
+    "probabilidade numérica a cenários."
+)
 
 
 # Reteste da Sabrina (R3): cada cenário precisa de argumento contra conferido (A3), distinto
@@ -413,7 +417,7 @@ class MotorProspectivo:
             premissas_comuns=cenarios.premissas_comuns,
             sinais=cenarios.sinais,
             cenarios=cenarios.cenarios,
-            limitacoes=_limitacoes_da_base(dossie) + cenarios.limitacoes,
+            limitacoes=[*_limitacoes_da_base(dossie), *cenarios.limitacoes, SEM_NUMERO],
             relacoes=cenarios.relacoes,
             leituras_teoricas=cenarios.leituras_teoricas,
             precedentes=cenarios.precedentes,

@@ -178,7 +178,7 @@ export function enviarDocumento(
   });
 }
 
-// ------------------------------------------------------------------ base científica
+// ------------------------------------------------------------------ base de conhecimento
 
 /** Busca híbrida dentro dos textos (documentos e notícias). Roda modelos no servidor: chame só quando a pessoa pedir. */
 export async function buscarNosTextos(q: string, sinal?: AbortSignal): Promise<BuscaNaBase> {

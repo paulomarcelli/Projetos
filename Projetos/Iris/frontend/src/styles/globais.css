@@ -22,6 +22,8 @@
   /* Preferência "Tamanho do texto" (src/store/preferencias.ts → data-texto no <html>). */
   --escala-texto: 1;
   --escala-titulo: calc(1 + (var(--escala-texto) - 1) * 0.5);
+  /* A altura livre da janela: menos a faixa da prévia, quando ela existe (src/app/App.tsx). */
+  --tela: calc(100dvh - var(--faixa, 0px));
   color-scheme: dark;
   background: var(--color-abismo);
   color: var(--color-texto);
@@ -38,7 +40,7 @@
 
 body {
   margin: 0;
-  min-height: 100dvh;
+  min-height: var(--tela);
   background: var(--color-abismo);
   font-size: var(--text-corpo);
 }
@@ -749,57 +751,28 @@ body {
 }
 
 /* ================================================================== impressão
-   Analistas imprimem e exportam para PDF: a página sai sempre no tema claro, sem navegação,
-   abas, painéis flutuantes nem botões; só o conteúdo da área aberta. Elementos de interface
+   Analistas imprimem e exportam para PDF: a página sai sempre no tema claro (utils/impressao.ts troca o tema antes de
+   imprimir), sem navegação, abas, painéis flutuantes nem botões; só o conteúdo da área aberta. Elementos de interface
    que não fazem sentido no papel usam a classe utilitária `print:hidden`. */
 @media print {
-  :root,
-  :root[data-tema="claro"] {
-  color-scheme: light;
-  /* Superfícies: papel levemente frio; cartões brancos sobem um degrau. */
-  --color-abismo: #f1f3f6;
-  --color-mar: #e9edf2;
-  /* Cartões quase brancos (não #fff): sobem um degrau sem ofuscar. */
-  --color-institucional: #fafbfc;
-  --color-grafite: #e5e9ef;
-  --color-grafite-alto: #d9dfe7;
-  /* Texto: tinta azul-escura, não preta; AA em todas as superfícies (pior caso texto-3 sobre
-     grafite-alto, 4,5:1). */
-  --color-texto: #182234;
-  --color-texto-2: #3a4759;
-  --color-texto-3: #556276;
-  --color-linha: rgb(11 18 32 / 0.12);
-  --color-linha-forte: rgb(11 18 32 / 0.22);
-  /* Os mesmos significados, escurecidos para fundo claro (o ciano e o âmbar da versão escura
-     não têm contraste sobre papel). */
-  --color-ciano: #0a6f91;
-  --color-ciano-hover: #085f7c;
-  --color-ciano-suave: rgb(10 111 145 / 0.1);
-  --color-ciano-texto: #075b78;
-  --color-ambar: #8a5600;
-  --color-ambar-suave: rgb(178 112 0 / 0.12);
-  --color-ouro: #8a6a00;
-  --color-vinho: #7a2e5c;
-  --color-vinho-suave: rgb(122 46 92 / 0.1);
-  --color-positivo: #1b6f45;
-  --color-positivo-suave: rgb(27 111 69 / 0.1);
-  --color-negativo: #a8352a;
-  --color-negativo-suave: rgb(168 53 42 / 0.08);
-  /* Cartografia: oceano claro, terras em cinza-azulado; o brilho das linhas vira tinta escura. */
-  --color-terra: #dde4ec;
-  --color-terra-envolvida: #c9d4e1;
-  --color-terra-foco: #b3c3d6;
-  --color-no: #ffffff;
-  --color-luz: #0a6f91;
-  --color-mapa-centro: #f8fafc;
-  --color-mapa-meio: #eef2f7;
-  --color-mapa-borda: #e3e9f0;
-  }
   @page {
     margin: 16mm 14mm;
   }
+  html,
   body {
     background: #ffffff !important;
+  }
+  /* 13,4 px no texto corrido, cerca de 10 pt. O policy brief tem a medida dele. */
+  html:not([data-policy-brief]) {
+    font-size: 84%;
+  }
+  /* vence também os componentes que escrevem o próprio display fora de camada */
+  .print\:hidden {
+    display: none !important;
+  }
+  /* a seta de "abrir" não abre nada no papel */
+  .v3-seta {
+    display: none;
   }
   /* Seções <details> recolhidas são abertas por src/utils/impressao.ts (beforeprint). */
   a[href^="http"]::after {
@@ -808,8 +781,9 @@ body {
     color: var(--color-texto-3);
     word-break: break-all;
   }
-  h1, h2, h3 {
+  h1, h2, h3, h4, h5, summary {
     break-after: avoid;
+    break-inside: avoid;
   }
   li, blockquote, figure, table {
     break-inside: avoid;
@@ -826,11 +800,23 @@ body {
    um descendente com data-largura="ampla" e a coluna inteira se abre, centrada, até 1600 px.
    :has evita estado no React para isso: a página só declara o que é. */
 .coluna-pagina {
+  /* o vão de cima e de baixo da coluna (ConteudoPrincipal.tsx): a tela que ocupa a janela inteira o desconta */
+  --respiro: 5.75rem;
   max-width: var(--container-editorial);
   transition: max-width var(--duracao-media) var(--ease-saida);
 }
 .coluna-pagina:has([data-largura="ampla"]) {
   max-width: var(--container-ampla);
+}
+@media (min-width: 768px) {
+  .coluna-pagina {
+    --respiro: 6.25rem;
+  }
+}
+@media (min-width: 1024px) {
+  .coluna-pagina {
+    --respiro: 6.5rem;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .coluna-pagina {

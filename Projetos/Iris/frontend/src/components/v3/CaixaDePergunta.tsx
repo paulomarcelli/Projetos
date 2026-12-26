@@ -10,7 +10,7 @@
  * O feixe acende parado no foco e corre devagar enquanto a Iris trabalha (`ocupado`); com movimento reduzido, fica parado.
  */
 import { ArrowUp, FileText, X } from "lucide-react";
-import { useEffect, useId, useRef, useState, type FormEvent, type RefObject } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type FormEvent, type RefObject } from "react";
 import { useDados } from "../../hooks/useDados";
 import { useMidia } from "../../hooks/useMidia";
 import { listarDocumentos } from "../../services/api";
@@ -65,14 +65,28 @@ export function CaixaDePergunta({
   const vazio = !valor.trim();
   const celular = !useMidia("(min-width: 768px)");
 
-  useEffect(() => {
+  // A altura segue o texto, e também a largura: a coluna muda quando a pessoa arrasta a divisória ou gira o aparelho.
+  const medir = useCallback(() => {
     const el = campo.current;
     if (!el) return;
     el.style.height = "auto";
     const altura = Math.min(el.scrollHeight, LINHA * 6 + 20);
     el.style.height = `${altura}px`;
     setLinhas(Math.max(1, Math.round((altura - 20) / LINHA)));
-  }, [valor, campo]);
+  }, [campo]);
+  useEffect(medir, [medir, valor]);
+  useEffect(() => {
+    const el = campo.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    let largura = el.clientWidth;
+    const ro = new ResizeObserver(() => {
+      if (el.clientWidth === largura) return;
+      largura = el.clientWidth;
+      medir();
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [campo, medir]);
 
   const enviar = (e?: FormEvent) => {
     e?.preventDefault();

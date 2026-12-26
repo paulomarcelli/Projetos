@@ -2,13 +2,14 @@
  * Resposta curta do chat a partir de um complemento (conversa/complementos.ts): só campos do resultado, filtrados pelo
  * contexto em que a pergunta foi feita (cenário aberto, ator, sinal ou fator escolhido). Função pura.
  */
+import type { Ator } from "../../../types/ator";
 import type { CenarioId } from "../../../types/cenario";
 import type { ContextoDoTurno, Intencao } from "../../../types/conversa";
 import type { ResultadoDeInvestigacao } from "../../../types/investigacao";
 import { montarComplemento } from "../conversa/complementos";
 import type { FocoDoChat } from "./chatContexto";
 import type { Alvo } from "./visao";
-import type { Parada } from "./prospectiva";
+import { implicacaoDoAtor, type Parada } from "./prospectiva";
 
 export interface RespostaCompacta {
   abertura: string;
@@ -24,8 +25,8 @@ export function respostaCompacta(r: ResultadoDeInvestigacao, intencao: Intencao,
   switch (comp.intencao) {
     case "brasil": {
       const lista = comp.consequencias.filter((q) => !c || q.cenario.id === c.id);
-      const implic = comp.ator ? (c ? [comp.ator.implicacoes[c.id]] : (Object.entries(comp.ator.implicacoes) as [CenarioId, string][]).map(([id, t]) => `Cenário ${id}: ${t}`)) : [];
-      const linhas = [...implic, ...lista.map((q) => (c ? q.texto : `Cenário ${q.cenario.id}, ${q.regiao}: ${q.texto}`))].filter(Boolean);
+      const implic = implicacoesDescritas(comp.ator, c ? [c.id] : r.cenarios.map((x) => x.id)).map(({ id, texto }) => (c ? texto : `Cenário ${id}: ${texto}`));
+      const linhas = [...implic, ...lista.map((q) => (c ? q.texto : `Cenário ${q.cenario.id}, ${q.regiao}: ${q.texto}`))];
       return linhas.length
         ? { abertura: `O que a análise registra para o Brasil${neste}:`, linhas, evidencias: comp.ator?.caracteristicas.flatMap((a) => a.evidencias ?? []) ?? [] }
         : { abertura: `A análise não registra consequências para o Brasil${neste}.`, linhas: [], evidencias: [] };
@@ -35,7 +36,7 @@ export function respostaCompacta(r: ResultadoDeInvestigacao, intencao: Intencao,
         const atores = c.atoresDecisivos.map((id) => r.atores.find((a) => a.id === id)).filter((a): a is NonNullable<typeof a> => !!a);
         return {
           abertura: `Quem decide${neste} e o que muda para cada um:`,
-          linhas: atores.map((a) => `${a.nome}: ${a.implicacoes[c.id]}`),
+          linhas: atores.map((a) => `${a.nome}: ${implicacaoDoAtor(a, c.id) ?? a.papel}`),
           evidencias: atores.flatMap((a) => a.caracteristicas.flatMap((x) => x.evidencias ?? [])),
         };
       }
@@ -81,6 +82,14 @@ export function respostaCompacta(r: ResultadoDeInvestigacao, intencao: Intencao,
   }
 }
 
+/** O que muda para o ator em cada cenário, só onde a análise disse. */
+function implicacoesDescritas(a: Ator | undefined, cenarios: CenarioId[]): { id: CenarioId; texto: string }[] {
+  return cenarios.flatMap((id) => {
+    const texto = a && implicacaoDoAtor(a, id);
+    return texto ? [{ id, texto }] : [];
+  });
+}
+
 /** Pergunta livre: só responde quando há um elemento escolhido com dados na análise; senão, diz o que pode fazer. */
 function respostaLivre(r: ResultadoDeInvestigacao, foco: ContextoDoTurno | undefined, cenario?: CenarioId): RespostaCompacta {
   if (foco?.tipo === "ator") {
@@ -88,7 +97,7 @@ function respostaLivre(r: ResultadoDeInvestigacao, foco: ContextoDoTurno | undef
     if (a)
       return {
         abertura: `${a.nome}: ${a.papel}`,
-        linhas: [...a.caracteristicas.map((x) => x.texto), ...(cenario ? [`No cenário ${cenario}: ${a.implicacoes[cenario]}`] : [])],
+        linhas: [...a.caracteristicas.map((x) => x.texto), ...implicacoesDescritas(a, cenario ? [cenario] : []).map(({ id, texto }) => `No cenário ${id}: ${texto}`)],
         evidencias: a.caracteristicas.flatMap((x) => x.evidencias ?? []),
       };
   }
@@ -111,7 +120,7 @@ function respostaLivre(r: ResultadoDeInvestigacao, foco: ContextoDoTurno | undef
     abertura: "Esta pergunta ainda não pode ser respondida aqui.",
     linhas: [],
     evidencias: [],
-    nota: "Sem o motor de linguagem no servidor, a Iris só monta respostas a partir da análise: use uma das sugestões, ou escolha um ator, sinal ou fator e pergunte sobre ele.",
+    nota: "Sem o motor de linguagem no servidor, a Iris só monta respostas com o que está na análise: escolha nela um ator, um sinal ou um fator e pergunte sobre ele.",
   };
 }
 
@@ -144,8 +153,8 @@ export function alvosDaResposta(r: ResultadoDeInvestigacao, intencao: Intencao, 
   switch (comp.intencao) {
     case "brasil": {
       const lista = comp.consequencias.filter((q) => !c || q.cenario.id === c.id);
-      const implic = comp.ator ? (c ? [c.id] : (Object.keys(comp.ator.implicacoes) as CenarioId[])) : [];
-      return [...implic.map((id) => aCenario(id)), ...lista.map((q) => aCenario(q.cenario.id))];
+      const implic = implicacoesDescritas(comp.ator, c ? [c.id] : r.cenarios.map((x) => x.id));
+      return [...implic.map(({ id }) => aCenario(id)), ...lista.map((q) => aCenario(q.cenario.id))];
     }
     case "interesses":
       return c ? c.atoresDecisivos.filter((id) => r.atores.some((a) => a.id === id)).map(() => aCenario(c.id)) : comp.atores.map(() => null);

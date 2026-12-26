@@ -1082,11 +1082,11 @@
   },
   {
    "tipo": "limitacao",
-   "texto": "Plausibilidade, confiança e qualidade da evidência estão em palavras: a Iris não atribui probabilidade numérica a cenários."
+   "texto": "As fontes cobrem só três meses."
   },
   {
    "tipo": "limitacao",
-   "texto": "As fontes cobrem só três meses."
+   "texto": "Plausibilidade, confiança e qualidade da evidência estão em palavras: a Iris não atribui probabilidade numérica a cenários."
   }
  ],
  "descartes": [],
@@ -1194,7 +1194,8 @@
     "9529a52e-bf30-5d26-978a-205228a9c143"
    ],
    "interpretacao": "A meta para 2028 ainda é intenção.",
-   "implicacao": "Incerteza: Novos destinos para a soja"
+   "implicacao": "Incerteza: Novos destinos para a soja",
+   "pagina": 2
   },
   {
    "id": "e-t3-3",
@@ -1205,7 +1206,8 @@
     "9529a52e-bf30-5d26-978a-205228a9c143"
    ],
    "interpretacao": "Vender mais e depender menos.",
-   "implicacao": "Ator: Brasil"
+   "implicacao": "Ator: Brasil",
+   "pagina": 2
   },
   {
    "id": "e-t1-4",
@@ -1249,7 +1251,8 @@
     "9529a52e-bf30-5d26-978a-205228a9c143"
    ],
    "interpretacao": "",
-   "implicacao": "Força: Venda brasileira à China"
+   "implicacao": "Força: Venda brasileira à China",
+   "pagina": 2
   },
   {
    "id": "e-t5-8",
@@ -1293,7 +1296,8 @@
     "9529a52e-bf30-5d26-978a-205228a9c143"
    ],
    "interpretacao": "",
-   "implicacao": "Força: Abertura de novos mercados"
+   "implicacao": "Força: Abertura de novos mercados",
+   "pagina": 2
   },
   {
    "id": "e-t3-12",
@@ -1304,7 +1308,8 @@
     "9529a52e-bf30-5d26-978a-205228a9c143"
    ],
    "interpretacao": "",
-   "implicacao": "Cenário A: a favor"
+   "implicacao": "Cenário A: a favor",
+   "pagina": 2
   },
   {
    "id": "e-t2-13",
@@ -1337,7 +1342,8 @@
     "9529a52e-bf30-5d26-978a-205228a9c143"
    ],
    "interpretacao": "",
-   "implicacao": "Cenário B: a favor"
+   "implicacao": "Cenário B: a favor",
+   "pagina": 2
   },
   {
    "id": "e-t1-16",
@@ -1392,7 +1398,8 @@
     "9529a52e-bf30-5d26-978a-205228a9c143"
    ],
    "interpretacao": "",
-   "implicacao": "Cenário C: contra"
+   "implicacao": "Cenário C: contra",
+   "pagina": 2
   },
   {
    "id": "e-t3-21",
@@ -1403,7 +1410,8 @@
     "9529a52e-bf30-5d26-978a-205228a9c143"
    ],
    "interpretacao": "",
-   "implicacao": "Acontecimento"
+   "implicacao": "Acontecimento",
+   "pagina": 2
   },
   {
    "id": "e-t1-22",
@@ -1491,7 +1499,8 @@
     "9529a52e-bf30-5d26-978a-205228a9c143"
    ],
    "interpretacao": "O Brasil depende de um comprador que está abrindo alternativas.",
-   "implicacao": "Problema estratégico"
+   "implicacao": "Problema estratégico",
+   "pagina": 2
   },
   {
    "id": "e-t1-30",
@@ -1513,7 +1522,8 @@
     "9529a52e-bf30-5d26-978a-205228a9c143"
    ],
    "interpretacao": "Se a China comprar menos, não há outro destino do mesmo tamanho.",
-   "implicacao": "Relevância"
+   "implicacao": "Relevância",
+   "pagina": 2
   }
  ],
  "fontes": [
@@ -1548,7 +1558,9 @@
    "natureza": "primaria",
    "genero": "Documento oficial",
    "trecho": "quer abrir mercados no Sudeste Asiático até 2028",
-   "conferencia": "conferido"
+   "conferencia": "conferido",
+   "documento": "9529a52e-bf30-5d26-978a-205228a9c143",
+   "pagina": 2
   },
   {
    "id": "ea7aee53-686e-5eef-901a-e866650d59c3",

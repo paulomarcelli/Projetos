@@ -8,6 +8,7 @@
 import type { Cenario, CenarioId } from "../../types/cenario";
 import type { EventoTempo } from "../../types/evento";
 import type { ResultadoDeInvestigacao } from "../../types/investigacao";
+import { DIAS_DO_ANO, lerPeriodo } from "../../utils/periodo";
 
 /** fato: tem fonte · premissa: o que a análise supõe antes de começar · calendario: data igual em todos os futuros. */
 export type Especie = "fato" | "premissa" | "calendario" | "projecao" | "condicional";
@@ -46,31 +47,15 @@ export interface Tempo {
   fim: number;
 }
 
-const MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
-const semAcento = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-const FIM_DO_ANO = 12 * 31;
-
-/** Lê uma data em português sem adivinhar: o que ela não diz (mês, dia) fica de fora. */
+/** Uma data da análise: o lugar dela dentro do ano e como escrevê-la sem repetir o ano. O que não diz mês vai para o fim. */
 export function lerData(data: string, ano: number): { ordem: number; noAno: string } {
-  const limpa = data.trim();
-  const noAno = limpa
+  const noAno = data
+    .trim()
     .replace(new RegExp(`(?:\\s+de\\s+|\\s*/\\s*|\\s+|^)${ano}$`), "")
     .replace(/[,\s]+$/, "")
     .trim();
-  const texto = semAcento(limpa);
-  const numerica = texto.match(/\b(\d{1,2})\/(\d{1,2})\b/);
-  if (numerica && +numerica[2] >= 1 && +numerica[2] <= 12) return { ordem: (+numerica[2] - 1) * 31 + +numerica[1], noAno };
-  const mes = MESES.findIndex((m) => new RegExp(`(?:^|[^a-z])${m}`).test(texto));
-  if (mes >= 0) {
-    const dia = texto.match(/(?:^|\s)(\d{1,2})[ºo°]?\s+(?:de\s+)?[a-z]/);
-    return { ordem: mes * 31 + (dia ? Math.min(31, +dia[1]) : 15), noAno };
-  }
-  const parte = texto.match(/([1-4])\s*[ºo°]?\s*(sem|tri|quadri)/);
-  if (parte) {
-    const meses = parte[2] === "sem" ? 6 : parte[2] === "tri" ? 3 : 4;
-    return { ordem: (+parte[1] - 0.5) * meses * 31, noAno };
-  }
-  return { ordem: FIM_DO_ANO, noAno };
+  const p = lerPeriodo(data, ano)!;
+  return { ordem: p.grao === "ano" ? DIAS_DO_ANO : (p.de + p.ate) / 2 - ano * DIAS_DO_ANO, noAno };
 }
 
 const emOrdem = (a: Marco, b: Marco) => a.ano - b.ano || a.ordem - b.ordem;
@@ -98,7 +83,7 @@ export function montarTempo(r: ResultadoDeInvestigacao, agora = new Date()): Tem
     const deles = (e.cenarios ?? []).filter((c) => ids.includes(c));
     if (e.categoria === "observado") passado.push(marcoDe(e, "fato"));
     else if (deles.length && deles.length < ids.length) for (const c of deles) coluna(e.ano).cenarios[c].push(marcoDe(e, e.categoria === "condicional" ? "condicional" : "projecao"));
-    else if (e.ano < inicio) passado.push(marcoDe(e, "premissa"));
+    else if (e.ano < inicio && !e.agendado) passado.push(marcoDe(e, "premissa"));
     else coluna(e.ano).calendario.push(marcoDe(e, "calendario"));
   }
   const lista = [...colunas.values()].sort((a, b) => a.ano - b.ano);

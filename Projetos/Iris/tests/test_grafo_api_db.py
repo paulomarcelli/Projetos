@@ -103,7 +103,7 @@ def test_relacoes_entre_paises_pela_api_sem_numero_de_probabilidade(cliente, gra
     # fontes de cada relação (pedido da Sofia): citação literal gravada, veículo, data e url
     assert conflito["fontes"], conflito
     for f in conflito["fontes"]:
-        assert set(f) <= {"citacao", "veiculo", "data", "titulo", "url"}
+        assert set(f) <= {"citacao", "veiculo", "data", "titulo", "url", "documento", "pagina"}
         assert f["citacao"] and f["veiculo"] is not None and f["data"]
     with grafo_fabrica(cliente) as s:
         evidencias = set(s.scalars(select(GraphRelation.evidence)))

@@ -16,6 +16,22 @@ export interface IncertezaCritica {
   pergunta: string;
   polos: [string, string];
   porQue: Afirmacao;
+  /** Opcional (motor prospectiva-4): as forças (ids de Variavel) de que a incerteza sai. */
+  fatores?: string[];
+  /** Opcional (motor prospectiva-4): para que lado cada ator puxa. */
+  posicoes?: PosicaoDoAtor[];
+  /** Opcional (motor prospectiva-4): para onde pesa o conjunto dos atores. `null` = dividido, ou depende do peso. */
+  balanco?: { lado: 0 | 1 | null; semLado: string[] };
+}
+
+export type Capacidade = "decisiva" | "influente" | "limitada";
+
+/** O lado de um ator numa incerteza, pelo que quer e pelo que consegue fazer. `polo` nulo: a base não mostra lado. */
+export interface PosicaoDoAtor {
+  ator: string;
+  polo: 0 | 1 | null;
+  capacidade: Capacidade;
+  porQue: string;
 }
 
 export interface Variavel {
@@ -24,15 +40,27 @@ export interface Variavel {
   porQueImporta: string;
   estadoAtual: Afirmacao;
   direcao: Record<CenarioId, string>;
-  /** Opcionais (contrato v3, ainda não fornecidos pelo motor): escalas ordinais em palavras, nunca número. */
-  tendencia?: "sobe" | "estavel" | "cai" | "oscila";
+  /** Opcionais: escalas ordinais em palavras, nunca número. `influencia` = quanto pesa na resposta; `incerteza` =
+   *  quanto não se sabe para onde vai. */
+  tendencia?: EstadoDaForca;
   influencia?: NivelOrdinal;
   incerteza?: NivelOrdinal;
   /** Ids de outras variáveis com que esta se relaciona. */
   relacionadas?: string[];
   /** Opcional (motor prospectiva-3): onde a força age, nos três níveis de análise de RI. */
   nivel?: NivelDeAnalise;
+  /** Opcional (motor prospectiva-4): o papel no sistema, calculado das influências (MICMAC). */
+  papel?: PapelDaForca;
+  /** Opcional (motor prospectiva-4): para onde a força vai em cada futuro. */
+  estados?: Partial<Record<CenarioId, EstadoDaForca>>;
+  /** Opcional (motor prospectiva-4): vai para o mesmo lado nos três futuros (elemento predeterminado de Schwartz). */
+  firme?: boolean;
 }
+
+export type EstadoDaForca = "sobe" | "estavel" | "cai" | "oscila";
+
+/** motriz: move as outras; ligacao: move e é movida; dependente: é resultado das outras; autonoma: pesa pouco. */
+export type PapelDaForca = "motriz" | "ligacao" | "dependente" | "autonoma";
 
 export type NivelDeAnalise = "individuo" | "estado" | "sistema";
 
@@ -79,6 +107,9 @@ export interface Cenario {
    * Sem ela, a interface diz que nenhuma probabilidade é atribuída e por quê.
    */
   estimativa?: { valor: string; metodo: string; limitacoes: string };
+  /** Opcional (motor prospectiva-4): onde este futuro vai contra as influências entre as forças. Ausente = não deu para
+   *  conferir; lista vazia = conferido, sem contradição. */
+  tensoes?: { fator: string; texto: string }[];
   /** Opcional (contrato v3): plausibilidade EM PALAVRAS, com a justificativa. Sem ela, a interface diz que não veio. */
   plausibilidade?: { nivel: "baixa" | "baixa a moderada" | "moderada" | "moderada a alta" | "alta"; justificativa?: string };
 }

@@ -53,15 +53,15 @@ describe("F3: evidência de um fato não ganha chip de Inferência", () => {
     expect(temInterpretacao({ interpretacao: "X", afirmacao: "X" })).toBe(false);
     expect(temInterpretacao({ interpretacao: "Alta dependência de exportações.", afirmacao: "X" })).toBe(true);
   });
-  it("no painel 'Ver fonte e trecho', a evidência do fato mostra a fonte sem 'Inferência'", async () => {
+  it("ao abrir a fonte de um fato, aparece o que ela mostra, sem 'Inferência'", async () => {
     const u = userEvent.setup();
     const e = { ...r.evidencias[0], id: "e-fato", interpretacao: "Registrado na fonte." };
     render(
       <ProvedorDoResultado r={{ ...r, evidencias: [e] }}>
-        <VerEvidencia evidencias={["e-fato"]} rotulo="Ver fonte e trecho" />
+        <VerEvidencia evidencias={["e-fato"]} />
       </ProvedorDoResultado>,
     );
-    await u.click(screen.getByRole("button", { name: /Ver fonte e trecho/ }));
+    await u.click(screen.getByRole("button", { name: /^Fontes? \[/ }));
     expect(screen.getByText(/O que a fonte mostra/)).toBeInTheDocument();
     expect(screen.queryByText("Inferência")).not.toBeInTheDocument();
     expect(screen.queryByText("Registrado na fonte.")).not.toBeInTheDocument();

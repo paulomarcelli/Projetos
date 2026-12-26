@@ -67,13 +67,46 @@ export interface RiscoOuOportunidade {
   evidencias?: string[];
 }
 
-/** Como um fator determinante (variável) influencia outro. */
+/** Como uma força (variável) mexe em outra, de forma direta. */
 export interface RelacaoEntreFatores {
   de: string; // id de Variavel
   para: string; // id de Variavel
+  /** Opcionais (motor prospectiva-4). "reforca": quando a primeira cresce, a segunda cresce; "freia": cai. */
+  sentido?: "reforca" | "freia";
+  forca?: "fraca" | "media" | "forte";
   texto: string;
   tipo: TipoEpistemico;
   evidencias?: string[];
+}
+
+export type ResultadoDaProva = "funciona" | "ajuste" | "falha";
+/** robusta: funciona nos três futuros; ajustavel: nos três, com mudanças; condicional: falha em um; aposta: só se
+ *  sustenta em um; descartada: em nenhum. Sai por regra, no servidor (`prospective_engine/calculo.py`). */
+export type Veredito = "robusta" | "ajustavel" | "condicional" | "aposta" | "descartada";
+
+/** Um caminho de ação de quem decide, posto à prova em cada futuro. A Iris não recomenda: diz onde ele se sustenta. */
+export interface OpcaoTestada {
+  id: string;
+  nome: string;
+  descricao: string;
+  /** Id do ator que decide, quando a análise diz. */
+  quem?: string;
+  veredito: Veredito;
+  cenarios: Record<CenarioId, { resultado: ResultadoDaProva; porQue: string }>;
+}
+
+/** Acontecimento fora dos futuros descritos: pouco provável, mas mudaria tudo. É hipótese. */
+export interface Curinga {
+  evento: string;
+  como: string;
+  primeiroSinal: string;
+  oQueMudaria: string;
+}
+
+/** O que a Iris conferiu sozinha no conjunto dos futuros, pelas regras do método. */
+export interface Conferencia {
+  texto: string;
+  ok: boolean;
 }
 
 /** Um parágrafo das dinâmicas geopolíticas: afirmações rastreáveis, na ordem da narrativa. */
@@ -162,7 +195,7 @@ export interface ResultadoDeInvestigacao {
   /** Opcionais (ainda não fornecidos): riscos e oportunidades, com atores beneficiados e prejudicados. */
   riscos?: RiscoOuOportunidade[];
   oportunidades?: RiscoOuOportunidade[];
-  /** Opcional (ainda não fornecido): como os fatores determinantes se influenciam. */
+  /** Opcional (motor prospectiva-4): como as forças mexem umas nas outras. */
   relacoesEntreFatores?: RelacaoEntreFatores[];
   /** Opcional (ainda não fornecido): contexto histórico em afirmações rastreáveis. */
   contextoHistorico?: Afirmacao[];
@@ -182,6 +215,10 @@ export interface ResultadoDeInvestigacao {
   relacoes: Relacao[];
   variaveis: Variavel[];
   cenarios: Cenario[];
+  /** Opcionais (motor prospectiva-4). Sem eles, a interface não mostra o bloco. */
+  opcoes?: OpcaoTestada[];
+  curinga?: Curinga;
+  conferencias?: Conferencia[];
   horizontes: Horizonte[];
   /** Opcionais (motor prospectiva-3). Sem elas, a interface não mostra o bloco. */
   leiturasTeoricas?: LeituraTeorica[];

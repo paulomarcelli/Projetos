@@ -38,7 +38,7 @@ describe("linguagem epistêmica", () => {
 // rascunho a cada resposta, listado em Minhas investigações, e o aviso de que o motor não processa a pergunta).
 
 describe("base científica", () => {
-  it("mostra só números reais da API, com a origem de cada um", async () => {
+  it("conta o que a API devolve, sem somar o que não conhece", async () => {
     const itens = [
       { id: "1", status: "completed", language: "pt", text_extractable: true, created_at: new Date().toISOString() },
       { id: "2", status: "completed", language: null, text_extractable: false, created_at: new Date().toISOString() },
@@ -53,21 +53,21 @@ describe("base científica", () => {
     );
     comApp(<PainelBase />);
     const numeros = await screen.findByLabelText("Números do acervo");
-    expect(within(numeros).getByText("Documentos no acervo")).toBeInTheDocument();
-    // a procedência de cada número continua na página, reunida em "De onde vêm os números"
-    expect(screen.getByText("GET /documents → total")).toBeInTheDocument();
-    expect(within(numeros).getByText("Com texto extraível").nextSibling).toHaveTextContent("1");
+    expect(within(numeros).getByText("Documentos").nextSibling).toHaveTextContent("2");
+    // o escaneado entra em "Sem leitura": terminou o processamento, mas a Iris não consegue citar
+    expect(within(numeros).getByText("Sem leitura").nextSibling).toHaveTextContent("1");
     expect(screen.getByText("Não identificado")).toBeInTheDocument();
+    expect(screen.getByText("Nenhum ano identificado ainda.")).toBeInTheDocument();
   });
 
-  it("acervo vazio mostra um estado vazio útil, sem zeros soltos", async () => {
+  it("acervo vazio diz isso, sem zeros soltos", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async () => new Response(JSON.stringify({ items: [], total: 0, limit: 1, offset: 0 }), { status: 200 })),
     );
     comApp(<PainelBase />);
-    expect(await screen.findByText("A base científica está vazia")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Ir para a gestão do acervo/ })).toHaveAttribute("href", "/app/configuracoes/acervo");
+    expect(await screen.findByText(/^O acervo está vazio\./)).toBeInTheDocument();
+    expect(screen.queryByLabelText("Números do acervo")).toBeNull();
   });
 
   it("API fora do ar mostra erro com opção de tentar de novo", async () => {

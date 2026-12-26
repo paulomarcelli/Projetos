@@ -3,17 +3,18 @@ import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { BuscaNosTextos } from "../components/research/base-cientifica/BuscaNosTextos";
 import { CabecalhoDePagina } from "../components/layout/CabecalhoDePagina";
-import { situacaoDaFonte } from "../pages/Research/PaginaExplorar";
+import { situacaoDoDocumento } from "../components/research/base-cientifica/documento";
 import { rolarAte } from "../utils/movimento";
 
 afterEach(() => vi.unstubAllGlobals());
 
 describe("situação da fonte", () => {
-  it("só diz Indexado quando a Iris consegue ler e citar o documento", () => {
-    expect(situacaoDaFonte({ status: "completed", text_extractable: true }).rotulo).toBe("Indexado");
-    expect(situacaoDaFonte({ status: "completed", text_extractable: false }).rotulo).toBe("Sem texto");
-    expect(situacaoDaFonte({ status: "completed", text_extractable: true, review_status: "quarentena" }).rotulo).toBe("Em quarentena");
-    expect(situacaoDaFonte({ status: "failed", text_extractable: false }).rotulo).toBe("Falhou");
+  it("só aparece quando algo impede a Iris de ler e citar o documento", () => {
+    expect(situacaoDoDocumento({ status: "completed", text_extractable: true })).toBeNull();
+    expect(situacaoDoDocumento({ status: "completed", text_extractable: false })).toEqual({ tom: "atencao", texto: "Sem texto para ler, provavelmente escaneado" });
+    expect(situacaoDoDocumento({ status: "completed", text_extractable: true, review_status: "quarentena" })).toEqual({ tom: "atencao", texto: "Em quarentena até a licença ser confirmada" });
+    expect(situacaoDoDocumento({ status: "failed", text_extractable: false })).toEqual({ tom: "erro", texto: "O processamento falhou" });
+    expect(situacaoDoDocumento({ status: "pending", text_extractable: null })?.texto).toBe("Na fila para processar");
   });
 });
 
@@ -41,13 +42,13 @@ describe("busca dentro dos textos", () => {
   const abrir = (consulta: string) => render(<MemoryRouter><BuscaNosTextos consulta={consulta} /></MemoryRouter>);
   const item = { chunk_id: 1, fonte_id: "abc", tipo: "pdf", texto: "Trecho literal.", titulo: "Relatório", veiculo: "x", url: null, pagina: 7 };
 
-  it("espera a pessoa parar de escrever, faz um pedido só com o termo final e leva à página do trecho", async () => {
+  it("espera a pessoa parar de escrever, faz um pedido só com o termo final e leva à página do trecho, com ele marcado", async () => {
     const pedir = vi.fn(async () => new Response(JSON.stringify({ evidencia_suficiente: true, fontes_distintas: 1, itens: [item] })));
     vi.stubGlobal("fetch", pedir);
     const { rerender } = abrir("cessar");
     rerender(<MemoryRouter><BuscaNosTextos consulta="cessar-fogo" /></MemoryRouter>);
     expect(pedir).not.toHaveBeenCalled();
-    expect(await screen.findByRole("link", { name: "Relatório" }, { timeout: 2000 })).toHaveAttribute("href", "/app/base-cientifica/abc?p=7");
+    expect(await screen.findByRole("link", { name: "Relatório" }, { timeout: 2000 })).toHaveAttribute("href", "/app/base-cientifica/abc?p=7&trecho=Trecho+literal.");
     expect(String((pedir.mock.calls[0] as unknown[])[0])).toContain("/search?q=cessar-fogo");
     expect(pedir).toHaveBeenCalledTimes(1);
     // outro termo: o resultado antigo sai na hora, sem parecer deste

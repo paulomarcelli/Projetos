@@ -115,10 +115,10 @@ export function LayoutConta() {
 
   return (
     <Movimento>
-      <div className="iris-v3 grid min-h-dvh bg-v3-fundo text-v3-texto lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
+      <div className="iris-v3 grid min-h-(--tela) bg-v3-fundo text-v3-texto lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
         <LadoDaMarca />
 
-        <div className="relative flex min-h-dvh flex-col">
+        <div className="relative flex min-h-(--tela) flex-col">
           <header
             className="flex h-16 items-center justify-between px-4 lg:h-20 lg:px-10"
             style={{ paddingLeft: "max(1rem, env(safe-area-inset-left))", paddingRight: "max(1rem, env(safe-area-inset-right))" }}

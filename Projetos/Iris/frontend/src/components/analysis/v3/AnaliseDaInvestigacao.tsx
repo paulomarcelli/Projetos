@@ -30,14 +30,14 @@ import { ConversaDaInvestigacao, type ModoDaConversa } from "./ConversaDaInvesti
 import { useEtapas } from "../conversa/motor";
 import { AnaliseEmPreparo, PainelDaAnalise } from "./PainelDaAnalise";
 import { PARADAS, type Parada } from "./prospectiva";
-import type { BlocoFundamento } from "./paradas";
+import type { BlocoFundamento } from "./ParadaFundamentos";
 import { CtxVisao, type Alvo, type Visao } from "./visao";
 import { IndicadorDeslizante, useIndicadorDeslizante } from "../../ui/indicador-deslizante";
 
 const DATA = new Intl.DateTimeFormat("pt-BR", { day: "numeric", month: "short", year: "numeric" });
 export const dataCurtaDaAnalise = (iso: string) => {
   const d = new Date(iso.length === 10 ? `${iso}T12:00:00` : iso);
-  return Number.isNaN(d.getTime()) ? iso : DATA.format(d).replace(/\./g, "");
+  return Number.isNaN(d.getTime()) ? iso : DATA.format(d).replace(/ de /g, " ");
 };
 
 /** "Perguntar à Iris · Copiar com fonte" sobre o trecho selecionado no painel (35:162). Esc fecha. */
@@ -180,7 +180,7 @@ function ControleDaArea({ aba, aoTrocar, analisePronta, preparando, novidade }: 
   };
   const trilho = useIndicadorDeslizante<HTMLDivElement>(aba);
   return (
-    <div ref={trilho} role="tablist" aria-label="Área de trabalho" className="v3-segmentado-area hz-trilho grid w-full grid-cols-2">
+    <div ref={trilho} role="tablist" aria-label="Área de trabalho" className="v3-segmentado-area hz-trilho grid min-w-0 flex-1 grid-cols-2">
       <IndicadorDeslizante />
       {abas.map((a, i) => {
         const sel = a.id === aba;
@@ -222,10 +222,9 @@ interface Props {
   paradaPedida?: Parada | null;
   area?: string | null;
   cenarioInicial?: CenarioId | null;
-  aoTrocar?: (p: Parada) => void;
 }
 
-function Visao({ conversa, r, exemplo, aoVerExemplo, abrirDeInicio, paradaPedida, area, cenarioInicial, aoTrocar, prontaParaAbrir, textoGuardado, carga }: Omit<Props, "resultado"> & {
+function Visao({ conversa, r, exemplo, aoVerExemplo, abrirDeInicio, paradaPedida, area, cenarioInicial, prontaParaAbrir, textoGuardado, carga }: Omit<Props, "resultado"> & {
   textoGuardado: [string, (v: string) => void];
   /** Como está a análise do servidor que a primeira resposta abriu (quando ainda não está pronta). */
   carga?: Exclude<EstadoDaInvestigacao, { tipo: "pronto" }>;
@@ -252,6 +251,7 @@ function Visao({ conversa, r, exemplo, aoVerExemplo, abrirDeInicio, paradaPedida
   const container = useRef<HTMLDivElement>(null);
   const [topo, setTopo] = useState(0);
   const quemAbriu = useRef<HTMLElement | null>(null);
+  const [lugarDasAcoes, setLugarDasAcoes] = useState<HTMLElement | null>(null);
 
   // a análise está sendo criada (a primeira pergunta da conversa ainda roda pelo método)
   const primeiro = conversa && conversa.canal !== "analise" ? conversa.turnos[0] : undefined;
@@ -295,16 +295,6 @@ function Visao({ conversa, r, exemplo, aoVerExemplo, abrirDeInicio, paradaPedida
     if (respostaDoUltimo && respostaDoUltimo !== "processando" && aba === "analise" && !desktop) setNovidade("conversa");
   }, [respostaDoUltimo, aba, desktop]);
 
-  const irPara = useCallback(
-    (p: Parada) => {
-      setParada(p);
-      setCenario(null);
-      setBloco(null);
-      setRolarPara((x) => ({ parada: p, vez: (x?.vez ?? 0) + 1 }));
-      aoTrocar?.(p);
-    },
-    [aoTrocar],
-  );
   const abrirPainel = useCallback(() => {
     quemAbriu.current = document.activeElement as HTMLElement | null;
     setAberto(true);
@@ -328,9 +318,13 @@ function Visao({ conversa, r, exemplo, aoVerExemplo, abrirDeInicio, paradaPedida
     (alvo: Alvo, n: number) => {
       if (!r) return;
       setDestaque({ ...alvo, n });
-      if (alvo.tipo === "cenario" || alvo.tipo === "sinal") {
+      if (alvo.tipo === "cenario") {
         setParada("futuros");
         setCenario(null);
+      } else if (alvo.tipo === "sinal") {
+        setParada("fundamentos");
+        setCenario(null);
+        setBloco("indicadores");
       } else {
         // evidência: o cenário que a usa; sem cenário, as referências em Fundamentos
         const usa = r.cenarios.find((c) => [...c.favoraveis, ...c.contrarias].some((a) => a.evidencias?.includes(alvo.id)));
@@ -387,13 +381,13 @@ function Visao({ conversa, r, exemplo, aoVerExemplo, abrirDeInicio, paradaPedida
 
   const marcarParada = useCallback((p: Parada) => setParada((x) => (x === p ? x : p)), []);
   const visao: Visao = useMemo(
-    () => ({ parada, rolarPara, marcarParada, cenario, bloco, irPara, abrirCenario, voltarFuturos: () => setCenario(null), destaque, destacar, painelAberto: r ? (estreita ? aba === "analise" : aberto) : false, abrirPainel, fecharPainel }),
-    [parada, rolarPara, marcarParada, cenario, bloco, irPara, abrirCenario, destaque, destacar, aberto, r, abrirPainel, fecharPainel, estreita, aba],
+    () => ({ parada, rolarPara, marcarParada, cenario, bloco, abrirCenario, voltarFuturos: () => setCenario(null), destaque, destacar, painelAberto: r ? (estreita ? aba === "analise" : aberto) : false, abrirPainel, fecharPainel }),
+    [parada, rolarPara, marcarParada, cenario, bloco, abrirCenario, destaque, destacar, aberto, r, abrirPainel, fecharPainel, estreita, aba],
   );
 
   const conversaEm = (modo: ModoDaConversa) => <ConversaDaInvestigacao conversa={conversa} r={r} modo={modo} exemplo={exemplo} aoVerExemplo={aoVerExemplo} textoGuardado={textoGuardado} carga={carga} />;
   const analise = r ? (
-    <PainelDaAnalise expandido={expandido} aoExpandir={() => setExpandido((v) => !v)} aoFechar={fecharPainel} estreito={estreita} exemplo={exemplo} />
+    <PainelDaAnalise expandido={expandido} aoExpandir={() => setExpandido((v) => !v)} aoFechar={fecharPainel} estreito={estreita} lugarDasAcoes={lugarDasAcoes} exemplo={exemplo} />
   ) : (
     <AnaliseEmPreparo conversa={conversa} preparando={preparando} aoIrParaConversa={estreita ? () => trocarAba("conversa") : undefined} />
   );
@@ -401,14 +395,15 @@ function Visao({ conversa, r, exemplo, aoVerExemplo, abrirDeInicio, paradaPedida
   let corpo;
   if (estreita) {
     corpo = (
-      <div ref={container} className="flex w-full flex-col overflow-hidden" style={{ height: `calc(100dvh - ${topo}px)` }} data-area-de-trabalho="estreita">
-        <div className="shrink-0 bg-v3-fundo px-4 pt-2 pb-1.5 print:hidden" style={{ paddingLeft: "max(1rem, env(safe-area-inset-left))", paddingRight: "max(1rem, env(safe-area-inset-right))" }}>
+      <div ref={container} className="flex w-full flex-col overflow-hidden print:block print:h-auto! print:overflow-visible" style={{ height: `calc(100dvh - ${topo}px)` }} data-area-de-trabalho="estreita">
+        <div className="flex shrink-0 items-center gap-1.5 border-b border-v3-linha bg-v3-fundo px-4 py-1.5 print:hidden" style={{ paddingLeft: "max(1rem, env(safe-area-inset-left))", paddingRight: "max(1rem, env(safe-area-inset-right))" }}>
           <ControleDaArea aba={aba} aoTrocar={trocarAba} analisePronta={!!r} preparando={preparando} novidade={novidade} />
+          {r && aba === "analise" && <div ref={setLugarDasAcoes} className="-mr-2 shrink-0" />}
         </div>
         <div id="area-conversa" role="tabpanel" aria-labelledby="aba-conversa" hidden={aba !== "conversa"} className="min-h-0 flex-1 print:hidden">
           {conversaEm("aba")}
         </div>
-        <div id="area-analise" role="tabpanel" aria-labelledby="aba-analise" hidden={aba !== "analise"} className="min-h-0 flex-1 print:block">
+        <div id="area-analise" role="tabpanel" aria-labelledby="aba-analise" hidden={aba !== "analise"} className="min-h-0 flex-1 print:block!">
           {analise}
         </div>
       </div>
@@ -417,14 +412,14 @@ function Visao({ conversa, r, exemplo, aoVerExemplo, abrirDeInicio, paradaPedida
   else {
     const larguraConversa = `clamp(320px, ${conversaPct}%, calc(100% - 520px))`;
     corpo = (
-      <div ref={container} className="flex w-full overflow-hidden print:block print:h-auto" style={{ height: `calc(100dvh - ${topo}px)` }} data-visao-dividida>
+      <div ref={container} className="flex w-full overflow-hidden print:block print:h-auto! print:overflow-visible" style={{ height: `calc(100dvh - ${topo}px)` }} data-visao-dividida>
         {!expandido && (
           <aside id="area-conversa" aria-label="Conversa" className="v3-transicao-largura h-full shrink-0 border-r border-v3-linha bg-v3-superficie print:hidden" style={{ width: larguraConversa }}>
             {conversaEm("coluna")}
           </aside>
         )}
         {!expandido && <Divisor pct={conversaPct} container={container} />}
-        <div className="v3-entra h-full min-w-[520px] flex-1 print:min-w-0">{analise}</div>
+        <div className="v3-entra h-full min-w-[520px] flex-1 print:h-auto print:min-w-0">{analise}</div>
       </div>
     );
   }
@@ -433,7 +428,7 @@ function Visao({ conversa, r, exemplo, aoVerExemplo, abrirDeInicio, paradaPedida
 }
 
 /** Decide de onde vêm a conversa e o resultado, e monta os provedores. */
-export function VisaoDaInvestigacao({ conversa: conversaDada, resultado, paradaPedida, area, cenarioInicial, aoTrocar }: Props) {
+export function VisaoDaInvestigacao({ conversa: conversaDada, resultado, paradaPedida, area, cenarioInicial }: Props) {
   const conversas = useConversas();
   const conversa = conversaDada ?? (resultado ? conversas.find((c) => c.investigacaoId === resultado.id && c.canal !== "analise") ?? conversas.find((c) => c.investigacaoId === resultado.id) : undefined);
   const primeiro = conversa && conversa.canal !== "analise" ? conversa.turnos[0] : undefined;
@@ -460,7 +455,6 @@ export function VisaoDaInvestigacao({ conversa: conversaDada, resultado, paradaP
       paradaPedida={paradaPedida}
       area={area}
       cenarioInicial={cenarioInicial}
-      aoTrocar={aoTrocar}
       textoGuardado={textoGuardado}
       carga={idDoResultado && carregado.tipo !== "pronto" ? carregado : undefined}
     />
@@ -473,14 +467,12 @@ export function AnaliseDaInvestigacao({
   r,
   paradaPedida,
   area,
-  aoTrocar,
   cenarioInicial,
 }: {
   r: ResultadoDeInvestigacao;
   paradaPedida: Parada | null;
   area?: string | null;
-  aoTrocar?: (p: Parada) => void;
   cenarioInicial?: CenarioId | null;
 }) {
-  return <VisaoDaInvestigacao resultado={r} paradaPedida={paradaPedida} area={area} aoTrocar={aoTrocar} cenarioInicial={cenarioInicial} />;
+  return <VisaoDaInvestigacao resultado={r} paradaPedida={paradaPedida} area={area} cenarioInicial={cenarioInicial} />;
 }

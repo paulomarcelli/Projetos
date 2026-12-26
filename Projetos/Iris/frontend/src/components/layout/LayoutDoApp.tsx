@@ -139,7 +139,7 @@ export function LayoutDoApp({ children }: { children: ReactNode }) {
   const empurraChat = chatDisponivel && chatAberto && largo;
 
   return (
-    <div className="iris-v3 min-h-dvh lg:flex print:block">
+    <div className="iris-v3 min-h-(--tela) lg:flex print:block">
       <LinkDeSalto alvo="conteudo" className="sr-only z-[60] rounded-[10px] bg-v3-primario px-3 py-2 text-v3-sobre-primario focus:not-sr-only focus:fixed focus:top-3 focus:left-3">
         Pular para o conteúdo
       </LinkDeSalto>
@@ -149,7 +149,7 @@ export function LayoutDoApp({ children }: { children: ReactNode }) {
           className={`v3-transicao-largura hz-lateral shrink-0 self-stretch border-r border-v3-linha print:hidden ${recolhido ? "w-[72px]" : "w-[264px]"}`}
           data-recolhido={recolhido || undefined}
         >
-          <div className="sticky top-0 h-dvh">
+          <div className="sticky top-0 h-(--tela)">
             <MenuLateral recolhido={recolhido} aoAlternar={alternar} />
           </div>
         </aside>

@@ -5,14 +5,16 @@
  *   - os cenários seguem os arquétipos (continuidade, transformação, ruptura) e a LETRA do dado, como na interface;
  *   - plausibilidade só em palavras; a `estimativa` numérica nunca entra, e justificativa com número é descartada;
  *   - as implicações gerais são as mesmas que a análise mostra (montarDiagnostico), mais riscos e oportunidades;
+ *   - as opções que a análise pôs à prova entram com o resultado em cada cenário; escolher é do grupo;
  *   - a delimitação do grupo (região, horizonte, atores principais) manda na capa; sem ela, a capa usa o que a análise
  *     tem. Na análise de conjuntura, o recorte do grupo aparece como está: campo vazio fica "a preencher pelo grupo".
  */
-import { montarDiagnostico } from "../../components/analysis/investigacao/estrutura";
-import type { Cenario, CenarioId } from "../../types/cenario";
+import { contextoDoCaso, montarDiagnostico } from "../../components/analysis/investigacao/estrutura";
+import { ESTADO, letrasDosCenarios, ordenarOpcoes, PROVA, VEREDITO } from "../../components/analysis/v3/futuros";
+import type { Cenario, CenarioId, Variavel } from "../../types/cenario";
 import type { Sinal } from "../../types/evento";
 import type { Afirmacao } from "../../types/fonte";
-import type { ResultadoDeInvestigacao } from "../../types/investigacao";
+import type { OpcaoTestada, ResultadoDeInvestigacao } from "../../types/investigacao";
 import type { Delimitacao } from "../../types/conversa";
 import { textoDoHorizonte } from "../../components/research/consulta/delimitacao";
 import { dataAbnt, referenciasAbnt } from "./abnt";
@@ -162,11 +164,18 @@ const comTipo = (titulo: string, tipo: string) => (TIPO[tipo] ? `${titulo} (${TI
 function implicacoesGerais(r: ResultadoDeInvestigacao): Item[] {
   const temBase = r.diagnostico || r.incertezas.length || r.evidencias.length;
   const diag: Afirmacao[] = temBase ? montarDiagnostico(r).implicacoes : [];
-  const itens: Item[] = diag.filter((a) => limpo(a.texto)).map((a) => ({ titulo: comTipo("Implicação", a.tipo), texto: frases(a.texto) }));
+  // a inferência é o caso comum: vai sem rótulo, e a nota diz isso uma vez só (`notaDasImplicacoes`)
+  const itens: Item[] = diag.filter((a) => limpo(a.texto)).map((a) => ({ titulo: a.tipo === "inferencia" ? "" : comTipo("Implicação", a.tipo), texto: frases(a.texto) }));
   if (r.impactoGeopolitico && limpo(r.impactoGeopolitico.texto)) itens.push({ titulo: comTipo("Impacto geopolítico", r.impactoGeopolitico.tipo), texto: frases(r.impactoGeopolitico.texto) });
   for (const x of r.riscos ?? []) if (limpo(x.texto)) itens.push({ titulo: "Risco", texto: limpo(x.texto) });
   for (const x of r.oportunidades ?? []) if (limpo(x.texto)) itens.push({ titulo: "Oportunidade", texto: limpo(x.texto) });
   return semRepetir(itens, (i) => `${i.titulo}|${i.texto}`);
+}
+
+function notaDasImplicacoes(itens: Item[]): string | undefined {
+  const semRotulo = itens.filter((i) => !i.titulo).length;
+  if (!semRotulo) return undefined;
+  return semRotulo === itens.length ? "São inferências da análise." : "Os itens sem rótulo são inferências da análise.";
 }
 
 // ------------------------------------------------------------------ teorias e precedentes
@@ -187,6 +196,43 @@ function precedentes(r: ResultadoDeInvestigacao): Item[] {
   }));
 }
 
+// ------------------------------------------------------------------ forças, opções testadas e curinga
+
+/** "Nos cenários: sobe em A e B; estável em C." A análise sem rumo por cenário não ganha a frase. */
+function rumoDaForca(v: Variavel): string | undefined {
+  if (!v.estados) return undefined;
+  const por = new Map<string, CenarioId[]>();
+  for (const [id, e] of Object.entries(v.estados).sort() as [CenarioId, keyof typeof ESTADO][]) por.set(ESTADO[e].toLowerCase(), [...(por.get(ESTADO[e].toLowerCase()) ?? []), id]);
+  return `Nos cenários: ${[...por].map(([estado, ids]) => `${estado} em ${listaEmPortugues(ids)}`).join("; ")}`;
+}
+
+/** "Funciona em A e B; com ajuste em C." */
+function resultadoDaOpcao(o: OpcaoTestada, ids: CenarioId[]): string {
+  const por = new Map<string, CenarioId[]>();
+  for (const id of ids) {
+    const x = o.cenarios[id];
+    if (x) por.set(PROVA[x.resultado], [...(por.get(PROVA[x.resultado]) ?? []), id]);
+  }
+  return capitular([...por].map(([nome, onde]) => `${nome.toLowerCase()} em ${listaEmPortugues(onde)}`).join("; "));
+}
+
+const decide = (r: ResultadoDeInvestigacao, o: OpcaoTestada) => {
+  const quem = o.quem && r.atores.find((a) => a.id === o.quem)?.nome;
+  return quem ? `Quem decide: ${quem}` : undefined;
+};
+
+function opcoesTestadas(r: ResultadoDeInvestigacao): Item[] {
+  return ordenarOpcoes(r.opcoes ?? []).map((o) => ({
+    titulo: limpo(o.nome),
+    texto: frases(o.descricao, `${VEREDITO[o.veredito].nome}: ${VEREDITO[o.veredito].explica}`, resultadoDaOpcao(o, letrasDosCenarios(r)), decide(r, o)),
+  }));
+}
+
+function foraDosCenarios(r: ResultadoDeInvestigacao): Item[] {
+  const x = r.curinga;
+  return x && limpo(x.evento) ? [{ titulo: limpo(x.evento), texto: frases(x.como, x.oQueMudaria, x.primeiroSinal && `Primeiro sinal: ${x.primeiroSinal}`) }] : [];
+}
+
 // ------------------------------------------------------------------ formato de oito seções
 
 const opcao = (rotulo: string, dica: string, vantagens: string, desvantagens: string): OpcaoDePolitica => ({
@@ -197,9 +243,40 @@ const opcao = (rotulo: string, dica: string, vantagens: string, desvantagens: st
   nosCenarios: pendente("o que acontece com esta opção em A, em B e em C; a que funciona nos três é a mais robusta"),
 });
 
+/** A opção que a análise pôs à prova: o resultado vem pronto; pesar prós e contras é do grupo. */
+function opcaoDaAnalise(r: ResultadoDeInvestigacao, o: OpcaoTestada, n: number): OpcaoDePolitica {
+  return {
+    rotulo: `Opção ${n}: ${limpo(o.nome)}`,
+    descricao: frases(o.descricao, decide(r, o)),
+    vantagens: pendente("o que ela resolve, e para quem"),
+    desvantagens: pendente("custo, viabilidade e resistência"),
+    nosCenarios: [
+      ...letrasDosCenarios(r).flatMap((id): Item[] => {
+        const x = o.cenarios[id];
+        return x ? [{ titulo: `Cenário ${id}, ${PROVA[x.resultado].toLowerCase()}`, texto: frases(x.porQue) }] : [];
+      }),
+      { titulo: "No conjunto", texto: frases(`${VEREDITO[o.veredito].nome}: ${VEREDITO[o.veredito].explica}`) },
+    ],
+  };
+}
+
+function opcoesDePolitica(r: ResultadoDeInvestigacao): OpcaoDePolitica[] {
+  const daAnalise = ordenarOpcoes(r.opcoes ?? []).map((o, i) => opcaoDaAnalise(r, o, i + 2));
+  return [
+    opcao("Opção 1: manter como está", "o que acontece se nada mudar na política atual", "o que se ganha ou se evita não agindo", "o que piora, e para quem"),
+    ...(daAnalise.length
+      ? daAnalise
+      : [
+          opcao("Opção 2", "uma alternativa mais ampla ou mais rápida: o que se faz, quem faz e em que prazo", "o que ela resolve", "custo, viabilidade e resistência"),
+          opcao("Opção 3", "uma alternativa intermediária ou um projeto-piloto; diga no nome qual das três o grupo recomenda", "por que é viável", "o que ela exige e o que não resolve"),
+        ]),
+  ];
+}
+
 /**
- * As partes que só existem no formato "politica". A Iris preenche o que a análise sustenta (o problema, os futuros, os
- * sinais); opções, recomendação e implementação são decisão do grupo e saem vazias, com a dica do que escrever.
+ * As partes que só existem no formato "politica". A Iris preenche o que a análise sustenta (o problema, os futuros, as
+ * opções postas à prova, os sinais); recomendação e implementação são decisão do grupo e saem vazias, com a dica do que
+ * escrever.
  */
 function politica(r: ResultadoDeInvestigacao): PolicyBrief["politica"] {
   const d = r.diagnostico;
@@ -220,11 +297,8 @@ function politica(r: ResultadoDeInvestigacao): PolicyBrief["politica"] {
         }),
       "os futuros contra os quais o grupo vai testar as opções",
     ),
-    opcoes: [
-      opcao("Opção 1: manter como está", "o que acontece se nada mudar na política atual", "o que se ganha ou se evita não agindo", "o que piora, e para quem"),
-      opcao("Opção 2", "uma alternativa mais ampla ou mais rápida: o que se faz, quem faz e em que prazo", "o que ela resolve", "custo, viabilidade e resistência"),
-      opcao("Opção 3", "uma alternativa intermediária ou um projeto-piloto; diga no nome qual das três o grupo recomenda", "por que é viável", "o que ela exige e o que não resolve"),
-    ],
+    notaDasOpcoes: r.opcoes?.length ? "As opções com resultado em A, B e C vieram da análise e são ponto de partida: o grupo escolhe, corta ou troca. A Iris não recomenda nenhuma." : undefined,
+    opcoes: opcoesDePolitica(r),
     etapas: pendente("fase, prazo, ação, quem responde por ela e meta mensurável; diga que as metas são do grupo"),
     barreiras: pendente("as barreiras mais prováveis e como superar cada uma"),
     acompanhamento: listaOu(r.sinais.filter((s) => limpo(s.sinal)).map(itemDoSinal), "os sinais que mostram se a recomendação precisa mudar"),
@@ -245,6 +319,7 @@ function anexo(r: ResultadoDeInvestigacao, hoje: Date): PolicyBrief["anexo"] {
       "A Iris não atribui probabilidade aos cenários. Quando a plausibilidade aparece, ela vem em palavras.",
     ].filter(Boolean),
     metodos: r.metodos.map((m) => ({ titulo: `${m.nome} (${APLICACAO[m.aplicacao] ?? m.aplicacao})`, texto: frases(m.como) })),
+    conferencias: (r.conferencias ?? []).map((c) => (c.ok ? frases(c.texto) : `Atenção: ${frases(c.texto)}`)),
     limitacoes: r.limitacoes.map((l) => frases(l.texto)).filter(Boolean),
     fontes: r.fontes.map((f) => ({
       titulo: limpo(f.titulo),
@@ -281,7 +356,7 @@ export function gerarPolicyBrief(r: ResultadoDeInvestigacao, opcoes: OpcoesDoBri
   const parceria = limpo(opcoes.parceria);
   const atores = semRepetir(r.atores.filter((a) => limpo(a.nome)), (a) => limpo(a.nome));
   const dimensoes = r.dimensoes.map(limpo).filter(Boolean);
-  const sumario = [limpo(r.avisoDeContexto?.texto), limpo(r.sintese), limpo(r.conclusaoPrincipal?.texto)].filter(Boolean).slice(0, 3);
+  const sumario = [contextoDoCaso(r).map((a) => limpo(a.texto)).join(" "), limpo(r.sintese), limpo(r.conclusaoPrincipal?.texto)].filter(Boolean).slice(0, 3);
 
   return {
     arquivo: nomeDoArquivo(r.pergunta, hoje),
@@ -306,7 +381,7 @@ export function gerarPolicyBrief(r: ResultadoDeInvestigacao, opcoes: OpcoesDoBri
         atores: grupo.atores || pendente("atores principais, estatais e não estatais"),
       },
       forcas: listaOu(
-        r.variaveis.filter((v) => limpo(v.nome)).map((v) => ({ titulo: limpo(v.nome), texto: frases(v.porQueImporta, v.estadoAtual?.texto && `Hoje: ${v.estadoAtual.texto}`) })),
+        r.variaveis.filter((v) => limpo(v.nome)).map((v) => ({ titulo: limpo(v.nome), texto: frases(v.porQueImporta, v.estadoAtual?.texto && `Hoje: ${v.estadoAtual.texto}`, rumoDaForca(v)) })),
         "forças e tendências que moldam o problema",
       ),
       atores: listaOu(
@@ -314,7 +389,7 @@ export function gerarPolicyBrief(r: ResultadoDeInvestigacao, opcoes: OpcoesDoBri
         "atores centrais e o papel de cada um",
       ),
       incertezas: listaOu(
-        r.incertezas.filter((i) => limpo(i.nome)).map((i) => ({ titulo: limpo(i.nome), texto: frases(i.pergunta, i.polos?.length === 2 ? `Polos: ${limpo(i.polos[0])} ou ${limpo(i.polos[1])}` : undefined) })),
+        r.incertezas.filter((i) => limpo(i.nome)).map((i) => ({ titulo: limpo(i.nome), texto: frases(i.pergunta, i.polos?.length === 2 ? `Pode ir para “${limpo(i.polos[0])}” ou para “${limpo(i.polos[1])}”` : undefined) })),
         "incertezas críticas (o que pode mudar o rumo)",
       ),
     },
@@ -322,8 +397,11 @@ export function gerarPolicyBrief(r: ResultadoDeInvestigacao, opcoes: OpcoesDoBri
     leituras: leituras(r),
     paraLer: (r.leiturasTeoricas ?? []).map((l) => TEORIAS[l.teoria].paraLer),
     precedentes: precedentes(r),
+    opcoesTestadas: opcoesTestadas(r),
+    foraDosCenarios: foraDosCenarios(r),
     politica: politica(r),
     implicacoes: listaOu(implicacoesGerais(r), "implicações para o Brasil e para os atores do recorte"),
+    notaDasImplicacoes: notaDasImplicacoes(implicacoesGerais(r)),
     recomendacoes: pendente("recomendações do grupo: para quem, o quê e em que prazo"),
     referencias: referenciasAbnt(r.fontes),
     anexo: anexo(r, hoje),

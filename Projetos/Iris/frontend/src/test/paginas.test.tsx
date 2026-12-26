@@ -85,9 +85,9 @@ describe("rotas", () => {
     expect(screen.getByRole("heading", { level: 1, name: "O que vamos explorar com prospectiva?" })).toBeInTheDocument();
   });
 
-  it("opção B: Em andamento virou um filtro de Minhas investigações, aberto por ?filtro=andamento", () => {
+  it("Em andamento é um filtro de Minhas investigações, aberto por ?filtro=andamento", () => {
     em("/app/investigacoes?filtro=andamento");
-    expect(screen.getByRole("button", { name: "Em andamento 0" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("combobox", { name: "Mostrar" })).toHaveValue("andamento");
     expect(screen.getByText("Nada em andamento")).toBeInTheDocument();
   });
 
@@ -127,13 +127,10 @@ describe("rotas", () => {
     expect(screen.getByRole("searchbox", { name: "Buscar por título, autor, ano ou dentro dos textos" })).toHaveValue("Mercosul");
   });
 
-  it("monitoramento, linha do tempo, notícias e ajuda: páginas próprias, sem dados simulados", async () => {
+  it("monitoramento e linha do tempo sem análises: dizem de onde vêm os dados, sem exemplo nem número simulado", async () => {
     const { unmount } = em("/app/monitoramento");
-    expect(screen.getByText("O monitoramento ainda não está ligado")).toBeInTheDocument();
-    expect(await screen.findByText(/Nenhuma investigação com sinais ainda/)).toBeInTheDocument();
-    // a fonte automática aparece como desligada, e o exemplo de formato vem marcado como exemplo
-    expect(screen.getByText("Desligada")).toBeInTheDocument();
-    expect(screen.getByText("Exemplo de formato")).toBeInTheDocument();
+    expect(await screen.findByText("Os sinais vêm das suas análises")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Começar uma investigação" })).toBeInTheDocument();
     expect(screen.queryByText(/%/)).not.toBeInTheDocument();
     unmount();
     em("/app/linha-do-tempo");

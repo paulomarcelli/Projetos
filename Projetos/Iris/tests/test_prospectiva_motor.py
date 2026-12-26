@@ -18,7 +18,7 @@ from optimizer.monitor import MonitorEmMemoria
 from optimizer.token_guard import OrcamentoExcedido
 from prospective_engine.dossie import Dossie
 from prospective_engine.esquema import textos_com_probabilidade
-from prospective_engine.motor import MotorProspectivo
+from prospective_engine.motor import SEM_NUMERO, MotorProspectivo
 from prospective_engine.validacao import ErroDeAnalise
 from shared.llm.provedores import ClienteLLM, criar_provedor
 
@@ -119,6 +119,14 @@ def test_evidencia_fina_vira_limitacao_e_confianca_baixa(make_settings):
     assert a.estado == "pronta" and not a.evidencia_suficiente
     assert "exploratória" in a.limitacoes[0]
     assert {c.confianca_da_analise.nivel for c in a.cenarios} == {"baixa"}
+
+
+def test_limites_do_caso_vem_antes_da_regra_geral(make_settings):
+    """A tela mostra os dois primeiros à vista: a base usada e o primeiro limite do próprio caso."""
+    a = motor(sdk_em_sequencia(ESTRUTURA, CENARIOS), make_settings).gerar(dossie()).analise
+    assert a.limitacoes[0].startswith("Base usada: ")
+    assert a.limitacoes[-1] == SEM_NUMERO and a.limitacoes.count(SEM_NUMERO) == 1
+    assert len(a.limitacoes) > 2
 
 
 def test_cenarios_invalidos_tentam_de_novo_uma_vez(make_settings):

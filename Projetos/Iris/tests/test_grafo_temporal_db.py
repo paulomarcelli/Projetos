@@ -184,6 +184,7 @@ from test_base_db import PAGINAS, documento_id  # noqa: E402,F401
 
 import rag.base as base  # noqa: E402
 from database.models import (  # noqa: E402
+    DocumentPage,
     GraphEntity,
     GraphExtraction,
     GraphRelation,
@@ -604,6 +605,21 @@ def test_relacoes_entre_paises_para_o_mapa(grafo, fabrica):
         assert not hasattr(conflito, "plausibilidade")
         recentes = temporal.relacoes_entre_paises(s, desde=D(2026, 11, 25))
         assert [(r.origem, r.destino, r.tipo) for r in recentes] == [("BRA", "CHN", "conflito")]
+
+
+def test_relacao_tirada_de_um_documento_abre_na_pagina_da_citacao(grafo, documento_id, fabrica):  # noqa: F811
+    """A mesma página que o leitor mostra: a citação tem de estar no texto dela."""
+    with fabrica() as s:
+        rel = {(r.origem, r.destino): r for r in temporal.relacoes_entre_paises(s)}
+        (fonte,) = rel[("ARG", "CHL")].fontes
+        assert fonte.documento == str(documento_id)
+        pagina = s.scalar(
+            select(DocumentPage.text).where(
+                DocumentPage.document_id == documento_id, DocumentPage.page_number == fonte.pagina
+            )
+        )
+        assert fonte.citacao in " ".join(pagina.split())
+        assert all(f.documento is None for f in rel[("BRA", "CHN")].fontes)  # só notícias
 
 
 # ------------------------------------------------------------------ revisão da Sabrina (Fase 3)

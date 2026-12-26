@@ -29,8 +29,9 @@ import type { EstadoDaInvestigacao } from "../investigacao/hooks/useInvestigacao
 import { ANO_ATUAL, textoDoHorizonte } from "../../research/consulta/delimitacao";
 import { continuarConversa, iniciarChatDaInvestigacao, interromper, tentarDeNovo, useEtapas } from "../conversa/motor";
 import { ROTULO_FOCO, useChatDaAnalise } from "./chatContexto";
-import { cenarioDeReferencia, cenariosAlternativos, PARADAS, poloCurto } from "./prospectiva";
+import { cenarioDeReferencia, cenariosAlternativos, PARADAS } from "./prospectiva";
 import { CriandoAnalise } from "./CriandoAnalise";
+import { papelCurto } from "./futuros";
 import { etapasDoProgresso, ListaDeEtapas, PilulaPensando, type EstadoEtapa } from "./progresso";
 import { alvosDaResposta, respostaCompacta } from "./respostaDoChat";
 import { CLASSE_CITADO, SeloCitado, useVisao, type Alvo } from "./visao";
@@ -149,10 +150,9 @@ function MotorIndisponivel({ conversa, aoVerExemplo }: { conversa: Conversa; aoV
 function CartaoDeFuturo({ r, id, compacto = false }: { r: ResultadoDeInvestigacao; id: CenarioId; compacto?: boolean }) {
   const visao = useVisao();
   const c = r.cenarios.find((x) => x.id === id)!;
-  const refDoDado = cenarioDeReferencia(r);
-  const ref = refDoDado?.id === id;
   const n = visao?.destaque?.tipo === "cenario" && visao.destaque.id === id ? visao.destaque.n : null;
-  // Com a análise aberta ao lado, o cartão vira uma linha (letra, nome, arquétipo): o painel já mostra o resto.
+  // Com a análise aberta ao lado, o cartão vira uma linha (letra, nome, arquétipo): o painel já mostra o resto. Na
+  // coluna estreita sai o arquétipo, para o nome caber inteiro.
   if (compacto)
     return (
       <button
@@ -165,7 +165,7 @@ function CartaoDeFuturo({ r, id, compacto = false }: { r: ResultadoDeInvestigaca
       >
         <LetraCenario id={id} tamanho={22} />
         <span className="min-w-0 flex-1 truncate v3-corpo font-medium text-v3-texto">{c.nome}</span>
-        <span className="shrink-0 v3-legenda text-v3-texto-3">{c.arquetipo}</span>
+        <span className="shrink-0 v3-legenda text-v3-texto-3 @max-[23rem]:hidden">{c.arquetipo}</span>
         {n && <SeloCitado n={n} />}
       </button>
     );
@@ -178,83 +178,66 @@ function CartaoDeFuturo({ r, id, compacto = false }: { r: ResultadoDeInvestigaca
       data-citado={n ?? undefined}
       className={`hz-cartao-futuro flex h-full flex-col gap-1.5 p-4 text-left ${n ? CLASSE_CITADO : ""}`}
     >
-      <span className="flex items-start justify-between gap-2">
-        <span className="flex items-start gap-2">
-          <LetraCenario id={id} tamanho={22} />
-          <span className={`v3-rotulo ${COR_CENARIO[id].texto}`}>
-            {c.arquetipo} · {ref ? "referência" : refDoDado ? "alternativo" : "cenário"}
-          </span>
-        </span>
+      <span className="flex items-center gap-2">
+        <LetraCenario id={id} tamanho={22} />
+        <span className={`v3-legenda font-medium ${COR_CENARIO[id].texto}`}>{papelCurto(c)}</span>
         {n && <SeloCitado n={n} />}
       </span>
       <span className="v3-corpo font-semibold text-v3-texto">{c.nome}</span>
-      <span className="v3-legenda text-v3-texto-2">{ref || !refDoDado ? c.ideia : `Rompe: ${c.ideia.charAt(0).toLowerCase()}${c.ideia.slice(1)}`}</span>
-      {c.plausibilidade && <span className="v3-legenda font-medium text-v3-texto">Plausibilidade: {c.plausibilidade.nivel}</span>}
+      <span className="v3-legenda text-v3-texto-2">{c.ideia}</span>
+      {c.plausibilidade && <span className="v3-legenda text-v3-texto-2">Plausibilidade: {c.plausibilidade.nivel}</span>}
     </button>
   );
 }
 
+/**
+ * O resultado na conversa. Com a análise à vista ao lado, a mensagem só aponta para ela e leva a cada futuro: repetir a
+ * conclusão ao lado dela mesma era a maior duplicação da tela. Sem a análise à vista (celular na aba Conversa, painel
+ * fechado), a mensagem traz a conclusão e o botão que abre a análise.
+ */
 function Resultado({ r, prontos, demonstracao, lado, resumo }: { r: ResultadoDeInvestigacao; prontos: boolean; demonstracao: boolean; lado: boolean; resumo?: boolean }) {
   const visao = useVisao();
   const ordem = [cenarioDeReferencia(r), ...cenariosAlternativos(r)].filter(Boolean).map((c) => c!.id);
-  // FutuRI Lab (04/12/2026): com a análise à vista ao lado, a mensagem não repete o painel — fica a conclusão e uma
-  // linha por cenário. Sem o painel (celular na aba Conversa, painel fechado), a mensagem continua completa.
-  const aoLado = !!visao?.painelAberto;
+  const linhas = (
+    <div className="@container -mx-2 flex max-w-[34rem] flex-col">
+      {ordem.map((id) => (
+        <CartaoDeFuturo key={id} r={r} id={id} compacto />
+      ))}
+    </div>
+  );
+  if (prontos && visao?.painelAberto)
+    return (
+      <MensagemIris>
+        <p className="m-0">{resumo ? "A análise está aberta ao lado." : "A análise ficou pronta e está aberta ao lado."} Pergunte sobre qualquer parte dela.</p>
+        {linhas}
+        {demonstracao && <p className="m-0 v3-legenda text-v3-texto-3">Demonstração: análise de exemplo.</p>}
+      </MensagemIris>
+    );
   return (
     <MensagemIris ocupada={!prontos}>
-      <p className="m-0 v3-rotulo text-v3-texto-3">
-        {resumo ? "Resumo da análise" : "Análise pronta"} · pelo método prospectivo{demonstracao ? " · demonstração" : ""}
+      <p className="m-0 v3-legenda text-v3-texto-3">
+        {resumo ? "Resumo da análise" : "Análise pronta"}
+        {demonstracao ? " · demonstração" : ""}
       </p>
       <p className="m-0 v3-leitura">{r.conclusaoPrincipal?.texto ?? r.sintese}</p>
-      {r.incertezas.length > 0 && !aoLado && (
-        <ul aria-label="Incertezas críticas" className="m-0 flex list-none flex-col gap-1 p-0">
-          {r.incertezas.map((i) => (
-            <li key={i.id} className="flex flex-wrap items-baseline gap-x-2 v3-legenda text-v3-texto">
-              <span aria-hidden="true" className="text-v3-atencao">≈</span>
-              <span className="font-medium">{i.nome}</span>
-              <span className="v3-dados text-v3-texto-3">
-                {poloCurto(i.polos[0]).toLowerCase()} ↔ {poloCurto(i.polos[1]).toLowerCase()}
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
-      {prontos ? (
-        aoLado ? (
-          <div className="-mx-2 flex flex-col">
-            {ordem.map((id) => (
-              <CartaoDeFuturo key={id} r={r} id={id} compacto />
-            ))}
-          </div>
-        ) : (
-          <div className={`grid gap-2.5 ${lado ? "md:grid-cols-3" : ""}`}>
-            {ordem.map((id) => (
-              <CartaoDeFuturo key={id} r={r} id={id} />
-            ))}
-          </div>
-        )
-      ) : (
+      {!prontos ? (
         <p role="status" className="m-0 flex items-center gap-2 v3-legenda text-v3-texto-3">
           <Loader2 size={14} className="v3-gira" aria-hidden="true" />
           Gerando os cenários a partir das incertezas…
         </p>
+      ) : lado ? (
+        <div className="grid gap-2.5 md:grid-cols-3">
+          {ordem.map((id) => (
+            <CartaoDeFuturo key={id} r={r} id={id} />
+          ))}
+        </div>
+      ) : (
+        linhas
       )}
       {prontos && (
-        <p className="m-0 flex flex-wrap items-center gap-x-4 gap-y-2">
-          {visao?.painelAberto ? (
-            // v4: o estado "já está aberta" é um rótulo quieto com a seta para o painel, não um botão desligado
-            <button type="button" className="inline-flex min-h-9 cursor-default items-center gap-1.5 rounded-full bg-v3-acao-suave px-3 v3-legenda font-medium text-v3-acao" aria-disabled="true">
-              <span aria-hidden="true" className="size-1.5 rounded-full bg-v3-acao" />
-              Aberta ao lado
-            </button>
-          ) : (
-            <button type="button" className="v3-botao v3-botao-primario max-md:w-full" onClick={() => visao?.abrirPainel()}>
-              <CirclePlus size={18} aria-hidden="true" />
-              Abrir análise
-            </button>
-          )}
-          {!aoLado && <span className="v3-legenda text-v3-texto-3">Os cartões levam o painel até o cenário.</span>}
-        </p>
+        <button type="button" className="v3-botao v3-botao-primario w-fit max-md:w-full" onClick={() => visao?.abrirPainel()}>
+          Abrir análise
+        </button>
       )}
     </MensagemIris>
   );
@@ -403,7 +386,7 @@ function ItemDeAfirmacao({ a }: { a: AfirmacaoDaResposta }) {
       <p className={`m-0 ${a.tipo === "limitacao" ? "text-v3-texto-2" : ""}`}>{a.texto}</p>
       {a.evidencias.length > 0 ? (
         <div className="flex w-full flex-wrap items-center">
-          <VerEvidencia evidencias={a.evidencias} rotulo="Ver fonte e trecho" />
+          <VerEvidencia evidencias={a.evidencias} />
         </div>
       ) : (
         <p className="m-0 v3-legenda text-v3-texto-3">{a.tipo === "limitacao" ? "A base não tem fonte para este ponto." : "Sem fonte ligada"}</p>
@@ -651,7 +634,7 @@ export function ConversaDaInvestigacao({
 
   if (modo === "pagina" && telaCriando)
     return (
-      <div className="mx-auto flex h-[calc(100dvh-var(--altura-topo,64px)-5rem)] w-full max-w-[720px] flex-col pt-4" style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))" }}>
+      <div className="mx-auto flex h-[calc(var(--tela)-var(--altura-topo,64px)-var(--respiro,6rem))] w-full max-w-[720px] flex-col pt-4" style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))" }}>
         <h1 className="sr-only">{primeiro.pergunta}</h1>
         {telaCriando}
       </div>
@@ -659,7 +642,7 @@ export function ConversaDaInvestigacao({
 
   if (modo === "pagina")
     return (
-      <div className="mx-auto flex min-h-[calc(100dvh-var(--altura-topo,64px)-5rem)] w-full max-w-[720px] flex-col">
+      <div className="mx-auto flex min-h-[calc(var(--tela)-var(--altura-topo,64px)-var(--respiro,6rem))] w-full max-w-[720px] flex-col">
         <h1 className="sr-only">{r?.pergunta ?? conversa?.titulo ?? "Conversa"}</h1>
         <div className="pt-4 pb-8">{conteudo}</div>
         <div className="sticky bottom-0 z-10 mt-auto bg-v3-fundo pt-2" style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))" }}>

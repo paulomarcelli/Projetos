@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { autores, contar, cortarNoMeio, idioma, numero, tamanho, tituloDoDocumento } from "../utils/formatadores";
-import { dataCompacta, quando } from "../utils/data";
+import { autores, contar, cortarNoMeio, idioma, minuscula, numero, tamanho, tituloDoDocumento } from "../utils/formatadores";
+import { dataCompacta, dataDaFonte, quando } from "../utils/data";
 
 describe("formatação", () => {
   it("usa plural correto em português", () => {
@@ -52,5 +52,22 @@ describe("formatação", () => {
   it("nomeia idiomas", () => {
     expect(idioma("pt")).toMatch(/portugu/i);
     expect(idioma(null)).toBe("—");
+  });
+
+  it("a data da fonte sai em português, e o que já veio por extenso não muda", () => {
+    expect(dataDaFonte("2026-10-25")).toBe("25 out. 2026");
+    expect(dataDaFonte("2026-05")).toBe("maio 2026");
+    expect(dataDaFonte("2026")).toBe("2026");
+    expect(dataDaFonte("25 out. 2026")).toBe("25 out. 2026");
+    expect(dataDaFonte("2026-13")).toBe("2026-13");
+  });
+
+  it("minúscula no meio da frase, menos em sigla e em nome próprio", () => {
+    expect(minuscula("Limitado")).toBe("limitado");
+    expect(minuscula("Às vezes")).toBe("às vezes");
+    expect(minuscula("EUA recuam")).toBe("EUA recuam");
+    expect(minuscula("China compra", new Set(["China"]))).toBe("China compra");
+    expect(minuscula("A China compra", new Set(["China"]))).toBe("a China compra");
+    expect(minuscula("")).toBe("");
   });
 });

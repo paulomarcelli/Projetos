@@ -14,6 +14,7 @@ import { Link } from "react-router";
 import { ROTAS } from "../../config/rotas";
 import type { Cenario, CenarioId } from "../../types/cenario";
 import { useResultado } from "../analysis/investigacao/contexto";
+import { LARGURA_DO_PAPEL, useImprimindo } from "../../hooks/useImprimindo";
 import { useMedida } from "../relations/motor/useMedida";
 import { Segmentado } from "../ui/segmentado";
 import { Galho, MarcoDoTempo } from "./Marco";
@@ -24,7 +25,7 @@ import { dataDeHoje, montarTempo, type Coluna, type Marco, type Tempo } from "./
 const LARGURA = { fatos: 240, hoje: 160, soHoje: 136, ano: 158, futuro: 200, margem: 56 };
 
 export function arranjoPara(largura: number, t: Tempo, comFatos: boolean): Arranjo {
-  if (!largura) return "desce"; // sem medida (testes, impressão): tudo escrito
+  if (!largura) return "desce"; // sem medida (testes): tudo escrito
   const deitado = (comFatos ? LARGURA.fatos + LARGURA.hoje : LARGURA.soHoje) + t.colunas.length * LARGURA.ano;
   if (largura >= deitado && largura >= 620) return "anda";
   return t.cenarios.length > 1 && largura >= LARGURA.margem + t.cenarios.length * LARGURA.futuro ? "desce" : "um";
@@ -43,13 +44,14 @@ export function LinhaDoTempo({ so, nivel = 2, agora }: { so?: CenarioId; nivel?:
   const [todos, setTodos] = useState(false);
   const { ref: medida, tela } = useMedida<HTMLElement>();
   const [quadro, setQuadro] = useState<HTMLDivElement | null>(null);
-  const arranjo = arranjoPara(tela.w, t, t.passado.length > 0);
+  const imprimindo = useImprimindo();
+  const arranjo = arranjoPara(imprimindo ? LARGURA_DO_PAPEL : tela.w, t, t.passado.length > 0);
   const futuro = t.cenarios.find((c) => c.id === escolhido) ?? t.cenarios[0];
   const vistos = arranjo === "um" && futuro ? [futuro] : t.cenarios;
   const Titulo = `h${nivel}` as "h2" | "h3";
 
   const fatos = t.passado.filter((m) => m.especie === "fato").length;
-  const escondidos = todos || fatos <= FATOS_A_VISTA + 1 ? 0 : fatos - FATOS_A_VISTA;
+  const escondidos = todos || imprimindo || fatos <= FATOS_A_VISTA + 1 ? 0 : fatos - FATOS_A_VISTA;
   const passado = t.passado.slice(escondidos);
 
   if (!t.colunas.length && !t.passado.length) return <p className="m-0 v3-legenda text-v3-texto-2">A análise não registrou acontecimentos com data.</p>;
@@ -188,7 +190,7 @@ function Grade({ t, vistos, arranjo, Titulo, nomes, hoje }: { t: Tempo; vistos: 
                 <Futuro c={c} Titulo={Titulo} />
               </div>
             )}
-            <span aria-hidden="true" className="tempo-trilho" data-ancora={`ramo:${c.id}`} style={{ gridColumn: "1 / -1", gridRow: passo + passo * i }} />
+            <span aria-hidden="true" className="tempo-trilho" data-cenario={c.id} data-ancora={`ramo:${c.id}`} style={{ gridColumn: "1 / -1", gridRow: passo + passo * i }} />
             {t.colunas.map((col, k) => (
               <div key={col.ano} className="tempo-celula" style={{ gridColumn: k + 1, gridRow: passo + 1 + passo * i }}>
                 <Galho marcos={doAno(col, c)} cenario={c.id} rotulo={`Cenário ${c.id}, ${col.ano}`} />
@@ -204,7 +206,7 @@ function Grade({ t, vistos, arranjo, Titulo, nomes, hoje }: { t: Tempo; vistos: 
     <div className="tempo-grade" style={{ gridTemplateColumns: `repeat(${vistos.length}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${linhas}, auto)` }}>
       {vistos.map((c, i) => (
         <Fragment key={c.id}>
-          <span aria-hidden="true" className="tempo-trilho" data-ancora={`ramo:${c.id}`} style={{ gridColumn: i + 1, gridRow: "1 / -1" }} />
+          <span aria-hidden="true" className="tempo-trilho" data-cenario={c.id} data-ancora={`ramo:${c.id}`} style={{ gridColumn: i + 1, gridRow: "1 / -1" }} />
           {nomes && (
             <div className="tempo-titulo" style={{ gridColumn: i + 1, gridRow: 1 }}>
               <Futuro c={c} Titulo={Titulo} />

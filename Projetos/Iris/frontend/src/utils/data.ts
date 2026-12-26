@@ -48,3 +48,13 @@ export function quando(valor: string | Date | null | undefined, agora: Date = ne
   if (abs < 7 * 86400) return relativo.format(Math.round(segundos / 86400), "day");
   return dataCurta.format(d);
 }
+
+const MESES_CURTOS = ["jan.", "fev.", "mar.", "abr.", "maio", "jun.", "jul.", "ago.", "set.", "out.", "nov.", "dez."];
+/** Data de uma fonte, do jeito que a base guarda: "2026-10-25" vira "25 out. 2026"; "2026-10" vira "out. 2026". O resto
+ *  (já escrito por extenso, ou só o ano) fica como veio. */
+export function dataDaFonte(data: string): string {
+  const m = /^(\d{4})-(\d{2})(?:-(\d{2}))?$/.exec(data.trim());
+  const mes = m && MESES_CURTOS[+m[2] - 1];
+  if (!m || !mes) return data;
+  return [m[3] ? String(+m[3]) : "", mes, m[1]].filter(Boolean).join(" ");
+}

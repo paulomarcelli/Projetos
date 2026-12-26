@@ -398,6 +398,11 @@
   color: var(--color-v3-acao);
   padding: 0 10px;
 }
+.v3-botao-perigo {
+  border-color: color-mix(in srgb, var(--color-v3-erro) 45%, transparent);
+  background: transparent;
+  color: var(--color-v3-erro);
+}
 .v3-botao-pequeno {
   min-height: 36px;
   padding: 0 12px;
@@ -410,6 +415,9 @@
   }
   .v3-botao-secundario:not(:disabled):hover {
     background: var(--color-v3-recuo);
+  }
+  .v3-botao-perigo:not(:disabled):hover {
+    background: var(--color-v3-erro-suave);
   }
   .v3-botao-fantasma:not(:disabled):hover {
     color: var(--color-v3-acao-hover);
@@ -566,6 +574,40 @@ button.v3-pilula {
   box-shadow: var(--shadow-v3-cartao), 0 0 0 1px var(--color-v3-linha);
 }
 
+/* Escolher uma opção entre poucas (components/ui/segmentado.tsx): o mapa, os sinais e as Configurações. */
+.iris-v3 .v3-escolha {
+  display: inline-flex;
+  max-width: 100%;
+  border: 1px solid var(--color-v3-linha);
+}
+.v3-escolha > button {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 16px;
+  font: 500 calc(0.875rem * var(--escala-texto, 1)) / 1.2 var(--font-interface);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.v3-escolha > button[aria-checked="true"] {
+  color: var(--color-v3-texto);
+}
+@media (hover: hover) and (pointer: fine) {
+  .v3-escolha > button {
+    min-height: 34px;
+  }
+  .v3-escolha > button:hover {
+    color: var(--color-v3-texto);
+  }
+}
+@media (max-width: 400px) {
+  .v3-escolha > button {
+    padding: 0 11px;
+  }
+}
+
 /* Composer: anel de foco por fora (a borda não muda de largura) e o feixe na borda de baixo (ref. handoff-beam). */
 .v3-composer:focus-within {
   outline: 2px solid var(--color-v3-foco);
@@ -586,6 +628,12 @@ button.v3-pilula {
 }
 .v3-composer:focus-within > .v3-feixe {
   opacity: 0.7;
+}
+/* a dica fica numa linha só: quebrada, ela era cortada ao meio na coluna estreita */
+.v3-composer > textarea::placeholder {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .v3-composer[data-ocupado] > .v3-feixe {
   opacity: 1;
@@ -803,55 +851,6 @@ button.v3-pilula {
   animation-iteration-count: 1 !important;
   transition-duration: 0.001ms !important;
   scroll-behavior: auto !important;
-}
-
-/* ------------------------------------------------------------------ impressão: sempre o claro */
-@media print {
-  .iris-v3,
-  :root[data-tema="claro"] .iris-v3 {
-    --color-v3-fundo: #ffffff;
-    --color-v3-superficie: #ffffff;
-    --color-v3-elevada: #ffffff;
-    --color-v3-recuo: #ece9e2;
-    --color-v3-areia: #d6d0c4;
-    --color-v3-linha: #dedad1;
-    --color-v3-linha-forte: #c4bdb0;
-    --color-v3-linha-campo: #7e8a91;
-    --color-v3-texto: #172b3a;
-    --color-v3-texto-2: #344d5b;
-    --color-v3-texto-3: #5b6a73;
-    --color-v3-acao: #1d5e7e;
-    --color-v3-acao-suave: #e5eaeb;
-    --color-v3-primario: #172b3a;
-    --color-v3-sobre-primario: #f5f4f0;
-    --color-v3-atencao: #895700;
-    --color-v3-atencao-suave: #f0eade;
-    --color-v3-cenario-a: #566a2c;
-    --color-v3-cenario-a-suave: #ebece3;
-    --color-v3-cenario-b: #4a5486;
-    --color-v3-cenario-b-suave: #e9e9ec;
-    --color-v3-cenario-c: #8a4b34;
-    --color-v3-cenario-c-suave: #f0e9e4;
-    --color-v3-sucesso: #276b45;
-    --color-v3-erro: #ae2234;
-    --color-v3-vinho: #7a2e5c;
-    color-scheme: light;
-  }
-  .iris-v3 .escopo-mapa {
-    --color-abismo: #f1f3f6;
-    --color-institucional: #fafbfc;
-    --color-grafite: #e5e9ef;
-    --color-grafite-alto: #d9dfe7;
-    --color-texto: #182234;
-    --color-texto-2: #3a4759;
-    --color-texto-3: #556276;
-    --color-linha: rgb(11 18 32 / 0.12);
-    --color-linha-forte: rgb(11 18 32 / 0.22);
-    --color-ciano: #0a6f91;
-    --color-ciano-texto: #075b78;
-    --color-ambar: #8a5600;
-    color-scheme: light;
-  }
 }
 
 /* ------------------------------------------------------------------ classes antigas vestidas de v3

@@ -49,7 +49,7 @@ describe("análises guardadas na conta", () => {
     pagina();
     const link = await screen.findByRole("link", { name: /E se o Mercosul acabar/ });
     expect(link).toHaveAttribute("href", "/app/investigacoes/a1");
-    expect(link).toHaveTextContent("Horizonte 2031");
+    expect(link.closest("li")).toHaveTextContent("Horizonte 2031");
     expect(screen.getByText(/As análises ficam na sua conta/)).toBeInTheDocument();
   });
 

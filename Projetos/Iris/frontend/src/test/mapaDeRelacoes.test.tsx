@@ -8,7 +8,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { ProvedorDoResultado } from "../components/analysis/investigacao/contexto";
 import { INVESTIGACAO_EXEMPLO as r } from "../previa/investigacao-exemplo";
 
-const api = vi.hoisted(() => ({ falhar: false, pedidos: 0 }));
+const api = vi.hoisted(() => ({ falhar: false, vazio: false, pedidos: 0 }));
 vi.mock("../services/grafo", async (original) => {
   const mod = await original<typeof import("../services/grafo")>();
   const { relacoesDeHojeDoExemplo: hoje } = await import("../previa/grafoDeExemplo");
@@ -19,6 +19,7 @@ vi.mock("../services/grafo", async (original) => {
     buscarRelacoesEntrePaises: async (p: { desde: number; ate: number } | null) => {
       api.pedidos += 1;
       if (api.falhar) throw new Error("sem rede");
+      if (api.vazio) return [];
       return recortarPorPeriodo(hoje(INVESTIGACAO_EXEMPLO), p);
     },
   };
@@ -37,9 +38,10 @@ beforeAll(() => {
 afterEach(() => {
   largura = 1200;
   api.falhar = false;
+  api.vazio = false;
 });
 
-const montar = (nivel: 2 | 4 = 2) =>
+const montar = (nivel: 2 | 3 = 2) =>
   render(
     <div className="iris-v3">
       <ProvedorDoResultado r={r}>
@@ -171,9 +173,9 @@ describe("MapaDeRelacoes", () => {
   it("dentro da análise e em caixa estreita, a lista só abre quando a pessoa pede", async () => {
     largura = 380;
     const u = userEvent.setup();
-    montar(4);
+    montar(3);
     await screen.findByRole("button", { name: /^Brasil:/ });
-    expect(screen.getByRole("heading", { level: 4, name: "Quem se relaciona com quem" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 3, name: "Quem se relaciona com quem" })).toBeInTheDocument();
     await u.click(screen.getByRole("button", { name: "Ver as 16 relações em lista" }));
     expect(naLista(/./)).toHaveLength(16);
   });
@@ -190,6 +192,40 @@ describe("MapaDeRelacoes", () => {
     await u.click(screen.getByRole("button", { name: "Tentar de novo" }));
     await vi.waitFor(() => expect(screen.queryByText(/A base de relações não respondeu/)).not.toBeInTheDocument());
     expect(api.pedidos).toBeGreaterThan(antes);
+  });
+
+  describe("sem relação nenhuma: uma frase no lugar do mapa", () => {
+    const semRelacoes = () =>
+      render(
+        <ProvedorDoResultado r={{ ...r, id: "outra", relacoes: [] }}>
+          <MapaDeRelacoes nivel={3} />
+        </ProvedorDoResultado>,
+      );
+    const nadaDeMapa = () => {
+      expect(screen.queryByRole("radiogroup")).toBeNull();
+      expect(document.querySelector(".mapa-rel-palco")).toBeNull();
+    };
+
+    it("enquanto busca, diz que está buscando; depois, que não há", async () => {
+      api.vazio = true;
+      semRelacoes();
+      expect(screen.getByRole("status")).toHaveTextContent("Buscando as relações entre os atores…");
+      expect(await screen.findByText("A análise não registrou relações entre os atores.")).toBeInTheDocument();
+      expect(screen.getByRole("heading", { level: 3, name: "Quem se relaciona com quem" })).toBeInTheDocument();
+      nadaDeMapa();
+    });
+
+    it("se a base não respondeu, diz isso e tenta de novo", async () => {
+      const u = userEvent.setup();
+      api.falhar = true;
+      semRelacoes();
+      const tentar = await screen.findByRole("button", { name: "Tentar de novo" });
+      expect(screen.getByRole("status")).toHaveTextContent("A análise não registrou relações entre os atores, e a base de relações não respondeu.");
+      nadaDeMapa();
+      api.falhar = false;
+      await u.click(tentar);
+      expect(await screen.findByRole("button", { name: /^Brasil:/ })).toBeInTheDocument();
+    });
   });
 
   it("marca os dados como exemplo só quando vêm do exemplo", async () => {

@@ -19,6 +19,7 @@ import { useResultado } from "../../analysis/investigacao/contexto";
 import { SeletorNativo } from "../../ui/native-select";
 import { Segmentado } from "../../ui/segmentado";
 import { useContornosFinos } from "../geo/finos";
+import { useImprimindo } from "../../../hooks/useImprimindo";
 import { Comparacao, TabelaDeRelacoes } from "./Comparar";
 import { NOME_DO_TIPO } from "./dados";
 import { DetalheDaLigacao, DetalheDoNo, ListaDeRelacoes } from "./Detalhes";
@@ -54,11 +55,12 @@ const chaveDoFiltro = (x: LigacaoNaVista): string => x.e.mudanca ?? x.e.tipo;
 /** A partir desta largura a lista fica ao lado do mapa. */
 const LARGO = 900;
 
-/** `nivel`: 2 na página Mapa de relações (o mapa é o assunto da tela); 4 dentro da análise. */
-export function MapaDeRelacoes({ nivel = 4 }: { nivel?: 2 | 4 } = {}) {
+/** `nivel` do título: 2 na página Mapa de relações (o mapa é o assunto da tela); 3 dentro da análise. */
+export function MapaDeRelacoes({ nivel = 3 }: { nivel?: 2 | 3 } = {}) {
   const { r } = useResultado();
   const naPagina = nivel === 2;
-  const Titulo = naPagina ? "h2" : "h4";
+  const Titulo = naPagina ? "h2" : "h3";
+  const Subtitulo = naPagina ? "h3" : "h4";
   const idTitulo = useId();
   const [vista, setVista] = useState<Vista>("presente");
   const [modo, setModo] = useState<Modo>("mapa");
@@ -67,6 +69,7 @@ export function MapaDeRelacoes({ nivel = 4 }: { nivel?: 2 | 4 } = {}) {
   const [selecao, setSelecao] = useState<Selecao>(null);
   const [veioDaLista, setVeioDaLista] = useState(false);
   const [listaAberta, setListaAberta] = useState(false);
+  const imprimindo = useImprimindo();
   const [cheio, setCheio] = useState(false);
   const [tentativa, setTentativa] = useState(0);
   const grafo = useRelacoesEntrePaises(r, periodo, tentativa);
@@ -158,13 +161,37 @@ export function MapaDeRelacoes({ nivel = 4 }: { nivel?: 2 | 4 } = {}) {
     requestAnimationFrame(() => abreCheio.current?.focus({ preventScroll: true }));
   }, []);
 
+  // sem relação nenhuma, hoje ou num cenário, um mapa vazio só ocuparia a tela
+  if (!completa.ligacoes.length)
+    return (
+      <section aria-labelledby={idTitulo} className="flex flex-col gap-1">
+        <Titulo id={idTitulo} className={naPagina ? "sr-only" : "m-0 v3-subtitulo text-v3-texto"}>
+          Quem se relaciona com quem
+        </Titulo>
+        <p role="status" className="m-0 v3-corpo text-v3-texto-2">
+          {grafo.tipo === "carregando" ? (
+            "Buscando as relações entre os atores…"
+          ) : grafo.tipo === "pronto" ? (
+            "A análise não registrou relações entre os atores."
+          ) : (
+            <>
+              A análise não registrou relações entre os atores, e a base de relações não respondeu.{" "}
+              <button type="button" className="v3-link" onClick={() => setTentativa((t) => t + 1)}>
+                Tentar de novo
+              </button>
+            </>
+          )}
+        </p>
+      </section>
+    );
+
   // ---------------------------------------------------------------- partes
   const vistas = (
     <Segmentado
       rotulo="Vista: hoje ou um cenário"
       valor={vista}
       onMudar={trocarVista}
-      classe="mapa-rel-segmentado mapa-rel-vistas"
+      classe="v3-escolha mapa-rel-vistas"
       opcoes={VISTAS.filter((v) => v === "presente" || r.cenarios.some((c) => c.id === v)).map((v) => {
         const c = r.cenarios.find((x) => x.id === v);
         return {
@@ -270,14 +297,14 @@ export function MapaDeRelacoes({ nivel = 4 }: { nivel?: 2 | 4 } = {}) {
         <span ref={sentinela} aria-hidden="true" className="pointer-events-none absolute top-0 left-0 h-44 w-px" />
         {ligSel ? (
           <div key={ligSel.l.id} className="v3-entra">
-            <DetalheDaLigacao x={ligSel} vista={vista} rede={rede} onVista={trocarVista} onVoltar={voltar} focar={veioDaLista} />
+            <DetalheDaLigacao Titulo={Subtitulo} x={ligSel} vista={vista} rede={rede} onVista={trocarVista} onVoltar={voltar} focar={veioDaLista} />
           </div>
         ) : noSel ? (
           <div key={noSel.id} className="v3-entra">
-            <DetalheDoNo no={noSel} itens={itens} vista={vista} rede={rede} r={r} onAbrir={(id) => escolher({ tipo: "ligacao", id }, true)} onVoltar={voltar} focar={veioDaLista} />
+            <DetalheDoNo Titulo={Subtitulo} no={noSel} itens={itens} vista={vista} rede={rede} r={r} onAbrir={(id) => escolher({ tipo: "ligacao", id }, true)} onVoltar={voltar} focar={veioDaLista} />
           </div>
-        ) : largo || naPagina || cheio || listaAberta ? (
-          <ListaDeRelacoes itens={itens} vista={vista} rede={rede} onAbrir={(id) => escolher({ tipo: "ligacao", id }, true)} />
+        ) : largo || naPagina || cheio || listaAberta || imprimindo ? (
+          <ListaDeRelacoes Titulo={Subtitulo} itens={itens} vista={vista} rede={rede} onAbrir={(id) => escolher({ tipo: "ligacao", id }, true)} />
         ) : itens.length > 0 ? (
           <button type="button" className="hz-alvo v3-link v3-legenda" onClick={() => setListaAberta(true)}>
             {itens.length === 1 ? "Ver a relação em lista" : `Ver as ${itens.length} relações em lista`}
@@ -302,7 +329,7 @@ export function MapaDeRelacoes({ nivel = 4 }: { nivel?: 2 | 4 } = {}) {
         <Titulo id={idTitulo} className="m-0 v3-subtitulo text-v3-texto">
           Quem se relaciona com quem
         </Titulo>
-        {!naPagina && <p className="m-0 v3-legenda text-v3-texto-2">Hoje e em cada cenário. Toque num país ou numa linha para ver o porquê e as fontes.</p>}
+        {!naPagina && <p className="m-0 v3-legenda text-v3-texto-2 print:hidden">Hoje e em cada cenário. Toque num país ou numa linha para ver o porquê e as fontes.</p>}
       </div>
       <div className="mapa-rel-barra">
         {modo === "mapa" && !cheio && vistas}
@@ -310,7 +337,7 @@ export function MapaDeRelacoes({ nivel = 4 }: { nivel?: 2 | 4 } = {}) {
           rotulo="Jeito de ver"
           valor={modo}
           onMudar={setModo}
-          classe="mapa-rel-segmentado mapa-rel-modos"
+          classe="v3-escolha mapa-rel-modos"
           opcoes={MODOS.map((m) => ({
             id: m.id,
             rotulo: m.nome,
@@ -399,39 +426,42 @@ function Legenda({ vista, daVista, ocultos, onAlternar, comInternos, children }:
           </button>
         ))}
       </div>
-      {children}
-      <details className="v3-expansivel">
-        <summary className="hz-alvo v3-link v3-legenda">Como ler</summary>
-        <ul className="mapa-rel-como-ler">
-          <li>
-            <Amostra /> <span>Linha cheia: observado hoje, com fonte.</span>
-          </li>
-          <li>
-            <Amostra tracejada /> <span>Linha partida, na cor do cenário: o que muda nele. É projeção.</span>
-          </li>
-          <li>
-            <Amostra acaba /> <span>Linha de pontos: existe hoje e acaba no cenário.</span>
-          </li>
-          <li>
-            <Amostra grossa /> <span>Mais grossa: relação mais intensa. Com seta: um lado age sobre o outro.</span>
-          </li>
-          <li>
-            <Amostra tensa /> <span>Âmbar, em Hoje: competição ou conflito.</span>
-          </li>
-          <li>
-            <svg width="30" height="14" viewBox="0 0 30 14" aria-hidden="true">
-              <circle cx="7" cy="7" r="4.5" className="mapa-rel-no-pais" />
-              <rect x="18" y="2.5" width="9" height="9" rx="2.5" className="mapa-rel-no-org" />
-            </svg>
-            <span>Bolinha: país. Quadrado: organização, na cidade da sede.</span>
-          </li>
-          {comInternos && (
+      {/* o período e a ajuda quebram de linha juntos: nenhum dos dois fica sozinho embaixo */}
+      <div className="mapa-rel-legenda-fim">
+        {children}
+        <details className="v3-expansivel">
+          <summary className="hz-alvo v3-link v3-legenda">Como ler</summary>
+          <ul className="mapa-rel-como-ler">
             <li>
-              <span className="mapa-rel-mais">+4</span> <span>Atores de dentro do país. Toque no país para abrir.</span>
+              <Amostra /> <span>Linha cheia: observado hoje, com fonte.</span>
             </li>
-          )}
-        </ul>
-      </details>
+            <li>
+              <Amostra tracejada /> <span>Linha partida, na cor do cenário: o que muda nele. É projeção.</span>
+            </li>
+            <li>
+              <Amostra acaba /> <span>Linha de pontos: existe hoje e acaba no cenário.</span>
+            </li>
+            <li>
+              <Amostra grossa /> <span>Mais grossa: relação mais intensa. Com seta: um lado age sobre o outro.</span>
+            </li>
+            <li>
+              <Amostra tensa /> <span>Âmbar, em Hoje: competição ou conflito.</span>
+            </li>
+            <li>
+              <svg width="30" height="14" viewBox="0 0 30 14" aria-hidden="true">
+                <circle cx="7" cy="7" r="4.5" className="mapa-rel-no-pais" />
+                <rect x="18" y="2.5" width="9" height="9" rx="2.5" className="mapa-rel-no-org" />
+              </svg>
+              <span>Bolinha: país. Quadrado: organização, na cidade da sede.</span>
+            </li>
+            {comInternos && (
+              <li>
+                <span className="mapa-rel-mais">+4</span> <span>Atores de dentro do país. Toque no país para abrir.</span>
+              </li>
+            )}
+          </ul>
+        </details>
+      </div>
     </div>
   );
 }

@@ -112,13 +112,20 @@ function aplicarMovimento(m: PreferenciaMovimento) {
   else delete document.documentElement.dataset.movimento;
 }
 
+/** O fundo da página nos dois temas (--color-v3-fundo em v4.css): também pinta a barra do navegador no celular. */
+const FUNDO: Record<"claro" | "escuro", string> = { claro: "#f5f6f8", escuro: "#0b0e14" };
+
 function aplicarNoDocumento(e: Pick<Estado, "temaEfetivo" | "texto">) {
   const html = document.documentElement;
   if (e.temaEfetivo === "claro") html.dataset.tema = "claro";
   else delete html.dataset.tema;
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", FUNDO[e.temaEfetivo]);
   if (e.texto === "padrao") delete html.dataset.texto;
   else html.dataset.texto = e.texto;
 }
+
+/** Devolve a página ao tema da pessoa (a impressão usa sempre o claro; ver utils/impressao.ts). */
+export const reaplicarTema = () => aplicarNoDocumento(estado);
 
 // ------------------------------------------------------------------ armazenamento
 

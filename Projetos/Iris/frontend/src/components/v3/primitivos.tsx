@@ -3,7 +3,7 @@
  * carregando, erro), aviso, cabeçalho editorial, grafismos e letra de cenário. Só tokens v3; funcionam dentro de
  * .iris-v3 (a moldura da plataforma).
  */
-import { AlertTriangle, Info, Loader2 } from "lucide-react";
+import { AlertTriangle, Check, Info, Loader2 } from "lucide-react";
 import type { ReactNode } from "react";
 import type { TipoEpistemico } from "../common/Epistemico";
 import type { CenarioId } from "../../types/cenario";
@@ -216,18 +216,18 @@ export function EstadoV3({
 
 // ------------------------------------------------------------------ aviso (3:289)
 
-export function AvisoV3({ tipo = "alerta", titulo, children }: { tipo?: "alerta" | "informacao"; titulo: string; children?: ReactNode }) {
-  const alerta = tipo === "alerta";
+const AVISO = {
+  alerta: { papel: "note", caixa: "border-v3-atencao/40 bg-v3-atencao-suave", cor: "text-v3-atencao", Icone: AlertTriangle },
+  informacao: { papel: "note", caixa: "border-v3-acao/30 bg-v3-acao-suave", cor: "text-v3-acao", Icone: Info },
+  erro: { papel: "alert", caixa: "border-v3-erro/40 bg-v3-erro-suave", cor: "text-v3-erro", Icone: AlertTriangle },
+  sucesso: { papel: "status", caixa: "border-v3-sucesso/40 bg-v3-sucesso-suave", cor: "text-v3-sucesso", Icone: Check },
+} as const;
+
+export function AvisoV3({ tipo = "alerta", titulo, children }: { tipo?: keyof typeof AVISO; titulo: string; children?: ReactNode }) {
+  const { papel, caixa, cor, Icone } = AVISO[tipo];
   return (
-    <div
-      role="note"
-      className={`flex gap-3 rounded-[12px] border px-4 py-3.5 ${alerta ? "border-v3-atencao/40 bg-v3-atencao-suave" : "border-v3-acao/30 bg-v3-acao-suave"}`}
-    >
-      {alerta ? (
-        <AlertTriangle size={18} className="mt-0.5 shrink-0 text-v3-atencao" aria-hidden="true" />
-      ) : (
-        <Info size={18} className="mt-0.5 shrink-0 text-v3-acao" aria-hidden="true" />
-      )}
+    <div role={papel} className={`flex gap-3 rounded-[12px] border px-4 py-3.5 ${caixa}`}>
+      <Icone size={18} className={`mt-0.5 shrink-0 ${cor}`} aria-hidden="true" />
       <div className="flex min-w-0 flex-col gap-0.5">
         <p className="m-0 font-semibold v3-corpo text-v3-texto">{titulo}</p>
         {children && <div className="v3-legenda text-v3-texto-2">{children}</div>}

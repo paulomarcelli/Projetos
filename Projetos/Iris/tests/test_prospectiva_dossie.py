@@ -129,6 +129,20 @@ def test_montar_junta_busca_grafo_e_sinais(grafo, fabrica):
 
 @pytest.mark.integration
 @com_banco
+def test_trecho_e_relacao_de_documento_levam_a_pagina(grafo, documento_id, fabrica):  # noqa: F811
+    pergunta = D.model_copy(update={"pergunta": "O litio da Argentina", "atores": ["Argentina"]})
+    with fabrica() as s:
+        d = montar(s, pergunta, embeddings=None, reranqueador=None, hoje=HOJE)
+    do_acervo = [i for i in (*d.trechos, *d.relacoes) if i.fonte_id == documento_id]
+    assert {i.ref[0] for i in do_acervo} == {"T", "G"}
+    for item in do_acervo:
+        assert item.pagina and "Argentina" in item.texto
+    outros = [i for i in (*d.trechos, *d.relacoes) if i.fonte_id != documento_id]
+    assert all(i.pagina is None for i in outros)  # notícia não tem página
+
+
+@pytest.mark.integration
+@com_banco
 def test_base_vazia_da_dossie_vazio(banco, fabrica):
     with fabrica() as s:
         d = montar(s, D, embeddings=None, reranqueador=None, hoje=HOJE)

@@ -8,12 +8,12 @@ export type EstadoEtapa = "disponivel" | "proxima" | "planejada";
  * resultados já segue este fluxo (com um exemplo ilustrativo na prévia).
  */
 export const METODO: { titulo: string; texto: string; estado: EstadoEtapa }[] = [
-  { titulo: "Pergunta prospectiva", texto: "Uma questão sobre a ordem internacional, com horizonte, escopo geográfico e dimensões de análise.", estado: "disponivel" },
-  { titulo: "Evidências", texto: "Busca na base científica e nas notícias, com cada trecho ligado à sua fonte e, nos documentos, à página.", estado: "disponivel" },
-  { titulo: "Sistema", texto: "Atores e relações extraídos das fontes, em um mapa em que cada ligação mostra a evidência que a sustenta.", estado: "disponivel" },
-  { titulo: "Fatores de mudança", texto: "Tendências, variáveis-chave, mecanismos e incertezas críticas.", estado: "disponivel" },
-  { titulo: "Cenários", texto: "Futuros alternativos construídos a partir das incertezas, com premissas, condições e evidências contrárias.", estado: "disponivel" },
-  { titulo: "Indicadores e revisão", texto: "Sinais observáveis que reforçam ou enfraquecem cada cenário. O acompanhamento automático deles ainda não existe.", estado: "disponivel" },
+  { titulo: "Pergunta prospectiva", texto: "Uma questão sobre a ordem internacional, com região, atores e horizonte.", estado: "disponivel" },
+  { titulo: "Evidências", texto: "Trechos da base de conhecimento e das notícias, cada um ligado à fonte e, nos documentos, à página.", estado: "disponivel" },
+  { titulo: "Sistema", texto: "Atores e relações tirados das fontes, num mapa em que cada ligação mostra a evidência.", estado: "disponivel" },
+  { titulo: "Fatores de mudança", texto: "O que já está dado, o que ainda pode ir para lados diferentes e como uma força mexe com a outra.", estado: "disponivel" },
+  { titulo: "Cenários", texto: "Três futuros tirados das incertezas, com premissas e evidências contrárias, e as opções postas à prova em cada um.", estado: "disponivel" },
+  { titulo: "Indicadores e revisão", texto: "O que observar, até quando e onde, para saber que futuro ganha força. Quem confere ainda é você, em Monitoramento.", estado: "disponivel" },
 ];
 
 export const ESTADO_ETAPA = {

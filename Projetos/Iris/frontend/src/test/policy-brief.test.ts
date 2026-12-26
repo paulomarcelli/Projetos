@@ -48,7 +48,7 @@ describe("gerarPolicyBrief · capa", () => {
     expect(b.capa.atores).toContain("Supremo Tribunal Federal");
     expect(b.capa.horizonte).toBe("2027–2030");
     expect(b.capa.data).toBe("4 de dezembro de 2026");
-    expect(b.capa.origem).toBe("Análise da Iris, versão 2, atualizada em 27 out. 2026");
+    expect(b.capa.origem).toBe("Análise da Iris, versão 3, atualizada em 25 dez. 2026");
   });
 
   it("autoria fica vazia, para o grupo", () => {

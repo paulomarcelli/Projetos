@@ -11,7 +11,7 @@
 import { createContext, useContext } from "react";
 import type { CenarioId } from "../../../types/cenario";
 import type { Parada } from "./prospectiva";
-import type { BlocoFundamento } from "./paradas";
+import type { BlocoFundamento } from "./ParadaFundamentos";
 
 export interface Alvo {
   tipo: "cenario" | "sinal" | "evidencia";
@@ -29,7 +29,6 @@ export interface Visao {
   cenario: CenarioId | null;
   /** Bloco de Fundamentos a abrir (endereço antigo ?area= ou referência citada). */
   bloco: BlocoFundamento | null;
-  irPara: (p: Parada) => void;
   abrirCenario: (id: CenarioId) => void;
   voltarFuturos: () => void;
   destaque: (Alvo & { n: number }) | null;

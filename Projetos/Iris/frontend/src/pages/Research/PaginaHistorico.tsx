@@ -1,6 +1,6 @@
 /**
- * Minhas investigações (Figma 22:2518): cada investigação pela pergunta, pelo horizonte e pelos três futuros. Fontes:
- * análises guardadas na conta (na prévia, o exemplo), conversas com a Iris e rascunhos deste navegador. Filtros simples.
+ * Minhas investigações (Figma 22:2518): cada investigação pela pergunta, pelos três futuros e pelo horizonte. Fontes:
+ * análises guardadas na conta (na prévia, o exemplo), conversas com a Iris e rascunhos deste navegador.
  * O endereço antigo de edição de rascunho (?rascunho=) leva à Nova investigação, que retoma a conversa.
  */
 import { useState } from "react";
@@ -10,13 +10,15 @@ import { removerConversa } from "../../components/analysis/conversa/historico";
 import { atualizarAnalisesDaConta, excluirDaConta, useAnalisesDaConta } from "../../components/research/historico/analisesDaConta";
 import { useMinhasInvestigacoes } from "../../components/research/historico/hooks/useMinhasInvestigacoes";
 import { LinhaDeInvestigacao } from "../../components/v3/LinhaDeInvestigacao";
+import { SeletorNativo } from "../../components/ui/native-select";
 import { EstadoV3 } from "../../components/v3/primitivos";
 import { PREVIA } from "../../config/env";
 import { ROTAS } from "../../config/rotas";
 import { useRascunhos } from "../../hooks/useArmazenamentoLocal";
+import { contar } from "../../utils/formatadores";
 
 const FILTROS = [
-  { id: "todas", rotulo: "Todas" },
+  { id: "todas", rotulo: "Mostrar: todas" },
   { id: "andamento", rotulo: "Em andamento" },
   { id: "cenarios", rotulo: "Com cenários" },
   { id: "conversas", rotulo: "Conversas" },
@@ -37,19 +39,24 @@ export function PaginaHistorico() {
     f === "todas" ? true : f === "andamento" ? !!i.emAndamento : f === "cenarios" ? !!i.futuros?.length : f === "conversas" ? i.tipo === "conversa" : i.tipo === "rascunho";
   const lista = itens.filter((i) => passa(i, filtro));
   // Só os filtros que separam alguma coisa (e o que estiver ligado); com um item só, nenhum.
-  const filtros = FILTROS.map((f) => ({ ...f, n: itens.filter((i) => passa(i, f.id)).length })).filter((f) => f.id === "todas" || f.id === filtro || (f.n > 0 && f.n < itens.length));
+  const filtros = FILTROS.filter((f) => {
+    const n = itens.filter((i) => passa(i, f.id)).length;
+    return f.id === "todas" || f.id === filtro || (n > 0 && n < itens.length);
+  });
   return (
     <div className="flex flex-col gap-8">
       <CabecalhoDePagina
         titulo="Minhas investigações"
         acoes={
-          <Link to={ROTAS.novaComParametros} className="v3-botao v3-botao-primario">
-            Nova investigação prospectiva
+          // na tela larga o menu lateral já traz "Nova investigação"
+          <Link to={ROTAS.novaComParametros} className="v3-botao v3-botao-primario lg:hidden">
+            Nova investigação
           </Link>
         }
       >
-        Cada investigação aparece pela pergunta, pelo horizonte e pelos três futuros. {" "}
-        {PREVIA || conta === "verificando" ? null : conta === "sem-conta" ? (
+        {PREVIA || conta === "verificando" ? (
+          "As perguntas que você fez e os futuros de cada uma."
+        ) : conta === "sem-conta" ? (
           <>
             Ficam só neste navegador.{" "}
             <Link to={ROTAS.entrar} className="v3-link">
@@ -70,16 +77,21 @@ export function PaginaHistorico() {
         </p>
       )}
       {filtros.length > 1 && (
-        <div role="group" aria-label="Filtrar investigações" className="flex flex-wrap gap-2">
-          {filtros.map((f) => (
-            <button key={f.id} type="button" className="v3-pilula" aria-pressed={filtro === f.id} onClick={() => setFiltro(f.id)}>
-              {f.rotulo} <span className="tabular-nums text-v3-texto-3">{f.n}</span>
-            </button>
-          ))}
+        <div className="-mb-3 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+          <p className="m-0 v3-legenda font-medium text-v3-texto" aria-live="polite">
+            {contar(lista.length, "investigação", "investigações")}
+          </p>
+          <SeletorNativo aria-label="Mostrar" value={filtro} onChange={(e) => setFiltro(e.target.value as Filtro)} className="py-2">
+            {filtros.map((f) => (
+              <option key={f.id} value={f.id}>
+                {f.rotulo}
+              </option>
+            ))}
+          </SeletorNativo>
         </div>
       )}
       {lista.length ? (
-        <ul className="m-0 list-none p-0" aria-label="Investigações">
+        <ul className="v3-linhas border-t border-v3-linha" aria-label="Investigações">
           {lista.map((i) => (
             <LinhaDeInvestigacao
               key={`${i.tipo}-${i.id}`}

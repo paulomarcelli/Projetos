@@ -58,6 +58,59 @@
     border-radius: var(--radius-v3-padrao);
     color: var(--color-v3-texto-2);
   }
+  .pb-dica {
+    margin: 0 0 0.75rem;
+    font-family: var(--font-interface);
+    font-size: 0.875rem;
+    text-align: center;
+    color: var(--color-v3-texto-3);
+  }
+  @media (min-width: 1024px) {
+    .pb-dica {
+      display: none;
+    }
+  }
+  /* abaixo do computador, a dica sai da barra e vai para cima da folha, onde rola junto com ela */
+  @media (max-width: 1023px) {
+    .pb-barra-apoio {
+      display: none;
+    }
+    .pb-desfazer {
+      order: 1;
+    }
+  }
+  /* no celular, duas linhas: o título com as ações; o formato, inteiro. O resto desce só quando existe. */
+  @media (max-width: 767px) {
+    .pb-barra {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto auto auto;
+    }
+    .pb-barra > * {
+      grid-column: 1 / -1;
+    }
+    .pb-barra > .pb-barra-titulo {
+      grid-area: 1 / 1;
+    }
+    .pb-barra > .pb-baixar {
+      grid-area: 1 / 2;
+      padding-inline: 0.875rem;
+    }
+    .pb-barra > .pb-imprimir {
+      grid-area: 1 / 3;
+      padding-inline: 1rem;
+    }
+    .pb-barra > .pb-fechar {
+      grid-area: 1 / 4;
+      margin-right: -0.5rem;
+    }
+    .pb-barra > .pb-formato {
+      grid-row: 2;
+    }
+    .pb-formato > select {
+      min-width: 0;
+      flex: 1;
+    }
+  }
   @media (hover: hover) {
     .pb-fechar:hover {
       background: var(--color-v3-recuo);
@@ -338,7 +391,8 @@
     overflow: visible;
     background: #fff;
   }
-  html[data-policy-brief] .pb-barra {
+  html[data-policy-brief] .pb-barra,
+  html[data-policy-brief] .pb-dica {
     display: none;
   }
   html[data-policy-brief] .pb-palco {

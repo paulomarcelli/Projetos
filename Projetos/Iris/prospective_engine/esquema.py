@@ -105,6 +105,7 @@ class Citacao(_Modelo):
     ref: Ref
     fonte_id: uuid.UUID | None = None
     chunk_id: int | None = None
+    pagina: int | None = None  # documento do acervo: onde o trecho está
     citacao: Annotated[str, StringConstraints(strip_whitespace=True, min_length=8, max_length=1000)]
 
     @field_validator("citacao")

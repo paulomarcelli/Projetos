@@ -36,7 +36,14 @@ export interface Rascunho {
   atualizadoEm: string;
 }
 
-const CHAVES = { rascunhos: "iris:rascunhos:v1", favoritos: "iris:favoritos:v1", conversas: "iris:conversas:v1" } as const;
+/** O que a pessoa viu de um sinal ao conferir a fonte. A Iris ainda não confere sozinha. */
+export interface SinalVisto {
+  estado: "ocorreu" | "nao";
+  /** Quando a pessoa marcou (ISO 8601). */
+  em: string;
+}
+
+const CHAVES = { rascunhos: "iris:rascunhos:v1", favoritos: "iris:favoritos:v1", conversas: "iris:conversas:v1", sinais: "iris:sinais:v1" } as const;
 const ouvintes = new Set<() => void>();
 const cache = new Map<string, unknown>();
 
@@ -82,6 +89,7 @@ function assinar(f: () => void): () => void {
 
 const SEM_RASCUNHOS: Rascunho[] = [];
 const SEM_FAVORITOS: string[] = [];
+const SEM_SINAIS: Record<string, Record<string, SinalVisto>> = {};
 
 export function useRascunhos() {
   const rascunhos = useSyncExternalStore(
@@ -131,6 +139,31 @@ export function useFavoritos() {
     );
   }, []);
   return { favoritos, alternar, remover, eFavorito: (id: string) => favoritos.includes(id) };
+}
+
+/** Os sinais de uma análise que a pessoa já marcou (página Monitoramento). */
+export function useSinaisVistos(investigacaoId: string) {
+  const vistos = useSyncExternalStore(
+    assinar,
+    () => ler(CHAVES.sinais, SEM_SINAIS),
+    () => SEM_SINAIS,
+  );
+  const marcar = useCallback(
+    (sinal: string, estado: SinalVisto["estado"] | null) => {
+      const todos = ler(CHAVES.sinais, SEM_SINAIS);
+      const { [sinal]: _, ...outros } = todos[investigacaoId] ?? {};
+      gravar(CHAVES.sinais, { ...todos, [investigacaoId]: estado ? { ...outros, [sinal]: { estado, em: new Date().toISOString() } } : outros });
+    },
+    [investigacaoId],
+  );
+  return { vistos: vistos[investigacaoId] ?? SEM_VISTOS, marcar };
+}
+const SEM_VISTOS: Record<string, SinalVisto> = {};
+
+/** A análise saiu do histórico: o que foi marcado nela sai junto. */
+export function esquecerSinais(investigacaoId: string) {
+  const { [investigacaoId]: removida, ...outras } = ler(CHAVES.sinais, SEM_SINAIS);
+  if (removida) gravar(CHAVES.sinais, outras);
 }
 
 /**

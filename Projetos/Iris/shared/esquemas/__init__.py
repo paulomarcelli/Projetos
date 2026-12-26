@@ -372,17 +372,20 @@ class Cenario(_Modelo):
 
 class FonteDaRelacao(_Modelo):
     """Uma fonte de uma relação do mapa: a citação literal gravada no grafo, o veículo, a data
-    ("2026-12-01", ou "2026" quando só o ano é conhecido), o título e a url."""
+    ("2026-12-01", ou "2026" quando só o ano é conhecido), o título e a url. Quando a fonte é um
+    documento do acervo, também o id dele e a página da citação: a interface abre a leitura ali."""
 
     citacao: str | None = None
     veiculo: str
     data: str
     titulo: str | None = None
     url: str | None = None
+    documento: str | None = None
+    pagina: int | None = None
 
     @model_serializer(mode="wrap")
     def _sem_nulos(self, serializar):
-        # O frontend tipa citacao, titulo e url como opcionais (ausentes), não como null.
+        # O frontend tipa todos menos veículo e data como opcionais (ausentes), não como null.
         return {k: v for k, v in serializar(self).items() if v is not None}
 
 

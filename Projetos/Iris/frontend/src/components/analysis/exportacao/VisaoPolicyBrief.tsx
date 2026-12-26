@@ -163,7 +163,7 @@ export function VisaoPolicyBrief({
         <p id={`${idTitulo}-barra`} className="pb-barra-titulo">
           Policy brief <span className="pb-barra-apoio">toque no texto para editar</span>
         </p>
-        <label className="pb-parceria">
+        <label className="pb-parceria pb-formato">
           <span>Formato</span>
           <select
             className="v3-campo min-h-11 py-1.5"
@@ -187,17 +187,19 @@ export function VisaoPolicyBrief({
             <input className="v3-campo min-h-10 py-1.5" value={parceria} maxLength={120} onChange={(x) => setParceria(x.target.value)} placeholder="Opcional" />
           </label>
         )}
-        <button type="button" className="v3-botao v3-botao-secundario v3-botao-pequeno" onClick={() => baixarMarkdown(brief.arquivo, briefParaMarkdown(aplicarEdicoes(brief, edicoes), formato))}>
+        <button type="button" className="v3-botao v3-botao-secundario v3-botao-pequeno pb-baixar" onClick={() => baixarMarkdown(brief.arquivo, briefParaMarkdown(aplicarEdicoes(brief, edicoes), formato))}>
           <Download size={16} aria-hidden="true" />
-          Baixar .md
+          <span className="max-md:sr-only">Baixar .md</span>
         </button>
-        <button type="button" className="v3-botao v3-botao-primario v3-botao-pequeno" onClick={imprimir}>
+        <button type="button" className="v3-botao v3-botao-primario v3-botao-pequeno pb-imprimir" onClick={imprimir}>
           <Printer size={16} aria-hidden="true" />
-          Imprimir ou salvar em PDF
+          <span>
+            <span className="max-lg:sr-only">Imprimir ou salvar em</span> PDF
+          </span>
         </button>
         {editado &&
           (confirmarDesfazer ? (
-            <span className="pb-confirmar" role="group" aria-label="Desfazer edições">
+            <span className="pb-confirmar pb-desfazer" role="group" aria-label="Desfazer edições">
               <span>Apagar o que o grupo escreveu?</span>
               <button type="button" className="v3-botao v3-botao-secundario v3-botao-pequeno" onClick={desfazer}>
                 Apagar
@@ -207,7 +209,7 @@ export function VisaoPolicyBrief({
               </button>
             </span>
           ) : (
-            <button type="button" className="v3-botao v3-botao-secundario v3-botao-pequeno" onClick={() => setConfirmarDesfazer(true)}>
+            <button type="button" className="v3-botao v3-botao-secundario v3-botao-pequeno pb-desfazer" onClick={() => setConfirmarDesfazer(true)}>
               <RotateCcw size={16} aria-hidden="true" />
               Desfazer edições
             </button>
@@ -217,6 +219,7 @@ export function VisaoPolicyBrief({
         </button>
       </div>
       <div className="pb-palco">
+        <p className="pb-dica">Toque no texto para editar.</p>
         <ContextoDeEdicao.Provider value={contexto}>
           <DocumentoPolicyBrief key={formato} brief={brief} idTitulo={idTitulo} formato={formato} />
         </ContextoDeEdicao.Provider>

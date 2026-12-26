@@ -70,7 +70,7 @@ function entradaPeloTitulo(titulo: string): string {
 }
 
 /** Termina a frase com ponto, sem duplicar a pontuação final que já existe. */
-const comPonto = (s: string) => (/[.!?…]$/.test(s.trim()) ? s.trim() : `${s.trim()}.`);
+export const comPonto = (s: string) => (/[.!?…]$/.test(s.trim()) ? s.trim() : `${s.trim()}.`);
 
 /** A referência em três partes: o que vem antes do destaque, o destaque (veículo) e o que vem depois. */
 export interface ReferenciaAbnt {

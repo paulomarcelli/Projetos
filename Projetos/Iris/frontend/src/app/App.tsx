@@ -1,16 +1,37 @@
+import { useEffect, useRef } from "react";
 import { PREVIA } from "../config/env";
 import { AlternadorDados } from "../dev/AlternadorDados";
 import { Rotas } from "./roteador";
 
+/**
+ * Selo da prévia no fluxo da página (e não fixo): nunca cobre conteúdo, links ou fontes. Ele diz a própria altura em
+ * `--faixa`, e as telas que ocupam a janela inteira descontam (`--tela`, em globais.css): sem isso, sobrava rolagem.
+ */
+function SeloDaPrevia() {
+  const ref = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const raiz = document.documentElement.style;
+    const ro = new ResizeObserver(() => raiz.setProperty("--faixa", `${el.getBoundingClientRect().height}px`));
+    ro.observe(el);
+    return () => {
+      ro.disconnect();
+      raiz.removeProperty("--faixa");
+    };
+  }, []);
+  return (
+    <p ref={ref} role="note" className="print:hidden border-b border-linha bg-grafite px-4 py-1.5 text-center text-micro text-texto-2">
+      <span className="sm:hidden">Prévia com dados de exemplo</span>
+      <span className="max-sm:hidden">Prévia estática · dados de exemplo · envio e remoção desativados</span>
+    </p>
+  );
+}
+
 export function App() {
   return (
     <>
-      {/* Selo da prévia no fluxo da página (e não fixo): nunca cobre conteúdo, links ou fontes. */}
-      {PREVIA && (
-        <p role="note" className="print:hidden border-b border-linha bg-grafite px-4 py-1.5 text-center text-micro text-texto-2">
-          Prévia estática · dados de exemplo · envio e remoção desativados
-        </p>
-      )}
+      {PREVIA && <SeloDaPrevia />}
       <Rotas />
       {import.meta.env.DEV && !PREVIA && <AlternadorDados />}
     </>

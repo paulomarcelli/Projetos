@@ -137,6 +137,39 @@
   outline: none;
 }
 
+/* Uma linha que abre algo (documentos, investigações): o fio separa, o título é o link, e a linha inteira é o alvo. O nome
+   do link continua sendo só o título; o que mais for clicável na linha fica acima, com z-index. */
+.iris-v3 .v3-linhas {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.iris-v3 .v3-linhas > li {
+  position: relative;
+  border-bottom: 1px solid var(--color-v3-linha);
+}
+.iris-v3 .v3-linhas > li:last-child {
+  border-bottom: 0;
+}
+.iris-v3 .v3-abre::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 10px;
+}
+.iris-v3 .v3-abre:focus-visible {
+  outline: none;
+}
+.iris-v3 .v3-abre:focus-visible::after {
+  outline: 2px solid var(--color-v3-foco);
+  outline-offset: -2px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .iris-v3 .v3-linhas > li:hover .v3-abre {
+    color: var(--color-v3-acao);
+  }
+}
+
 @layer components {
 /* ------------------------------------------------------------------ superfícies chapadas */
 .iris-v3 .v3-cartao,
@@ -602,4 +635,25 @@
   flex: 1;
   height: 1px;
   background: var(--color-v3-linha-forte);
+}
+
+/* ------------------------------------------------------------------ atrás da página */
+/* Puxando a tela além do fim (o elástico do celular) aparece o que está atrás da página: tem a cor dela (--color-v3-fundo; os
+   tokens só existem dentro de .iris-v3, por isso o valor se repete aqui e em preferencias.ts). */
+@media screen {
+  :root:has(.iris-v3),
+  body:has(.iris-v3) {
+    background: #0b0e14;
+  }
+  :root[data-tema="claro"]:has(.iris-v3),
+  :root[data-tema="claro"] body:has(.iris-v3) {
+    background: #f5f6f8;
+  }
+}
+
+/* ------------------------------------------------------------------ no papel: a página é branca */
+@media print {
+  :root[data-tema="claro"] .iris-v3 {
+    --color-v3-fundo: #ffffff;
+  }
 }

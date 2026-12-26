@@ -180,7 +180,11 @@ class _Conferidor:
                 continue
             saida.append(
                 Citacao(
-                    ref=item.ref, fonte_id=item.fonte_id, chunk_id=item.chunk_id, citacao=citado
+                    ref=item.ref,
+                    fonte_id=item.fonte_id,
+                    chunk_id=item.chunk_id,
+                    pagina=item.pagina,
+                    citacao=citado,
                 )
             )
         return saida

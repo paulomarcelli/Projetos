@@ -3,8 +3,8 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#0F1B24" media="(prefers-color-scheme: dark)" />
-    <meta name="theme-color" content="#F5F4F0" media="(prefers-color-scheme: light)" />
+    <!-- a barra do navegador no celular segue o tema escolhido na Iris, não o do aparelho (src/store/preferencias.ts) -->
+    <meta name="theme-color" content="#0b0e14" />
     <meta name="description" content="Pergunte sobre uma questão internacional: a Iris mostra o que está em jogo, quem está envolvido e três futuros possíveis, com a fonte de cada afirmação." />
     <link rel="canonical" href="https://paulomarcelli.github.io/Projetos/Projetos/Iris/" />
     <!-- Compartilhamento (M3 da auditoria): os robôs das redes leem só este HTML, então as tags ficam aqui, com endereços
@@ -31,7 +31,10 @@
     <script>
       try {
         var t = localStorage.getItem("iris:tema") || "sistema";
-        if (t === "claro" || (t === "sistema" && matchMedia("(prefers-color-scheme: light)").matches)) document.documentElement.dataset.tema = "claro";
+        if (t === "claro" || (t === "sistema" && matchMedia("(prefers-color-scheme: light)").matches)) {
+          document.documentElement.dataset.tema = "claro";
+          document.querySelector('meta[name="theme-color"]').content = "#f5f6f8";
+        }
         var x = localStorage.getItem("iris:texto");
         if (x === "confortavel" || x === "ampliada") document.documentElement.dataset.texto = x;
       } catch (e) {}

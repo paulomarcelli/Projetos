@@ -29,7 +29,7 @@ export function etapasDoProgresso(etapas: Etapa[], r: ResultadoDeInvestigacao | 
   const nomes = [
     { titulo: "Evidências", andamento: "Buscando trechos na base, cada um ligado ao documento e à página.", feita: r ? `${r.evidencias.length} evidências de ${r.fontes.length} fontes, cada uma ligada à fonte.` : "Trechos reunidos, cada um ligado ao documento e à página." },
     { titulo: "Sistema e atores", andamento: "Extraindo atores e relações das fontes.", feita: r ? `${r.atores.length} atores e ${r.relacoes.length} relações, cada ligação com a evidência.` : "Atores e relações extraídos, cada ligação com a evidência." },
-    { titulo: "Fatores de mudança", andamento: "Tendências pesadas e incertezas críticas.", feita: r ? `${r.variaveis.length} variáveis-chave e ${r.incertezas.length} incertezas críticas.` : "Tendências pesadas e incertezas críticas." },
+    { titulo: "Fatores de mudança", andamento: "Tendências pesadas e incertezas críticas.", feita: r ? `${r.variaveis.length} forças e ${r.incertezas.length} incertezas críticas.` : "Tendências pesadas e incertezas críticas." },
     { titulo: "Cenários", andamento: "Saem da combinação de hipóteses sobre as incertezas críticas.", feita: "Um de referência e os alternativos." },
     { titulo: "Indicadores", andamento: "Sinais que reforçam ou enfraquecem cada futuro.", feita: "Sinais que reforçam ou enfraquecem cada futuro." },
   ];

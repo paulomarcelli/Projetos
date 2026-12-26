@@ -10,9 +10,8 @@
 import { lazy, Suspense } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { ProvedorDoResultado } from "../../components/analysis/investigacao/contexto";
-import { CabecalhoDePagina } from "../../components/layout/CabecalhoDePagina";
-import { rotuloCurto, useResultados } from "../../components/research/historico/hooks/useResultados";
-import { SeletorNativo } from "../../components/ui/native-select";
+import { CabecalhoComAnalise } from "../../components/research/historico/CabecalhoComAnalise";
+import { useResultados } from "../../components/research/historico/hooks/useResultados";
 import { EstadoV3 } from "../../components/v3/primitivos";
 import { ROTAS } from "../../config/rotas";
 
@@ -25,24 +24,7 @@ export function PaginaRelacoes() {
   const r = resultados.find((x) => x.id === id) ?? resultados[0];
   return (
     <>
-      <CabecalhoDePagina
-        rotulo="Mapa de relações"
-        titulo="Mapa de relações"
-        acoes={
-          r && (
-            <label className="flex w-full min-w-0 flex-col sm:w-auto">
-              <span className="sr-only">Análise</span>
-              <SeletorNativo value={r.id} onChange={(e) => navegar(ROTAS.relacoesDe(e.target.value), { replace: true })} className="py-2 sm:max-w-[24rem]">
-                {resultados.map((x) => (
-                  <option key={x.id} value={x.id}>
-                    Análise: {rotuloCurto(x)}
-                  </option>
-                ))}
-              </SeletorNativo>
-            </label>
-          )
-        }
-      />
+      <CabecalhoComAnalise titulo="Mapa de relações" resultados={resultados} escolhida={r} aoEscolher={(x) => navegar(ROTAS.relacoesDe(x), { replace: true })} />
       {carregando && !r ? (
         <EstadoV3 tipo="carregando" titulo="Buscando as suas análises" moldura={false} />
       ) : !r ? (

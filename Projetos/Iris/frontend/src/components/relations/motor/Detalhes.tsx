@@ -7,6 +7,8 @@ import { useEffect, useRef, type ReactNode } from "react";
 import type { Vista } from "../../../types/cenario";
 import type { FonteDaRelacao } from "../../../types/grafo";
 import type { ResultadoDeInvestigacao } from "../../../types/investigacao";
+import { LinkDaFonte } from "../../common/LinkDaFonte";
+import { implicacaoDoAtor } from "../../analysis/v3/prospectiva";
 import { ChipEpistemico } from "../../v3/primitivos";
 import { dataCurta, infoDoPais, NOME_DO_TIPO, parDe } from "./dados";
 import { DiscoDaLigacao, GlifoDaMudanca, GlifoDoTipo } from "./Glifos";
@@ -61,13 +63,16 @@ export function gruposDaLista(itens: LigacaoNaVista[], vista: Vista, rede: Rede)
   return grupos.filter((g) => g.itens.length);
 }
 
-export function ListaDeRelacoes({ itens, vista, rede, onAbrir }: { itens: LigacaoNaVista[]; vista: Vista; rede: Rede; onAbrir: (id: string) => void }) {
+/** O título de dentro do quadro vem um nível abaixo do título do mapa. */
+type Nivel = "h3" | "h4";
+
+export function ListaDeRelacoes({ Titulo, itens, vista, rede, onAbrir }: { Titulo: Nivel; itens: LigacaoNaVista[]; vista: Vista; rede: Rede; onAbrir: (id: string) => void }) {
   const repetidos = paresRepetidos(itens.map((x) => x.l));
   return (
     <div className="flex flex-col gap-6">
       {gruposDaLista(itens, vista, rede).map((g) => (
         <section key={g.nome} aria-label={g.nome} className="flex flex-col">
-          <h4 className="m-0 mb-1.5 v3-rotulo text-v3-texto-3">{g.nome}</h4>
+          <Titulo className="m-0 mb-1.5 v3-rotulo text-v3-texto-3">{g.nome}</Titulo>
           <ul className="m-0 flex list-none flex-col p-0">
             {g.itens.map((x) => (
               <li key={x.l.id}>
@@ -103,13 +108,9 @@ function Fontes({ fontes }: { fontes: FonteDaRelacao[] }) {
         <li key={`${f.veiculo}-${i}`} className="mapa-rel-citacao flex flex-col gap-1">
           {f.citacao ? <q className="v3-legenda text-v3-texto">{f.citacao}</q> : <span className="v3-legenda text-v3-texto">{f.titulo}</span>}
           <span className="v3-legenda text-v3-texto-3">
-            {f.url ? (
-              <a href={f.url} target="_blank" rel="noopener noreferrer" className="v3-link">
-                {f.veiculo}
-              </a>
-            ) : (
-              f.veiculo
-            )}
+            <LinkDaFonte fonte={f} trecho={f.citacao} className="v3-link" semLink="">
+              {f.veiculo || f.titulo}
+            </LinkDaFonte>
             , <span className="v3-dados">{dataCurta(f.data)}</span>
           </span>
         </li>
@@ -145,18 +146,18 @@ function NosQuatroMomentos({ x, vista, onVista }: { x: LigacaoNaVista; vista: Vi
   );
 }
 
-export function DetalheDaLigacao({ x, vista, rede, onVista, onVoltar, focar }: { x: LigacaoNaVista; vista: Vista; rede: Rede; onVista: (v: Vista) => void; onVoltar: () => void; focar: boolean }) {
+export function DetalheDaLigacao({ Titulo, x, vista, rede, onVista, onVoltar, focar }: { Titulo: Nivel; x: LigacaoNaVista; vista: Vista; rede: Rede; onVista: (v: Vista) => void; onVoltar: () => void; focar: boolean }) {
   const hoje = x.l.estados.presente;
   const { e } = x;
   const noCenario = vista !== "presente";
-  const fontes = noCenario ? [...e.fontes, ...(hoje?.fontes ?? []).filter((f) => !e.fontes.some((g) => g.url === f.url && g.citacao === f.citacao))] : e.fontes;
+  const fontes = noCenario ? [...e.fontes, ...(hoje?.fontes ?? []).filter((f) => !e.fontes.some((g) => g.documento === f.documento && g.url === f.url && g.citacao === f.citacao))] : e.fontes;
   return (
     <div className="flex flex-col gap-4">
       <Voltar onVoltar={onVoltar} focar={focar} />
       <div className="flex items-start gap-3">
         <DiscoDaLigacao e={e} vista={vista} tamanho={36} />
         <div className="flex min-w-0 flex-col gap-1">
-          <h4 className="m-0 v3-subtitulo text-v3-texto">{nomeDoPar(rede, x.l, e)}</h4>
+          <Titulo className="m-0 v3-subtitulo text-v3-texto">{nomeDoPar(rede, x.l, e)}</Titulo>
           <p className="m-0 v3-legenda text-v3-texto-2">
             {NOME_DO_TIPO[e.tipo]}: {SENTIDO_DO_TIPO[e.tipo]}
             {e.intensidade && (
@@ -229,20 +230,20 @@ export function DetalheDaLigacao({ x, vista, rede, onVista, onVoltar, focar }: {
   );
 }
 
-export function DetalheDoNo({ no, itens, vista, rede, r, onAbrir, onVoltar, focar }: { no: No; itens: LigacaoNaVista[]; vista: Vista; rede: Rede; r: ResultadoDeInvestigacao; onAbrir: (id: string) => void; onVoltar: () => void; focar: boolean }) {
+export function DetalheDoNo({ Titulo, no, itens, vista, rede, r, onAbrir, onVoltar, focar }: { Titulo: Nivel; no: No; itens: LigacaoNaVista[]; vista: Vista; rede: Rede; r: ResultadoDeInvestigacao; onAbrir: (id: string) => void; onVoltar: () => void; focar: boolean }) {
   const ator = r.atores.find((a) => (no.especie === "pais" ? a.tipo === "estado" && a.iso === no.id : a.id === no.id));
   const minhas = itens.filter((x) => x.l.de === no.id || x.l.para === no.id);
   const internos = no.especie === "pais" ? rede.nos.filter((n) => n.especie === "interno" && n.pais === no.id) : [];
   const dosInternos = itens.filter((x) => internos.some((n) => x.l.de === n.id || x.l.para === n.id) && !minhas.includes(x));
   const membros = (no.membros?.[vista] ?? []).filter((iso) => rede.paisesCitados.includes(iso)).map((iso) => infoDoPais(iso)?.curto ?? iso);
   const onde = no.especie === "interno" ? `Dentro de: ${infoDoPais(no.pais!)?.nome}` : no.especie === "organizacao" ? "Organização" : no.especie === "solto" ? "Sem lugar próprio no mapa" : "País";
-  const implicacao = vista !== "presente" ? ator?.implicacoes[vista] : undefined;
+  const implicacao = vista !== "presente" && ator ? implicacaoDoAtor(ator, vista) : undefined;
   const repetidos = paresRepetidos(minhas.map((x) => x.l));
   return (
     <div className="flex flex-col gap-4">
       <Voltar onVoltar={onVoltar} focar={focar} />
       <div className="flex flex-col gap-1">
-        <h4 className="m-0 v3-subtitulo text-v3-texto">{no.nome}</h4>
+        <Titulo className="m-0 v3-subtitulo text-v3-texto">{no.nome}</Titulo>
         <p className="m-0 v3-legenda text-v3-texto-3">
           {onde} · {minhas.length === 1 ? "1 relação" : `${minhas.length} relações`} {vista === "presente" ? "hoje" : `no cenário ${vista}`}
         </p>

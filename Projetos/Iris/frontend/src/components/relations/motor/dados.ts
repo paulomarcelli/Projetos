@@ -3,6 +3,7 @@
  * rede.ts. Intensidade e confiança são sempre palavras: nenhuma função aqui produz número de plausibilidade.
  */
 import paisesIso3 from "../geo/paises-iso3.json";
+import { citacaoDaEvidencia } from "../../analysis/v3/prospectiva";
 import type { ResultadoDeInvestigacao } from "../../../types/investigacao";
 import type { TipoRelacao } from "../../../types/relacao";
 import type {
@@ -59,14 +60,16 @@ export function fontesDasEvidencias(
     for (const fid of ev?.fontes ?? []) {
       if (vistas.has(fid)) continue;
       const f = r.fontes.find((x) => x.id === fid);
-      if (!f || f.demonstrativa) continue;
+      if (!ev || !f || f.demonstrativa) continue;
       vistas.add(fid);
+      const { trecho, pagina } = citacaoDaEvidencia(r.evidencias, ev, f);
       out.push({
-        citacao: f.trecho,
+        citacao: trecho,
         veiculo: f.veiculo,
         data: f.data,
         titulo: f.titulo,
         url: f.url,
+        ...(f.documento && { documento: f.documento, pagina }),
       });
     }
   }

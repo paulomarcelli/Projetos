@@ -4,7 +4,7 @@ import type { CenarioId, Vista } from "./cenario";
 import type { Afirmacao } from "./fonte";
 
 export type TipoAtor = "estado" | "organizacao" | "instituicao" | "grupo";
-export type GrupoRegional = "brasil" | "americas" | "europa" | "asia" | "multilateral";
+export type GrupoRegional = "brasil" | "americas" | "europa" | "africa" | "asia" | "multilateral";
 
 export interface Ator {
   id: string;

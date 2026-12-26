@@ -4,7 +4,7 @@
  * hooks para os componentes.
  */
 import { useSyncExternalStore } from "react";
-import { armazenamentoLocal, type Horizonte } from "../../../hooks/useArmazenamentoLocal";
+import { armazenamentoLocal, esquecerSinais, type Horizonte } from "../../../hooks/useArmazenamentoLocal";
 import type { ContextoDoTurno, Conversa, Delimitacao, Resposta, Turno } from "../../../types/conversa";
 
 const CHAVE = armazenamentoLocal.chaves.conversas;
@@ -61,10 +61,13 @@ export const lerConversas = todas;
 /** Tudo o que é de uma análise: a conversa que a gerou e o chat lateral dela. */
 export function removerConversasDaInvestigacao(investigacaoId: string) {
   salvar(todas().filter((c) => c.investigacaoId !== investigacaoId));
+  esquecerSinais(investigacaoId);
 }
 
 export function removerConversa(id: string) {
+  const analise = lerConversa(id)?.investigacaoId;
   salvar(todas().filter((c) => c.id !== id));
+  if (analise && !todas().some((c) => c.investigacaoId === analise)) esquecerSinais(analise);
 }
 
 function alterar(id: string, f: (c: Conversa) => Conversa) {

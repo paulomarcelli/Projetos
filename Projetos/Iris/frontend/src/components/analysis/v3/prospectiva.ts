@@ -6,15 +6,17 @@
  *   (no exemplo do Flávio 2026 é o A). Regra do Paulo (04/12/2026): marcado pelo DADO, nunca pela letra. Se nenhum
  *   cenário vier marcado, NENHUM é referência (estado honesto) e todos aparecem como cenários, sem "rompe com".
  * - Origem de cada cenário: a combinação de hipóteses (polos) sobre as incertezas críticas (`posicao`).
- * - Impactos por dimensão: as relações que mudam no cenário, agrupadas pelo tema, e as consequências regionais.
+ * - O que muda: as relações que mudam no cenário, agrupadas pelo tema, com a comparação com a referência.
  * - Plausibilidade só em palavras e só quando o resultado traz; nunca número.
  */
 import type { Afirmacao, Evidencia, Fonte } from "../../../types/fonte";
+import type { Ator } from "../../../types/ator";
 import type { Cenario, CenarioId, IncertezaCritica } from "../../../types/cenario";
 import type { Sinal } from "../../../types/evento";
 import type { ResultadoDeInvestigacao } from "../../../types/investigacao";
 import type { Tema } from "../../../types/relacao";
 import { METODO } from "../../../config/metodo";
+import { contar, minuscula } from "../../../utils/formatadores";
 
 export type Parada = "entender" | "futuros" | "fundamentos";
 export const PARADAS: { id: Parada; numero: number; nome: string; descricao: string }[] = [
@@ -45,92 +47,89 @@ export function papelDoCenario(r: ResultadoDeInvestigacao, c: Cenario) {
   return cenarioDeReferencia(r) ? `Alternativo · ${c.arquetipo}` : `Cenário · ${c.arquetipo}`;
 }
 
-/** As hipóteses que geram o cenário: o polo escolhido em cada incerteza crítica (`null` = indiferente). */
-export function geradoPor(r: ResultadoDeInvestigacao, c: Cenario): { incerteza: IncertezaCritica; codigo: string; polo: string | null }[] {
-  return r.incertezas.map((i, n) => {
+/** As hipóteses que geram o cenário: o polo escolhido em cada incerteza crítica (`null` = tanto faz). */
+export function geradoPor(r: ResultadoDeInvestigacao, c: Cenario): { incerteza: IncertezaCritica; polo: string | null }[] {
+  return r.incertezas.map((i) => {
     const p = c.posicao[i.id];
-    return { incerteza: i, codigo: `I${n + 1}`, polo: p === 0 || p === 1 ? i.polos[p] : null };
+    return { incerteza: i, polo: p === 0 || p === 1 ? i.polos[p] : null };
   });
 }
 
 /** Primeira parte do polo ("Limitado: comércio e inteligência" → "Limitado"), para caber numa linha. */
 export const poloCurto = (polo: string) => polo.split(/[:(]/)[0].trim();
 
-export interface Ruptura {
-  elemento: string;
-  referencia: string;
-  cenario: string;
-  tipo: "incerteza" | "relacao";
-}
-
-/** O que muda em relação ao cenário de referência: os polos que trocam e as relações que mudam de estado. */
-export function rompeComReferencia(r: ResultadoDeInvestigacao, c: Cenario): Ruptura[] {
-  const ref = cenarioDeReferencia(r);
-  if (!ref || ref.id === c.id) return [];
-  const saida: Ruptura[] = [];
-  for (const i of r.incertezas) {
-    const a = ref.posicao[i.id];
-    const b = c.posicao[i.id];
-    if (b === null || b === undefined || a === b) continue;
-    saida.push({ elemento: i.nome, referencia: a === null || a === undefined ? "indiferente" : i.polos[a], cenario: i.polos[b], tipo: "incerteza" });
-  }
-  const nome = new Map(r.atores.map((x) => [x.id, x.curto]));
-  for (const rel of r.relacoes) {
-    const e = rel.cenarios[c.id];
-    const er = rel.cenarios[ref.id];
-    if (!e || !er || e.mudanca === er.mudanca) continue;
-    saida.push({ elemento: `${nome.get(rel.de) ?? rel.de} e ${nome.get(rel.para) ?? rel.para}`, referencia: er.texto, cenario: e.texto, tipo: "relacao" });
-  }
-  return saida;
+const PROPRIOS = new WeakMap<ResultadoDeInvestigacao, Set<string>>();
+/** Um texto da análise no meio da frase: a primeira letra em minúscula, menos em sigla e em nome de ator do caso. */
+export function noMeio(r: ResultadoDeInvestigacao, texto: string): string {
+  let nomes = PROPRIOS.get(r);
+  if (!nomes) PROPRIOS.set(r, (nomes = new Set(r.atores.flatMap((a) => [a.nome, a.curto]).map((n) => n.split(/[^\p{L}]/u)[0]))));
+  return minuscula(texto, nomes);
 }
 
 export function sinaisDoCenario(r: ResultadoDeInvestigacao, id: CenarioId): { reforcam: Sinal[]; enfraquecem: Sinal[] } {
   return { reforcam: r.sinais.filter((s) => s.favorece.includes(id)), enfraquecem: r.sinais.filter((s) => s.enfraquece.includes(id)) };
 }
 
-export function contarSinais(r: ResultadoDeInvestigacao, id: CenarioId) {
-  const { reforcam, enfraquecem } = sinaisDoCenario(r, id);
-  const partes = [];
-  if (reforcam.length) partes.push(`${reforcam.length} ${reforcam.length === 1 ? "reforça" : "reforçam"}`);
-  if (enfraquecem.length) partes.push(`${enfraquecem.length} ${enfraquecem.length === 1 ? "enfraquece" : "enfraquecem"}`);
-  return partes.length ? partes.join(" · ") : "nenhum sinal definido";
-}
+// ------------------------------------------------------------------ o que muda num cenário
 
-// ------------------------------------------------------------------ impactos por dimensão
-
-export const DIMENSOES = [
+const DIMENSOES = [
   { id: "politica", nome: "Política" },
   { id: "economia", nome: "Economia" },
   { id: "diplomacia", nome: "Diplomacia" },
   { id: "seguranca", nome: "Segurança" },
-  { id: "regional", nome: "Relações regionais e globais" },
 ] as const;
-export type Dimensao = (typeof DIMENSOES)[number]["id"];
+type Dimensao = (typeof DIMENSOES)[number]["id"];
 const DIMENSAO_DO_TEMA: Record<Tema, Dimensao> = { politica: "politica", instituicoes: "politica", economia: "economia", diplomacia: "diplomacia", seguranca: "seguranca" };
-const MUDANCA = { mantida: "mantida", reforcada: "reforçada", enfraquecida: "enfraquecida", transformada: "muda de natureza", nova: "nova", ausente: "não ocorre" } as const;
 
-export interface Impacto {
+export interface MudancaNoCenario {
   texto: string;
-  detalhe?: string;
+  /** Os dois lados da relação: "Brasil–China". */
+  entre: string;
+  /** Como a mesma relação fica no cenário de referência, quando este rompe com ele. */
+  naReferencia?: string;
   evidencias?: string[];
 }
 
-/** Para cada dimensão: as relações que mudam neste cenário (pelo tema) e, em "regionais e globais", as consequências
- *  por região. A primeira é a principal; as outras ficam expansíveis. */
-export function impactosPorDimensao(r: ResultadoDeInvestigacao, c: Cenario): Record<Dimensao, Impacto[]> {
-  const saida: Record<Dimensao, Impacto[]> = { politica: [], economia: [], diplomacia: [], seguranca: [], regional: [] };
+/**
+ * As relações que mudam no cenário, por dimensão, com as que rompem com a referência primeiro. Relação que não ocorre só
+ * aparece quando, na referência, ela ocorre: "não ocorre" sozinho não é mudança.
+ */
+export function mudancasPorDimensao(r: ResultadoDeInvestigacao, c: Cenario): { nome: string; itens: MudancaNoCenario[] }[] {
+  const ref = cenarioDeReferencia(r);
   const nome = new Map(r.atores.map((x) => [x.id, x.curto]));
+  const saida = new Map<Dimensao, MudancaNoCenario[]>(DIMENSOES.map((d) => [d.id, []]));
   for (const rel of r.relacoes) {
     const e = rel.cenarios[c.id];
-    if (!e || e.mudanca === "mantida") continue;
-    saida[DIMENSAO_DO_TEMA[rel.tema]].push({
+    if (!e) continue;
+    const er = ref && ref.id !== c.id ? rel.cenarios[ref.id] : undefined;
+    const rompe = !!er && er.mudanca !== e.mudanca;
+    if (!rompe && (e.mudanca === "mantida" || e.mudanca === "ausente")) continue;
+    saida.get(DIMENSAO_DO_TEMA[rel.tema])!.push({
       texto: e.texto,
-      detalhe: `${nome.get(rel.de) ?? rel.de} e ${nome.get(rel.para) ?? rel.para}: relação ${MUDANCA[e.mudanca]}`,
+      entre: `${nome.get(rel.de) ?? rel.de}–${nome.get(rel.para) ?? rel.para}`,
+      naReferencia: rompe ? er.texto : undefined,
       evidencias: e.evidencias,
     });
   }
-  for (const q of c.consequencias) saida.regional.push({ texto: q.texto, detalhe: q.regiao });
-  return saida;
+  return DIMENSOES.map((d) => ({ nome: d.nome, itens: saida.get(d.id)!.sort((a, b) => Number(!!b.naReferencia) - Number(!!a.naReferencia)) })).filter((d) => d.itens.length > 0);
+}
+
+/** O texto que o servidor grava quando a análise não disse o que muda para o ator (`SEM_IMPLICACAO`). */
+const SEM_IMPLICACAO = "Sem implicação específica descrita neste cenário.";
+/** O que muda para o ator no cenário, ou nada quando a análise não disse. */
+export const implicacaoDoAtor = (a: Ator, id: CenarioId): string | undefined => {
+  const texto = a.implicacoes[id];
+  return texto && texto !== SEM_IMPLICACAO ? texto : undefined;
+};
+
+/** Os atores decisivos do cenário e o que muda para cada um; sem isso, o papel dele no caso. */
+export function atoresNoCenario(r: ResultadoDeInvestigacao, c: Cenario): { ator: Ator; texto: string; descrito: boolean }[] {
+  return c.atoresDecisivos.flatMap((id) => {
+    const ator = r.atores.find((a) => a.id === id);
+    if (!ator) return [];
+    const texto = implicacaoDoAtor(ator, c.id);
+    return [{ ator, texto: texto ?? ator.papel, descrito: !!texto }];
+  });
 }
 
 /** As regiões de que pelo menos dois cenários falam, na ordem em que aparecem: só elas dão comparação lado a lado. */
@@ -146,6 +145,16 @@ export interface Indices {
   evidencias: Map<string, Evidencia>;
   fontes: Map<string, Fonte>;
   numero: Map<string, number>;
+}
+
+/**
+ * O que mostrar de uma fonte para UMA evidência. No motor, `evidencia` já é a citação literal da afirmação, e `fonte.trecho`
+ * é só a primeira citação daquela fonte, que pode ser de outra afirmação: mostrar as duas repetia o texto ou trocava a
+ * prova. Na análise de exemplo, `evidencia` descreve com palavras do analista e a citação está na fonte.
+ */
+export function citacaoDaEvidencia(todas: Iterable<Evidencia>, e: Evidencia, fonte: Fonte): { descricao?: string; trecho?: string; pagina?: number } {
+  const literal = [...todas].some((x) => x.evidencia === fonte.trecho && x.fontes.includes(fonte.id));
+  return literal ? { trecho: e.evidencia, pagina: e.pagina } : { descricao: e.evidencia, trecho: fonte.trecho, pagina: e.pagina ?? fonte.pagina };
 }
 
 /** Os números [n] das fontes por trás de uma lista de evidências, sem repetir. */
@@ -181,7 +190,7 @@ export function etapasDaInvestigacao(r: ResultadoDeInvestigacao): { titulo: stri
     `A questão, o recorte (${r.escopo}) e o horizonte (${r.horizonte.inicio}–${r.horizonte.fim}).`,
     `${r.evidencias.length} evidências ligadas a ${r.fontes.length} fontes, cada uma com o trecho e a interpretação.`,
     `${r.atores.length} atores e ${r.relacoes.length} relações; cada ligação diz a evidência que a sustenta.`,
-    `${r.variaveis.length} variáveis-chave e ${r.incertezas.length} incertezas críticas.`,
+    `${contar(r.variaveis.length, "força", "forças")} e ${contar(r.incertezas.length, "incerteza crítica", "incertezas críticas")}.`,
     `${r.cenarios.length} cenários a partir das incertezas: um de referência e os alternativos, com premissas, gatilhos e evidências contrárias.`,
     `${r.sinais.length} sinais definidos, cada um ligado a uma variável e ao que reforça ou enfraquece. A revisão automática ainda não está ligada.`,
   ];

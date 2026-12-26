@@ -8,6 +8,7 @@
  * o cursor do lugar. Sem o contexto, o documento é só leitura.
  */
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { comPonto } from "../../../lib/policy-brief/abnt";
 import { A_PREENCHER, ehPendente, type FormatoDoBrief, type Item, type ListaOuPendente, type Pendente, type PolicyBrief } from "../../../lib/policy-brief/tipos";
 import type { Edicoes, TipoDeCampo } from "../../../lib/policy-brief/edicao";
 
@@ -107,7 +108,7 @@ function Lista({ caminho, l, linhas, rotulo }: { caminho: string; l: ListaOuPend
     <ul className="pb-lista">
       {(l as Item[]).map((i, n) => (
         <li key={`${i.titulo}-${n}`}>
-          {i.titulo && <strong>{i.titulo}. </strong>}
+          {i.titulo && <strong>{comPonto(i.titulo)} </strong>}
           <Editavel caminho={`${caminho}.${n}.texto`} tipo="texto" original={i.texto} rotulo={`${rotulo}: ${i.titulo || `item ${n + 1}`}`} />
         </li>
       ))}
@@ -224,12 +225,26 @@ function CorpoDeCenarios({ b }: { b: PolicyBrief }) {
             )}
           </section>
         ))}
+        {b.foraDosCenarios.length > 0 && (
+          <>
+            <h3>Fora dos três cenários</h3>
+            <p className="pb-nota">Um acontecimento pouco provável que mudaria tudo. É hipótese.</p>
+            <Lista caminho="foraDosCenarios" l={b.foraDosCenarios} rotulo="Fora dos três cenários" />
+          </>
+        )}
       </section>
 
       <section className="pb-secao" aria-labelledby="pb-implicacoes">
         <h2 id="pb-implicacoes">Implicações e recomendações</h2>
         <h3>Implicações</h3>
+        {b.notaDasImplicacoes && <p className="pb-nota">{b.notaDasImplicacoes}</p>}
         <Lista caminho="implicacoes" l={b.implicacoes} linhas={4} rotulo="Implicações" />
+        {b.opcoesTestadas.length > 0 && (
+          <>
+            <h3>Opções postas à prova nos cenários</h3>
+            <Lista caminho="opcoesTestadas" l={b.opcoesTestadas} rotulo="Opções postas à prova" />
+          </>
+        )}
         <h3>Recomendações</h3>
         <Lista caminho="recomendacoes" l={b.recomendacoes} linhas={6} rotulo="Recomendações" />
       </section>
@@ -265,8 +280,9 @@ function CorpoDePolitica({ b }: { b: PolicyBrief }) {
       </Secao>
 
       <Secao id="pb-opcoes" titulo="4. Opções de política">
-        <h3>Os futuros em que as opções serão testadas</h3>
+        <h3>Os futuros em que as opções são testadas</h3>
         <Lista caminho="politica.futuros" l={p.futuros} linhas={3} rotulo="Futuros" />
+        {p.notaDasOpcoes && <p className="pb-nota">{p.notaDasOpcoes}</p>}
         {p.opcoes.map((o, i) => (
           <section key={o.rotulo} className="pb-opcao" aria-labelledby={`pb-opcao-${i}`}>
             <h3 id={`pb-opcao-${i}`}>
@@ -389,6 +405,16 @@ export function DocumentoPolicyBrief({ brief: b, idTitulo, formato = "cenarios" 
           <>
             <h3>Métodos aplicados pela Iris</h3>
             <Lista caminho="anexo.metodos" l={b.anexo.metodos} rotulo="Métodos" />
+          </>
+        )}
+        {b.anexo.conferencias.length > 0 && (
+          <>
+            <h3>O que a Iris conferiu nos cenários</h3>
+            <ul className="pb-lista">
+              {b.anexo.conferencias.map((c, n) => (
+                <li key={n}>{c}</li>
+              ))}
+            </ul>
           </>
         )}
         {b.anexo.limitacoes.length > 0 && (

@@ -21,6 +21,9 @@ export interface Fonte {
   limitacoes?: string;
   /** Referência apenas ilustrativa (não é evidência real). */
   demonstrativa?: boolean;
+  /** O id do documento na Base de conhecimento, quando a fonte está nela, e a página do trecho: a pessoa lê ali mesmo. */
+  documento?: string;
+  pagina?: number;
 }
 
 /** Afirmação → Evidência → Fonte → Interpretação → Implicação prospectiva. */
@@ -32,6 +35,7 @@ export interface Evidencia {
   fontes: string[];
   interpretacao: string; // inferência do analista
   implicacao: string; // consequência para os futuros
+  pagina?: number; // página da citação, quando a fonte é um documento da base
 }
 
 export interface Afirmacao {

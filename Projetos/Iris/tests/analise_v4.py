@@ -77,6 +77,8 @@ def dossie() -> Dossie:
                 "Balanço da exportação de grãos",
                 "Em 2025, a China comprou a maior parte da soja exportada pelo Brasil. O "
                 "ministério quer abrir mercados no Sudeste Asiático até 2028.",
+                tipo_da_fonte="pdf",  # documento do acervo: a interface abre na própria Iris
+                pagina=2,
             ),
             _item(
                 "T4",

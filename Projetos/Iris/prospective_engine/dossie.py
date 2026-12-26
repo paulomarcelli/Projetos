@@ -67,6 +67,7 @@ class ItemDoDossie:
     relevante: bool = True
     descricao: str | None = None  # só G: "Brasil → China · sanciona · fato · em_vigor"
     copias: tuple[str, ...] = ()  # só T: outros veículos com o mesmo texto
+    pagina: int | None = None  # documento do acervo: a página de onde o texto saiu
 
 
 @dataclass(frozen=True)
@@ -152,7 +153,9 @@ def _descricao(a: temporal.AfirmacaoComFonte) -> str:
     return f"{a.origem.nome} → {a.destino.nome} · {detalhes}"
 
 
-def _de_afirmacao(ref: str, a: temporal.AfirmacaoComFonte) -> ItemDoDossie:
+def _de_afirmacao(
+    ref: str, a: temporal.AfirmacaoComFonte, pagina: int | None = None
+) -> ItemDoDossie:
     return ItemDoDossie(
         ref=ref,
         fonte_id=a.fonte_id,
@@ -164,6 +167,7 @@ def _de_afirmacao(ref: str, a: temporal.AfirmacaoComFonte) -> ItemDoDossie:
         data=a.data,
         texto=a.evidencia,
         descricao=_descricao(a),
+        pagina=pagina,
     )
 
 
@@ -306,6 +310,7 @@ def montar(
             texto=r.texto,
             relevante=True,
             copias=copias,
+            pagina=r.pagina,
         )
         for i, (r, copias) in enumerate(_sem_copias(usados)[:MAX_TRECHOS], start=1)
     ]
@@ -358,8 +363,10 @@ def montar(
             por_id.setdefault(a.id, a)
 
     ordem = sorted(por_id.values(), key=lambda a: (a.data is None, a.data or hoje, a.id))
-    ref_de = {a.id: f"G{i}" for i, a in enumerate(ordem[:MAX_RELACOES], start=1)}
-    relacoes = [_de_afirmacao(ref_de[a.id], a) for a in ordem[:MAX_RELACOES]]
+    ordem = ordem[:MAX_RELACOES]
+    ref_de = {a.id: f"G{i}" for i, a in enumerate(ordem, start=1)}
+    paginas = temporal.paginas_dos_trechos(sessao, ordem)
+    relacoes = [_de_afirmacao(ref_de[a.id], a, paginas.get(a.chunk_id)) for a in ordem]
     sinais = []
     for texto, data, lista in brutos[:MAX_SINAIS]:
         refs = tuple(ref_de[a.id] for a in lista if a.id in ref_de)

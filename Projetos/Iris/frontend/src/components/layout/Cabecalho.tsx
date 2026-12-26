@@ -4,9 +4,10 @@
  * abre e fecha o painel. Abaixo de 1024 px, o botão de menu abre a gaveta.
  */
 import { Menu, MessageSquare, PanelRight, Plus, Search } from "lucide-react";
-import { useEffect, useRef, useState, type FormEvent, type Ref } from "react";
+import { useRef, useState, type FormEvent, type Ref } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import { ROTAS } from "../../config/rotas";
+import { useAtalhoDaBusca } from "../../hooks/useAtalhoDaBusca";
 import { useInterface, chat, type ItemDaTrilha } from "../../store/interface";
 import { BotaoTema } from "../common/SeletorTema";
 import { MarcaDaPlataforma } from "../common/Marca";
@@ -20,7 +21,7 @@ type Props = {
 };
 
 const ROTULOS_EXTRAS: Record<string, string> = { configuracoes: "Configurações" };
-const FILHAS_DE_CONFIGURACOES: Record<string, string> = { [ROTAS.ajuda]: "Ajuda", [ROTAS.designSystem]: "Sistema de design" };
+const FILHAS_DE_CONFIGURACOES: Record<string, string> = { [ROTAS.ajuda]: "Ajuda", [ROTAS.acervo]: "Gestão do acervo", [ROTAS.designSystem]: "Sistema de design" };
 
 function trilhaPadrao(caminho: string): ItemDaTrilha[] {
   const id = destinoAtivo(caminho);
@@ -38,17 +39,7 @@ function Busca() {
   const navegar = useNavigate();
   const [q, setQ] = useState("");
   const campo = useRef<HTMLInputElement>(null);
-  useEffect(() => {
-    const aoTeclar = (e: KeyboardEvent) => {
-      if (e.key !== "/" || e.metaKey || e.ctrlKey || e.altKey) return;
-      const alvo = e.target as HTMLElement | null;
-      if (alvo && (alvo.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(alvo.tagName))) return;
-      e.preventDefault();
-      campo.current?.focus();
-    };
-    window.addEventListener("keydown", aoTeclar);
-    return () => window.removeEventListener("keydown", aoTeclar);
-  }, []);
+  useAtalhoDaBusca(campo);
   const enviar = (e: FormEvent) => {
     e.preventDefault();
     const termo = q.trim();
@@ -80,6 +71,8 @@ export function Cabecalho({ ref, desktop, gavetaAberta, aoAbrirGaveta }: Props) 
   const { pathname } = useLocation();
   const { trilha, chatDisponivel, chatAberto, barraLimpa, painel } = useInterface();
   const itens = trilha ?? trilhaPadrao(pathname);
+  // na própria Base, a busca é o campo da página: duas caixas iguais só confundem
+  const comBusca = !barraLimpa && pathname.replace(/\/$/, "") !== ROTAS.base;
   return (
     <header
       ref={ref}
@@ -98,7 +91,7 @@ export function Cabecalho({ ref, desktop, gavetaAberta, aoAbrirGaveta }: Props) 
       )}
       {/* Entrada estilo chat, no celular: a marca no lugar da trilha (M1). */}
       {!desktop && barraLimpa && itens.length === 0 && (
-        <Link to={ROTAS.inicio} aria-label="Iris, nova investigação" className="rounded-[2px]">
+        <Link to={ROTAS.inicio} aria-label="Iris, nova investigação" className="flex items-center rounded-[2px]">
           <MarcaDaPlataforma altura={24} />
         </Link>
       )}
@@ -127,8 +120,8 @@ export function Cabecalho({ ref, desktop, gavetaAberta, aoAbrirGaveta }: Props) 
           })}
         </ol>
       </nav>
-      {!barraLimpa && <Busca />}
-      {!barraLimpa && (
+      {comBusca && <Busca />}
+      {comBusca && (
         <Link to={ROTAS.base} aria-label="Buscar na base de conhecimento" className="grid size-11 place-items-center rounded-[10px] text-v3-texto-2 hover:bg-v3-recuo md:hidden">
           <Search size={18} aria-hidden="true" />
         </Link>

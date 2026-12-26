@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import uuid
 from collections import Counter, defaultdict
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 
@@ -32,7 +33,7 @@ from sqlalchemy import Date as DataSQL
 from sqlalchemy import and_, cast, exists, func, or_, select
 from sqlalchemy.orm import Session, aliased
 
-from database.models import GraphEntity, GraphRelation, GraphRelationChange, Source
+from database.models import GraphEntity, GraphRelation, GraphRelationChange, Source, SourceChunk
 from graphrag import ritmo
 from graphrag.consulta import entidades_na_pergunta
 from graphrag.normalizacao import normalizar
@@ -501,10 +502,22 @@ def _confianca(afirmacoes: list[AfirmacaoComFonte]) -> str:
 MAX_FONTES_POR_RELACAO = 10
 
 
-def _fontes_da_relacao(lista: list[AfirmacaoComFonte]) -> list[dict]:
+def paginas_dos_trechos(sessao: Session, afirmacoes: Iterable[AfirmacaoComFonte]) -> dict[int, int]:
+    """Trecho → página, só para o que veio de documento do acervo: a relação guarda o trecho, e a
+    página dele é o que leva a pessoa ao lugar certo da leitura."""
+    ids = {a.chunk_id for a in afirmacoes if a.tipo_da_fonte == "pdf" and a.chunk_id is not None}
+    if not ids:
+        return {}
+    consulta = select(SourceChunk.id, SourceChunk.page_number).where(SourceChunk.id.in_(ids))
+    return {ident: pagina for ident, pagina in sessao.execute(consulta) if pagina is not None}
+
+
+def _fontes_da_relacao(
+    lista: list[AfirmacaoComFonte], paginas: dict[int, int] | None = None
+) -> list[dict]:
     """As fontes das afirmações, na ordem delas (mais recente primeiro), sem repetir a mesma
     citação da mesma fonte. Só o que está gravado: afirmação sem veículo, título, url nem data
-    não vira fonte."""
+    não vira fonte. Documento do acervo leva o id e a página, para abrir na própria Iris."""
     saida, vistas = [], set()
     for a in lista:
         if not (a.veiculo or a.titulo or a.url or a.data):
@@ -521,6 +534,10 @@ def _fontes_da_relacao(lista: list[AfirmacaoComFonte]) -> list[dict]:
             fonte["titulo"] = a.titulo
         if a.url:
             fonte["url"] = a.url
+        if a.tipo_da_fonte == "pdf" and a.fonte_id is not None:
+            fonte["documento"] = str(a.fonte_id)
+            if pagina := (paginas or {}).get(a.chunk_id):
+                fonte["pagina"] = pagina
         saida.append(fonte)
         if len(saida) == MAX_FONTES_POR_RELACAO:
             break
@@ -559,6 +576,7 @@ def relacoes_entre_paises(
         par = tuple(sorted((o.iso3, d.iso3)))
         grupos[(*par, r.map_type)].append(a)
 
+    paginas = paginas_dos_trechos(sessao, (a for lista in grupos.values() for a in lista))
     saida = []
     for (iso_a, iso_b, tipo), lista in sorted(grupos.items()):
         lista = _vigentes(lista)
@@ -587,7 +605,7 @@ def relacoes_entre_paises(
                 descricao=(
                     f"{len(lista)} afirmação(ões) de {fontes} fonte(s) ({', '.join(predicados)})."
                 ),
-                fontes=_fontes_da_relacao(lista),
+                fontes=_fontes_da_relacao(lista, paginas),
             )
         )
     return saida

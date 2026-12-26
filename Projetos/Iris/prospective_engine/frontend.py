@@ -29,6 +29,7 @@ from prospective_engine.esquema import (
     Afirmacao,
     AnaliseProspectiva,
     CenarioProspectivo,
+    Citacao,
     LeituraRival,
 )
 from shared.geografia import REGIOES, paises
@@ -259,7 +260,7 @@ class _Conversor:
         self.a = analise
         self.evidencias: dict[tuple[str, str, str], dict] = {}
         self.fontes_por_id = {str(f.id): f for f in analise.fontes}
-        self.trecho_da_fonte: dict[str, str] = {}
+        self.trecho_da_fonte: dict[str, Citacao] = {}
         self.papeis = calculo.papeis_das_forcas([f.id for f in analise.forcas], analise.influencias)
         self.firmes = calculo.tendencias_firmes(analise)
         self.balancos = calculo.balancos(analise.posicoes)
@@ -278,7 +279,7 @@ class _Conversor:
                 fonte = str(c.fonte_id) if c.fonte_id else None
                 fontes = [fonte] if fonte in self.fontes_por_id else []
                 if fontes:
-                    self.trecho_da_fonte.setdefault(fonte, c.citacao)
+                    self.trecho_da_fonte.setdefault(fonte, c)
                 self.evidencias[chave] = {
                     "id": f"e-{c.ref.lower()}-{len(self.evidencias) + 1}",
                     "afirmacao": af.texto,
@@ -288,6 +289,8 @@ class _Conversor:
                     "interpretacao": "" if af.tipo == "fato" else af.texto,
                     "implicacao": onde,
                 }
+                if c.pagina is not None:
+                    self.evidencias[chave]["pagina"] = c.pagina
             ids.append(self.evidencias[chave]["id"])
         saida: dict[str, Any] = {"tipo": af.tipo, "texto": af.texto}
         if ids:
@@ -642,25 +645,29 @@ class _Conversor:
             fid = str(f.id)
             if fid not in usadas:
                 continue
-            saida.append(
-                {
-                    "id": fid,
-                    "titulo": f.titulo,
-                    "veiculo": f.veiculo,
-                    "data": f.publicada_em.date().isoformat() if f.publicada_em else "",
-                    "url": f.url or "",
-                    "natureza": "primaria" if _oficial(f.url) else "secundaria",
-                    "genero": (
-                        "Documento oficial"
-                        if _oficial(f.url)
-                        else "Reportagem"
-                        if f.tipo == "noticia"
-                        else "Documento"
-                    ),
-                    "trecho": self.trecho_da_fonte[fid],
-                    "conferencia": "conferido",
-                }
-            )
+            c = self.trecho_da_fonte[fid]
+            item = {
+                "id": fid,
+                "titulo": f.titulo,
+                "veiculo": f.veiculo,
+                "data": f.publicada_em.date().isoformat() if f.publicada_em else "",
+                "url": f.url or "",
+                "natureza": "primaria" if _oficial(f.url) else "secundaria",
+                "genero": (
+                    "Documento oficial"
+                    if _oficial(f.url)
+                    else "Reportagem"
+                    if f.tipo == "noticia"
+                    else "Documento"
+                ),
+                "trecho": c.citacao,
+                "conferencia": "conferido",
+            }
+            if f.tipo == "pdf":  # está no acervo: a pessoa lê o documento na própria Iris
+                item["documento"] = fid
+                if c.pagina is not None:
+                    item["pagina"] = c.pagina
+            saida.append(item)
         return saida
 
     # ---------------------------------------------------------------- tudo

@@ -29,7 +29,7 @@ export function PaginaFavoritos() {
   return (
     <div>
       <CabecalhoDePagina titulo="Favoritos">
-        Fontes marcadas com a estrela. Os favoritos ficam salvos neste navegador.
+        Os documentos que você marcou com a estrela. Ficam salvos neste navegador.
       </CabecalhoDePagina>
       {favoritos.length === 0 ? (
         <EstadoV3
@@ -40,21 +40,21 @@ export function PaginaFavoritos() {
             </Link>
           }
         >
-          Marque a estrela ao lado de uma fonte para encontrá-la aqui.
+          Abra um documento da base e toque na estrela ao lado do título para encontrá-lo aqui.
         </EstadoV3>
       ) : dados.tipo === "erro" ? (
         <ErroDeCarregamento erro={dados.erro} aoTentarDeNovo={dados.recarregar} />
       ) : (
         <div className="flex flex-col gap-4">
           {perdidos.length > 0 && (
-            <p className="flex flex-wrap items-center gap-3 text-legenda text-texto-2">
+            <p className="m-0 flex flex-wrap items-center gap-3 v3-legenda text-v3-texto-2">
               {perdidos.length === 1 ? "1 favorito não existe mais no acervo." : `${perdidos.length} favoritos não existem mais no acervo.`}
-              <button type="button" className="botao botao-secundario botao-pequeno" onClick={() => perdidos.forEach(remover)}>
+              <button type="button" className="v3-botao v3-botao-secundario v3-botao-pequeno" onClick={() => perdidos.forEach(remover)}>
                 Limpar
               </button>
             </p>
           )}
-          <ListaDeDocumentos itens={dados.dados?.achados ?? []} carregando={dados.tipo === "carregando"} />
+          <ListaDeDocumentos itens={dados.dados?.achados ?? []} carregando={dados.tipo === "carregando"} fim="favorito" />
         </div>
       )}
     </div>

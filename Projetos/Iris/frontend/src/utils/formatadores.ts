@@ -15,6 +15,16 @@ export function contar(n: number, singular: string, plural: string): string {
   return `${numero(n)} ${Math.abs(n) === 1 ? singular : plural}`;
 }
 
+/**
+ * "Limitado" → "limitado", para o texto caber no meio de uma frase. Sigla ("EUA") e palavra que esteja em `proprios`
+ * ("China") ficam como vieram.
+ */
+export function minuscula(texto: string, proprios?: ReadonlySet<string>): string {
+  const palavra = /^\p{L}+/u.exec(texto)?.[0] ?? "";
+  const sigla = palavra.length > 1 && palavra === palavra.toLocaleUpperCase(LOCALE);
+  return sigla || proprios?.has(palavra) ? texto : texto.charAt(0).toLocaleLowerCase(LOCALE) + texto.slice(1);
+}
+
 export function tamanho(bytes: number | null | undefined): string {
   if (typeof bytes !== "number" || !Number.isFinite(bytes) || bytes < 0) return "—";
   if (bytes < 1024) return `${numero(bytes)} B`;

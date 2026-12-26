@@ -384,7 +384,7 @@ export function NovaInvestigacaoConversacional({ rascunhoId, perguntaInicial = "
   // ================================================================== D1 / M1 · entrada
   if (!e.questao)
     return (
-      <div className="relative isolate flex min-h-[calc(100dvh-var(--altura-topo,64px)-6rem)] flex-col items-center justify-center pb-28 md:pb-10">
+      <div className="relative isolate flex min-h-[calc(var(--tela)-var(--altura-topo,64px)-var(--respiro,6rem))] flex-col items-center justify-center pb-28 md:pb-10">
         <ArcoDoHorizonte className="hz-arco-inicio" />
         {/* Opção B da Visão geral: uma linha de "sinal novo" acima da saudação só quando houver sinal REAL do
             monitoramento. Ponto de integração: quando a API de monitoramento existir, ler aqui o último sinal novo das
@@ -396,7 +396,7 @@ export function NovaInvestigacaoConversacional({ rascunhoId, perguntaInicial = "
           <ParticleTitle text="O que vamos explorar com prospectiva?" destaque="prospectiva" pausado={texto.trim().length > 0} className="-mt-4 md:-mt-5" />
           <div className="w-full max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-20 max-md:bg-v3-fundo max-md:px-4 max-md:pt-2" style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))" }}>
             {semIA && <AvisoSemIA />}
-            {caixa("Pergunte sobre um futuro: o que pode mudar, para quem e até quando?", "Pergunte sobre um futuro…")}
+            {caixa("Pergunte sobre um futuro: o que pode mudar, para quem e até quando?", "Escreva sua pergunta…")}
             {aviso && (
               <p role="alert" className="m-0 mt-2 text-left v3-legenda text-v3-texto-2">
                 {aviso}
@@ -510,7 +510,7 @@ export function NovaInvestigacaoConversacional({ rascunhoId, perguntaInicial = "
             : "Ajuste algo ou peça para gerar…";
 
   return (
-    <div className="mx-auto flex min-h-[calc(100dvh-var(--altura-topo,64px)-5rem)] w-full max-w-[720px] flex-col">
+    <div className="mx-auto flex min-h-[calc(var(--tela)-var(--altura-topo,64px)-var(--respiro,6rem))] w-full max-w-[720px] flex-col">
       <h1 className="sr-only">Nova investigação prospectiva</h1>
       <ol role="log" aria-label="Conversa com a Iris" aria-live="polite" className="m-0 flex list-none flex-col gap-7 p-0 pt-4 pb-8">
         <MensagemPessoa>{e.questao}</MensagemPessoa>

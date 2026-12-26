@@ -1,123 +1,75 @@
-import { ChevronRight, Library } from "lucide-react";
-import { Link } from "react-router";
-import { resumoDaBase } from "../../../services/api";
-import { type DocumentoResumo } from "../../../types/api";
-import { idioma, numero } from "../../../utils/formatadores";
-import { quando } from "../../../utils/data";
-import { ROTAS } from "../../../config/rotas";
+/**
+ * Os números do acervo, para quem cuida dele (Gestão do acervo). Os totais vêm do banco; anos, idiomas e dados
+ * preenchidos são contados nos 100 documentos mais recentes, e o painel diz isso quando o acervo é maior.
+ */
 import { useDados } from "../../../hooks/useDados";
-import { Epistemico } from "../../common/Epistemico";
-import { ErroDeCarregamento } from "../../common/ErroDeCarregamento";
+import { resumoDaBase } from "../../../services/api";
+import type { DocumentoResumo } from "../../../types/api";
+import { idioma, numero } from "../../../utils/formatadores";
 import { Esqueleto } from "../../common/Carregando";
-import { EstadoVazio } from "../../common/EstadoVazio";
-import { Origem } from "../../common/Origem";
+import { ErroDeCarregamento } from "../../common/ErroDeCarregamento";
+import { situacaoDoDocumento } from "./documento";
 
-/**
- * Painel da base científica. Totais vêm do banco; distribuições usam a amostra dos 100
- * documentos mais recentes e dizem isso quando o acervo é maior.
- */
-
-/**
- * Uma coluna da composição do acervo: título curto e conteúdo. A procedência (o campo da API) fica no bloco
- * "De onde vêm os números", no fim do painel, em vez de um rótulo técnico sob cada gráfico.
- */
 function Bloco({ titulo, children }: { titulo: string; children: React.ReactNode }) {
   return (
-    <section className="flex min-w-0 flex-col gap-4 lg:px-8 lg:first:pl-0 lg:last:pr-0">
-      <h3 className="text-legenda font-medium text-texto">{titulo}</h3>
-      <div className="min-w-0 flex-1">{children}</div>
+    <section className="flex min-w-0 flex-col gap-3">
+      <h3 className="m-0 v3-legenda font-medium text-v3-texto">{titulo}</h3>
+      {children}
     </section>
   );
 }
 
-function Barras({ linhas }: { linhas: { rotulo: string; valor: number; total: number; tracejado?: boolean }[] }) {
+/** Uma barra por item. O número fica escrito: a barra só ajuda a comparar. */
+function Barras({ linhas, total }: { linhas: [string, number][]; total: number }) {
   return (
-    <ul className="flex flex-col gap-3">
-      {linhas.map((l) => (
-        <li key={l.rotulo} className="grid grid-cols-[minmax(0,7rem)_minmax(0,1fr)_auto] items-center gap-3 text-legenda">
-          <span className="truncate text-texto-2 first-letter:uppercase">{l.rotulo}</span>
-          <span className="h-1 rounded-full bg-linha">
-            <span
-              className={`block h-full rounded-full ${l.tracejado ? "border border-dashed border-texto-3" : "bg-texto-3"}`}
-              style={{ width: `${l.total ? (l.valor / l.total) * 100 : 0}%` }}
-            />
+    <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
+      {linhas.map(([rotulo, n]) => (
+        <li key={rotulo} className="grid grid-cols-[7.5rem_minmax(0,1fr)_2.5rem] items-center gap-3 v3-legenda">
+          <span className="text-v3-texto-2 first-letter:uppercase">{rotulo}</span>
+          <span aria-hidden="true" className="h-1.5 rounded-full bg-v3-recuo">
+            <span className="block h-full rounded-full bg-v3-texto-3" style={{ width: `${(n / total) * 100}%` }} />
           </span>
-          <span className="numeros text-right whitespace-nowrap text-texto">
-            {numero(l.valor)} <span className="text-texto-3">de {numero(l.total)}</span>
-          </span>
+          <span className="text-right text-v3-texto tabular-nums">{numero(n)}</span>
         </li>
       ))}
     </ul>
   );
 }
 
+/** Quantos documentos por ano; num acervo de muitas décadas, por faixa de cinco anos. */
 function Anos({ amostra }: { amostra: DocumentoResumo[] }) {
   const anos = amostra.map((d) => d.publication_year).filter((a): a is number => typeof a === "number");
-  const sem = amostra.length - anos.length;
-  if (anos.length === 0) {
-    return <Epistemico tipo="limitacao" rotulo="Nenhum ano de publicação identificado ainda" />;
-  }
-  const min = Math.min(...anos);
-  const max = Math.max(...anos);
-  const largura = max - min > 12 ? 5 : 1;
-  const inicio = largura === 5 ? Math.floor(min / 5) * 5 : min;
-  const faixas: { de: number; ate: number; n: number }[] = [];
-  for (let a = inicio; a <= max; a += largura) faixas.push({ de: a, ate: a + largura - 1, n: 0 });
-  for (const a of anos) faixas[Math.floor((a - inicio) / largura)].n += 1;
+  if (!anos.length) return <p className="m-0 v3-legenda text-v3-texto-2">Nenhum ano identificado ainda.</p>;
+  const [min, max] = [Math.min(...anos), Math.max(...anos)];
+  const passo = max - min > 11 ? 5 : 1;
+  const inicio = Math.floor(min / passo) * passo;
+  const faixas = Array.from({ length: Math.floor((max - inicio) / passo) + 1 }, (_, i) => ({ de: inicio + i * passo, n: 0 }));
+  for (const a of anos) faixas[Math.floor((a - inicio) / passo)].n += 1;
   const maior = Math.max(...faixas.map((f) => f.n));
-  const W = 320;
-  const H = 104;
-  const passo = W / faixas.length;
-  const rotulo = (f: (typeof faixas)[number]) => (largura === 1 ? String(f.de) : `${f.de}–${String(f.ate).slice(2)}`);
+  const sem = amostra.length - anos.length;
+  const nome = (de: number) => (passo === 1 ? `${de}` : `${de}–${String(de + 4).slice(2)}`);
   return (
     <figure className="m-0 flex flex-col gap-2">
-      <svg viewBox={`0 0 ${W} ${H + 22}`} className="block h-auto w-full" role="img" aria-label={`Documentos por ano de publicação, de ${min} a ${max}.`}>
-        {/* linhas de base e de meio, finas: a escala sem eixo numérico */}
-        <line x1="0" y1={H} x2={W} y2={H} stroke="var(--color-linha-forte)" />
-        <line x1="0" y1={H / 2 + 8} x2={W} y2={H / 2 + 8} stroke="var(--color-linha)" strokeDasharray="2 4" />
-        {faixas.map((f, i) => {
-          const h = f.n ? Math.max(3, (f.n / maior) * (H - 18)) : 0;
-          const w = Math.min(28, passo * 0.42);
-          const x = i * passo + (passo - w) / 2;
-          const topo = f.n === maior;
-          return (
-            <g key={f.de}>
-              <title>{`${rotulo(f)}: ${f.n}`}</title>
-              {f.n === 0 && <line x1={x} x2={x + w} y1={H - 0.5} y2={H - 0.5} stroke="var(--color-texto-3)" strokeOpacity="0.4" strokeDasharray="2 2" />}
-              <rect x={x} y={H - h} width={w} height={h} rx="2" fill={topo ? "var(--color-texto-2)" : "var(--color-texto-3)"} fillOpacity={topo ? 0.9 : 0.55} />
-              {f.n > 0 && faixas.length <= 14 && (
-                <text x={x + w / 2} y={H - h - 5} textAnchor="middle" fill="var(--color-texto)" style={{ font: "500 10.5px var(--font-dados)" }}>
+      <ol aria-label="Documentos por ano de publicação" className="m-0 flex h-28 list-none items-end gap-1 border-b border-v3-linha-forte p-0">
+        {faixas.map((f) => (
+          <li key={f.de} aria-label={`${nome(f.de)}: ${f.n}`} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1">
+            {f.n > 0 && (
+              <>
+                <span aria-hidden="true" className="v3-legenda text-v3-texto-2 tabular-nums">
                   {f.n}
-                </text>
-              )}
-              {(i === 0 || i === faixas.length - 1 || faixas.length <= 6) && (
-                <text x={x + w / 2} y={H + 15} textAnchor={i === 0 && faixas.length > 6 ? "start" : i === faixas.length - 1 && faixas.length > 6 ? "end" : "middle"} fill="var(--color-texto-3)" style={{ font: "500 10px var(--font-dados)" }}>
-                  {rotulo(f)}
-                </text>
-              )}
-            </g>
-          );
-        })}
-      </svg>
-      {sem > 0 && <figcaption className="text-micro text-texto-3">{sem === 1 ? "1 documento sem ano identificado" : `${numero(sem)} documentos sem ano identificado`}</figcaption>}
+                </span>
+                <span aria-hidden="true" className="w-full max-w-7 rounded-t-[4px] bg-v3-texto-3" style={{ height: `${(f.n / maior) * 72}%` }} />
+              </>
+            )}
+          </li>
+        ))}
+      </ol>
+      <div aria-hidden="true" className="flex justify-between v3-legenda text-v3-texto-3 tabular-nums">
+        <span>{nome(faixas[0].de)}</span>
+        {faixas.length > 1 && <span>{nome(faixas[faixas.length - 1].de)}</span>}
+      </div>
+      {sem > 0 && <figcaption className="v3-legenda text-v3-texto-3">{sem === 1 ? "1 documento sem ano identificado." : `${numero(sem)} documentos sem ano identificado.`}</figcaption>}
     </figure>
-  );
-}
-
-/** Os números do acervo numa faixa só, separados por filetes (sem cartões): leitura de relance. */
-function Indicadores({ itens }: { itens: { rotulo: string; valor: string; nota?: string; alerta?: boolean }[] }) {
-  return (
-    <dl aria-label="Números do acervo" className="m-0 grid grid-cols-2 gap-y-6 border-b border-linha pb-8 sm:grid-cols-3 lg:grid-cols-5">
-      {itens.map((i) => (
-        <div key={i.rotulo} className="flex min-w-0 flex-col gap-1.5 pr-4 lg:border-l lg:border-linha lg:px-6 lg:first:border-l-0 lg:first:pl-0">
-          <dt className="text-legenda text-texto-2">{i.rotulo}</dt>
-          <dd className={`numeros m-0 font-editorial text-[calc(2.125rem*var(--escala-titulo))] leading-none font-light tracking-[-0.02em] ${i.alerta ? "text-negativo" : "text-texto"}`}>
-            {i.valor}
-          </dd>
-          {i.nota && <span className="text-micro text-texto-3">{i.nota}</span>}
-        </div>
-      ))}
-    </dl>
   );
 }
 
@@ -125,116 +77,58 @@ export function PainelBase() {
   const { tipo, dados, erro, recarregar } = useDados(resumoDaBase, []);
   if (tipo === "carregando") {
     return (
-      <div className="flex flex-col gap-8" role="status" aria-label="Carregando o painel da base científica">
-        <Esqueleto className="h-28 w-full rounded-painel" />
-        <div className="grid gap-8 lg:grid-cols-3">
-          {[0, 1, 2].map((i) => (
-            <Esqueleto key={i} className="h-40 w-full" />
-          ))}
-        </div>
+      <div className="flex flex-col gap-6" role="status" aria-label="Carregando os números do acervo">
+        <Esqueleto className="h-14 w-full max-w-md" />
+        <Esqueleto className="h-32 w-full" />
       </div>
     );
   }
   if (tipo === "erro") return <ErroDeCarregamento erro={erro} aoTentarDeNovo={recarregar} />;
-  if (dados.total === 0) {
-    return (
-      <EstadoVazio
-        icone={<Library size={22} strokeWidth={1.5} aria-hidden="true" />}
-        titulo="A base científica está vazia"
-        acao={
-          <Link to={ROTAS.acervo} className="botao botao-secundario botao-pequeno">
-            Ir para a gestão do acervo
-          </Link>
-        }
-      >
-        Quando houver documentos, este painel mostra quantos são, de que anos, em que idiomas e quão
-        completos estão os seus metadados.
-      </EstadoVazio>
-    );
-  }
+  if (dados.total === 0) return <p className="m-0 v3-corpo text-v3-texto-2">O acervo está vazio. Os números aparecem com o primeiro documento.</p>;
 
   const a = dados.amostra;
-  const n = a.length;
-  const notaAmostra = dados.amostraCompleta ? "Todo o acervo" : `Os ${numero(n)} documentos mais recentes`;
   const idiomas = new Map<string, number>();
-  for (const d of a) if (d.language) idiomas.set(d.language, (idiomas.get(d.language) ?? 0) + 1);
-  const semIdioma = a.filter((d) => !d.language).length;
-  const paginas = a.reduce((s, d) => s + (d.page_count ?? 0), 0);
-  const comTexto = a.filter((d) => d.text_extractable === true).length;
-  const parcial = !dados.amostraCompleta;
-  const indicadores = [
-    { rotulo: "Documentos no acervo", valor: numero(dados.total), origem: "GET /documents → total" },
-    { rotulo: "Processados", valor: numero(dados.porStatus.completed), origem: "status = completed" },
-    { rotulo: "Com texto extraível", valor: numero(comTexto), origem: "text_extractable", nota: parcial ? "nos 100 mais recentes" : undefined },
-    { rotulo: "Páginas lidas", valor: numero(paginas), origem: "Σ page_count", nota: parcial ? "nos 100 mais recentes" : undefined },
-    { rotulo: "Com falha", valor: numero(dados.porStatus.failed), origem: "status = failed", alerta: dados.porStatus.failed > 0 },
+  for (const d of a) {
+    const nome = d.language ? idioma(d.language) : "Não identificado";
+    idiomas.set(nome, (idiomas.get(nome) ?? 0) + 1);
+  }
+  const quantos = (f: (d: DocumentoResumo) => unknown) => a.filter(f).length;
+  const semLeitura = quantos(situacaoDoDocumento);
+  const numeros: [string, number][] = [
+    ["Documentos", dados.total],
+    ["Páginas", a.reduce((s, d) => s + (d.page_count ?? 0), 0)],
+    ["Sem leitura", semLeitura],
   ];
-  const origens = [
-    ...indicadores.map((i) => ({ rotulo: i.rotulo, origem: i.origem })),
-    { rotulo: "Anos de publicação", origem: "publication_year" },
-    { rotulo: "Completude dos metadados", origem: "title · authors · publication_year · language" },
-    { rotulo: "Idiomas", origem: "language" },
-  ];
-
   return (
-    <div className="flex flex-col gap-10">
-      <Indicadores itens={indicadores} />
-
-      <section aria-labelledby="titulo-composicao" className="flex flex-col gap-6">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 id="titulo-composicao" className="font-editorial text-secao text-texto">
-            Composição do acervo
-          </h2>
-          <p className="text-micro text-texto-3">
-            {notaAmostra} · última ingestão {quando(a[0]?.created_at)}
-          </p>
-        </div>
-        <div className="grid gap-10 lg:grid-cols-3 lg:gap-0 lg:divide-x lg:divide-linha">
-          <Bloco titulo="Anos de publicação">
-            <Anos amostra={a} />
-          </Bloco>
-          <Bloco titulo="Completude dos metadados">
-            <Barras
-              linhas={[
-                { rotulo: "Título", valor: a.filter((d) => d.title).length, total: n },
-                { rotulo: "Autores", valor: a.filter((d) => d.authors?.length).length, total: n },
-                { rotulo: "Ano", valor: a.filter((d) => d.publication_year).length, total: n },
-                { rotulo: "Idioma", valor: a.filter((d) => d.language).length, total: n },
-              ]}
-            />
-            <p className="mt-4 text-micro text-texto-3">Campos ausentes ficam vazios: nada é preenchido por suposição.</p>
-          </Bloco>
-          <Bloco titulo="Idiomas">
-            <Barras
-              linhas={[
-                ...[...idiomas.entries()]
-                  .sort((x, y) => y[1] - x[1])
-                  .slice(0, 5)
-                  .map(([cod, v]) => ({ rotulo: idioma(cod), valor: v, total: n })),
-                ...(semIdioma ? [{ rotulo: "Não identificado", valor: semIdioma, total: n, tracejado: true }] : []),
-              ]}
-            />
-          </Bloco>
-        </div>
-      </section>
-
-      {/* Procedência de cada número, num só lugar: quem quiser conferir abre; a página não fica cheia de código. */}
-      <details className="group rounded-padrao border border-linha px-4 py-3 text-legenda">
-        <summary className="flex cursor-pointer list-none items-center gap-2 text-texto-2 select-none hover:text-texto [&::-webkit-details-marker]:hidden">
-          <ChevronRight size={14} aria-hidden="true" className="transition-transform duration-200 group-open:rotate-90" />
-          De onde vêm os números
-        </summary>
-        <dl className="m-0 mt-3 grid gap-x-6 gap-y-2 sm:grid-cols-2">
-          {origens.map((o) => (
-            <div key={o.rotulo} className="flex min-w-0 flex-col gap-0.5">
-              <dt className="text-micro text-texto-2">{o.rotulo}</dt>
-              <dd className="m-0">
-                <Origem>{o.origem}</Origem>
-              </dd>
-            </div>
-          ))}
-        </dl>
-      </details>
+    <div className="flex flex-col gap-8">
+      <dl aria-label="Números do acervo" className="m-0 flex flex-wrap gap-x-12 gap-y-4">
+        {numeros.map(([rotulo, n]) => (
+          <div key={rotulo} className="flex flex-col-reverse gap-0.5">
+            <dt className="v3-legenda text-v3-texto-2">{rotulo}</dt>
+            <dd className={`m-0 v3-secao tabular-nums ${rotulo === "Sem leitura" && n > 0 ? "text-v3-atencao" : "text-v3-texto"}`}>{numero(n)}</dd>
+          </div>
+        ))}
+      </dl>
+      <div className="grid gap-x-12 gap-y-8 lg:grid-cols-3">
+        <Bloco titulo="Anos de publicação">
+          <Anos amostra={a} />
+        </Bloco>
+        <Bloco titulo="Idiomas">
+          <Barras total={a.length} linhas={[...idiomas].sort((x, y) => y[1] - x[1]).slice(0, 6)} />
+        </Bloco>
+        <Bloco titulo="Documentos com cada dado">
+          <Barras
+            total={a.length}
+            linhas={[
+              ["Título", quantos((d) => d.title)],
+              ["Autoria", quantos((d) => d.authors?.length)],
+              ["Ano", quantos((d) => d.publication_year)],
+              ["Idioma", quantos((d) => d.language)],
+            ]}
+          />
+        </Bloco>
+      </div>
+      {!dados.amostraCompleta && <p className="m-0 v3-legenda text-v3-texto-3">Fora o total, os números são dos {numero(a.length)} documentos mais recentes.</p>}
     </div>
   );
 }

@@ -147,7 +147,7 @@ describe("POST /conversation/ask em SSE", () => {
 });
 
 describe("afirmações e o tipo limitação", () => {
-  it("cada afirmação tem o chip do tipo; com fonte, 'Ver fonte e trecho' abre a fonte; limitação sem fonte diz isso", async () => {
+  it("cada afirmação tem o chip do tipo; com fonte, 'Fonte [n]' abre o trecho; limitação sem fonte diz isso", async () => {
     const u = userEvent.setup();
     render(
       <ProvedorDoResultado r={r}>
@@ -164,7 +164,7 @@ describe("afirmações e o tipo limitação", () => {
     expect(itens[0].querySelector('[data-estatuto="fato"]')).not.toBeNull();
     expect(itens[1].querySelector('[data-estatuto="limitacao"]')).not.toBeNull();
     expect(within(itens[1]).getByText("A base não tem fonte para este ponto.")).toBeInTheDocument();
-    await u.click(within(itens[0]).getByRole("button", { name: /Ver fonte e trecho/ }));
+    await u.click(within(itens[0]).getByRole("button", { name: /^Fonte \[/ }));
     expect(within(itens[0]).getByText(/O que a fonte mostra/)).toBeInTheDocument();
     // nenhum número de probabilidade na resposta
     expect(lista.textContent).not.toMatch(/\d+\s*%\s*de\s+chance/);

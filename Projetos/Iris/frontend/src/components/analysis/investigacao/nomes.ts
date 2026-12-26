@@ -11,6 +11,7 @@ export const NOME_GRUPO: Record<GrupoRegional, string> = {
   brasil: "Brasil (interno)",
   americas: "Américas",
   europa: "Europa",
+  africa: "África",
   asia: "Ásia",
   multilateral: "Multilateral",
 };

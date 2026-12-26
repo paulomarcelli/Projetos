@@ -560,7 +560,17 @@
   animation: none;
 }
 @media print {
+  /* os fios são desenhados com a medida da tela; no papel, a linha de cada futuro é um traço simples */
   .tempo-fios {
     display: none;
+  }
+  .tempo[data-arranjo="anda"] .tempo-trilho {
+    border-top: 1.5px dashed var(--tempo-cor);
+  }
+  .tempo:not([data-arranjo="anda"]) .tempo-trilho {
+    border-left: 1.5px dashed var(--tempo-cor);
+  }
+  .tempo[data-so] {
+    break-inside: avoid;
   }
 }

@@ -24,6 +24,9 @@ export interface FonteDaRelacao {
   data: string;
   titulo?: string;
   url?: string;
+  /** Documento da Base de conhecimento e a página da citação, quando a fonte está na base. */
+  documento?: string;
+  pagina?: number;
 }
 
 export interface RelacaoEntrePaises {

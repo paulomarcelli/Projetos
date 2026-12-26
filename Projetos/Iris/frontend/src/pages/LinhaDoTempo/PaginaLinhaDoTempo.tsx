@@ -8,11 +8,10 @@ import { Link } from "react-router";
 import { ProvedorDoResultado } from "../../components/analysis/investigacao/contexto";
 import { VerEvidencia } from "../../components/analysis/v3/pecas";
 import { cenarioDeReferencia } from "../../components/analysis/v3/prospectiva";
-import { CabecalhoDePagina } from "../../components/layout/CabecalhoDePagina";
-import { rotuloCurto, useResultados } from "../../components/research/historico/hooks/useResultados";
+import { CabecalhoComAnalise } from "../../components/research/historico/CabecalhoComAnalise";
+import { useResultados } from "../../components/research/historico/hooks/useResultados";
 import { LinhaDoTempo } from "../../components/tempo/LinhaDoTempo";
 import { montarTempo, resumoDoTempo } from "../../components/tempo/tempo";
-import { SeletorNativo } from "../../components/ui/native-select";
 import { EstadoV3 } from "../../components/v3/primitivos";
 import { ROTAS } from "../../config/rotas";
 import type { ResultadoDeInvestigacao } from "../../types/investigacao";
@@ -29,7 +28,7 @@ function EmCurso({ r }: { r: ResultadoDeInvestigacao }) {
       <ul className="m-0 flex list-none flex-col gap-3 p-0">
         {ref.tendencias.map((x) => (
           <li key={x.texto} className="v3-corpo text-v3-texto-2">
-            {x.texto} {x.evidencias?.length ? <VerEvidencia evidencias={x.evidencias} rotulo="Fonte" /> : null}
+            {x.texto} {x.evidencias?.length ? <VerEvidencia evidencias={x.evidencias} /> : null}
           </li>
         ))}
       </ul>
@@ -43,23 +42,7 @@ export function PaginaLinhaDoTempo() {
   const r = resultados.find((x) => x.id === escolhida) ?? resultados[0];
   return (
     <>
-      <CabecalhoDePagina
-        titulo="Linha do tempo"
-        acoes={
-          r && (
-            <label className="flex w-full min-w-0 flex-col sm:w-auto">
-              <span className="sr-only">Análise</span>
-              <SeletorNativo value={r.id} onChange={(e) => setEscolhida(e.target.value)} className="py-2 sm:max-w-[24rem]">
-                {resultados.map((x) => (
-                  <option key={x.id} value={x.id}>
-                    Análise: {rotuloCurto(x)}
-                  </option>
-                ))}
-              </SeletorNativo>
-            </label>
-          )
-        }
-      />
+      <CabecalhoComAnalise titulo="Linha do tempo" resultados={resultados} escolhida={r} aoEscolher={setEscolhida} />
       {carregando && !r ? (
         <EstadoV3 tipo="carregando" titulo="Montando a linha do tempo" moldura={false} />
       ) : !r ? (
@@ -78,7 +61,7 @@ export function PaginaLinhaDoTempo() {
         <ProvedorDoResultado key={r.id} r={r}>
           <div data-largura="ampla" className="flex flex-col gap-10">
             <p className="m-0 v3-corpo text-v3-texto-2">
-              {resumoDoTempo(montarTempo(r))} Toque num acontecimento para ver a fonte.
+              {resumoDoTempo(montarTempo(r))} <span className="print:hidden">Toque num acontecimento para ver a fonte.</span>
             </p>
             <LinhaDoTempo />
             <EmCurso r={r} />

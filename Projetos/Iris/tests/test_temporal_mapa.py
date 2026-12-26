@@ -104,6 +104,25 @@ def test_fontes_da_relacao_vem_das_evidencias_sem_inventar():
     assert _fontes_da_relacao([sem_metadado]) == []
 
 
+def test_fonte_do_acervo_leva_o_documento_e_a_pagina():
+    from dataclasses import replace
+
+    from graphrag.temporal import _fontes_da_relacao
+    from shared.esquemas import FonteDaRelacao
+
+    documento = uuid.uuid4()
+    do_acervo = replace(
+        af(1, "coopera_com", "em_vigor", 4, fonte=documento), tipo_da_fonte="pdf", chunk_id=31
+    )
+    (com_pagina,) = _fontes_da_relacao([do_acervo], {31: 7})
+    assert (com_pagina["documento"], com_pagina["pagina"]) == (str(documento), 7)
+    assert FonteDaRelacao(**com_pagina).model_dump() == com_pagina
+    (sem_pagina,) = _fontes_da_relacao([do_acervo])
+    assert sem_pagina["documento"] == str(documento) and "pagina" not in sem_pagina
+    (noticia,) = _fontes_da_relacao([replace(do_acervo, tipo_da_fonte="noticia")], {31: 7})
+    assert not {"documento", "pagina"} & set(noticia)  # notícia só tem o endereço dela
+
+
 def test_fonte_da_relacao_omite_campos_ausentes_no_json():
     from shared.esquemas import FonteDaRelacao
 

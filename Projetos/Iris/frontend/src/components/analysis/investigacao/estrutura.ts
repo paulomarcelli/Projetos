@@ -13,6 +13,7 @@
 import type { Afirmacao } from "../../../types/fonte";
 import type { Diagnostico, ParagrafoDeDinamica, ResultadoDeInvestigacao } from "../../../types/investigacao";
 import type { TipoRelacao } from "../../../types/relacao";
+import { minuscula } from "../../../utils/formatadores";
 import { atoresCentrais } from "../conversa/complementos";
 
 const IMPLICACOES = 3;
@@ -48,6 +49,17 @@ export function montarDiagnostico(r: ResultadoDeInvestigacao): Diagnostico & { p
     implicacoes,
     problemaPolos: principal?.polos,
   };
+}
+
+/**
+ * O retrato do presente em uma ou duas frases: o problema e por que ele importa, quando o motor os escreve, ou o aviso
+ * de contexto da análise. O aviso que o motor põe nesse campo fala da base usada, e não do caso: é limitação, e sai só
+ * nos limites.
+ */
+export function contextoDoCaso(r: ResultadoDeInvestigacao): Afirmacao[] {
+  const d = r.diagnostico;
+  const escrito = d ? [d.problema, d.relevancia] : r.avisoDeContexto?.tipo === "limitacao" ? [] : [r.avisoDeContexto];
+  return escrito.filter((a) => a?.texto?.trim());
 }
 
 export function montarDinamicas(r: ResultadoDeInvestigacao): ParagrafoDeDinamica[] {
@@ -96,9 +108,4 @@ export function montarDinamicas(r: ResultadoDeInvestigacao): ParagrafoDeDinamica
     paragrafos.push({ afirmacoes: outras.flatMap((i): Afirmacao[] => [{ tipo: "incerteza", texto: i.pergunta }, i.porQue]) });
 
   return paragrafos;
-}
-
-/** "Ator central…" → "ator central…", para o papel caber no meio da frase (siglas como "EUA" ficam). */
-function minuscula(s: string) {
-  return /^[A-ZÀ-Ý][a-zà-ÿ]/.test(s) ? s[0].toLowerCase() + s.slice(1) : s;
 }

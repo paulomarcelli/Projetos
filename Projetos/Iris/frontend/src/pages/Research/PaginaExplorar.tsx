@@ -177,3 +177,5 @@ export function PaginaExplorar() {
     </div>
   );
 }
+
+export default PaginaExplorar;

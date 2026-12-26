@@ -71,3 +71,5 @@ export function PaginaLinhaDoTempo() {
     </>
   );
 }
+
+export default PaginaLinhaDoTempo;

@@ -203,3 +203,5 @@ export function PaginaSistemaDeDesign() {
     </div>
   );
 }
+
+export default PaginaSistemaDeDesign;

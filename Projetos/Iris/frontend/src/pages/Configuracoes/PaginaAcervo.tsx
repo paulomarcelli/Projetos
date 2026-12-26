@@ -101,3 +101,5 @@ export function PaginaAcervo() {
     </div>
   );
 }
+
+export default PaginaAcervo;

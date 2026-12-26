@@ -9,6 +9,7 @@ import { contar } from "../../../utils/formatadores";
 import { rolarAte } from "../../../utils/movimento";
 import { LinkDaFonte } from "../../common/LinkDaFonte";
 import { LinkExterno } from "../../common/LinkExterno";
+import { Protecao } from "../../common/Protecao";
 import { FatosNoTempo } from "../../tempo/LinhaDoTempo";
 import { fatosDaAnalise } from "../../tempo/tempo";
 import { useResultado } from "../investigacao/contexto";
@@ -28,9 +29,11 @@ const MapaDeRelacoes = lazy(() => import("../../relations/motor/MapaDeRelacoes")
  */
 export function MapaDaAnalise() {
   return (
-    <Suspense fallback={<p className="m-0 v3-legenda text-v3-texto-3">Carregando o mapa de relações…</p>}>
-      <MapaDeRelacoes />
-    </Suspense>
+    <Protecao nome="O mapa de relações">
+      <Suspense fallback={<p className="m-0 v3-legenda text-v3-texto-3">Carregando o mapa de relações…</p>}>
+        <MapaDeRelacoes />
+      </Suspense>
+    </Protecao>
   );
 }
 

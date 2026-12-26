@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { PREVIA } from "../config/env";
+import { Protecao } from "../components/common/Protecao";
 import { AlternadorDados } from "../dev/AlternadorDados";
 import { Rotas } from "./roteador";
 
@@ -32,7 +33,9 @@ export function App() {
   return (
     <>
       {PREVIA && <SeloDaPrevia />}
-      <Rotas />
+      <Protecao>
+        <Rotas />
+      </Protecao>
       {import.meta.env.DEV && !PREVIA && <AlternadorDados />}
     </>
   );

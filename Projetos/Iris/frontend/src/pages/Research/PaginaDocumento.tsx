@@ -191,3 +191,7 @@ export function PaginaDocumento({ gestao = false }: { gestao?: boolean }) {
     </div>
   );
 }
+
+export default PaginaDocumento;
+/** O mesmo documento, aberto pela Gestão do acervo: com o que só quem cuida da base usa. */
+export const PaginaDocumentoDoAcervo = () => <PaginaDocumento gestao />;

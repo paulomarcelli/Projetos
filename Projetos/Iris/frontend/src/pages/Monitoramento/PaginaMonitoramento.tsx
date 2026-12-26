@@ -70,3 +70,5 @@ export function PaginaMonitoramento() {
     </>
   );
 }
+
+export default PaginaMonitoramento;

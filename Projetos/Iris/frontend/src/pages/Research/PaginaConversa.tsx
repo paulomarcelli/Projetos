@@ -26,3 +26,5 @@ export function PaginaConversa() {
     );
   return <VisaoDaInvestigacao key={id} conversa={conversa} />;
 }
+
+export default PaginaConversa;

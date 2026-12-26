@@ -254,3 +254,5 @@ function ContaAtual() {
     </div>
   );
 }
+
+export default PaginaConfiguracoes;

@@ -13,7 +13,20 @@ export default defineConfig(({ mode }) => ({
   resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
   // A prévia estática é servida de uma subpasta qualquer: caminhos relativos e pasta própria.
   base: mode === "previa" ? "./" : "/",
-  build: { outDir: mode === "previa" ? "dist-previa" : "dist" },
+  build: {
+    outDir: mode === "previa" ? "dist-previa" : "dist",
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            // O que toda tela usa e quase nunca muda: fica guardado no navegador de uma versão da Iris para a outra. Os
+            // ícones vão junto, em vez de um arquivo de 200 bytes para cada um.
+            { name: "base", test: /node_modules[\\/](react|react-dom|scheduler|react-router|lucide-react)[\\/]/ },
+          ],
+        },
+      },
+    },
+  },
   server: {
     port: 5173,
     // changeOrigin: false mantém o Host do navegador (localhost:5173): a API confere a origem dos

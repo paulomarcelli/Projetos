@@ -98,3 +98,5 @@ export function PaginaAjuda() {
     </>
   );
 }
+
+export default PaginaAjuda;

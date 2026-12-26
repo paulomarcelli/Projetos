@@ -1,29 +1,15 @@
+/** Todas as rotas do app: a página de apresentação, as telas de conta e a plataforma (/app), cada uma num arquivo à parte. */
 import { lazy, Suspense } from "react";
-import { Link, Navigate, Route, Routes, useParams } from "react-router";
-import { LayoutDoApp } from "../components/layout/LayoutDoApp";
+import { Navigate, Route, Routes, useParams } from "react-router";
 import { ROTAS } from "../config/rotas";
-import { PaginaAcervo } from "../pages/Configuracoes/PaginaAcervo";
-import { PaginaConfiguracoes } from "../pages/Configuracoes/PaginaConfiguracoes";
-import { PaginaSistemaDeDesign } from "../pages/SistemaDeDesign/PaginaSistemaDeDesign";
-import { PaginaDocumento } from "../pages/Research/PaginaDocumento";
-import { PaginaVisaoGeral } from "../pages/Research/PaginaVisaoGeral";
-import { PaginaLinhaDoTempo } from "../pages/LinhaDoTempo/PaginaLinhaDoTempo";
-import { EstadoV3 } from "../components/v3/primitivos";
-import { PaginaNovaComParametros } from "../pages/Research/PaginaNovaComParametros";
-import { PaginaConversa } from "../pages/Research/PaginaConversa";
-import { PaginaExplorar } from "../pages/Research/PaginaExplorar";
-import { PaginaHistorico } from "../pages/Research/PaginaHistorico";
-import { PaginaFavoritos } from "../pages/Research/PaginaFavoritos";
-import { PaginaAjuda } from "../pages/Ajuda/PaginaAjuda";
-import { PaginaMonitoramento } from "../pages/Monitoramento/PaginaMonitoramento";
 import { TituloDaRota } from "../utils/tituloDaPagina";
+import { AsOutrasTelas } from "./AsOutrasTelas";
 
-const PaginaAnalise = lazy(() => import("../pages/Analysis/PaginaAnalise"));
-const PaginaCenario = lazy(() => import("../pages/Analysis/PaginaCenario"));
-const PaginaRelacoes = lazy(() => import("../pages/Relations/PaginaRelacoes"));
+const plataforma = () => import("./Plataforma");
+/** De onde quer que a pessoa comece, o próximo passo costuma ser a plataforma. */
+const DEPOIS = [plataforma];
 
-// Landing e telas de conta usam a biblioteca Motion: carregadas sob demanda, para que ela não
-// pese no pacote da plataforma (/app), que anima só com CSS.
+const Plataforma = lazy(plataforma);
 const PaginaLanding = lazy(() => import("../pages/Landing/PaginaLanding"));
 const LayoutConta = lazy(() => import("../pages/Autenticacao/LayoutConta"));
 const PaginaEntrar = lazy(() => import("../pages/Autenticacao/PaginaEntrar"));
@@ -31,120 +17,34 @@ const PaginaCriarConta = lazy(() => import("../pages/Autenticacao/PaginaCriarCon
 const PaginaRecuperarSenha = lazy(() => import("../pages/Autenticacao/PaginaRecuperarSenha"));
 const PaginaRedefinirSenha = lazy(() => import("../pages/Autenticacao/PaginaRedefinirSenha"));
 
-/** Enquanto um pedaço carrega, só o fundo (sem esqueleto): a espera é curta e a página é de marca. */
-const Fundo = () => <div className="min-h-(--tela) bg-v3-fundo" />;
-
-function NaoEncontrado() {
-  return (
-    <EstadoV3
-      titulo="Esta página não existe"
-      nivel={1}
-      acao={
-        <Link to={ROTAS.inicio} className="v3-botao v3-botao-secundario v3-botao-pequeno">
-          Voltar ao início
-        </Link>
-      }
-    >
-      O endereço pode estar errado ou o conteúdo foi movido.
-    </EstadoV3>
-  );
-}
-
-/** Enquanto um pedaço da plataforma carrega: estado de carregamento v3 (role="status"). */
-const Carregando = () => <EstadoV3 tipo="carregando" titulo="Abrindo" moldura={false} />;
-
 /** Endereços antigos de documentos levam ao leitor de fontes. */
 function RedirecionarDocumento() {
   const { id = "" } = useParams();
   return <Navigate to={ROTAS.fonte(id)} replace />;
 }
 
-function Plataforma() {
-  return (
-    <LayoutDoApp>
-      <Routes>
-        <Route index element={<PaginaVisaoGeral />} />
-        <Route path="conversas/:id" element={<PaginaConversa />} />
-        <Route path="nova" element={<PaginaNovaComParametros />} />
-        <Route path="investigacoes" element={<PaginaHistorico />} />
-        <Route
-          path="investigacoes/:id"
-          element={
-            <Suspense fallback={<Carregando />}>
-              <PaginaAnalise />
-            </Suspense>
-          }
-        />
-        <Route
-          path="investigacoes/:id/cenarios/:cenario"
-          element={
-            <Suspense fallback={<Carregando />}>
-              <PaginaCenario />
-            </Suspense>
-          }
-        />
-        <Route
-          path="relacoes/:id?"
-          element={
-            <Suspense fallback={<Carregando />}>
-              <PaginaRelacoes />
-            </Suspense>
-          }
-        />
-        <Route path="base-cientifica" element={<PaginaExplorar />} />
-        <Route path="base-cientifica/:id" element={<PaginaDocumento />} />
-        {/* Mapa, cenários e sinais vivem dentro de cada investigação; os endereços antigos levam até lá. */}
-        <Route path="mapas" element={<Navigate to={ROTAS.relacoes} replace />} />
-        <Route path="cenarios" element={<Navigate to={ROTAS.investigacoes} replace />} />
-        <Route path="sinais" element={<Navigate to={ROTAS.investigacoes} replace />} />
-        <Route path="monitoramento" element={<PaginaMonitoramento />} />
-        <Route path="linha-do-tempo" element={<PaginaLinhaDoTempo />} />
-        {/* A Central de notícias saiu: as notícias são buscadas sob demanda dentro de cada análise. */}
-        <Route path="noticias" element={<Navigate to={ROTAS.investigacoes} replace />} />
-        <Route path="ajuda" element={<PaginaAjuda />} />
-        <Route path="favoritos" element={<PaginaFavoritos />} />
-        <Route path="configuracoes" element={<PaginaConfiguracoes />} />
-        <Route path="configuracoes/acervo" element={<PaginaAcervo />} />
-        <Route path="configuracoes/acervo/:id" element={<PaginaDocumento gestao />} />
-        <Route path="design-system" element={<PaginaSistemaDeDesign />} />
-        <Route path="*" element={<NaoEncontrado />} />
-      </Routes>
-    </LayoutDoApp>
-  );
-}
-
-/** Todas as rotas do app: landing, telas de conta e a plataforma (/app). */
 export function Rotas() {
   return (
     <>
       <TituloDaRota />
-      <Routes>
-        <Route
-          path={ROTAS.landing}
-          element={
-            <Suspense fallback={<Fundo />}>
-              <PaginaLanding />
-            </Suspense>
-          }
-        />
-        {/* As quatro telas de conta (§15.2 e §18.7): rota-pai com a moldura comum; só o cartão troca (com transição). */}
-        <Route
-          element={
-            <Suspense fallback={<Fundo />}>
-              <LayoutConta />
-            </Suspense>
-          }
-        >
-          <Route path={ROTAS.entrar} element={<PaginaEntrar />} />
-          <Route path={ROTAS.criarConta} element={<PaginaCriarConta />} />
-          <Route path={ROTAS.recuperarSenha} element={<PaginaRecuperarSenha />} />
-          <Route path={ROTAS.redefinirSenha} element={<PaginaRedefinirSenha />} />
-        </Route>
-        <Route path="/app/*" element={<Plataforma />} />
-        <Route path="/documentos" element={<Navigate to={ROTAS.acervo} replace />} />
-        <Route path="/documentos/:id" element={<RedirecionarDocumento />} />
-        <Route path="*" element={<Navigate to={ROTAS.landing} replace />} />
-      </Routes>
+      {/* Enquanto o arquivo chega, só o fundo: a espera é curta, e um esqueleto piscaria. */}
+      <Suspense fallback={<div className="min-h-(--tela) bg-v3-fundo" />}>
+        <Routes>
+          <Route path={ROTAS.landing} element={<PaginaLanding />} />
+          {/* As quatro telas de conta (§15.2 e §18.7): rota-pai com a moldura comum; só o cartão troca (com transição). */}
+          <Route element={<LayoutConta />}>
+            <Route path={ROTAS.entrar} element={<PaginaEntrar />} />
+            <Route path={ROTAS.criarConta} element={<PaginaCriarConta />} />
+            <Route path={ROTAS.recuperarSenha} element={<PaginaRecuperarSenha />} />
+            <Route path={ROTAS.redefinirSenha} element={<PaginaRedefinirSenha />} />
+          </Route>
+          <Route path="/app/*" element={<Plataforma />} />
+          <Route path="/documentos" element={<Navigate to={ROTAS.acervo} replace />} />
+          <Route path="/documentos/:id" element={<RedirecionarDocumento />} />
+          <Route path="*" element={<Navigate to={ROTAS.landing} replace />} />
+        </Routes>
+        <AsOutrasTelas telas={DEPOIS} />
+      </Suspense>
     </>
   );
 }

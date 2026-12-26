@@ -60,3 +60,5 @@ export function PaginaFavoritos() {
     </div>
   );
 }
+
+export default PaginaFavoritos;

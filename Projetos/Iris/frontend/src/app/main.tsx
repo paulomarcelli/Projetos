@@ -8,11 +8,11 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, HashRouter } from "react-router";
 import { PREVIA } from "../config/env";
-import { App } from "./App";
-import { ProvedorDeNotificacoes } from "./provedores/ProvedorDeNotificacoes";
-import { prepararImpressao } from "../utils/impressao";
 import { iniciarPreferencias } from "../store/preferencias";
+import { prepararImpressao } from "../utils/impressao";
+import { App } from "./App";
 import { normalizarHashDaPrevia } from "./entrada";
+import { ProvedorDeNotificacoes } from "./provedores/ProvedorDeNotificacoes";
 
 // O index.html já aplicou tema e tamanho do texto antes da pintura; aqui o estado passa a ser
 // acompanhado (troca do tema do sistema) e reaplicado (prévia e testes).
@@ -20,24 +20,17 @@ iniciarPreferencias();
 prepararImpressao();
 // Prévia publicada: HashRouter (uma URL por tela no GitHub Pages); os hashes antigos (#investigacao, #cenario-a) viram rota.
 if (PREVIA) normalizarHashDaPrevia();
+const Roteador = PREVIA ? HashRouter : BrowserRouter;
 
 const raiz = document.getElementById("raiz");
 if (!raiz) throw new Error("Elemento #raiz não encontrado.");
 
 createRoot(raiz).render(
   <StrictMode>
-    {PREVIA ? (
-      <HashRouter>
-        <ProvedorDeNotificacoes>
-          <App />
-        </ProvedorDeNotificacoes>
-      </HashRouter>
-    ) : (
-      <BrowserRouter>
-        <ProvedorDeNotificacoes>
-          <App />
-        </ProvedorDeNotificacoes>
-      </BrowserRouter>
-    )}
+    <Roteador>
+      <ProvedorDeNotificacoes>
+        <App />
+      </ProvedorDeNotificacoes>
+    </Roteador>
   </StrictMode>,
 );

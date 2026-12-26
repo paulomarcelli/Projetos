@@ -28,7 +28,7 @@ export interface GameMapProps {
 
 const EMPTY: ReadonlySet<TerritoryId> = new Set();
 
-export function GameMap({ view, selected, targets = EMPTY, destinations = EMPTY, chosen = null, onSelect, onClear }: GameMapProps) {
+function Plano({ view, selected, targets = EMPTY, destinations = EMPTY, chosen = null, onSelect, onClear }: GameMapProps) {
   const zp = useZoomPan(MAP.artSize);
   const { vb, size } = zp;
   const [showRoutes, setShowRoutes] = useState(false);
@@ -223,4 +223,11 @@ export function GameMap({ view, selected, targets = EMPTY, destinations = EMPTY,
       </div>
     </div>
   );
+}
+
+import { Tabuleiro } from './Tabuleiro';
+export function GameMap(props:GameMapProps){
+ const [plano,mudar]=useState(false);
+ if(!plano)return <Tabuleiro {...props} plano={()=>mudar(true)}/>;
+ return <><Plano {...props}/><button style={{position:'absolute',bottom:12,left:10,zIndex:4}} className="map-ctl" onClick={()=>mudar(false)}>3D</button></>;
 }

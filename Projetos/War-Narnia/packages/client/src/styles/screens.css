@@ -348,3 +348,9 @@
     width: 100%;
   }
 }
+
+.home .home__art {background-image:url('/assets/porto.png')}
+.home .home__art:after {background:linear-gradient(90deg,#0711170a,#07111766 62%,#0f1014aa)}
+.home__actions{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+.home .home__content{background:linear-gradient(156deg,#10232bea,#0d151bef);backdrop-filter:blur(12px);border:1px solid #f2cf80;box-shadow:inset 0 0 0 5px #0b171c,inset 0 0 0 6px #e1be6966,0 12px 50px #160b1488}
+@media(min-width:1050px){.home .home__content{margin-left:38vw;max-width:545px}}

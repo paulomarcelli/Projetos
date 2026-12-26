@@ -38,9 +38,10 @@ function countObjective(id: string): Objective {
   };
 }
 
-/** Objetivo alternativo de "destruir cor" (mesmo texto do objetivo de contagem). */
+/** Objetivo alternativo de "destruir cor" com identificação da carta original. */
 export function destroyFallback(color: PlayerColor): Objective {
-  return { ...countObjective(`obj-destruir-${color}-alt`) };
+  const alt = countObjective(`obj-destruir-${color}-alt`);
+  return { ...alt, description: `Missão alternativa contra os exércitos ${COLOR_NAME[color]}. ${alt.description}` };
 }
 
 /**

@@ -1,0 +1,34 @@
+{
+  "FileVersion": 3,
+  "EngineAssociation": "5.9",
+  "Category": "Games",
+  "Modules": [
+    { "Name": "MesaReinos", "Type": "Runtime", "LoadingPhase": "Default" }
+  ],
+  "Description": "Mesa de campanha • Nárnia",
+  "Plugins": [
+    { "Name": "AndroidFileServer", "Enabled": false },
+    {
+      "Name": "PythonScriptPlugin",
+      "Enabled": true,
+      "TargetAllowList": [
+        "Editor"
+      ]
+    },
+    {
+      "Name": "EditorScriptingUtilities",
+      "Enabled": true,
+      "TargetAllowList": [
+        "Editor"
+      ]
+    },
+    {
+      "Name": "Interchange",
+      "Enabled": true
+    }
+  ],
+  "TargetPlatforms": [
+    "Windows",
+    "Android"
+  ]
+}

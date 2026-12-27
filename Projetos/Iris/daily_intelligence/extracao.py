@@ -39,18 +39,24 @@ def trecho_da_pagina(conteudo_html: str, *, limite: int) -> str | None:
     return cortar(_ABERTURA_DE_LAYOUT.sub("", " ".join(texto.split())), limite)
 
 
-ROBO = "IrisNewsBot"  # o nome do agente no User-Agent (pipeline.AGENTE)
+ROBO = "IrisNewsBot"  # o nome procurado no robots.txt
+AGENTE = f"{ROBO}/0.1 (coleta de noticias para pesquisa academica)"  # cabeçalho HTTP: só ASCII
 _ROBOTS_VALIDADE_S = 6 * 3600
 _robots: dict[str, tuple[float, RobotFileParser | None]] = {}
 _trava = threading.Lock()
 
 
-def esquecer_robots() -> None:
+def esquecer_robots(url: str | None = None) -> None:
+    """Esquece as regras guardadas: de um site ou, sem `url`, de todos."""
     with _trava:
-        _robots.clear()
+        if url is None:
+            _robots.clear()
+        else:
+            partes = urlsplit(url)
+            _robots.pop(f"{partes.scheme}://{partes.netloc}", None)
 
 
-def _regras(http: httpx.Client, url: str) -> RobotFileParser | None:
+def regras_do_site(http: httpx.Client, url: str) -> RobotFileParser | None:
     """Regras do robots.txt do site (guardadas por 6 h). None: não dá para saber; não baixa."""
     partes = urlsplit(url)
     site = f"{partes.scheme}://{partes.netloc}"
@@ -77,7 +83,7 @@ def _regras(http: httpx.Client, url: str) -> RobotFileParser | None:
 
 
 def pode_baixar(http: httpx.Client, url: str) -> bool:
-    regras = _regras(http, url)
+    regras = regras_do_site(http, url)
     return regras is not None and regras.can_fetch(ROBO, url)
 
 

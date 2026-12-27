@@ -22,6 +22,7 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from daily_intelligence import extracao
 from daily_intelligence.deduplicacao import Deduplicador, texto_de_comparacao
+from daily_intelligence.extracao import AGENTE
 from daily_intelligence.fontes import gdelt, rss
 from daily_intelligence.fontes.gdelt import ErroDeFonte
 from daily_intelligence.modelos import NoticiaColetada
@@ -36,7 +37,6 @@ from shared.config import Settings
 
 logger = logging.getLogger(__name__)
 
-AGENTE = "IrisNewsBot/0.1 (coleta de noticias para pesquisa academica)"  # cabeçalho HTTP: só ASCII
 JANELA_DE_DEDUPLICACAO = timedelta(hours=48)
 
 

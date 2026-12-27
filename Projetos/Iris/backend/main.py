@@ -20,6 +20,7 @@ from backend.api import (
     routes_busca,
     routes_conversa,
     routes_documents,
+    routes_fontes,
     routes_grafo,
     routes_health,
     routes_news,
@@ -148,6 +149,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(routes_news.router, dependencies=login)
     app.include_router(routes_busca.router, dependencies=login)
     app.include_router(routes_grafo.router, dependencies=login)
+    app.include_router(routes_fontes.router, dependencies=login)
     app.include_router(routes_prospectiva.router)
     app.include_router(routes_conversa.router)
     app.include_router(routes_auth.router)

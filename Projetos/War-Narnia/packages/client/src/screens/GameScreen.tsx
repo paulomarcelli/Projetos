@@ -188,7 +188,7 @@ function Game({ view }: { view: PlayerView }) {
               {roomCode}
             </span>
           ) : null}
-          <ConnDot connected={conn === 'connected' || preview} label={phone ? undefined : conn === 'connected' || preview ? 'online' : 'offline'} />
+          <ConnDot connected={conn === 'connected' || preview} label={view.me==="eu" ? "solo" : phone ? undefined : conn === 'connected' || preview ? 'online' : 'offline'} />
           {gameOver && victoryDismissed ? (
             <Button size="sm" variant="primary" icon="crown" onClick={() => setVictoryDismissed(false)}>
               Resultado
@@ -296,7 +296,7 @@ function Game({ view }: { view: PlayerView }) {
         }
       >
         <p>
-          {gameOver
+          {view.me==="eu" ? "A partida solo será encerrada ao sair." : gameOver
             ? 'Você voltará para a tela inicial.'
             : 'Se sair, você abandona a partida: seus territórios ficam no mapa, mas você não joga mais. Para só fechar a aba e voltar depois, não precisa sair — a partida fica salva.'}
         </p>

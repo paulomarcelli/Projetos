@@ -7,29 +7,40 @@ export function HomeScreen() {
     <div className="home">
       <div className="home__art" aria-hidden="true" />
       <main className="home__content" id="conteudo">
-        <p className="home__eyebrow">Estratégia multiplayer · 2 a 6 jogadores</p>
+        <p className="home__eyebrow">Estratégia · 42 territórios · 6 regiões</p>
         <h1 className="home__title">
           <span className="home__war">WAR</span>
           <span className="home__sub">As Crônicas de Nárnia</span>
         </h1>
-        <p className="home__lead">
-          Conquiste os seis reinos — de Cair Paravel às Ilhas Orientais. Reforce, ataque e cumpra seu objetivo secreto antes dos outros.
-        </p>
+        <p className="home__lead">De Cair Paravel às Ilhas Orientais, lidere seu exército e cumpra seu objetivo secreto.</p>
         <div className="home__actions">
-          <Button variant="primary" icon="swords" onClick={() => setState({ screen: 'menu' })} className="btn--lg">
-            Jogar
+          <Button
+            variant="primary"
+            className="btn--lg"
+            onClick={() => void import('../net/solo').then((m) => m.iniciarSolo())}
+          >
+            Solo 3D · 3 bots
           </Button>
+          {location.protocol !== 'file:' && (
+            <Button variant="secondary" icon="swords" onClick={() => setState({ screen: 'menu' })} className="btn--lg">
+              Jogar online
+            </Button>
+          )}
         </div>
         <ul className="home__features" aria-label="Como funciona">
           <li>
-            <strong>42 territórios</strong> em 6 regiões, do mapa ilustrado de Nárnia.
+            <strong>Solo 3D</strong> termina ao fechar a aba.
           </li>
-          <li>
-            <strong>Partidas online</strong> com link de convite — cada um no seu navegador.
-          </li>
-          <li>
-            <strong>Pode fechar a aba:</strong> a partida fica salva e você volta de onde parou.
-          </li>
+          {location.protocol !== 'file:' && (
+            <>
+              <li>
+                <strong>Partidas online</strong> com link de convite — cada um no seu navegador.
+              </li>
+              <li>
+                <strong>Retome uma partida online</strong> ao voltar pelo mesmo navegador.
+              </li>
+            </>
+          )}
         </ul>
       </main>
     </div>

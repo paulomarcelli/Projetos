@@ -1,5 +1,7 @@
 import type { TerritoryCard } from '@war/shared';
 import { REGION_BY_ID, TERRITORY_BY_ID } from '../../game/map';
+import { pontos } from '../map/cartografia';
+import { MAP } from '../../game/map';
 import { Icon, type IconName } from '../ui/Icon';
 
 const SYMBOL: Record<TerritoryCard['symbol'], { icon: IconName; label: string }> = {
@@ -23,11 +25,27 @@ export function TerritoryCardView({
 }) {
   const t = card.territory ? TERRITORY_BY_ID.get(card.territory) : undefined;
   const region = t ? REGION_BY_ID.get(t.region) : undefined;
+  const local = pontos[MAP.territories.findIndex((item) => item.id === t?.id)];
   const sym = SYMBOL[card.symbol];
   const name = t?.name ?? 'Coringa';
   const content = (
     <>
       <span className="tcard__band" style={{ background: region?.color ?? 'var(--color-primary)' }} aria-hidden="true" />
+      {local && (
+        <span
+          aria-hidden="true"
+          style={{
+            display: 'block',
+            width: '100%',
+            height: 62,
+            borderRadius: 4,
+            background: 'url(' + '/assets/mesa.png' + ')',
+            backgroundSize: '800px 450px',
+            backgroundPosition:
+              'calc(50% + ' + (400 - (local[0] * 800) / 1672) + 'px) calc(50% + ' + (225 - (local[1] * 450) / 941) + 'px)',
+          }}
+        />
+      )}
       <span className="tcard__symbol" aria-hidden="true">
         <Icon name={sym.icon} size={18} />
       </span>

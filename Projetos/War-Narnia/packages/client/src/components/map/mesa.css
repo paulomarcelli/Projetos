@@ -1,0 +1,195 @@
+.mesa.map {
+  background: #201712 url(/assets/mesa.png) center/cover;
+}
+.mesa .map__viewport {
+  background: #261b16aa;
+  backdrop-filter: blur(22px) brightness(0.63);
+}
+.medalha {
+  position: absolute;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  justify-content: center;
+  width: 62px;
+  height: 40px;
+  gap: 1px;
+  filter: drop-shadow(0 2px 2px #27130388);
+}
+.medalha b {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  white-space: nowrap;
+  font: bold 14px/20px Georgia;
+  min-width: 36px;
+  border: 1.5px solid #ffdfa0;
+  box-shadow: 0 0 0 1px #392819;
+  border-radius: 14px;
+  padding: 0 4px;
+}
+.medalha span {
+  font:
+    600 12px/13px Georgia,
+    serif;
+  text-align: center;
+  color: #fff8dd;
+  text-shadow: 0 1px 1px #000;
+  padding: 2px 3px 3px;
+  border-radius: 5px;
+  background: linear-gradient(90deg, #1812089c, #1c1711ef 20% 80%, #211909ad);
+  width: max-content;
+  max-width: 80px;
+}
+.medalha:hover,
+.medalha:focus-visible,
+.medalha.foco,
+.medalha.alvo {
+  opacity: 1 !important;
+  z-index: 1;
+}
+.medalha:hover b,
+.medalha.foco b,
+.medalha.alvo b {
+  box-shadow:
+    0 0 0 3px #fff,
+    0 0 0 5px #593611,
+    0 0 16px 6px #fcbe55;
+}
+.medalha.foco span {
+  color: #271305;
+  text-shadow: none;
+  background: #ffe8a6;
+}
+.mesa-bar,
+.mesa-zoom {
+  position: absolute;
+  display: flex;
+  gap: 3px;
+  padding: 4px;
+  background: #171c20e8;
+  border: 1px solid #b5884d;
+  border-radius: 9px;
+  box-shadow: 0 3px 12px #12070255;
+  top: 8px;
+  left: 8px;
+}
+.mesa-zoom {
+  left: auto;
+  right: 8px;
+  top: auto;
+  bottom: 10px;
+}
+.mesa-bar button,
+.mesa-bar select,
+.mesa-zoom button {
+  font: 600 12px system-ui;
+  color: #ffe4b1;
+  background: #232a2e;
+  border: 0;
+  border-radius: 6px;
+  padding: 6px;
+  cursor: pointer;
+  min-height: 32px;
+}
+.mesa-bar select {
+  max-width: 110px;
+}
+.mesa-bar button[aria-pressed='true'],
+.mesa-bar button:hover,
+.mesa-zoom button:hover {
+  background: #e7c582;
+  color: #29160a;
+}
+.mesa-zoom button {
+  font-size: 20px;
+  width: 38px;
+}
+@media (max-width: 540px) {
+  .mesa-bar {
+    max-width: calc(100% - 12px);
+    left: 6px;
+    gap: 1px;
+  }
+  .mesa-bar select {
+    max-width: 65px;
+  }
+  .mesa-bar button,
+  .mesa-bar select {
+    font-size: 11px;
+  }
+  .mesa-bar button {
+    padding: 4px;
+  }
+  .mesa-zoom {
+    bottom: 8px;
+  }
+}
+.die.die--defense {
+  background: #ffcd13 !important;
+  color: #2b1b03 !important;
+  border-color: #bb8503;
+}
+.die.die--attack {
+  background: #c21c25 !important;
+  color: #fff !important;
+}
+.die.die--defense circle,
+.die.die--attack circle {
+  fill: currentColor;
+}
+
+.porto {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  background: radial-gradient(#473521, #120e0c);
+  display: grid;
+  place-items: center;
+}
+.porto canvas {
+  display: block;
+  width: min(100%, 177.68cqh);
+  aspect-ratio: 1672/941;
+  cursor: crosshair;
+  touch-action: none;
+}
+.porto {
+  container-type: size;
+}
+.porto div {
+  position: absolute;
+  bottom: 4%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #161918ed;
+  color: #ffdf95;
+  padding: 8px 14px;
+  border: 1px solid #bb9857;
+  border-radius: 10px;
+  font-family: Georgia;
+}
+.porto button {
+  color: #29160a;
+  background: #efd097;
+  padding: 8px;
+  border-radius: 6px;
+  cursor: pointer;
+  border: 0;
+  font: bold 13px system-ui;
+}
+@media (max-width: 540px) {
+  .porto div {
+    gap: 4px;
+    font-size: 12px;
+  }
+  .porto button {
+    font-size: 11px;
+  }
+}

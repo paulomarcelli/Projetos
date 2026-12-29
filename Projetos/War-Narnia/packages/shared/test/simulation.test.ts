@@ -107,9 +107,11 @@ function simulate(seed: number, nPlayers: number, opts: { disruptions: boolean; 
 }
 
 describe('simulação de partidas completas', () => {
-  it('220 partidas (2 a 6 jogadores) terminam com vencedor e sem violar invariantes', () => {
+  it('220 partidas (2 a 6 jogadores) terminam com vencedor e sem violar invariantes', async () => {
     const results: SimResult[] = [];
     for (let i = 0; i < 220; i++) {
+      // Libera a fila de mensagens do Vitest entre partidas, inclusive nos testes longos.
+      await new Promise(resolve => setTimeout(resolve, 0));
       results.push(simulate(1000 + i, 2 + (i % 5), { disruptions: i % 4 === 0, privacyEvery: 25 }));
     }
     expect(results.every((r) => r.winner)).toBe(true);

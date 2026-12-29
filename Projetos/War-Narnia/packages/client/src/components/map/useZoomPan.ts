@@ -78,7 +78,7 @@ export function useZoomPan(art: { width: number; height: number }) {
         initialized.current = true;
         setVb(initialView(sz));
       } else {
-        setVb((v) => clamp(v, sz));
+        setVb((v) => v.s<=.99 ? initialView(sz) : clamp(v, sz));
       }
     };
     measure();

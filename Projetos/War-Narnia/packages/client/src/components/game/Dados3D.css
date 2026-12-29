@@ -1,0 +1,26 @@
+.bandeja-dados {
+  width: 100%;
+  border: 2px ridge #ca954e;
+  background: repeating-linear-gradient(1deg, #53271444 1px, transparent 4px), radial-gradient(ellipse, #ac6033, #432114);
+  position: relative;
+  border-radius: 10px;
+  cursor: pointer;
+  padding: 0;
+  color: #fff1cb;
+}
+.bandeja-dados canvas {
+  width: 100%;
+  display: block;
+  filter: drop-shadow(4px 7px 4px #17080699);
+}
+.bandeja-dados span {
+  position: absolute;
+  right: 4px;
+  bottom: 1px;
+  font-size: 10px;
+}
+.bandeja-ativa .die {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}

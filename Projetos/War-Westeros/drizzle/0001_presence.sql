@@ -1,0 +1,1 @@
+CREATE TABLE presence(code TEXT NOT NULL, key TEXT NOT NULL, ate INTEGER NOT NULL, PRIMARY KEY(code,key));

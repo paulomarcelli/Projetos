@@ -1,0 +1,24 @@
+# Blueprint do Render para o War Game of Thrones online. SÓ PREPARADO: nada foi criado no Render.
+# O render.yaml da raiz é o da Luna. Ao criar o Blueprint, informe este caminho
+# (Projetos/War-Westeros/render.yaml) e a branch. Passo a passo: docs/HOSPEDAGEM.md.
+# Não há chaves nem senhas: o jogo não usa nenhuma.
+services:
+  - type: web
+    name: war-westeros
+    runtime: node
+    rootDir: Projetos/War-Westeros
+    region: virginia            # não muda depois de criado
+    plan: 0.5c-512mb            # pago: o disco das salas não existe no plano free
+    buildCommand: node build.mjs
+    startCommand: node servidor.mjs
+    healthCheckPath: /healthz
+    autoDeployTrigger: "off"    # publicar só pelo botão Manual Deploy
+    disk:
+      name: salas
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: NODE_VERSION
+        value: 22.23.5
+      - key: WAR_DADOS
+        value: /var/data

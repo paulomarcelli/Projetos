@@ -2,7 +2,7 @@
 e relações entre países para o mapa. Só leitura, sem LLM (sem custo de API).
 
 Datas sem fuso são lidas como UTC (como no /search). Período invertido → 422 `invalid_period`.
-SEGURANÇA: como os outros endpoints, sem autenticação; não exponha a API sem limite de requisições.
+Com `IRIS_EXIGIR_LOGIN`, pede sessão. Não há limite de requisições.
 """
 
 from __future__ import annotations

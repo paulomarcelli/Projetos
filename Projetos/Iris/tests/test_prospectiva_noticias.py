@@ -148,7 +148,8 @@ def test_posicao_oficial_guarda_lugar_e_chega_marcada_ao_dossie_():
     assert [n.veiculo for n in escolhidas if n.tipo == "oficial"] == ["Itamaraty"]
     d = dossie()
     d.noticias = escolhidas
-    assert 'tipo="posição oficial"' in d.texto() and 'tipo="imprensa"' in d.texto()
+    # Com `tipo=`, o modelo copiou "posição oficial" para o tipo da afirmação.
+    assert 'quem_fala="posição oficial"' in d.texto() and 'quem_fala="imprensa"' in d.texto()
 
 
 def test_analise_antiga_sem_o_tipo_continua_abrindo():

@@ -347,10 +347,11 @@ def test_detector_de_probabilidade_e_linear_em_texto_hostil():
         "cenario 70% " * 8000,
         "probabilidade" + " de" * 20000,
     ]
-    inicio = time.perf_counter()
+    # tempo de processador, e não de relógio: com a máquina ocupada, o relógio triplica
+    inicio = time.process_time()
     for texto in hostis:
         sem_probabilidade_numerica(texto)
-    assert time.perf_counter() - inicio < 3
+    assert time.process_time() - inicio < 3
 
 
 # ------------------------------------------------------------------ revisão da Sabrina (Fase 3)

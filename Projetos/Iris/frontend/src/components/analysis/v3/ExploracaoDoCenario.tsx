@@ -319,7 +319,7 @@ export function ModulosDoCenario({ id, nivel = 1 }: { id: CenarioId; nivel?: Niv
         {c.gatilhos.length + c.condicoes.length > 0 && (
           <Par>
             {c.gatilhos.length > 0 && (
-              <Bloco nivel={nivel} titulo="O que abre este futuro">
+              <Bloco nivel={nivel} titulo={c.arquetipo === "Continuidade" ? "O que mantém este futuro" : "O que abre este futuro"}>
                 <Frases itens={c.gatilhos} />
               </Bloco>
             )}

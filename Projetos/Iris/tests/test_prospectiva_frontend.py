@@ -260,16 +260,35 @@ def test_descartes_e_nao_ocorreu_chegam_a_tela(analise):
                     "sinal_sem_prazo": 1,
                     "citacao_invalida": 3,
                     "tipo_corrigido": 9,
+                    "forca_invalida": 5,
+                    "influencia_invalida": 4,
+                    "acontecimento_invalido": 2,
+                    "citacao_emprestada": 2,
+                    "precedente_do_proprio_caso": 1,
                 }
             }
         )
     )
     assert r["descartes"] == [
         {"motivo": "Citações que não estavam na fonte", "quantidade": 3},
+        {"motivo": "Citações que falavam de outro assunto", "quantidade": 2},
+        {"motivo": "Forças incompletas", "quantidade": 5},
+        {"motivo": "Influências incompletas ou repetidas", "quantidade": 4},
         {"motivo": "Sinais sem prazo próprio", "quantidade": 1},
+        {"motivo": "Acontecimentos sem fonte conferida", "quantidade": 2},
+        {"motivo": "Precedentes que eram o próprio caso", "quantidade": 1},
         {"motivo": "Itens incompletos, repetidos ou fora do formato", "quantidade": 3},
     ]
     assert r["sinais"][0]["naoOcorreu"] == "O semestre termina sem tarifa publicada."
+
+
+def test_o_metodo_nao_fala_em_dossie():
+    """Quem lê não sabe que o material foi entregue ao modelo com esse nome."""
+    from prospective_engine import frontend
+
+    metodos = [v for k, v in vars(frontend).items() if k.startswith("METODO")]
+    assert len(metodos) > 5
+    assert "dossi" not in json.dumps(metodos, ensure_ascii=False).lower()
 
 
 def test_analise_antiga_sem_nao_ocorreu_continua_abrindo(analise):

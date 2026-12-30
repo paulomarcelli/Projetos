@@ -74,14 +74,19 @@ SEM_DIRECAO = "Não descrita neste cenário."
 # `tipo_corrigido` fica de fora: nada saiu, o futuro que veio como fato virou inferência.
 MOTIVOS_DO_DESCARTE = {
     "citacao_invalida": "Citações que não estavam na fonte",
+    "citacao_emprestada": "Citações que falavam de outro assunto",
     "fato_sem_citacao": "Fatos sem citação conferida",
     "evidencia_sem_citacao": "Evidências sem citação conferida",
     "probabilidade_numerica": "Textos com probabilidade em número",
+    "forca_invalida": "Forças incompletas",
+    "influencia_invalida": "Influências incompletas ou repetidas",
     "sinal_sem_prazo": "Sinais sem prazo próprio",
     "sinal_invalido": "Sinais incompletos",
     "marco_fora_do_horizonte": "Marcos fora do horizonte",
+    "acontecimento_invalido": "Acontecimentos sem fonte conferida",
     "data_sem_conferencia": "Acontecimentos com data que a fonte não confirma",
     "precedente_invalido": "Precedentes sem fonte, ano ou diferenças",
+    "precedente_do_proprio_caso": "Precedentes que eram o próprio caso",
     "futuro_do_rival_invalido": "Futuros da segunda leitura sem citação a favor e contra",
     "referencia_sem_conferencia": "Leituras teóricas com referência não conferida",
 }
@@ -111,13 +116,13 @@ METODOS = [
         "nome": "Análise de atores",
         "finalidade": "Identificar quem pode mudar o sistema, com que interesses.",
         "aplicacao": "aplicado",
-        "como": "Atores identificados no dossiê de evidências, cada interesse com tipo e citação.",
+        "como": "Atores identificados nos trechos da base, cada interesse com tipo e citação.",
     },
     {
         "nome": "Incertezas críticas",
         "finalidade": "Achar os fatores de alto impacto cuja evolução é incerta.",
         "aplicacao": "parcial",
-        "como": "Duas ou três incertezas escolhidas pelo modelo a partir do dossiê, sem matriz "
+        "como": "Duas ou três incertezas escolhidas pelo modelo a partir das fontes, sem matriz "
         "formal de impacto × incerteza nem consulta a especialistas.",
     },
     {
@@ -195,8 +200,8 @@ METODO_DOS_ATORES = {
     "nome": "Jogo de atores (MACTOR)",
     "finalidade": "Ver para que lado cada ator puxa e com que capacidade.",
     "aplicacao": "parcial",
-    "como": "Lado e capacidade de cada ator em cada incerteza, em palavras, lidos do dossiê. Sem a "
-    "matriz completa de meios e objetivos.",
+    "como": "Lado e capacidade de cada ator em cada incerteza, em palavras, lidos das fontes. Sem "
+    "a matriz completa de meios e objetivos.",
 }
 METODO_DAS_OPCOES = {
     "nome": "Teste das opções nos futuros (wind-tunnelling)",
@@ -210,7 +215,7 @@ METODO_DO_CURINGA = {
     "finalidade": "Lembrar o acontecimento pouco plausível que mudaria tudo.",
     "aplicacao": "parcial",
     "como": "Um acontecimento fora dos três futuros, com o primeiro sinal dele. É hipótese do "
-    "modelo a partir do dossiê.",
+    "modelo a partir das fontes.",
 }
 
 
@@ -218,7 +223,7 @@ METODO_DA_SEGUNDA_LEITURA = {
     "nome": "Segunda leitura independente",
     "finalidade": "Mostrar onde outra leitura do mesmo material discorda, sem eleger vencedora.",
     "aplicacao": "parcial",
-    "como": "Um segundo pedido ao modelo, com o mesmo dossiê e sem ver a primeira análise; a "
+    "como": "Um segundo pedido ao modelo, com as mesmas fontes e sem ver a primeira análise; a "
     "comparação vem depois. Como é o mesmo modelo, os dois podem errar do mesmo jeito.",
 }
 

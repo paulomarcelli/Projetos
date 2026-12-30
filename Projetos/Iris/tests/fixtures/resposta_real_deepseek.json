@@ -1,0 +1,1332 @@
+{
+ "origem": "As duas respostas da primeira análise de verdade, em 30/12/2026: deepseek-flash (estrutura) e deepseek-v4-pro (cenários), guardadas como vieram.",
+ "licenca": "Os trechos são de \"Territorial disputes in the South China Sea\", Wikipedia em inglês, CC BY-SA 4.0 (https://en.wikipedia.org/wiki/Territorial_disputes_in_the_South_China_Sea).",
+ "pergunta": "Como pode evoluir a disputa entre China e Filipinas no mar do Sul da China até 2035?",
+ "horizonte": {
+  "inicio": 2027,
+  "fim": 2035
+ },
+ "atores": [
+  "China",
+  "Filipinas"
+ ],
+ "hoje": "2026-12-30",
+ "trechos": {
+  "T1": "South China Sea Arbitration\n[edit]\nIn 2013, the Philippines initiated an arbitration against China on South China Sea issues, with its initial petition disputing the nine-dash line's validity, China's environmental impact, and the legality of China's contact with Filipino vessels in the area.[58]: 122–123 In 2015, the Philippines added contentions based on China's land reclamation projects.[58]: 122",
+  "T2": "- The nine-dash line area claimed by the Republic of China (1912–1949), later the People's Republic of China (PRC), which covers most of the South China Sea and overlaps with the exclusive economic zone claims of Brunei, Indonesia, Malaysia, the Philippines, Taiwan, and Vietnam.\n- Maritime boundary along the Vietnamese coast between the PRC, Taiwan, and Vietnam.\n- Maritime boundary north of Borneo between the PRC, Malaysia, Brunei, Philippines, and Taiwan.\n- Islands, reefs, banks and shoals in the South China Sea, including the Paracel Islands, Pratas Island, James Shoal and the Vereker Banks, Macclesfield Bank, Scarborough Shoal and the Spratly Islands between the PRC, Taiwan, and Vietnam, and parts of the area also contested by Malaysia and the Philippines.",
+  "T3": "China's actions in the South China Sea have been criticized as part of its \"salami slicing\"/\"cabbage wrapping\" strategies.[13][14] Since 2015, the United States and other states such as France and the United Kingdom have conducted freedom of navigation operations (FONOP) in the region.[15] A 2016 arbitration tribunal, without determining the sovereignty of any of the islands, concluded that China lacks historical titles to the maritime areas within the nine-dash line. The ruling was rejected by both the PRC and ROC.\nDisputes in the South China Sea region\n[edit]\n| Summary of disputes | | | | | | | |\n|---|---|---|---|---|---|---|---|\n| Area of dispute | Brunei | China | Indonesia | Malaysia | Philippines | Taiwan | Vietnam |\n|---|---|---|---|---|---|---|---|",
+  "T7": "According to researchers, claims to any of the features were not seriously made until the 19th or the early 20th century.[4][5] The Paracel Islands, currently occupied by China, are contested by Taiwan and Vietnam. The Spratly Islands are claimed by all three, where Vietnam occupies the greatest number of features and Taiwan occupies the largest, Taiping Island. Brunei, Malaysia, and the Philippines also claim some of the features in the island chain.[6] By the 1970s, the Philippines, Taiwan, and Vietnam had militarily occupied one or more of the Spratly Islands.[7] By 2015, the PRC had established 8 outposts, Malaysia 5, the Philippines 8, Taiwan 1, and Vietnam 48.[8]",
+  "T8": ". When it started to build the observation post in the terra nullius Fiery Cross Reef, Vietnam sent its navy to the area to monitor the situation.[65] The two states clashed near the Johnson Reef, and after the clash, China occupied the Johnson Reef.[64] In 1990, 1994, and 1997, the People's Republic of China released An Atlas of Ancient Maps of China in three volumes. According to Philippine judge Antonio Carpio, no ancient map showed Chinese sovereignty over any territory south of Hainan.[66][31][32][33]",
+  "T9": "For decades, the Philippines and Vietnam were the most active in building artificial islands in the area,[9][10] but from 2014 to 2016 China's construction activity outpaced them.[11] By 2023, China had reclaimed around five square miles with its artificial islands, at least one of which housed military equipment.[12][6]",
+  "T11": ", not exploitation rights.[76] The PRC also cited its signing of the 2006 UNCLOS arbitration exclusion for sovereignty and boundary limitations disputes.[58]: 122–123 Because the PRC did not participate in the arbitration, the arbitrators based their view of the PRC position on its 2014 white paper and letters sent to the tribunal from the PRC's ambassador to the Netherlands.[58]: 127 In 2016, the Philippines won the case, and the international court effectively invalidated the dash line.[77][78]"
+ },
+ "estrutura": {
+  "sintese": "A disputa China-Filipinas no mar do Sul da China gira(m) em torno de soberania sobre ilhas, recifes e linhas marítimas, com a via arbitral de 2016 tendo invalidado a linha dos nove traços e sido rejeitada por Pequim. O dossiê é magro e quase todo baseado numa única fonte enciclopédica, sem eventos datados recentes além de notícias da última semana; até 2035, o que está em jogo é se a disputa fica em patrulhas e retórica ou escala para confronto direto e novas ocupações.",
+  "problema": {
+   "texto": "A questão central é se a China conseguirá consolidar controle efetivo sobre áreas disputadas com as Filipinas por meio de presença, construção e patrulhas, enquanto as Filipinas tentam sustentar a decisão arbitral de 2016 e o apoio externo.",
+   "tipo": "inferencia",
+   "citacoes": [
+    {
+     "ref": "T3",
+     "citacao": "A 2016 arbitration tribunal, without determining the sovereignty of any of the islands, concluded that China lacks historical titles"
+    },
+    {
+     "ref": "T11",
+     "citacao": "In 2016, the Philippines won the case, and the international court effectively invalidated the dash line."
+    }
+   ]
+  },
+  "relevancia": {
+   "texto": "Para a pergunta que pede evolução até 2035, o dossiê só documenta marcos históricos (arbitragem de 2013, decisão de 2016, ilhas construídas até 2023) e a notícia recente aponta intensificação de patrulhas e obras; sem dados sobre 2027-2035, a análise fica em hipóteses.",
+   "tipo": "inferencia",
+   "citacoes": [
+    {
+     "ref": "T9",
+     "citacao": "By 2023, China had reclaimed around five square miles with its artificial islands"
+    }
+   ]
+  },
+  "conjuntura": [
+   {
+    "texto": "O dossiê registra que a arbitragem foi iniciada pelas Filipinas em 2013 e que a sentença de 2016 invalidou a linha dos nove traços, sem decidir soberania sobre ilhas.",
+    "tipo": "fato",
+    "citacoes": [
+     {
+      "ref": "T1",
+      "citacao": "In 2013, the Philippines initiated an arbitration against China on South China Sea issues"
+     },
+     {
+      "ref": "T11",
+      "citacao": "In 2016, the Philippines won the case, and the international court effectively invalidated the dash line."
+     }
+    ]
+   },
+   {
+    "texto": "A China rejeitou a decisão arbitral, assim como Taiwan, o que deixa a disputa sem foro de solução aceito pelas partes.",
+    "tipo": "fato",
+    "citacoes": [
+     {
+      "ref": "T3",
+      "citacao": "The ruling was rejected by both the PRC and ROC."
+     }
+    ]
+   },
+   {
+    "texto": "A ocupação física é desigual: até 2015 a China tinha 8 postos, as Filipinas 8 e o Vietnã 48; entre 2014 e 2016 a construção chinesa superou a dos demais.",
+    "tipo": "fato",
+    "citacoes": [
+     {
+      "ref": "T7",
+      "citacao": "By 2015, the PRC had established 8 outposts, Malaysia 5, the Philippines 8, Taiwan 1, and Vietnam 48."
+     },
+     {
+      "ref": "T9",
+      "citacao": "from 2014 to 2016 China's construction activity outpaced them"
+     }
+    ]
+   },
+   {
+    "texto": "As notícias de 30/12/2026 indicam que a China realizou novas patrulhas navais e aéreas em torno de Scarborough, apresentadas como resposta a provocações.",
+    "tipo": "posição oficial",
+    "citacoes": [
+     {
+      "ref": "T3",
+      "citacao": "China's actions in the South China Sea have been criticized as part of its \"salami slicing\"/\"cabbage wrapping\" strategies."
+     }
+    ]
+   },
+   {
+    "texto": "A mesma notícia recente veicula que a China estaria perto de concluir pista de pouso em Antelope Reef até 2027, o que sugere continuidade de militarização.",
+    "tipo": "hipotese",
+    "citacoes": [
+     {
+      "ref": "T9",
+      "citacao": "By 2023, China had reclaimed around five square miles with its artificial islands, at least one of which housed military equipment."
+     }
+    ]
+   }
+  ],
+  "acontecimentos": [
+   {
+    "data": "2013",
+    "texto": "Filipinas iniciam arbitragem contra a China sobre a linha dos nove traços e a validade de direitos marítimos.",
+    "agendado": false,
+    "citacoes": [
+     {
+      "ref": "T1",
+      "citacao": "In 2013, the Philippines initiated an arbitration against China on South China Sea issues"
+     }
+    ]
+   },
+   {
+    "data": "2015",
+    "texto": "Filipinas ampliam a petição com alegações sobre projetos de recuperação de terra da China.",
+    "agendado": false,
+    "citacoes": [
+     {
+      "ref": "T1",
+      "citacao": "In 2015, the Philippines added contentions based on China's land reclamation projects."
+     }
+    ]
+   },
+   {
+    "data": "2016",
+    "texto": "Tribunal arbitral decide que a China não tem títulos históricos para as áreas dentro da linha dos nove traços.",
+    "agendado": false,
+    "citacoes": [
+     {
+      "ref": "T3",
+      "citacao": "A 2016 arbitration tribunal, without determining the sovereignty of any of the islands, concluded that China lacks historical titles"
+     }
+    ]
+   },
+   {
+    "data": "2023",
+    "texto": "China havia recuperado cerca de cinco milhas quadradas de ilhas artificiais, ao menos uma com equipamento militar.",
+    "agendado": false,
+    "citacoes": [
+     {
+      "ref": "T9",
+      "citacao": "By 2023, China had reclaimed around five square miles with its artificial islands, at least one of which housed military equipment."
+     }
+    ]
+   },
+   {
+    "data": "2026-12-30",
+    "texto": "Notícia recente: China anuncia novas patrulhas navais e aéreas em torno do atol de Scarborough.",
+    "agendado": false,
+    "citacoes": []
+   },
+   {
+    "data": "2027",
+    "texto": "Notícia recente aponta previsão de conclusão de pista de pouso chinesa em Antelope Reef.",
+    "agendado": true,
+    "citacoes": []
+   }
+  ],
+  "atores": [
+   {
+    "id": "a1",
+    "nome": "China",
+    "tipo": "estado",
+    "iso3": "CHN",
+    "papel": "Reivindica a linha dos nove traços, ocupa ilhas e realiza patrulhas e obras de militarização; rejeita a arbitragem.",
+    "interesses": [
+     {
+      "texto": "Consolidar controle efetivo sobre áreas reivindicadas e impedir decisões externas que limitem suas reivindicações.",
+      "tipo": "inferencia",
+      "citacoes": [
+       {
+        "ref": "T3",
+        "citacao": "The ruling was rejected by both the PRC and ROC."
+       },
+       {
+        "ref": "T2",
+        "citacao": "The nine-dash line area claimed by the Republic of China (1912–1949), later the People's Republic of China (PRC)"
+       }
+      ]
+     },
+     {
+      "texto": "Expandir infraestrutura em ilhas artificiais como meio de presença militar e de controle de espaço.",
+      "tipo": "fato",
+      "citacoes": [
+       {
+        "ref": "T9",
+        "citacao": "By 2023, China had reclaimed around five square miles with its artificial islands"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "a2",
+    "nome": "Filipinas",
+    "tipo": "estado",
+    "iso3": "PHL",
+    "papel": "Parte que levou a disputa à arbitragem e reivindica áreas a oeste de Palawan e Luzon e ilhas dos Spratly.",
+    "interesses": [
+     {
+      "texto": "Sustentar a decisão de 2016 como base jurídica contra a linha dos nove traços.",
+      "tipo": "inferencia",
+      "citacoes": [
+       {
+        "ref": "T11",
+        "citacao": "In 2016, the Philippines won the case, and the international court effectively invalidated the dash line."
+       }
+      ]
+     },
+     {
+      "texto": "Manter presença física em ilhas e áreas reivindicadas, inclusive em confronto com a expansão chinesa.",
+      "tipo": "fato",
+      "citacoes": [
+       {
+        "ref": "T7",
+        "citacao": "By 2015, the PRC had established 8 outposts, Malaysia 5, the Philippines 8"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "a3",
+    "nome": "Tribunal arbitral / ONU",
+    "tipo": "organizacao",
+    "iso3": null,
+    "papel": "Decidiu em 2016 que a China não tem títulos históricos nas áreas da linha dos nove traços, sem decidir soberania.",
+    "interesses": [
+     {
+      "texto": "Ver sua decisão reconhecida e aplicada, o que a China rejeita.",
+      "tipo": "inferencia",
+      "citacoes": [
+       {
+        "ref": "T3",
+        "citacao": "The ruling was rejected by both the PRC and ROC."
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "a4",
+    "nome": "Vietnã e outros reivindicantes",
+    "tipo": "estado",
+    "iso3": "VNM",
+    "papel": "Reivindicam ilhas e áreas; o Vietnã ocupa o maior número de feições nos Spratly e contesta a linha chinesa.",
+    "interesses": [
+     {
+      "texto": "Preservar ocupação das ilhas e frear a expansão chinesa na região.",
+      "tipo": "inferencia",
+      "citacoes": [
+       {
+        "ref": "T7",
+        "citacao": "Vietnam occupies the greatest number of features and Taiwan occupies the largest, Taiping Island."
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "forcas": [
+   {
+    "id": "f1",
+    "nome": "Militarização e construção de ilhas",
+    "descricao": "A China expandiu ilhas artificiais e equipamento militar, superando a construção dos demais entre 2014 e 2016.",
+    "por_que_importa": "Altera a distribuição de presença física e capacidade de controle na área disputada.",
+    "tendencia": "sobe",
+    "nivel": "estado",
+    "impacto": "alta",
+    "incerteza": "baixa"
+   },
+   {
+    "id": "f2",
+    "nome": "Arbitragem de 2016 e rejeição chinesa",
+    "descricao": "A decisão invalidou a linha dos nove traços, mas foi rejeitada por China e Taiwan.",
+    "por_que_importa": "Define o marco jurídico invocado pelas Filipinas e o ponto de atrito diplomático.",
+    "tendencia": "estavel",
+    "nivel": "sistema",
+    "impacto": "moderada",
+    "incerteza": "baixa"
+   },
+   {
+    "id": "f3",
+    "nome": "Patrulhas e retórica de confronto",
+    "descricao": "A China anuncia patrulhas navais e aéreas em Scarborough como resposta a provocações.",
+    "por_que_importa": "Aumenta risco de incidente e testa a capacidade de resposta das Filipinas.",
+    "tendencia": "oscila",
+    "nivel": "estado",
+    "impacto": "alta",
+    "incerteza": "moderada"
+   },
+   {
+    "id": "f4",
+    "nome": "Apoio de terceiros e operações de liberdade de navegação",
+    "descricao": "EUA, França e Reino Unido realizam operações de liberdade de navegação desde 2015.",
+    "por_que_importa": "Pode dar cobertura às Filipinas ou escalar a disputa com atores externos.",
+    "tendencia": "estavel",
+    "nivel": "sistema",
+    "impacto": "moderada",
+    "incerteza": "alta"
+   },
+   {
+    "id": "f5",
+    "nome": "Ocupação desigual de ilhas e reivindicações múltiplas",
+    "descricao": "O Vietnã ocupa 48 feições, as Filipinas 8, a China 8 até 2015; há reivindicações cruzadas de várias partes.",
+    "por_que_importa": "Cria competição por presença e alianças entre reivindicantes.",
+    "tendencia": "estavel",
+    "nivel": "sistema",
+    "impacto": "moderada",
+    "incerteza": "moderada"
+   }
+  ],
+  "influencias": [
+   {
+    "de": "f1",
+    "para": "f3",
+    "sentido": "reforca",
+    "forca": "forte",
+    "como": "Mais infraestrutura militar sustenta patrulhas mais frequentes e maior capacidade de resposta."
+   },
+   {
+    "de": "f2",
+    "para": "f3",
+    "sentido": "reforca",
+    "forca": "fraca",
+    "como": "A rejeição da sentença deixa as Filipinas dependentes de pressão e de presença para fazer valer o direito."
+   },
+   {
+    "de": "f4",
+    "para": "f3",
+    "sentido": "freia",
+    "forca": "media",
+    "como": "Operações de terceiros e apoio externo podem dissuadir uso da força e elevar o custo de provocações."
+   },
+   {
+    "de": "f5",
+    "para": "f2",
+    "sentido": "reforca",
+    "forca": "fraca",
+    "como": "Múltiplas reivindicações aumentam a demanda por regras e decisões jurídicas na região."
+   }
+  ],
+  "incertezas": [
+   {
+    "id": "i1",
+    "nome": "Escalada de incidentes",
+    "pergunta": "A disputa China-Filipinas permanece em patrulhas e retórica ou escala para confronto direto e colisões?",
+    "polos": [
+     "Confronto direto e incidentes armados",
+     "Patrulhas frequentes sem confronto armado"
+    ],
+    "por_que": {
+     "texto": "O dossiê mostra patrulhas e retórica, mas não permite prever se haverá colisão.",
+     "tipo": "hipotese",
+     "citacoes": [
+      {
+       "ref": "T3",
+       "citacao": "China's actions in the South China Sea have been criticized as part of its \"salami slicing\"/\"cabbage wrapping\" strategies."
+      }
+     ]
+    },
+    "forcas": [
+     "f3",
+     "f1"
+    ]
+   },
+   {
+    "id": "i2",
+    "nome": "Presença de atores externos",
+    "pergunta": "Terceiros como EUA e Europa manterão operações de liberdade de navegação e apoio às Filipinas até 2035?",
+    "polos": [
+     "Presença externa crescente e coordenada",
+     "Retração dos atores externos"
+    ],
+    "por_que": {
+     "texto": "O dossiê registra operações desde 2015, mas não fornece dados sobre sua evolução futura.",
+     "tipo": "hipotese",
+     "citacoes": [
+      {
+       "ref": "T3",
+       "citacao": "Since 2015, the United States and other states such as France and the United Kingdom have conducted freedom of navigation operations"
+      }
+     ]
+    },
+    "forcas": [
+     "f4"
+    ]
+   },
+   {
+    "id": "i3",
+    "nome": "Consolidação de obras e ocupação",
+    "pergunta": "A China concluirá novas bases militares e consolidará ocupação das áreas reivindicadas até 2035?",
+    "polos": [
+     "Consolidação completa com novas bases",
+     "Estagnação ou pausa nas obras"
+    ],
+    "por_que": {
+     "texto": "O dossiê só mostra obras até 2023 e notícia recente sobre pista em 2027; o futuro é incerto.",
+     "tipo": "hipotese",
+     "citacoes": [
+      {
+       "ref": "T9",
+       "citacao": "By 2023, China had reclaimed around five square miles with its artificial islands, at least one of which housed military equipment."
+      }
+     ]
+    },
+    "forcas": [
+     "f1",
+     "f5"
+    ]
+   }
+  ],
+  "posicoes": [
+   {
+    "ator": "a1",
+    "incerteza": "i1",
+    "polo": 0,
+    "capacidade": "decisiva",
+    "por_que": "Militariza e patrulha, rejeita arbitragem e define o tom da disputa."
+   },
+   {
+    "ator": "a1",
+    "incerteza": "i3",
+    "polo": 0,
+    "capacidade": "decisiva",
+    "por_que": "Constrói ilhas e bases, tendendo a consolidar ocupação."
+   },
+   {
+    "ator": "a1",
+    "incerteza": "i2",
+    "polo": 1,
+    "capacidade": "influente",
+    "por_que": "Rejeita interferência externa e busca limitar operações de terceiros."
+   },
+   {
+    "ator": "a2",
+    "incerteza": "i1",
+    "polo": 1,
+    "capacidade": "limitada",
+    "por_que": "Depende de apoio externo e evita confronto direto pela assimetria."
+   },
+   {
+    "ator": "a2",
+    "incerteza": "i2",
+    "polo": 0,
+    "capacidade": "influente",
+    "por_que": "Busca apoio dos EUA e de terceiros para equilibrar a China."
+   },
+   {
+    "ator": "a3",
+    "incerteza": "i2",
+    "polo": 0,
+    "capacidade": "limitada",
+    "por_que": "Sua decisão depende de terceiros fazerem valer o direito."
+   }
+  ]
+ },
+ "cenarios": {
+  "premissas_comuns": [
+   {
+    "texto": "As Filipinas iniciaram arbitragem contra a China em 2013 sobre questões no mar do Sul da China.",
+    "tipo": "fato",
+    "citacoes": [
+     {
+      "ref": "T1",
+      "citacao": "In 2013, the Philippines initiated an arbitration against China on South China Sea issues"
+     }
+    ]
+   },
+   {
+    "texto": "A China rejeitou a decisão arbitral de 2016.",
+    "tipo": "fato",
+    "citacoes": [
+     {
+      "ref": "T3",
+      "citacao": "The ruling was rejected by both the PRC and ROC."
+     }
+    ]
+   },
+   {
+    "texto": "Até 2015, a China tinha 8 postos, as Filipinas 8 e o Vietnã 48 nas ilhas disputadas.",
+    "tipo": "fato",
+    "citacoes": [
+     {
+      "ref": "T7",
+      "citacao": "By 2015, the PRC had established 8 outposts, Malaysia 5, the Philippines 8, Taiwan 1, and Vietnam 48."
+     }
+    ]
+   }
+  ],
+  "sinais": [
+   {
+    "id": "s1",
+    "sinal": "China conclui pista de pouso em Antelope Reef e instala equipamentos militares.",
+    "forca": null,
+    "favorece": [
+     "A",
+     "C"
+    ],
+    "enfraquece": [
+     "B"
+    ],
+    "leitura": "Indica consolidação de infraestrutura militar, reforçando continuidade ou ruptura.",
+    "onde_acompanhar": "Imagens de satélite e declarações do comando sul chinês.",
+    "quando": "até dezembro de 2027",
+    "nao_ocorreu": "Não houver evidência de pista concluída até o fim de 2028."
+   },
+   {
+    "id": "s2",
+    "sinal": "EUA e aliados realizam nova operação de liberdade de navegação perto de Scarborough.",
+    "forca": null,
+    "favorece": [
+     "A"
+    ],
+    "enfraquece": [
+     "B",
+     "C"
+    ],
+    "leitura": "Sinal de presença externa crescente, sustentando a continuidade sem confronto.",
+    "onde_acompanhar": "Comunicados do Comando Indo-Pacífico dos EUA e imprensa regional.",
+    "quando": "até junho de 2028",
+    "nao_ocorreu": "Não houver FONOP com aliados até essa data."
+   },
+   {
+    "id": "s3",
+    "sinal": "Filipinas e China assinam código de conduta que pausa novas construções em áreas disputadas.",
+    "forca": null,
+    "favorece": [
+     "B"
+    ],
+    "enfraquece": [
+     "A",
+     "C"
+    ],
+    "leitura": "Acordo muda as regras de gestão da disputa, favorecendo transformação.",
+    "onde_acompanhar": "Anúncios dos governos filipino e chinês e comunicados da ASEAN.",
+    "quando": "até junho de 2029",
+    "nao_ocorreu": "Não houver acordo assinado até o fim de 2029."
+   },
+   {
+    "id": "s4",
+    "sinal": "Colisão com mortos entre navios da guarda costeira chinesa e da marinha filipina.",
+    "forca": null,
+    "favorece": [
+     "C"
+    ],
+    "enfraquece": [
+     "A",
+     "B"
+    ],
+    "leitura": "Incidente armado grave marca ruptura da trajetória de patrulhas sem confronto.",
+    "onde_acompanhar": "Boletins de ocorrência militar e cobertura de agências internacionais.",
+    "quando": "até dezembro de 2028",
+    "nao_ocorreu": "Não houver colisão com mortos até o fim de 2029."
+   }
+  ],
+  "cenarios": [
+   {
+    "papel": "A",
+    "nome": "Militarização contida",
+    "ideia": "China consolida presença e obras; Filipinas contestam juridicamente e com apoio externo, sem confronto armado.",
+    "narrativa": "As tendências atuais seguem: a China conclui novas bases e pistas, amplia patrulhas em torno de Scarborough. As Filipinas respondem com protestos, alianças com EUA e aliados, e mantêm a decisão arbitral de 2016 como bandeira. Os EUA e outros realizam FONOP regularmente; incidentes de baixa intensidade ocorrem, mas não escalam para tiros. A disputa permanece em retórica e fricções navais limitadas. Até 2035, a presença chinesa consolida-se, mas sem guerra.",
+    "premissas": [
+     {
+      "texto": "A China continuará a consolidar presença militar e obras nas áreas reivindicadas, usando a construção como fato consumado.",
+      "tipo": "hipotese",
+      "citacoes": [
+       {
+        "ref": "T9",
+        "citacao": "By 2023, China had reclaimed around five square miles with its artificial islands, at least one of which housed military equipment."
+       }
+      ]
+     },
+     {
+      "texto": "As Filipinas seguirão usando a decisão arbitral de 2016 e alianças externas para contestar a China.",
+      "tipo": "inferencia",
+      "citacoes": [
+       {
+        "ref": "T11",
+        "citacao": "In 2016, the Philippines won the case, and the international court effectively invalidated the dash line."
+       }
+      ]
+     },
+     {
+      "texto": "Os EUA e outros manterão operações de liberdade de navegação como forma de pressão.",
+      "tipo": "hipotese",
+      "citacoes": [
+       {
+        "ref": "T3",
+        "citacao": "Since 2015, the United States and other states such as France and the United Kingdom have conducted freedom of navigation operations"
+       }
+      ]
+     }
+    ],
+    "premissa_chave": {
+     "texto": "A China mantém capacidade e vontade de continuar obras e patrulhas sem confronto armado direto.",
+     "se_cair": "Se um confronto armado eclodir, o cenário perde a característica de continuidade e vira ruptura."
+    },
+    "linha_do_tempo": [
+     {
+      "ano": 2027,
+      "texto": "China conclui pista de pouso em Antelope Reef e intensifica patrulhas em Scarborough.",
+      "tipo": "hipotese"
+     },
+     {
+      "ano": 2029,
+      "texto": "EUA realizam FONOP ampliada com aliados; Filipinas reafirmam decisão arbitral.",
+      "tipo": "hipotese"
+     },
+     {
+      "ano": 2032,
+      "texto": "China estabelece nova base em área disputada, sem confronto direto.",
+      "tipo": "hipotese"
+     },
+     {
+      "ano": 2035,
+      "texto": "Consolidação chinesa é aceita de fato, mas disputa jurídica permanece.",
+      "tipo": "inferencia"
+     }
+    ],
+    "sinais": [
+     "s1",
+     "s2"
+    ],
+    "implicacoes": [
+     {
+      "texto": "Aumento do poder de barganha chinês na região e pressão sobre outras reivindicações.",
+      "tipo": "inferencia",
+      "atores": [
+       "a1"
+      ]
+     },
+     {
+      "texto": "Filipinas dependem mais de garantias externas, aumentando tensão entre China e EUA.",
+      "tipo": "hipotese",
+      "atores": [
+       "a2"
+      ]
+     },
+     {
+      "texto": "Atividade pesqueira e de recursos torna-se fonte de fricção contínua.",
+      "tipo": "hipotese",
+      "atores": [
+       "a2"
+      ]
+     }
+    ],
+    "evidencias_a_favor": [
+     {
+      "texto": "China já expandiu construção de 2014 a 2016 e mantinha equipamentos militares até 2023.",
+      "tipo": "fato",
+      "citacoes": [
+       {
+        "ref": "T9",
+        "citacao": "from 2014 to 2016 China's construction activity outpaced them"
+       },
+       {
+        "ref": "T9",
+        "citacao": "By 2023, China had reclaimed around five square miles with its artificial islands, at least one of which housed military equipment."
+       }
+      ]
+     },
+     {
+      "texto": "Desde 2015, EUA e outros estados têm realizado operações de liberdade de navegação.",
+      "tipo": "fato",
+      "citacoes": [
+       {
+        "ref": "T3",
+        "citacao": "Since 2015, the United States and other states such as France and the United Kingdom have conducted freedom of navigation operations"
+       }
+      ]
+     },
+     {
+      "texto": "A China rejeitou a decisão arbitral, indicando intenção de não ceder por via jurídica.",
+      "tipo": "fato",
+      "citacoes": [
+       {
+        "ref": "T3",
+        "citacao": "The ruling was rejected by both the PRC and ROC."
+       }
+      ]
+     }
+    ],
+    "evidencias_contra": [
+     {
+      "texto": "Confrontos anteriores como o de Johnson Reef mostram que atritos podem escalar para ocupação.",
+      "tipo": "fato",
+      "citacoes": [
+       {
+        "ref": "T8",
+        "citacao": "The two states clashed near the Johnson Reef, and after the clash, China occupied the Johnson Reef."
+       }
+      ]
+     },
+     {
+      "texto": "A decisão arbitral rejeitada pela China deixa a disputa sem foro aceito, aumentando risco de confronto.",
+      "tipo": "inferencia",
+      "citacoes": [
+       {
+        "ref": "T3",
+        "citacao": "The ruling was rejected by both the PRC and ROC."
+       }
+      ]
+     }
+    ],
+    "gatilhos": [
+     "Colisão com mortos entre patrulhas",
+     "Acidente aéreo envolvendo caças",
+     "Declaração oficial filipina de rompimento de diálogo"
+    ],
+    "posicao": {
+     "i1": 1,
+     "i2": 0,
+     "i3": 0
+    },
+    "direcao_das_forcas": {},
+    "plausibilidade": {
+     "nivel": "moderada a alta",
+     "justificativa": "Coerente com a tendência de construção e patrulhas documentada, mas dependente de ausência de incidente grave."
+    },
+    "confianca": {
+     "nivel": "baixa",
+     "justificativa": "Baseada em fonte enciclopédica e notícias recentes, sem documentos oficiais ou série temporal."
+    }
+   },
+   {
+    "papel": "B",
+    "nome": "Código de conduta regional",
+    "ideia": "China e Filipinas criam regras que limitam obras e patrulhas, reduzindo presença externa e evitando confronto.",
+    "narrativa": "Uma mudança estrutural nas regras do jogo ocorre sem quebra abrupta: China e Filipinas, com mediação da ASEAN e interesses econômicos, negociam um código de conduta vinculante. Pequim aceita pausar novas construções em áreas disputadas em troca de reconhecimento de canais bilaterais; Manila reduz pedidos de patrulhas estrangeiras e prioriza exploração conjunta. A presença de atores externos diminui, e a disputa passa a ser administrada por comitês técnicos e diplomáticos. A linha dos nove traços não é resolvida, mas a gestão do conflito muda de fato.",
+    "premissas": [
+     {
+      "texto": "China e Filipinas aceitam um mecanismo regional para congelar construções e regular patrulhas.",
+      "tipo": "hipotese"
+     },
+     {
+      "texto": "ASEAN atua como mediadora e os EUA reduzem FONOP para não atrapalhar o acordo.",
+      "tipo": "hipotese"
+     },
+     {
+      "texto": "A decisão arbitral permanece como pano de fundo, mas as partes priorizam ganhos econômicos conjuntos.",
+      "tipo": "hipotese"
+     }
+    ],
+    "premissa_chave": {
+     "texto": "A China aceita limitar sua consolidação militar em troca de estabilidade regional e ganhos diplomáticos.",
+     "se_cair": "Se a China voltar a construir ou expandir, o cenário de transformação desmorona e volta à continuidade ou ruptura."
+    },
+    "linha_do_tempo": [
+     {
+      "ano": 2028,
+      "texto": "Filipinas e China iniciam consultas sobre código de conduta; ASEAN endossa.",
+      "tipo": "hipotese"
+     },
+     {
+      "ano": 2030,
+      "texto": "Assinatura de acordo que pausa novas construções e cria linha de comunicação.",
+      "tipo": "hipotese"
+     },
+     {
+      "ano": 2033,
+      "texto": "EUA e aliados reduzem FONOP; mecanismo bilateral funciona.",
+      "tipo": "hipotese"
+     },
+     {
+      "ano": 2035,
+      "texto": "Disputa permanece, mas gerenciada; obras congeladas desde 2030.",
+      "tipo": "hipotese"
+     }
+    ],
+    "sinais": [
+     "s3"
+    ],
+    "implicacoes": [
+     {
+      "texto": "Redução de incidentes e espaço para cooperação em recursos.",
+      "tipo": "hipotese",
+      "atores": [
+       "a1",
+       "a2"
+      ]
+     },
+     {
+      "texto": "Filipinas ganham tempo, mas perdem apoio externo de segurança.",
+      "tipo": "inferencia",
+      "atores": [
+       "a2"
+      ]
+     },
+     {
+      "texto": "China melhora imagem regional e isola Taiwan nas disputas.",
+      "tipo": "hipotese",
+      "atores": [
+       "a1"
+      ]
+     }
+    ],
+    "evidencias_a_favor": [
+     {
+      "texto": "A decisão arbitral de 2016 já forneceu base jurídica para as Filipinas; um acordo pode complementar.",
+      "tipo": "fato",
+      "citacoes": [
+       {
+        "ref": "T11",
+        "citacao": "In 2016, the Philippines won the case, and the international court effectively invalidated the dash line."
+       }
+      ]
+     },
+     {
+      "texto": "A China rejeitou a arbitragem, preferindo canais bilaterais, o que um código de conduta atenderia.",
+      "tipo": "inferencia",
+      "citacoes": [
+       {
+        "ref": "T3",
+        "citacao": "The ruling was rejected by both the PRC and ROC."
+       }
+      ]
+     },
+     {
+      "texto": "Desde 2015, EUA e outros fazem FONOP; sua redução é condição para acordo.",
+      "tipo": "fato",
+      "citacoes": [
+       {
+        "ref": "T3",
+        "citacao": "Since 2015, the United States and other states such as France and the United Kingdom have conducted freedom of navigation operations"
+       }
+      ]
+     }
+    ],
+    "evidencias_contra": [
+     {
+      "texto": "China rejeitou decisão arbitral, sugerindo resistência a restrições impostas.",
+      "tipo": "fato",
+      "citacoes": [
+       {
+        "ref": "T3",
+        "citacao": "The ruling was rejected by both the PRC and ROC."
+       }
+      ]
+     },
+     {
+      "texto": "China continuou construção até 2023, mostrando preferência por fatos consumados.",
+      "tipo": "fato",
+      "citacoes": [
+       {
+        "ref": "T9",
+        "citacao": "By 2023, China had reclaimed around five square miles with its artificial islands, at least one of which housed military equipment."
+       }
+      ]
+     }
+    ],
+    "gatilhos": [
+     "Declaração chinesa de aceitar negociação de código de conduta",
+     "ASEAN propõe mediação formal",
+     "EUA suspendem FONOP temporariamente"
+    ],
+    "posicao": {
+     "i1": 1,
+     "i2": 1,
+     "i3": 1
+    },
+    "direcao_das_forcas": {},
+    "plausibilidade": {
+     "nivel": "baixa a moderada",
+     "justificativa": "Mudança estrutural exige alteração da estratégia chinesa, menos provável, mas possível com incentivos econômicos e diplomáticos."
+    },
+    "confianca": {
+     "nivel": "baixa",
+     "justificativa": "Falta evidência no dossiê sobre disposição real para negociar; base principal é lógica institucionalista."
+    }
+   },
+   {
+    "papel": "C",
+    "nome": "Confronto armado limitado",
+    "ideia": "Um confronto armado direto entre China e Filipinas leva a retração externa e consolidação chinesa rápida.",
+    "narrativa": "Um incidente grave, como colisão com mortos ou tiros entre patrulhas, ocorre em Scarborough ou em recife disputado. Após o choque, a China usa superioridade militar para impor controle na área, enquanto as Filipinas apelam por intervenção externa. Temendo escalada, EUA e aliados reduzem presença. A China aproveita o vácuo para consolidar novas bases e declarar zona de identificação aérea. A disputa sai do padrão de retórica e entra em conflito armado intermitente, sem guerra total.",
+    "premissas": [
+     {
+      "texto": "Ocorre um confronto armado direto com mortos entre forças chinesas e filipinas.",
+      "tipo": "hipotese"
+     },
+     {
+      "texto": "A China explora o incidente para impor controle e consolidação rápida.",
+      "tipo": "hipotese"
+     },
+     {
+      "texto": "Os EUA e aliados recuam para evitar guerra maior, deixando Filipinas com apoio limitado.",
+      "tipo": "hipotese"
+     }
+    ],
+    "premissa_chave": {
+     "texto": "Um incidente armado grave desencadeia escalada que não é contida por canais diplomáticos.",
+     "se_cair": "Se o incidente for contido rapidamente, o cenário de ruptura vira continuidade ou transformação."
+    },
+    "linha_do_tempo": [
+     {
+      "ano": 2028,
+      "texto": "Colisão com mortos entre guarda costeira chinesa e marinha filipina.",
+      "tipo": "hipotese"
+     },
+     {
+      "ano": 2029,
+      "texto": "China ocupa ou fortalece posição no local; EUA suspendem FONOP.",
+      "tipo": "hipotese"
+     },
+     {
+      "ano": 2031,
+      "texto": "Filipinas declaram zona econômica exclusiva ampliada; China responde com patrulhas armadas.",
+      "tipo": "hipotese"
+     },
+     {
+      "ano": 2034,
+      "texto": "Acordo de cessar-fogo frágil, mas China mantém ganhos territoriais.",
+      "tipo": "hipotese"
+     }
+    ],
+    "sinais": [
+     "s4"
+    ],
+    "implicacoes": [
+     {
+      "texto": "Aumento do risco de escalada militar regional e possível envolvimento de terceiros.",
+      "tipo": "hipotese",
+      "atores": [
+       "a1",
+       "a2"
+      ]
+     },
+     {
+      "texto": "Filipinas ficam isoladas e dependentes de ajuda humanitária.",
+      "tipo": "hipotese",
+      "atores": [
+       "a2"
+      ]
+     },
+     {
+      "texto": "China consolida presença militar e estabelece precedente para outras disputas.",
+      "tipo": "inferencia",
+      "atores": [
+       "a1"
+      ]
+     }
+    ],
+    "evidencias_a_favor": [
+     {
+      "texto": "Histórico de confronto em Johnson Reef mostra que atritos podem levar a ocupação chinesa.",
+      "tipo": "fato",
+      "citacoes": [
+       {
+        "ref": "T8",
+        "citacao": "The two states clashed near the Johnson Reef, and after the clash, China occupied the Johnson Reef."
+       }
+      ]
+     },
+     {
+      "texto": "China já tem equipamentos militares em ilhas artificiais, indicando capacidade para ação armada.",
+      "tipo": "fato",
+      "citacoes": [
+       {
+        "ref": "T9",
+        "citacao": "By 2023, China had reclaimed around five square miles with its artificial islands, at least one of which housed military equipment."
+       }
+      ]
+     },
+     {
+      "texto": "A China rejeitou a decisão arbitral, fechando via jurídica e aumentando risco de resolução por força.",
+      "tipo": "fato",
+      "citacoes": [
+       {
+        "ref": "T3",
+        "citacao": "The ruling was rejected by both the PRC and ROC."
+       }
+      ]
+     }
+    ],
+    "evidencias_contra": [
+     {
+      "texto": "Desde 2015, EUA e outros realizam FONOP, o que pode dissuadir confronto direto.",
+      "tipo": "fato",
+      "citacoes": [
+       {
+        "ref": "T3",
+        "citacao": "Since 2015, the United States and other states such as France and the United Kingdom have conducted freedom of navigation operations"
+       }
+      ]
+     },
+     {
+      "texto": "As Filipinas venceram na arbitragem, o que dá base para contenção diplomática e evita necessidade de força.",
+      "tipo": "fato",
+      "citacoes": [
+       {
+        "ref": "T11",
+        "citacao": "In 2016, the Philippines won the case, and the international court effectively invalidated the dash line."
+       }
+      ]
+     }
+    ],
+    "gatilhos": [
+     "Tiroteio entre patrulhas",
+     "Ataque a embarcação de pesca com mortos",
+     "Declaração de zona de exclusão aérea por China"
+    ],
+    "posicao": {
+     "i1": 0,
+     "i2": 1,
+     "i3": 0
+    },
+    "direcao_das_forcas": {},
+    "plausibilidade": {
+     "nivel": "baixa a moderada",
+     "justificativa": "Ruptura é menos provável, mas histórico de confrontos e militarização chinesa sugerem risco real."
+    },
+    "confianca": {
+     "nivel": "baixa",
+     "justificativa": "Baseada em poucos eventos datados e fonte única; hipóteses de escalada não têm confirmação documental."
+    }
+   }
+  ],
+  "relacoes": [
+   {
+    "de": "a1",
+    "para": "a2",
+    "tipo": "conflito",
+    "tema": "seguranca",
+    "hoje": {
+     "texto": "A China rejeitou a decisão arbitral de 2016 que favorecia as Filipinas.",
+     "tipo": "fato",
+     "citacoes": [
+      {
+       "ref": "T3",
+       "citacao": "The ruling was rejected by both the PRC and ROC."
+      }
+     ]
+    },
+    "mecanismo": "China usa patrulhas e obras para pressionar; Filipinas usa direito internacional e apoio externo.",
+    "cenarios": {
+     "A": {
+      "mudanca": "mantida",
+      "tipo": null,
+      "texto": "Conflito permanece em baixa intensidade, sem confronto armado."
+     },
+     "B": {
+      "mudanca": "transformada",
+      "tipo": "cooperacao",
+      "texto": "Conflito vira gestão técnica e negociação."
+     },
+     "C": {
+      "mudanca": "reforcada",
+      "tipo": null,
+      "texto": "Confronto armado direto intensifica o conflito."
+     }
+    }
+   },
+   {
+    "de": "a1",
+    "para": "a4",
+    "tipo": "competicao",
+    "tema": "seguranca",
+    "hoje": {
+     "texto": "O Vietnã ocupa o maior número de feições nos Spratly, com 48, contra 8 da China.",
+     "tipo": "fato",
+     "citacoes": [
+      {
+       "ref": "T7",
+       "citacao": "By 2015, the PRC had established 8 outposts, Malaysia 5, the Philippines 8, Taiwan 1, and Vietnam 48."
+      }
+     ]
+    },
+    "mecanismo": "China e Vietnã disputam soberania; a construção chinesa também pressiona o Vietnã.",
+    "cenarios": {
+     "A": {
+      "mudanca": "mantida",
+      "tipo": null,
+      "texto": "Competição segue sem mudança estrutural."
+     },
+     "B": {
+      "mudanca": "enfraquecida",
+      "tipo": null,
+      "texto": "Acordo regional reduz atritos entre China e Vietnã."
+     },
+     "C": {
+      "mudanca": "reforcada",
+      "tipo": null,
+      "texto": "Confronto com Filipinas pode levar China a pressionar Vietnã."
+     }
+    }
+   },
+   {
+    "de": "a2",
+    "para": "a4",
+    "tipo": "competicao",
+    "tema": "diplomacia",
+    "hoje": {
+     "texto": "Filipinas e Vietnã reivindicam feições nos Spratly; Vietnã ocupa 48.",
+     "tipo": "fato",
+     "citacoes": [
+      {
+       "ref": "T7",
+       "citacao": "Brunei, Malaysia, and the Philippines also claim some of the features"
+      },
+      {
+       "ref": "T7",
+       "citacao": "Vietnam occupies the greatest number of features"
+      }
+     ]
+    },
+    "mecanismo": "Ambos contestam a linha chinesa, mas disputam entre si algumas ilhas.",
+    "cenarios": {
+     "A": {
+      "mudanca": "mantida",
+      "tipo": null,
+      "texto": "Competição entre Manila e Hanói segue estável."
+     },
+     "B": {
+      "mudanca": "transformada",
+      "tipo": "cooperacao",
+      "texto": "Acordo regional pode aproximá-los contra a China."
+     },
+     "C": {
+      "mudanca": "enfraquecida",
+      "tipo": null,
+      "texto": "Confronto com China leva Vietnã a evitar alinhamento com Filipinas."
+     }
+    }
+   },
+   {
+    "de": "a2",
+    "para": "a3",
+    "tipo": "influencia",
+    "tema": "instituicoes",
+    "hoje": {
+     "texto": "As Filipinas iniciaram arbitragem contra a China em 2013.",
+     "tipo": "fato",
+     "citacoes": [
+      {
+       "ref": "T1",
+       "citacao": "In 2013, the Philippines initiated an arbitration against China on South China Sea issues"
+      }
+     ]
+    },
+    "mecanismo": "Filipinas buscam legitimidade na decisão para pressionar China, mas China rejeita.",
+    "cenarios": {
+     "A": {
+      "mudanca": "mantida",
+      "tipo": null,
+      "texto": "Decisão segue como bandeira jurídica filipina."
+     },
+     "B": {
+      "mudanca": "reforcada",
+      "tipo": null,
+      "texto": "Decisão complementa acordo de conduta."
+     },
+     "C": {
+      "mudanca": "enfraquecida",
+      "tipo": null,
+      "texto": "Confronto armado reduz relevância da via jurídica."
+     }
+    }
+   }
+  ],
+  "leituras_teoricas": [
+   {
+    "teoria": "realismo",
+    "leitura": "O realismo vê a China buscando hegemonia regional e segurança de rotas, usando poder militar e fatos consumados. As Filipinas, Estado mais fraco, dependem de equilíbrio externo com os EUA. A continuidade de pressão chinesa é o caminho natural, com risco de confronto.",
+    "incertezas": [
+     "i1",
+     "i3"
+    ],
+    "cenario": "A",
+    "deixa_de_fora": "Não explica como instituições ou normas poderiam alterar o cálculo de poder."
+   },
+   {
+    "teoria": "institucionalismo",
+    "leitura": "O institucionalismo liberal destaca a arbitragem de 2016, a UNCLOS e possíveis códigos de conduta. A disputa poderia ser gerenciada por regras e ganhos conjuntos, reduzindo incerteza. O cenário natural é a transformação por acordo regional.",
+    "incertezas": [
+     "i2",
+     "i3"
+    ],
+    "cenario": "B",
+    "deixa_de_fora": "Subestima a disposição chinesa de ignorar regras quando afetam interesses vitais."
+   },
+   {
+    "teoria": "construtivismo",
+    "leitura": "O construtivismo foca em identidades e normas: a China constrói narrativa de soberania histórica; as Filipinas se apresentam como vítima do direito internacional. Mudanças na percepção de legitimidade podem alterar o conflito sem mudança material.",
+    "incertezas": [
+     "i1",
+     "i2"
+    ],
+    "cenario": null,
+    "deixa_de_fora": "Não capta plenamente a assimetria militar e os incentivos materiais."
+   }
+  ],
+  "precedentes": [
+   {
+    "caso": "Arbitragem do mar do Sul da China",
+    "ano": 2013,
+    "o_que_houve": {
+     "texto": "As Filipinas iniciaram arbitragem contra a China sobre questões do mar do Sul da China.",
+     "tipo": "fato",
+     "citacoes": [
+      {
+       "ref": "T1",
+       "citacao": "In 2013, the Philippines initiated an arbitration against China on South China Sea issues"
+      }
+     ]
+    },
+    "semelhancas": "Filipinas buscaram via jurídica para contestar a linha dos nove traços.",
+    "diferencas": "Não houve confronto armado; foi ação unilateral, não acordo bilateral.",
+    "cenarios": [
+     "B"
+    ]
+   },
+   {
+    "caso": "Decisão do tribunal arbitral",
+    "ano": 2016,
+    "o_que_houve": {
+     "texto": "O tribunal arbitral concluiu que a China não tem títulos históricos na área dos nove traços.",
+     "tipo": "fato",
+     "citacoes": [
+      {
+       "ref": "T11",
+       "citacao": "In 2016, the Philippines won the case, and the international court effectively invalidated the dash line."
+      }
+     ]
+    },
+    "semelhancas": "Resultado favorável às Filipinas e rejeitado pela China.",
+    "diferencas": "A decisão não determinou soberania de ilhas e não teve mecanismo de enforcement.",
+    "cenarios": [
+     "B"
+    ]
+   }
+  ],
+  "opcoes": [
+   {
+    "nome": "Militarizar feições ocupadas",
+    "descricao": "Aumentar presença militar e obras nas ilhas ocupadas pelas Filipinas, incluindo pistas e radares.",
+    "quem": "a2",
+    "cenarios": {
+     "A": {
+      "resultado": "ajuste",
+      "por_que": "China tem superioridade e pode responder com bloqueio; precisa de garantia externa."
+     },
+     "B": {
+      "resultado": "falha",
+      "por_que": "Acordo de pausa impede novas obras e gera isolamento diplomático."
+     },
+     "C": {
+      "resultado": "falha",
+      "por_que": "Confronto direto expõe desvantagem militar e pode levar a perdas territoriais."
+     }
+    }
+   },
+   {
+    "nome": "Aprofundar aliança com EUA",
+    "descricao": "Assinar acordo de defesa permitindo presença militar americana em bases filipinas e patrulhas conjuntas.",
+    "quem": "a2",
+    "cenarios": {
+     "A": {
+      "resultado": "ajuste",
+      "por_que": "China pode retaliar economicamente; necessário equilíbrio para não escalar."
+     },
+     "B": {
+      "resultado": "falha",
+      "por_que": "Presença externa crescente contraria acordo regional e pode rompê-lo."
+     },
+     "C": {
+      "resultado": "ajuste",
+      "por_que": "Apoio pode vir tarde e limitado; precisa de defesa própria."
+     }
+    }
+   },
+   {
+    "nome": "Negociar código de conduta bilateral",
+    "descricao": "Buscar acordo direto com China para suspender obras e patrulhas em áreas disputadas, em troca de acesso a recursos.",
+    "quem": "a2",
+    "cenarios": {
+     "A": {
+      "resultado": "ajuste",
+      "por_que": "China pode aceitar parcialmente, mas continuará consolidando; acordo sem enforcement é frágil."
+     },
+     "B": {
+      "resultado": "funciona",
+      "por_que": "É o núcleo do cenário de transformação, com pausa e gestão."
+     },
+     "C": {
+      "resultado": "falha",
+      "por_que": "Confronto armado inviabiliza negociação imediata e posição chinesa endurece."
+     }
+    }
+   },
+   {
+    "nome": "Reabrir litígio internacional",
+    "descricao": "Levar novas ações da China ao tribunal internacional, buscando sanções ou medidas provisórias.",
+    "quem": "a2",
+    "cenarios": {
+     "A": {
+      "resultado": "ajuste",
+      "por_que": "Gera pressão diplomática, mas China rejeita e não muda comportamento."
+     },
+     "B": {
+      "resultado": "ajuste",
+      "por_que": "Reforça argumento jurídico, mas pode minar acordo bilateral."
+     },
+     "C": {
+      "resultado": "falha",
+      "por_que": "Em conflito, tribunais têm pouca eficácia e não impedem ações militares."
+     }
+    }
+   }
+  ],
+  "curinga": {
+   "evento": "China renuncia formalmente à linha dos nove traços após mudança de liderança.",
+   "como": "Novo líder prioriza reforma econômica e integração regional, desmontando argumento histórico.",
+   "primeiro_sinal": "Remoção de mapas e discursos oficiais sobre os nove traços.",
+   "o_que_mudaria": "Eliminaria a base central da disputa e abriria caminho para delimitação bilateral."
+  },
+  "limitacoes": [
+   "Evidência fina: poucos trechos relevantes e predominantemente de fonte enciclopédica (Wikipedia), sem documentos oficiais das partes.",
+   "Sem eventos datados recentes no dossiê além de notícias da última semana, que são apenas títulos e lides; inferências sobre tendências são frágeis.",
+   "Faltam dados sobre capacidades atuais das Filipinas, posições oficiais de China e ASEAN, e sobre negociações bilaterais.",
+   "Não se pode afirmar intenções dos atores; muitos cenários dependem de hipóteses não confirmadas."
+  ]
+ }
+}

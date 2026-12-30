@@ -14,14 +14,14 @@ import { useResultado } from "../investigacao/contexto";
 import { contextoDoCaso, montarDiagnostico } from "../investigacao/estrutura";
 import { LinkCenario } from "./LinkCenario";
 import { AfirmacaoComEvidencia, ConfiancaDaAnalise, VerEvidencia } from "./pecas";
-import { descobertas } from "./prospectiva";
+import { descobertas, DO_CENARIO } from "./prospectiva";
 import "./analise.css";
 
 /** `semConversa`: a conversa não está ao lado (celular, tela cheia); os três futuros entram junto da conclusão. */
 export function ParadaEntender({ semConversa = false }: { semConversa?: boolean }) {
   const { r } = useResultado();
   const conclusao = r.conclusaoPrincipal;
-  const achados = descobertas({ situacao: [], implicacoes: montarDiagnostico(r).implicacoes });
+  const achados = descobertas(montarDiagnostico(r).implicacoes);
   const alertas = r.limitacoes.slice(0, 2);
   return (
     <div className="flex flex-col gap-11 sm:gap-12">
@@ -80,8 +80,7 @@ export function ParadaEntender({ semConversa = false }: { semConversa?: boolean 
   );
 }
 
-/** O motor escreve um efeito por futuro como "Cenário A: …": a letra vira a marca do cenário, e a frase fica limpa. */
-const DO_CENARIO = /^cen[aá]rio ([ABC]):\s*/i;
+/** "Cenário A: …": a letra vira a marca do cenário, e a frase fica limpa. */
 function Achado({ a, mudo }: { a: Afirmacao; mudo: boolean }) {
   const letra = DO_CENARIO.exec(a.texto)?.[1].toUpperCase() as CenarioId | undefined;
   if (!letra) return <AfirmacaoComEvidencia a={a} semTipo={mudo} emLinha />;
@@ -99,7 +98,7 @@ function Achado({ a, mudo }: { a: Afirmacao; mudo: boolean }) {
 
 /**
  * Conjuntura e atores (FutuRI Lab): o retrato do presente que o policy brief pede em "Contexto", só com o que a análise
- * já tem: o caso em uma ou duas frases, o que está acontecendo (os fatos do diagnóstico, com a fonte; sem eles, os três
+ * já tem: o caso em uma ou duas frases, o que está acontecendo (o diagnóstico inteiro, com a fonte ou o tipo; sem ele, os três
  * últimos acontecimentos com data) e os atores com mais relações registradas (não "os mais importantes"). Lado a lado
  * quando há largura. O detalhe continua em Fundamentos.
  */
@@ -107,8 +106,8 @@ function ConjunturaEAtores() {
   const { r } = useResultado();
   const contexto = contextoDoCaso(r);
   const fontes = [...new Set(contexto.flatMap((a) => a.evidencias ?? []))];
-  const fatos = r.diagnostico?.situacao.slice(0, 3) ?? [];
-  const recentes = fatos.length ? [] : fatosDaAnalise(r).slice(-3);
+  const situacao = r.diagnostico?.situacao ?? [];
+  const recentes = situacao.length ? [] : fatosDaAnalise(r).slice(-3);
   const atores = atoresCentrais(r, 4);
   const abrirSistema = () => {
     const bloco = document.getElementById("fund-sistema");
@@ -116,7 +115,7 @@ function ConjunturaEAtores() {
     if (det && !det.open) det.open = true;
     rolarAte(bloco);
   };
-  if (!contexto.length && !fatos.length && !recentes.length && !atores.length) return null;
+  if (!contexto.length && !situacao.length && !recentes.length && !atores.length) return null;
   return (
     <section aria-labelledby="conjuntura" className="flex flex-col gap-4">
       <TituloDeBloco id="conjuntura" nivel={3}>
@@ -130,11 +129,11 @@ function ConjunturaEAtores() {
       )}
       <div className="@container">
         <div className="grid gap-x-12 gap-y-8 @min-[40rem]:grid-cols-2">
-          {fatos.length > 0 && (
+          {situacao.length > 0 && (
             <div className="flex flex-col gap-3">
               <h4 className="m-0 v3-legenda font-medium text-v3-texto-3">O que está acontecendo</h4>
               <ul aria-label="O que está acontecendo" className="m-0 flex list-none flex-col gap-3.5 p-0">
-                {fatos.map((a) => (
+                {situacao.map((a) => (
                   <li key={a.texto}>
                     <AfirmacaoComEvidencia a={a} semTipo={!!a.evidencias?.length} />
                   </li>

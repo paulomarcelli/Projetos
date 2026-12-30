@@ -17,6 +17,7 @@ import { useChatDaAnalise } from "./chatContexto";
 import { ForcasDoCaso } from "./ForcasDoCaso";
 import { LeiturasTeoricas, Precedentes } from "./LeiturasTeoricas";
 import { AfirmacaoComEvidencia, Expansivel } from "./pecas";
+import { rumosDaForca } from "./prospectiva";
 import { SegundaLeitura, resumoDaSegundaLeitura } from "./SegundaLeitura";
 import { Sinais } from "./Sinais";
 
@@ -170,10 +171,11 @@ export function ParadaFundamentos({ inicial }: { inicial?: BlocoFundamento | nul
   const observados = fatosDaAnalise(r);
 
   const blocos: (Bloco | false)[] = [
-    {
+    // o motor não deixa mais sair análise sem força; as guardadas antes disso (30/12) ainda abrem
+    r.variaveis.length + r.premissas.length > 0 && {
       id: "fatores",
       titulo: "Fatores de mudança",
-      resumo: `${contar(r.variaveis.length, "força", "forças")} e o rumo de cada uma nos três futuros`,
+      resumo: r.variaveis.length ? `${contar(r.variaveis.length, "força", "forças")}${r.variaveis.some((v) => v.estados || rumosDaForca(v)) ? " e o rumo de cada uma nos três futuros" : ""}` : "As premissas que valem para os três futuros",
       conteudo: (
         <div className="flex flex-col gap-9">
           <ForcasDoCaso />

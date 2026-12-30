@@ -3,7 +3,7 @@
  * em qualquer futuro e os que só se acompanham. Cada linha diz para onde a força vai em A, B e C; aberta, conta por que
  * importa, como está hoje e com que outras forças mexe. Os códigos (V1, V2) saíram: o nome já identifica.
  */
-import type { CenarioId, Variavel } from "../../../types/cenario";
+import type { Variavel } from "../../../types/cenario";
 import { NIVEL_DE_ANALISE } from "../../../lib/teorias";
 import type { RelacaoEntreFatores } from "../../../types/investigacao";
 import { useResultado } from "../investigacao/contexto";
@@ -11,6 +11,7 @@ import { useChatDaAnalise } from "./chatContexto";
 import { agruparForcas, influenciasDa, PAPEL } from "./futuros";
 import { VerEvidencia } from "./pecas";
 import { PorFuturo, PorquePorFuturo } from "./PorFuturo";
+import { rumosDaForca } from "./prospectiva";
 
 const FORCA = { fraca: "um pouco", media: "", forte: "muito" } as const;
 const VERBO = { reforca: "reforça", freia: "freia" } as const;
@@ -41,6 +42,7 @@ function Detalhe({ v }: { v: Variavel }) {
   const { focar } = useChatDaAnalise();
   const nome = (id: string) => r.variaveis.find((x) => x.id === id)?.nome ?? id;
   const { saem, chegam } = influenciasDa(v.id, r.relacoesEntreFatores);
+  const rumos = rumosDaForca(v);
   return (
     <div className="flex flex-col gap-4">
       <div className="flex max-w-leitura flex-col items-start gap-1">
@@ -48,7 +50,7 @@ function Detalhe({ v }: { v: Variavel }) {
         <p className="m-0 v3-corpo text-v3-texto">Hoje: {v.estadoAtual.texto}</p>
         {v.estadoAtual.evidencias?.length ? <VerEvidencia evidencias={v.estadoAtual.evidencias} /> : null}
       </div>
-      <PorquePorFuturo textos={v.direcao as Record<CenarioId, string>} />
+      {rumos && <PorquePorFuturo textos={rumos} />}
       {(saem.length > 0 || chegam.length > 0) && (
         <div className="an-influencias">
           <Influencias titulo="Mexe com" nome={nome} itens={saem.map((i) => ({ id: i.para, i }))} />

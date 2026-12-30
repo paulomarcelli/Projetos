@@ -11,7 +11,7 @@
  */
 import type { Afirmacao, Evidencia, Fonte } from "../../../types/fonte";
 import type { Ator } from "../../../types/ator";
-import type { Cenario, CenarioId, IncertezaCritica } from "../../../types/cenario";
+import type { Cenario, CenarioId, IncertezaCritica, Variavel } from "../../../types/cenario";
 import type { Sinal } from "../../../types/evento";
 import type { ResultadoDeInvestigacao } from "../../../types/investigacao";
 import type { Tema } from "../../../types/relacao";
@@ -173,12 +173,25 @@ export function numerosDasFontes(ix: Indices, evidencias: string[] | undefined):
   return saida.sort((a, b) => a.n - b.n);
 }
 
-/** As descobertas da parada Entender: a situação e as implicações do diagnóstico, com o tipo de cada uma. */
-export function descobertas(diag: { situacao: Afirmacao[]; implicacoes: Afirmacao[] }, max = 4): Afirmacao[] {
-  const lista = [...diag.situacao, ...diag.implicacoes];
+/** O motor escreve um efeito por futuro como "Cenário A: …". */
+export const DO_CENARIO = /^cen[aá]rio ([ABC]):\s*/i;
+
+/**
+ * O que a análise diz que muda no futuro, para a parada Entender. Quando cada efeito é de um futuro, entra o primeiro de cada
+ * um: com os quatro primeiros da lista, a análise de verdade (30/12/2026) mostrava três do A, um do B e nenhum do C. Os
+ * outros estão na página do cenário, em cada ator.
+ */
+export function descobertas(implicacoes: Afirmacao[], max = 4): Afirmacao[] {
   const vistos = new Set<string>();
-  return lista.filter((a) => (vistos.has(a.texto) ? false : (vistos.add(a.texto), true))).slice(0, max);
+  const unicas = implicacoes.filter((a) => (vistos.has(a.texto) ? false : (vistos.add(a.texto), true)));
+  const doFuturo = (["A", "B", "C"] as const).flatMap((id) => unicas.find((a) => DO_CENARIO.exec(a.texto)?.[1].toUpperCase() === id) ?? []);
+  return doFuturo.length ? doFuturo : unicas.slice(0, max);
 }
+
+/** O texto que o servidor grava quando a análise não disse o rumo da força no cenário (`SEM_DIRECAO`). */
+const SEM_DIRECAO = "Não descrita neste cenário.";
+/** O rumo da força em cada futuro, ou nada quando a análise não disse o de nenhum. */
+export const rumosDaForca = (v: Variavel): Partial<Record<CenarioId, string>> | undefined => (Object.values(v.direcao).some((t) => t && t !== SEM_DIRECAO) ? v.direcao : undefined);
 
 // ------------------------------------------------------------------ método: o que foi feito nesta investigação
 
@@ -194,6 +207,12 @@ export function achadosDasFontes(r: ResultadoDeInvestigacao) {
   };
 }
 
+/** "5 forças e 3 incertezas críticas."; o que não há não vira zero. */
+export function forcasEIncertezas(r: ResultadoDeInvestigacao) {
+  const partes = [r.variaveis.length && contar(r.variaveis.length, "força", "forças"), r.incertezas.length && contar(r.incertezas.length, "incerteza crítica", "incertezas críticas")];
+  return `${partes.filter(Boolean).join(" e ")}.`;
+}
+
 export function etapasDaInvestigacao(r: ResultadoDeInvestigacao): { titulo: string; curto: string; feito: EstadoNaInvestigacao; oQue: string }[] {
   const curto = ["Pergunta", "Evidências", "Sistema", "Fatores de mudança", "Cenários", "Indicadores"];
   const achados = achadosDasFontes(r);
@@ -201,9 +220,9 @@ export function etapasDaInvestigacao(r: ResultadoDeInvestigacao): { titulo: stri
     `A questão${r.escopo ? `, o recorte (${r.escopo})` : ""} e o horizonte (${r.horizonte.inicio}–${r.horizonte.fim}).`,
     achados.evidencias,
     achados.sistema,
-    `${contar(r.variaveis.length, "força", "forças")} e ${contar(r.incertezas.length, "incerteza crítica", "incertezas críticas")}.`,
+    forcasEIncertezas(r),
     `${r.cenarios.length} cenários a partir das incertezas: um de referência e os alternativos, com premissas, gatilhos e evidências contrárias.`,
-    `${contar(r.sinais.length, "sinal definido, ligado", "sinais definidos, cada um ligado")} a uma variável e ao que reforça ou enfraquece. A revisão automática ainda não está ligada.`,
+    `${contar(r.sinais.length, "sinal definido, ligado", "sinais definidos, cada um ligado")}${r.sinais.every((s) => s.variavel) ? " a uma variável e" : ""} ao que reforça ou enfraquece. A revisão automática ainda não está ligada.`,
   ];
   const tem = [Boolean(r.pergunta), r.evidencias.length > 0, r.atores.length > 0, r.variaveis.length + r.incertezas.length > 0, r.cenarios.length > 0, r.sinais.length > 0];
   return METODO.map((m, i) => ({ titulo: m.titulo, curto: curto[i], feito: tem[i] ? "feito" : "planejado", oQue: oQue[i] }));

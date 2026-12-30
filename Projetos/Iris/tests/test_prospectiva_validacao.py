@@ -11,7 +11,7 @@ import pytest
 
 from prospective_engine import prompts
 from prospective_engine.dossie import Dossie, ItemDoDossie
-from prospective_engine.esquema import Delimitacao
+from prospective_engine.esquema import Delimitacao, NoticiaRecente
 from prospective_engine.validacao import (
     ErroDeAnalise,
     cenarios_sem_sinal_proprio,
@@ -65,6 +65,12 @@ def af(texto, tipo="fato", *cits):
 SANCAO = ("T1", "O Brasil impôs sanções à China")
 RETALIACAO = ("T2", "A China anunciou retaliação comercial")
 SOJA = ("T3", "Exportadores de soja temem perder o mercado chinês")
+NOTICIA = NoticiaRecente(
+    titulo="Patrulhas novas",
+    veiculo="agencia.example",
+    url="https://agencia.example/1",
+    publicada_em=datetime(2026, 12, 5, tzinfo=UTC),
+)
 
 
 def estrutura_bruta(**extra) -> dict:
@@ -164,6 +170,104 @@ def test_probabilidade_em_afirmacao_derruba_so_a_afirmacao():
 def test_estrutura_sem_o_essencial_e_erro(bruto):
     with pytest.raises(ErroDeAnalise):
         interpretar_estrutura(bruto, dossie())
+
+
+@pytest.mark.parametrize("forcas", [[], None, [{"id": "f1", "nome": "Só o nome"}], ["solta"]])
+def test_sem_nenhuma_forca_valida_e_erro(forcas):
+    """As incertezas saem das forças: sem elas não há análise, e a etapa barata tenta de novo."""
+    with pytest.raises(ErroDeAnalise, match="nenhuma força"):
+        _estrutura(forcas=forcas)
+
+
+def test_afirmacao_em_texto_solto_vira_inferencia_e_nunca_prova():
+    forca = estrutura_bruta()["forcas"][0] | {"descricao": "Exportadores temem perder o mercado."}
+    e = _estrutura(forcas=[forca], conjuntura=["A China anunciou retaliação.", 7, ""])
+    descricao = e.forcas[0].descricao
+    assert (descricao.tipo, descricao.citacoes) == ("inferencia", [])
+    assert [(a.texto, a.tipo) for a in e.conjuntura] == [
+        ("A China anunciou retaliação.", "inferencia")
+    ]
+    assert e.descartes == {"tipo_corrigido": 2, "afirmacao_invalida": 2}
+    bruto = cenarios_brutos(
+        cenario_bruto("A", evidencias_contra=["A retaliação não passou do anúncio."]),
+        cenario_bruto("B"),
+        cenario_bruto("C"),
+    )
+    with pytest.raises(ErroDeAnalise, match="contra"):
+        _cenarios(bruto)
+
+
+def test_fato_sem_prova_dentro_de_um_item_vira_inferencia_e_o_item_fica():
+    """Só por citar mal a descrição, a força saía e levava as influências e a ligação com a
+    incerteza. Sem prova ela não é fato, e a tela diz que é inferência."""
+    sem_prova = af("Exportadores temem perder o mercado.", "fato", ("T3", "frase que não está lá"))
+    base = estrutura_bruta()
+    incerteza = base["incertezas"][0] | {"por_que": sem_prova, "forcas": ["f-comercio"]}
+    e = _estrutura(
+        problema=sem_prova,
+        relevancia=sem_prova,
+        forcas=[base["forcas"][0] | {"descricao": sem_prova}],
+        incertezas=[incerteza],
+    )
+    partes = [e.problema, e.relevancia, e.forcas[0].descricao, e.incertezas[0].por_que]
+    assert [(a.tipo, a.citacoes) for a in partes] == [("inferencia", [])] * 4
+    assert e.incertezas[0].forcas == ["f1"]
+    assert e.descartes == {"citacao_invalida": 4, "tipo_corrigido": 4}
+
+
+@pytest.mark.parametrize(
+    ("escrito", "vale"),
+    [
+        ("inferência", "inferencia"),
+        ("Hipótese", "hipotese"),
+        ("FATO", "fato"),
+        ("posição oficial", "hipotese"),
+        ("", "hipotese"),
+        (None, "hipotese"),
+    ],
+)
+def test_tipo_escrito_de_outro_jeito_nao_some_com_a_afirmacao(escrito, vale):
+    """O que não é um dos três tipos fica com o mais fraco."""
+    (a,) = _estrutura(conjuntura=[af("Sanções em vigor.", escrito, SANCAO)]).conjuntura
+    assert (a.tipo, a.citacoes[0].ref) == (vale, "T1")
+
+
+@pytest.mark.parametrize(
+    ("escrito", "lido"),
+    [
+        ("O dossiê é magro.", "O material reunido é magro."),
+        ("Dossiê sem datas; falta no dossie.", "Material reunido sem datas; falta no material"),
+        ("Os dossiês divergem.", "Os materiais reunidos divergem."),
+        ("A disputa gira(m) em torno do ator(es).", "A disputa gira em torno do ator."),
+        ("Segue o artigo 5(a) e a UNCLOS(s).", "Segue o artigo 5(a) e a UNCLOS(s)."),
+    ],
+)
+def test_palavra_de_dentro_do_motor_e_plural_na_duvida_nao_chegam_a_quem_le(escrito, lido):
+    assert _estrutura(sintese=escrito).sintese.startswith(lido)
+
+
+def test_dossie_da_fonte_ou_da_pergunta_continua_dossie():
+    """Num caso que trata de um dossiê, trocar a palavra mudaria o fato."""
+    bruto = json.dumps(estrutura_bruta(sintese="O Brasil entregou o dossiê antidumping."))
+    da_fonte = dossie()
+    da_fonte.trechos.append(_item("T4", "Brazil filed an anti-dumping dossier in May.", F1))
+    pergunta = D.model_copy(update={"pergunta": "O que muda com o dossiê antidumping do Brasil?"})
+    for d in (da_fonte, replace(dossie(), delimitacao=pergunta)):
+        assert "dossiê antidumping" in interpretar_estrutura(bruto, d).sintese
+
+
+def test_noticia_recente_nao_ganha_citacao_de_outro_assunto():
+    frase = "A notícia recente indica novas patrulhas."
+    casos = [af(frase, "fato", SANCAO), af(f"A China reagiu. {frase}", "fato", RETALIACAO)]
+    d = replace(dossie(), noticias=[NOTICIA])
+    d.trechos = [replace(t, tipo_da_fonte="pdf") for t in d.trechos]
+    e = interpretar_estrutura(json.dumps(estrutura_bruta(conjuntura=casos)), d)
+    assert [(a.tipo, len(a.citacoes)) for a in e.conjuntura] == [("hipotese", 0), ("fato", 1)]
+    assert e.descartes["citacao_emprestada"] == 1
+    # Citando uma notícia da base, a frase está dizendo de onde veio.
+    d.trechos = [replace(t, tipo_da_fonte="noticia") for t in d.trechos]
+    e = interpretar_estrutura(json.dumps(estrutura_bruta(conjuntura=casos)), d)
+    assert [(a.tipo, len(a.citacoes)) for a in e.conjuntura] == [("fato", 1), ("fato", 1)]
 
 
 def test_tipo_invalido_e_iso3_ruim_saem():
@@ -326,6 +430,23 @@ def test_qualidade_conta_veiculos_e_nao_materias(veiculos, nivel, diz):
     assert diz in q.justificativa and "3 textos" in q.justificativa
 
 
+@pytest.mark.parametrize(
+    ("escrito", "vale"),
+    [
+        ("hipótese", "hipotese"),
+        ("Fato", "inferencia"),
+        ("previsão", "hipotese"),
+        (None, "hipotese"),
+    ],
+)
+def test_no_futuro_nao_ha_fato_e_tipo_desconhecido_e_o_mais_fraco(escrito, vale):
+    marco = {"ano": 2027, "texto": "Negociação.", "tipo": escrito}
+    implicacao = {"texto": "Soja perde preço.", "tipo": escrito, "atores": ["a1"]}
+    campos = {"linha_do_tempo": [marco], "implicacoes": [implicacao]}
+    a = _cenarios(cenarios_brutos(*(cenario_bruto(p, **campos) for p in "ABC"))).cenarios[0]
+    assert (a.linha_do_tempo[0].tipo, a.implicacoes[0].tipo) == (vale, vale)
+
+
 # ------------------------------------------------------------------ lógica dos cenários e sinais
 
 
@@ -423,6 +544,33 @@ def test_mensagens_delimitam_o_dossie_e_dizem_as_regras():
 def test_mensagens_avisam_quando_a_evidencia_e_fina():
     _, usuario = prompts.mensagens_estrutura(dossie(suficiente=False))
     assert "evidência é fina" in usuario.lower()
+
+
+def test_so_a_etapa_que_tem_limitacoes_recebe_o_pedido_de_escreve_las():
+    """A etapa 1 não tem esse campo: o modelo punha a queixa ("O dossiê é magro") na síntese."""
+    d = replace(dossie(suficiente=False), atores_sem_evidencia=("Taiwan",))
+    e = interpretar_estrutura(json.dumps(estrutura_bruta()), d)
+    sem_campo = prompts.mensagens_estrutura(d)[1], prompts.mensagens_rival(d)[1]
+    com_campo = prompts.mensagens_cenarios(d, e)[1]
+    for usuario in (*sem_campo, com_campo):
+        assert "evidência é fina" in usuario and "não menciona: Taiwan" in usuario
+    assert all("limitações" not in usuario for usuario in sem_campo)
+    assert com_campo.count("limitações") == 2
+
+
+def test_prompt_pede_o_que_a_primeira_analise_de_verdade_errou():
+    estrutura, cenarios = prompts.SISTEMA_ESTRUTURA, prompts.SISTEMA_CENARIOS
+    # a descrição da força veio em texto solto, e as cinco caíram
+    assert '"descricao": {"texto": "...", "tipo": "...", "citacoes": [...]}' in estrutura
+    # "tipo": "posição oficial" e a citação de outro assunto, numa frase vinda de notícia
+    for sistema in (estrutura, cenarios, prompts.SISTEMA_RIVAL):
+        assert "só existem três" in sistema and "não empreste" in sistema
+        assert 'tipo="posição oficial"' not in sistema
+    assert "Notícia recente não entra aqui" in estrutura
+    assert "Atores: um por item" in estrutura  # "Vietnã e outros reivindicantes"
+    # os gatilhos de A eram os que o encerrariam, e a arbitragem era "precedente" dela mesma
+    assert "levam a ESTE cenário" in cenarios
+    assert "OUTRO caso" in cenarios
 
 
 def test_id_do_modelo_igual_a_um_canonico_nao_colide():
@@ -605,8 +753,9 @@ def _com_precedente(**extra):
     return interpretar_cenarios(json.dumps(bruto), d, estrutura)
 
 
-def test_precedente_documentado_fica():
-    (p,) = _com_precedente().precedentes
+@pytest.mark.parametrize("ano", [2019, "2019"])
+def test_precedente_documentado_fica(ano):
+    (p,) = _com_precedente(ano=ano).precedentes
     assert (p.ano, p.cenarios, p.o_que_houve.citacoes[0].ref) == (2019, ["C"], "T4")
 
 
@@ -614,7 +763,8 @@ def test_precedente_documentado_fica():
     "extra",
     [
         {"ano": 2010},  # o ano não está no texto da fonte
-        {"ano": "2019"},
+        {"ano": "2010"},
+        {"ano": "por volta de 2019"},
         {"diferencas": ""},
         {"o_que_houve": af("A China suspendeu a compra.", "hipotese")},
         {"o_que_houve": af("A China suspendeu a compra.", "fato")},
@@ -624,6 +774,32 @@ def test_precedente_documentado_fica():
 def test_precedente_sem_fonte_ano_ou_diferencas_sai(extra):
     r = _com_precedente(**extra)
     assert r.precedentes == [] and r.descartes["precedente_invalido"] == 1
+
+
+def test_acontecimento_do_proprio_caso_nao_e_precedente():
+    """Precedente é OUTRO caso: o que já está na linha do tempo deste não conta duas vezes."""
+    d = dossie()
+    d.trechos.append(_item("T4", "Em 2019, a China suspendeu a compra de canola do Canadá.", F3))
+    citacao = ("T4", "a China suspendeu a compra de canola do Canadá")
+    fato = af("A China suspendeu a compra de canola do Canadá.", "fato", citacao)
+    acontecimento = {"data": "2019", "texto": "China suspende a compra de canola."}
+    precedente = {
+        "caso": "Canola",
+        "ano": 2019,
+        "o_que_houve": fato,
+        "semelhancas": "Compra usada como pressão.",
+        "diferencas": "Não havia sanção.",
+    }
+    for texto, fica in ((acontecimento["texto"], 0), ("Brasil abre consulta pública.", 1)):
+        bruta = estrutura_bruta(
+            acontecimentos=[acontecimento | {"texto": texto, "citacoes": fato["citacoes"]}]
+        )
+        estrutura = interpretar_estrutura(json.dumps(bruta), d, hoje=HOJE)
+        assert [a.data for a in estrutura.acontecimentos] == ["2019"]
+        bruto = json.dumps(cenarios_brutos(precedentes=[precedente]))
+        r = interpretar_cenarios(bruto, d, estrutura)
+        assert len(r.precedentes) == fica
+        assert r.descartes["precedente_do_proprio_caso"] == 1 - fica
 
 
 def test_premissa_chave_e_opcional():

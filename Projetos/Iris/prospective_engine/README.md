@@ -83,7 +83,13 @@ Cada etapa passa pelo `ClienteLLM` (TokenGuard, cache versionado, provedor, Moni
 confere toda resposta (`validacao.py`); o modelo pode errar, a análise não pode mentir:
 - uma citação só vale se o texto estiver literalmente no item do dossiê (T = trecho,
   G = relação do grafo);
-- fato sem citação válida é descartado;
+- fato sem citação válida é descartado; dentro de um item (a descrição de uma força, o porquê de uma
+  incerteza, o problema central) ele vira inferência, e o item fica;
+- notícia da semana é contexto: entra como hipótese, sem citação. Se o modelo empresta a ela a citação
+  de outro assunto, a citação sai (`citacao_emprestada`);
+- o formato é lido com tolerância (acento, maiúscula, ano escrito como texto, lista escrita como
+  frase); o que ainda assim não é um dos três tipos vira hipótese;
+- estrutura sem nenhuma força válida é recusada, e o motor pede de novo;
 - marco fora do horizonte é descartado;
 - "fato" no futuro vira inferência;
 - com evidência fina, a confiança fica limitada a "baixa";
@@ -105,7 +111,8 @@ confere toda resposta (`validacao.py`); o modelo pode errar, a análise não pod
   teoria, com o que ela deixa de fora; com autor e ano saem (ninguém conferiu a referência) e menos
   de duas não ficam;
 - precedente histórico só com fato citado do dossiê, o ano escrito no texto da fonte, semelhanças e
-  diferenças; sem isso a lista vem vazia, porque o modelo não pode puxar caso da memória;
+  diferenças; sem isso a lista vem vazia, porque o modelo não pode puxar caso da memória. Um
+  acontecimento do próprio caso não serve de precedente dele;
 - premissa-chave (por cenário) e nível de análise (por força) são opcionais: se faltam, o campo fica
   vazio e a análise sai;
 - a varredura final `textos_com_probabilidade` passa por toda a análise.
@@ -148,10 +155,28 @@ comparação falha, a leitura aparece sem conclusão. É o mesmo modelo nas duas
 mesmos, e concordância não é confirmação. Antes de ligar para todos, rodar `avaliar --rival` nos casos
 e ler, uma a uma, as divergências (`rival` em cada resultado): elas ajudam ou só diferem?
 
-**Tamanho:** a etapa de estrutura tem 8000 tokens de saída, e a de cenários, 32000. O raciocínio do v4-pro conta
-nesse total: com 16000, 3 de 7 respostas vieram cortadas na avaliação real. É o teto da tarefa
-`raciocinio` no TokenGuard (`LLM_MAX_OUTPUT_TOKENS_RACIOCINIO`); as outras tarefas seguem com
-`LLM_MAX_OUTPUT_TOKENS`. O prompt também limita listas e textos.
+**Tamanho:** a etapa de estrutura tem 8000 tokens de saída, e a de cenários, 48000 (32000 quando os
+48000 não cabem no teto da análise ou no limite da tarefa). O raciocínio do v4-pro conta nesse total:
+com 16000, 3 de 7 respostas vieram cortadas na avaliação de 06/12/2026. O limite da tarefa
+`raciocinio` no TokenGuard é `LLM_MAX_OUTPUT_TOKENS_RACIOCINIO`; as outras tarefas seguem com
+`LLM_MAX_OUTPUT_TOKENS`. O prompt também limita listas e textos. Se a resposta vem cortada, a segunda
+tentativa pede textos mais curtos.
+
+**A primeira análise de verdade** (30/12/2026, China e Filipinas no mar do Sul da China até 2035, 12
+trechos de uma fonte e notícias da semana): duas chamadas, US$ 0,0661.
+
+| Etapa | Modelo | Entrada | Saída | Tempo |
+|---|---|---|---|---|
+| estrutura | deepseek-flash | 4.030 | 4.499 | 13 s |
+| cenários | deepseek-v4-pro | 6.786 | 29.460 (20.701 de raciocínio) | 4 min 33 s |
+
+As duas respostas estão em `tests/fixtures/resposta_real_deepseek.json`: a validação é testada com elas,
+sem gastar.
+
+**Queda no meio:** a chamada que pensa espera até 5 minutos de silêncio (a DeepSeek só manda uma linha em
+branco por minuto) e só é repetida quando foi recusada na porta (limite, serviço fora do ar, sem
+conexão). Se a resposta se perde depois disso, ela pode ter sido cobrada: a análise para e a conta do
+dia registra o custo máximo.
 
 ## Uso
 

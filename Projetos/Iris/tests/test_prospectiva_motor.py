@@ -22,6 +22,7 @@ from prospective_engine.dossie import Dossie
 from prospective_engine.esquema import textos_com_probabilidade
 from prospective_engine.motor import SEM_NUMERO, MotorProspectivo, _limitacoes_da_base
 from prospective_engine.validacao import ErroDeAnalise
+from shared.llm.erros import LLMUnavailableError
 from shared.llm.provedores import ClienteLLM, criar_provedor
 
 
@@ -273,6 +274,82 @@ def test_a_nova_tentativa_diz_por_que_a_anterior_foi_recusada(make_settings):
     primeira, segunda = (c["messages"][-1]["content"] for c in sdk.chamadas[1:])
     assert "recusada" not in primeira
     assert "A resposta anterior foi recusada: cenários com a mesma posição" in segunda
+
+
+def _saida_dos_cenarios(sdk):
+    return [c["max_tokens"] for c in sdk.chamadas if c["model"] == "deepseek-v4-pro"]
+
+
+def test_cenarios_tem_folga_na_saida_e_o_teto_menor_volta_ao_minimo(make_settings):
+    """A primeira análise de verdade usou 29.460 dos 32.000: por pouco o JSON não veio cortado."""
+    for teto, saida in ((0.25, 48_000), (0.15, 32_000)):
+        sdk = sdk_em_sequencia(ESTRUTURA, CENARIOS)
+        motor(sdk, make_settings, teto_usd=teto).gerar(dossie())
+        assert _saida_dos_cenarios(sdk) == [saida]
+    sdk = sdk_em_sequencia(ESTRUTURA, CENARIOS)
+    with pytest.raises(OrcamentoExcedido, match="cenarios: .* teto da análise"):
+        motor(sdk, make_settings, teto_usd=0.10).gerar(dossie())
+    assert _saida_dos_cenarios(sdk) == []
+
+
+def test_limite_de_saida_configurado_antes_continua_valendo(make_settings):
+    """Quem já tem `LLM_MAX_OUTPUT_TOKENS_RACIOCINIO=32000` no .env não perde a análise."""
+    from shared.llm.provedores import guarda_padrao
+
+    assert make_settings().llm_max_output_tokens_raciocinio == 48_000
+    for limite, esperado in ((32_000, 32_000), (40_000, 32_000), (64_000, 48_000)):
+        sdk = sdk_em_sequencia(ESTRUTURA, CENARIOS)
+        settings = make_settings(
+            deepseek_api_key="proxy-injected", llm_max_output_tokens_raciocinio=limite
+        )
+        cliente = ClienteLLM(
+            criar_provedor(settings, sdk=sdk),
+            settings=settings,
+            guarda=guarda_padrao(settings),
+            monitor=MonitorEmMemoria(),
+        )
+        MotorProspectivo(cliente).gerar(dossie())
+        assert _saida_dos_cenarios(sdk) == [esperado]
+
+
+def test_estimativa_usa_o_que_a_analise_de_verdade_custou(make_settings):
+    """30/12/2026: US$ 0,0661 no pico, com 6.786 tokens de entrada nos cenários."""
+    e = motor(sdk_em_sequencia(), make_settings, teto_usd=0.25).estimar(dossie())
+    assert 0.11 < e.custo_provavel_usd < 0.14
+    assert e.custo_maximo_usd <= 0.25
+
+
+def test_resposta_cortada_pede_textos_mais_curtos(make_settings):
+    cortada = _resposta(CENARIOS[:500], "deepseek-v4-pro", raciocinio=3000)
+    cortada.choices[0].finish_reason = "length"
+    fila = [_resposta(ESTRUTURA, "deepseek-flash"), cortada, _resposta(CENARIOS, "deepseek-v4-pro")]
+    chamadas = []
+
+    def create(**pedido):
+        chamadas.append(pedido)
+        return fila.pop(0)
+
+    sdk = SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(create=create)))
+    assert motor(sdk, make_settings).gerar(dossie()).analise.estado == "pronta"
+    nova = chamadas[2]["messages"][-1]["content"]
+    assert "passou do tamanho máximo e veio cortada" in nova and "mais curtos" in nova
+
+
+def test_resposta_que_se_perdeu_entra_na_conta_da_analise(make_settings):
+    import httpx
+    import openai
+
+    def create(**pedido):
+        if pedido["model"] == "deepseek-flash":
+            return _resposta(ESTRUTURA, pedido["model"])
+        raise openai.APITimeoutError(request=httpx.Request("POST", "https://x.test"))
+
+    sdk = SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(create=create)))
+    with pytest.raises(LLMUnavailableError) as erro:
+        motor(sdk, make_settings).gerar(dossie())
+    estrutura, perdida = erro.value.chamadas
+    assert (perdida.etapa, perdida.valida, perdida.tokens_saida) == ("cenarios", False, 48_000)
+    assert perdida.custo_usd > 0.19 > estrutura.custo_usd > 0
 
 
 def test_nova_tentativa_dos_cenarios_tambem_respeita_o_teto(make_settings, monkeypatch):

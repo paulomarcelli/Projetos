@@ -163,6 +163,24 @@ describe("leitura contínua (v4: sem barra de paradas)", () => {
     expect(outra.container.querySelector("#fund-sistema [data-mapa-protegido]")).toBeNull();
   });
 
+  it("análise guardada sem força nenhuma: o bloco fala do que tem, e sem nada dentro ele não aparece", () => {
+    const blocoDos = (x: typeof r) => {
+      const { container, unmount } = render(
+        <MemoryRouter>
+          <ProvedorDoResultado r={x}>
+            <ParadaFundamentos />
+          </ProvedorDoResultado>
+        </MemoryRouter>,
+      );
+      const texto = container.querySelector("#fund-fatores summary")?.textContent ?? null;
+      unmount();
+      return texto;
+    };
+    expect(blocoDos(r)).toBe(`Fatores de mudança${r.variaveis.length} forças e o rumo de cada uma nos três futuros`);
+    expect(blocoDos({ ...r, variaveis: [] })).toBe("Fatores de mudançaAs premissas que valem para os três futuros");
+    expect(blocoDos({ ...r, variaveis: [], premissas: [] })).toBeNull();
+  });
+
   it("as notícias da semana ficam junto das fontes, com link, e a tela diz que nenhuma afirmação se apoia nelas; sem notícias, nada aparece", () => {
     const { unmount } = render(
       <MemoryRouter>
@@ -582,6 +600,18 @@ describe("área de trabalho no desktop: conversa à esquerda, análise à direit
     expect(frases[1]).toBe("1 afirmação ligada ao trecho que a sustenta, em 1 fonte.");
     expect(frases[2]).toBe("2 atores. A análise não registrou relações entre eles.");
     expect(frases[5]).toMatch(/^1 sinal definido, ligado a uma variável/);
+    // sinal sem força registrada (a análise de verdade veio assim): a etapa não afirma a ligação
+    const semForca = { ...r, sinais: r.sinais.slice(0, 2).map((s, i) => (i ? s : { ...s, variavel: "" })) };
+    expect(etapasDaInvestigacao(semForca)[5].oQue).toMatch(/^2 sinais definidos, cada um ligado ao que reforça ou enfraquece\./);
+    const forcas = (n: number, m: number) => {
+      const x = { ...r, variaveis: r.variaveis.slice(0, n), incertezas: r.incertezas.slice(0, m) };
+      const doProgresso = etapasDoProgresso(["cenarios"], x, false)[2].achado;
+      expect(etapasDaInvestigacao(x)[3].oQue).toBe(doProgresso);
+      return doProgresso;
+    };
+    expect(forcas(1, 1)).toBe("1 força e 1 incerteza crítica.");
+    expect(forcas(2, 2)).toBe("2 forças e 2 incertezas críticas.");
+    expect(forcas(0, 2)).toBe("2 incertezas críticas.");
     expect(etapasDoProgresso(["cenarios"], magra, false)[1].achado).toBe(frases[2]);
   });
 
@@ -959,6 +989,20 @@ describe("leituras teóricas, precedentes, nível e premissa-chave (motor prospe
     }
   });
 
+  it("os acontecimentos que levam ao futuro: a continuidade se mantém, os outros se abrem", () => {
+    const titulos = r.cenarios.map((c) => {
+      const { unmount } = render(
+        <MemoryRouter>
+          <ExploracaoDoCenario r={r} id={c.id} />
+        </MemoryRouter>,
+      );
+      const titulo = screen.getByRole("heading", { name: /^O que (abre|mantém) este futuro$/ }).textContent;
+      unmount();
+      return titulo;
+    });
+    expect(titulos).toEqual(["O que mantém este futuro", "O que abre este futuro", "O que abre este futuro"]);
+  });
+
   it("análise antiga, sem os campos: o bloco não aparece", () => {
     const { leiturasTeoricas: _l, precedentes: _p, ...antiga } = r;
     render(
@@ -1038,6 +1082,55 @@ describe("com a resposta do motor", () => {
       for (const l of container.querySelectorAll("#painel-conteudo ul, #painel-conteudo ol")) expect(l.children.length).toBeGreaterThan(0);
       unmount();
     }
+  });
+
+  /** O tamanho da análise de verdade (30/12/2026): três efeitos por futuro e cinco afirmações sobre o presente. */
+  const comoAReal = (muda: Partial<typeof r> = {}) => {
+    const x: typeof r = {
+      ...motor,
+      diagnostico: {
+        ...motor.diagnostico!,
+        situacao: [...Array.from({ length: 3 }, (_, i) => ({ tipo: "fato" as const, texto: `Fato ${i + 1}.` })), { tipo: "hipotese" as const, texto: "A rádio pública noticiou novas patrulhas." }, { tipo: "hipotese" as const, texto: "O jornal noticiou uma pista nova." }],
+        implicacoes: (["A", "B", "C"] as const).flatMap((id) => [1, 2, 3].map((n) => ({ tipo: "hipotese" as const, texto: `Cenário ${id}: efeito ${n} do futuro ${id}.` }))),
+      },
+      ...muda,
+    };
+    render(
+      <MemoryRouter>
+        <ProvedorDeNotificacoes>
+          <AnaliseDaInvestigacao r={x} paradaPedida={null} area={null} />
+        </ProvedorDeNotificacoes>
+      </MemoryRouter>,
+    );
+  };
+
+  it("o que isso muda no futuro: um efeito de cada futuro, e nenhum futuro fica de fora", () => {
+    comoAReal();
+    const secaoDosEfeitos = document.querySelector<HTMLElement>("section[aria-labelledby='achados']")!;
+    expect(within(secaoDosEfeitos).getAllByRole("listitem").map((li) => li.textContent)).toEqual([
+      expect.stringContaining("efeito 1 do futuro A."),
+      expect.stringContaining("efeito 1 do futuro B."),
+      expect.stringContaining("efeito 1 do futuro C."),
+    ]);
+  });
+
+  it("o que está acontecendo traz tudo o que a análise disse do presente, com as notícias da semana", () => {
+    comoAReal();
+    const lista = screen.getByRole("list", { name: "O que está acontecendo" });
+    expect(within(lista).getAllByRole("listitem")).toHaveLength(5);
+    // sem citação conferida, a notícia aparece como hipótese
+    const daNoticia = within(lista).getByText("A rádio pública noticiou novas patrulhas.").closest("li")!;
+    expect(daNoticia).toHaveTextContent("Hipótese");
+  });
+
+  it("força sem rumo escrito em futuro nenhum: o resumo não promete o rumo, e o detalhe não repete a falta três vezes", async () => {
+    const u = userEvent.setup();
+    const falta = "Não descrita neste cenário.";
+    comoAReal({ variaveis: motor.variaveis.map(({ estados: _e, ...v }) => ({ ...v, direcao: { A: falta, B: falta, C: falta } })) });
+    const bloco = document.querySelector<HTMLElement>("#fund-fatores")!;
+    expect(bloco.querySelector("summary")).toHaveTextContent(new RegExp(`${motor.variaveis.length} forças?$`));
+    await u.click(bloco.querySelector("summary")!);
+    expect(bloco).not.toHaveTextContent(falta);
   });
 
   it("sem relação entre os atores, o mapa vira uma frase", async () => {

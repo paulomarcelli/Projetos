@@ -168,10 +168,10 @@ def test_detectar_e_rapido():
     """Roda em cada trecho de cada documento e em cada notícia. Folga larga: o tempo real é perto de
     0,15 ms neste texto de mil letras; o teste pega só a volta ao caminho lento."""
     texto = "O governo brasileiro e as autoridades chinesas discutiram a exportação de soja. " * 12
-    inicio = time.perf_counter()
+    inicio = time.process_time()  # de processador: a máquina ocupada não conta
     for _ in range(200):
         detectar_paises(texto)
-    assert (time.perf_counter() - inicio) / 200 < 0.002
+    assert (time.process_time() - inicio) / 200 < 0.002
 
 
 def test_normalizar_iso3():

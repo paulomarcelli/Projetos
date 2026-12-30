@@ -8,7 +8,7 @@ import type { ContextoDoTurno, Intencao } from "../../../types/conversa";
 import type { ResultadoDeInvestigacao } from "../../../types/investigacao";
 import { montarComplemento } from "../conversa/complementos";
 import type { Alvo } from "./visao";
-import { implicacaoDoAtor } from "./prospectiva";
+import { implicacaoDoAtor, rumosDaForca } from "./prospectiva";
 
 interface RespostaCompacta {
   abertura: string;
@@ -111,7 +111,7 @@ function respostaLivre(r: ResultadoDeInvestigacao, foco: ContextoDoTurno | undef
   }
   if (foco?.tipo === "fator") {
     const v = r.variaveis.find((x) => foco.rotulo.endsWith(x.nome));
-    if (v) return { abertura: v.porQueImporta, linhas: [`Estado atual: ${v.estadoAtual.texto}`, ...Object.entries(v.direcao).map(([id, t]) => `Cenário ${id}: ${t}`)], evidencias: v.estadoAtual.evidencias ?? [] };
+    if (v) return { abertura: v.porQueImporta, linhas: [`Estado atual: ${v.estadoAtual.texto}`, ...Object.entries(rumosDaForca(v) ?? {}).map(([id, t]) => `Cenário ${id}: ${t}`)], evidencias: v.estadoAtual.evidencias ?? [] };
     const i = r.incertezas.find((x) => foco.rotulo.endsWith(x.nome));
     if (i) return { abertura: i.pergunta, linhas: [`Polos: ${i.polos[0]} ou ${i.polos[1]}`, i.porQue.texto], evidencias: i.porQue.evidencias ?? [] };
   }

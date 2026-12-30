@@ -43,6 +43,7 @@ from shared.llm.erros import (
     LLMNotConfiguredError,
     LLMRateLimitError,
     LLMUnavailableError,
+    recusado_na_porta,
     traduzir_erro,
 )
 from shared.llm.tokens import estimar_mensagens, estimar_tokens
@@ -58,6 +59,11 @@ _PADRAO_DEEPSEEK = {
 }
 PENSA_POR_PADRAO = {"raciocinio"}  # as outras tarefas pedem resposta direta (mais barata e rápida)
 SAIDA_PADRAO = 2000
+# Enquanto pensa, a DeepSeek só manda uma linha em branco por minuto (medido em 30/12/2026: 273 s,
+# 4 linhas). Com o limite comum (120 s), perder uma delas parecia queda, e o SDK repetia sozinho uma
+# chamada cara que podia já ter sido cobrada: três cobranças possíveis, uma na conta.
+SILENCIO_AO_PENSAR = 300.0
+ESPERA_ENTRE_TENTATIVAS = 1.0
 _SEM_PRECO_AVISADO: set[str] = set()
 
 
@@ -152,8 +158,9 @@ class ProvedorCompativelOpenAI:
         sdk: Any | None = None,
     ) -> None:
         self.perfil = perfil
+        self.max_retries = max_retries
         if sdk is not None:
-            self._sdk = sdk
+            self._sdk = self._sdk_que_pensa = sdk
             return
         if chave is None:
             raise LLMNotConfiguredError(f"{perfil.variavel_da_chave} não está configurada.")
@@ -163,10 +170,27 @@ class ProvedorCompativelOpenAI:
             timeout=timeout,
             max_retries=max_retries,
         )
+        # A NVIDIA tem reserva: se demora, a chamada vai logo para o provedor principal.
+        silencio = timeout if perfil.raciocinio_nvidia else max(timeout, SILENCIO_AO_PENSAR)
+        self._sdk_que_pensa = self._sdk.with_options(timeout=silencio, max_retries=0)
 
     @property
     def nome(self) -> str:
         return self.perfil.nome
+
+    def _enviar(self, corpo: dict[str, Any], pensar: bool) -> Any:
+        """A chamada que pensa é longa e cara: só se repete se foi recusada na porta, nunca depois
+        de um silêncio ou de uma queda. A curta fica com as repetições do SDK."""
+        if not pensar:
+            return self._sdk.chat.completions.create(**corpo)
+        for n in range(self.max_retries):
+            try:
+                return self._sdk_que_pensa.chat.completions.create(**corpo)
+            except Exception as erro:
+                if not recusado_na_porta(erro):
+                    raise
+                time.sleep(ESPERA_ENTRE_TENTATIVAS * 2**n)
+        return self._sdk_que_pensa.chat.completions.create(**corpo)
 
     def completar(self, pedido: PedidoLLM, *, modelo: str, pensar: bool = False) -> RespostaLLM:
         corpo: dict[str, Any] = {"model": modelo, "messages": pedido.mensagens}
@@ -181,7 +205,7 @@ class ProvedorCompativelOpenAI:
         if self.perfil.raciocinio_nvidia:
             corpo |= raciocinio_nvidia(modelo, pensar)
         try:
-            resposta = self._sdk.chat.completions.create(**corpo)
+            resposta = self._enviar(corpo, pensar)
         except Exception as erro:
             traduzido = traduzir_erro(erro, self.perfil.rotulo, self.perfil.variavel_do_modelo)
             logger.warning("Chamada à %s falhou (%s)", self.perfil.rotulo, type(traduzido).__name__)
@@ -194,6 +218,8 @@ class ProvedorCompativelOpenAI:
         entrada = getattr(uso, "prompt_tokens", None)
         saida = getattr(uso, "completion_tokens", None)
         extras: dict[str, Any] = {}
+        if getattr(escolha, "finish_reason", None) == "length":
+            extras["cortada"] = True  # bateu no máximo de saída: o JSON não fecha
         if not entrada and not saida:
             # Sem contagem do provedor (a Catalysts devolve `usage` zerado): estima aqui, para o
             # orçamento e o custo não ficarem em zero. O raciocínio oculto não entra na estimativa.
@@ -388,10 +414,20 @@ class ClienteLLM:
         try:
             r = provedor.completar(pedido, modelo=modelo, pensar=pensar)
         except LLMError as erro:
+            # Resposta que se perdeu pode ter sido cobrada: o orçamento do dia conta o máximo.
+            entrada = estimar_mensagens(mensagens) if erro.pode_ter_cobrado else 0
+            maxima = (saida or 0) if erro.pode_ter_cobrado else 0
             self.monitor.registrar(
                 EventoDeChamada(
                     **base_evento,
+                    tokens_entrada=entrada,
+                    tokens_saida=maxima,
                     duracao_ms=(time.perf_counter() - inicio) * 1000,
+                    custo_usd=(
+                        custo_para_orcamento(provedor.nome, modelo, 0, entrada, maxima)
+                        if erro.pode_ter_cobrado
+                        else None
+                    ),
                     sucesso=False,
                     erro=type(erro).__name__,
                 )

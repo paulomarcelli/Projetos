@@ -2,25 +2,34 @@
 
 from __future__ import annotations
 
+import json
 import logging
+import threading
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from types import SimpleNamespace
 
 import httpx
 import openai
 import pytest
+from pydantic import SecretStr
 
 from optimizer.cache import CacheEmMemoria
 from optimizer.monitor import MonitorEmMemoria
 from optimizer.token_guard import LimitesDeTokens, OrcamentoExcedido
+from shared.llm import provedores
 from shared.llm.client import (
     LLMAuthenticationError,
     LLMNotConfiguredError,
     LLMRateLimitError,
     LLMSaldoInsuficienteError,
+    LLMUnavailableError,
 )
 from shared.llm.provedores import (
+    DEEPSEEK,
+    NVIDIA,
     ClienteLLM,
     PedidoLLM,
+    ProvedorCompativelOpenAI,
     criar_cliente,
     criar_provedor,
     modelo_da_tarefa,
@@ -241,6 +250,152 @@ def test_falha_do_provedor_registrada_sem_texto(make_settings):
     with pytest.raises(LLMRateLimitError):
         c.completar("oi", tarefa="resposta", max_tokens=10)
     assert monitor.eventos[0].erro == "LLMRateLimitError"
+
+
+# ---------------------------------------------------------------- a chamada longa e cara
+
+
+@pytest.fixture
+def servidor(monkeypatch):
+    """Um provedor de verdade em 127.0.0.1, com o SDK de verdade: é ele que repete sozinho.
+
+    `roteiro`: o que fazer em cada pedido. Um número é o status HTTP; "mudo" segura a resposta;
+    "cai" manda o status 200 e uma linha em branco, como a DeepSeek enquanto pensa, e desliga."""
+    pedidos: list[dict] = []
+    roteiro: list = []
+    solta = threading.Event()
+
+    class Atende(BaseHTTPRequestHandler):
+        def log_message(self, *_):
+            pass
+
+        def do_POST(self):
+            pedidos.append(json.loads(self.rfile.read(int(self.headers["Content-Length"]))))
+            passo = roteiro.pop(0)
+            corpo = json.dumps(
+                {
+                    "id": "1",
+                    "object": "chat.completion",
+                    "created": 1,
+                    "model": pedidos[-1]["model"],
+                    "choices": [
+                        {
+                            "index": 0,
+                            "finish_reason": "stop",
+                            "message": {"role": "assistant", "content": "ok"},
+                        }
+                    ],
+                    "usage": {"prompt_tokens": 10, "completion_tokens": 5, "total_tokens": 15},
+                }
+            ).encode()
+            if passo == "mudo":
+                solta.wait(5)
+                return
+            self.send_response(200 if passo == "cai" else passo)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(corpo) + 1))
+            self.end_headers()
+            self.wfile.write(b"\n" if passo == "cai" else b"\n" + corpo)
+
+    monkeypatch.setenv("NO_PROXY", "127.0.0.1")
+    monkeypatch.setattr("openai._base_client.BaseClient._calculate_retry_timeout", lambda *a: 0)
+    monkeypatch.setattr(provedores, "ESPERA_ENTRE_TENTATIVAS", 0)
+    http = ThreadingHTTPServer(("127.0.0.1", 0), Atende)
+    http.daemon_threads = True
+    threading.Thread(target=http.serve_forever, daemon=True).start()
+
+    def provedor(*passos, perfil=DEEPSEEK, timeout=5.0, porta=http.server_port):
+        roteiro[:] = passos
+        pedidos.clear()
+        return ProvedorCompativelOpenAI(
+            perfil,
+            SecretStr("proxy-injected"),
+            base_url=f"http://127.0.0.1:{porta}",
+            timeout=timeout,
+            max_retries=2,
+        )
+
+    yield SimpleNamespace(provedor=provedor, pedidos=pedidos)
+    solta.set()
+    http.shutdown()
+    http.server_close()
+
+
+PEDIDO = PedidoLLM([{"role": "user", "content": "x"}], max_tokens=10)
+
+
+@pytest.mark.parametrize("passo", ["cai", "mudo", 504])
+def test_chamada_que_pensa_nunca_se_repete_depois_de_chegar_ao_provedor(
+    servidor, monkeypatch, passo
+):
+    """O SDK repetia sozinho, até duas vezes, uma chamada de US$ 0,06 que podia já ter sido cobrada;
+    só a última entrava na conta."""
+    monkeypatch.setattr(provedores, "SILENCIO_AO_PENSAR", 0.3)
+    provedor = servidor.provedor(passo, 200, 200, timeout=0.3)
+    with pytest.raises(LLMUnavailableError) as erro:
+        provedor.completar(PEDIDO, modelo="deepseek-v4-pro", pensar=True)
+    assert len(servidor.pedidos) == 1
+    assert erro.value.pode_ter_cobrado
+
+
+def test_chamada_que_pensa_se_repete_quando_foi_recusada_na_porta(servidor):
+    provedor = servidor.provedor(503, 429, 200)
+    assert provedor.completar(PEDIDO, modelo="deepseek-v4-pro", pensar=True).texto == "ok"
+    assert len(servidor.pedidos) == 3
+    provedor = servidor.provedor(503, 503, 503, 200)
+    with pytest.raises(LLMUnavailableError) as erro:
+        provedor.completar(PEDIDO, modelo="deepseek-v4-pro", pensar=True)
+    assert len(servidor.pedidos) == 3 and not erro.value.pode_ter_cobrado
+
+
+def test_provedor_fora_do_ar_nao_conta_como_cobrado(servidor):
+    provedor = servidor.provedor(porta=9)  # porta sem ninguém: o pedido nem sai
+    for pensar in (True, False):
+        with pytest.raises(LLMUnavailableError) as erro:
+            provedor.completar(PEDIDO, modelo="deepseek-v4-pro", pensar=pensar)
+        assert not erro.value.pode_ter_cobrado
+
+
+def test_pensar_aguenta_o_silencio_que_a_deepseek_faz(servidor):
+    """Ela manda uma linha em branco por minuto; com 120 s, perder uma parecia queda."""
+    assert provedores.SILENCIO_AO_PENSAR >= 300
+    provedor = servidor.provedor(timeout=120.0)
+    assert provedor._sdk.timeout == 120.0 and provedor._sdk.max_retries == 2
+    assert (provedor._sdk_que_pensa.timeout, provedor._sdk_que_pensa.max_retries) == (300.0, 0)
+    # A NVIDIA tem reserva: demorou, a chamada vai para a DeepSeek no tempo dela.
+    assert servidor.provedor(perfil=NVIDIA, timeout=120.0)._sdk_que_pensa.timeout == 120.0
+
+
+def test_chamada_curta_continua_repetindo_sozinha(servidor):
+    provedor = servidor.provedor("cai", 503, 200)
+    assert provedor.completar(PEDIDO, modelo="deepseek-flash").texto == "ok"
+    assert len(servidor.pedidos) == 3
+
+
+def test_resposta_que_se_perdeu_conta_o_maximo_no_orcamento(make_settings, monkeypatch):
+    """Sem saber se foi cobrada, o orçamento do dia supõe que sim: tentar de novo não é de graça."""
+    monkeypatch.setattr("optimizer.precos.em_horario_de_pico", lambda momento: True)
+    perdida = openai.APITimeoutError(request=REQ)
+    c, monitor = cliente(make_settings, sdk_falso(erro=perdida))
+    with pytest.raises(LLMUnavailableError):
+        c.completar("x" * 1000, tarefa="raciocinio", max_tokens=1000)
+    (evento,) = monitor.eventos
+    assert not evento.sucesso and (evento.tokens_entrada, evento.tokens_saida) == (304, 1000)
+    assert evento.custo_usd == pytest.approx((304 * 1.32 + 1000 * 3.96) / 1e6)
+    recusada = openai.RateLimitError("limite", response=resposta_http(429), body=None)
+    c, monitor = cliente(make_settings, sdk_falso(erro=recusada))
+    with pytest.raises(LLMRateLimitError):
+        c.completar("x" * 1000, tarefa="raciocinio", max_tokens=1000)
+    assert not monitor.eventos[0].custo_usd and monitor.eventos[0].tokens_saida == 0
+
+
+def test_resposta_cortada_pelo_tamanho_sai_marcada(make_settings):
+    inteira, cortada = resposta(), resposta()
+    inteira.choices[0].finish_reason = "stop"
+    cortada.choices[0].finish_reason = "length"
+    for devolvida, marca in ((inteira, None), (cortada, True), (resposta(), None)):
+        c, _ = cliente(make_settings, sdk_falso(devolvida))
+        assert c.completar("x", max_tokens=10).extras.get("cortada") is marca
 
 
 def test_cliente_cumpre_o_protocolo_antigo(make_settings):

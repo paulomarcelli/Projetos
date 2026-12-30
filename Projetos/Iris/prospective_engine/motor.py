@@ -38,19 +38,24 @@ from prospective_engine.validacao import (
     interpretar_estrutura,
     interpretar_rival,
 )
+from shared.llm.erros import LLMError
 from shared.llm.provedores import ClienteLLM, modelo_efetivo
 from shared.llm.tokens import estimar_mensagens
 
 logger = logging.getLogger(__name__)
 
-SAIDA_ESTRUTURA = 8000
-SAIDA_CENARIOS = 32000  # inclui o raciocínio (com 16000, o JSON vinha cortado)
-SAIDA_RIVAL = 16000  # inclui o raciocínio; o JSON é bem menor que o dos cenários
-SAIDA_COMPARACAO = 1500
-# Medidos até a versão 3 (2500 e 13000), mais a conta do que a versão 4 pede a mais. Ainda não
-# medidos com o modelo real.
+# Saída máxima de cada etapa, da maior para a menor aceitável: vale a primeira que cabe no teto da
+# análise e no limite da tarefa. São valores fixos, e não "o que sobrou do teto", porque a saída
+# máxima entra na chave do cache: a mesma análise de novo precisa pedir a mesma coisa.
+SAIDA_ESTRUTURA = (8000,)
+# Inclui o raciocínio: com 16000 o JSON vinha cortado, e a primeira análise de verdade usou 29460.
+SAIDA_CENARIOS = (48000, 32000)
+# Inclui o raciocínio. O JSON é bem menor que o dos cenários, mas só o raciocínio deles usou 20701.
+SAIDA_RIVAL = (32000, 16000)
+SAIDA_COMPARACAO = (1500,)
+# Medidos na primeira análise de verdade, em 30/12/2026 (4499 e 29460, com 20701 de raciocínio).
 PROVAVEL_ESTRUTURA = 4500
-PROVAVEL_CENARIOS = 14500
+PROVAVEL_CENARIOS = 29500
 PROVAVEL_RIVAL = 7000  # suposição: ainda não medido com o modelo real
 PROVAVEL_COMPARACAO = 600
 TENTATIVAS = 2
@@ -213,29 +218,39 @@ class MotorProspectivo:
         p = self.cliente.provedor.nome
         m1, m2 = self.modelos["estrutura"], self.modelos["cenarios"]
         provavel = _custo(p, m1, e1, PROVAVEL_ESTRUTURA) + _custo(p, m2, e2, PROVAVEL_CENARIOS)
-        maximo = _custo(p, m1, e1, SAIDA_ESTRUTURA) + _custo(p, m2, e2, SAIDA_CENARIOS)
+        maximo = _custo(p, m1, e1, SAIDA_ESTRUTURA[0]) + _custo(p, m2, e2, SAIDA_CENARIOS[0])
         if self.rival:
             m3, m4 = self.modelos["rival"], self.modelos["comparacao"]
             # A comparação lê as duas leituras, não o dossiê.
             e4 = PROVAVEL_ESTRUTURA + PROVAVEL_RIVAL
             provavel += _custo(p, m3, e1, PROVAVEL_RIVAL) + _custo(p, m4, e4, PROVAVEL_COMPARACAO)
-            maximo += _custo(p, m3, e1, SAIDA_RIVAL) + _custo(p, m4, e4, SAIDA_COMPARACAO)
-        return Estimativa(e1, e2, provavel, maximo)
+            maximo += _custo(p, m3, e1, SAIDA_RIVAL[0]) + _custo(p, m4, e4, SAIDA_COMPARACAO[0])
+        return Estimativa(e1, e2, provavel, min(maximo, self.teto_usd))
 
     # ------------------------------------------------------------------ geração
 
-    def _etapa(self, etapa, sistema, usuario, saida_maxima, interpretar, chamadas):
+    def _saida_que_cabe(self, etapa, entrada, saidas, chamadas) -> tuple[int, float]:
+        """A maior saída que cabe no teto e no limite da tarefa, com o custo máximo da chamada."""
+        limite = self.cliente.settings.llm_max_output_tokens_raciocinio
+        if etapa in PENSAM:
+            # Nenhuma cabe no limite da tarefa: segue com a menor, e o TokenGuard recusa.
+            saidas = [s for s in saidas if s <= limite] or saidas[-1:]
+        gasto = sum(c.custo_usd for c in chamadas)
+        for saida in saidas:
+            maximo = _custo(self.cliente.provedor.nome, self.modelos[etapa], entrada, saida)
+            if gasto + maximo <= self.teto_usd:
+                return saida, maximo
+        raise OrcamentoExcedido(
+            f"{etapa}: o custo máximo (US$ {gasto + maximo:.4f}) passaria do teto da análise "
+            f"(US$ {self.teto_usd:.4f})."
+        )
+
+    def _etapa(self, etapa, sistema, usuario, saidas, interpretar, chamadas):
         modelo = self.modelos[etapa]
         entrada = estimar_mensagens(
             [{"role": "system", "content": sistema}, {"role": "user", "content": usuario}]
         )
-        gasto = sum(c.custo_usd for c in chamadas)
-        maximo = _custo(self.cliente.provedor.nome, modelo, entrada, saida_maxima)
-        if gasto + maximo > self.teto_usd:
-            raise OrcamentoExcedido(
-                f"{etapa}: o custo máximo (US$ {gasto + maximo:.4f}) passaria do teto da análise "
-                f"(US$ {self.teto_usd:.4f})."
-            )
+        saida_maxima, maximo = self._saida_que_cabe(etapa, entrada, saidas, chamadas)
         ultimo_erro: ErroDeAnalise | None = None
         invalidas: list[str] = []
         for _ in range(TENTATIVAS):
@@ -245,8 +260,9 @@ class MotorProspectivo:
             pedido = usuario
             if ultimo_erro is not None:
                 # A nova tentativa também é paga: só acontece se o máximo dela ainda couber no teto.
-                gasto = sum(c.custo_usd for c in chamadas)
-                if gasto + maximo > self.teto_usd:
+                try:
+                    saida_maxima, maximo = self._saida_que_cabe(etapa, entrada, saidas, chamadas)
+                except OrcamentoExcedido:
                     logger.warning("%s: sem nova tentativa, passaria do teto da análise", etapa)
                     break
                 pedido += f"\n\nA resposta anterior foi recusada: {ultimo_erro}. Corrija isso."
@@ -267,6 +283,20 @@ class MotorProspectivo:
                 resposta = getattr(erro, "resposta", None)
                 if resposta is not None:
                     invalidas.append(resposta.texto)
+                    if resposta.extras.get("cortada"):
+                        ultimo_erro = ErroDeAnalise(
+                            "ela passou do tamanho máximo e veio cortada; mantenha o formato e "
+                            "escreva textos mais curtos"
+                        )
+            except LLMError as erro:
+                if erro.pode_ter_cobrado:
+                    duracao = (time.perf_counter() - inicio) * 1000
+                    chamadas.append(
+                        Chamada(
+                            etapa, modelo, entrada, saida_maxima, 0, maximo, False, duracao, False
+                        )
+                    )
+                raise
             duracao = (time.perf_counter() - inicio) * 1000
             if resposta is None:
                 # Sem a resposta não há tokens reais: conta o máximo (preço de pico).

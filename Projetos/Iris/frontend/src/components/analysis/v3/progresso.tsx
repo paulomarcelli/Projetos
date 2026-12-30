@@ -12,7 +12,7 @@ import { Check, ChevronDown, Loader2, Sparkles, X } from "lucide-react";
 import { useId, useState } from "react";
 import type { Etapa } from "../../../types/conversa";
 import type { ResultadoDeInvestigacao } from "../../../types/investigacao";
-import { achadosDasFontes } from "./prospectiva";
+import { achadosDasFontes, forcasEIncertezas } from "./prospectiva";
 import "./progresso.css";
 
 export type EstadoEtapa = "feita" | "andamento" | "aguardando" | "falhou";
@@ -32,7 +32,7 @@ export function etapasDoProgresso(etapas: Etapa[], r: ResultadoDeInvestigacao | 
   const nomes = [
     { titulo: "Evidências", andamento: "Buscando trechos na base, cada um ligado ao documento e à página.", feita: achados?.evidencias ?? "Trechos reunidos, cada um ligado ao documento e à página." },
     { titulo: "Sistema e atores", andamento: "Extraindo atores e relações das fontes.", feita: achados?.sistema ?? "Atores e relações extraídos, cada ligação com a evidência." },
-    { titulo: "Fatores de mudança", andamento: "Tendências pesadas e incertezas críticas.", feita: r ? `${r.variaveis.length} forças e ${r.incertezas.length} incertezas críticas.` : "Tendências pesadas e incertezas críticas." },
+    { titulo: "Fatores de mudança", andamento: "Tendências pesadas e incertezas críticas.", feita: r ? forcasEIncertezas(r) : "Tendências pesadas e incertezas críticas." },
     { titulo: "Cenários", andamento: "Saem da combinação de hipóteses sobre as incertezas críticas.", feita: "Um de referência e os alternativos." },
     { titulo: "Indicadores", andamento: "Sinais que reforçam ou enfraquecem cada futuro.", feita: "Sinais que reforçam ou enfraquecem cada futuro." },
   ];

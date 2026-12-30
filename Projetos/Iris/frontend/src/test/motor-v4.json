@@ -23,7 +23,7 @@
    "nome": "Análise de atores",
    "finalidade": "Identificar quem pode mudar o sistema, com que interesses.",
    "aplicacao": "aplicado",
-   "como": "Atores identificados no dossiê de evidências, cada interesse com tipo e citação."
+   "como": "Atores identificados nos trechos da base, cada interesse com tipo e citação."
   },
   {
    "nome": "Incertezas críticas",
@@ -65,7 +65,7 @@
    "nome": "Jogo de atores (MACTOR)",
    "finalidade": "Ver para que lado cada ator puxa e com que capacidade.",
    "aplicacao": "parcial",
-   "como": "Lado e capacidade de cada ator em cada incerteza, em palavras, lidos do dossiê. Sem a matriz completa de meios e objetivos."
+   "como": "Lado e capacidade de cada ator em cada incerteza, em palavras, lidos das fontes. Sem a matriz completa de meios e objetivos."
   },
   {
    "nome": "Teste das opções nos futuros (wind-tunnelling)",
@@ -77,7 +77,7 @@
    "nome": "Curinga",
    "finalidade": "Lembrar o acontecimento pouco plausível que mudaria tudo.",
    "aplicacao": "parcial",
-   "como": "Um acontecimento fora dos três futuros, com o primeiro sinal dele. É hipótese do modelo a partir do dossiê."
+   "como": "Um acontecimento fora dos três futuros, com o primeiro sinal dele. É hipótese do modelo a partir das fontes."
   },
   {
    "nome": "Leitura por teorias de RI",

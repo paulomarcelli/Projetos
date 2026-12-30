@@ -52,8 +52,9 @@ class Settings(BaseSettings):
     llm_max_input_tokens: int = Field(default=200_000, ge=1000, le=1_048_576)
     llm_max_output_tokens: int = Field(default=16_000, ge=100, le=393_216)
     # A tarefa `raciocinio` (deepseek-v4-pro com thinking) conta o pensamento na saída: 16 mil
-    # cortava o JSON dos cenários (avaliação da Fase 4, 06/12/2026).
-    llm_max_output_tokens_raciocinio: int = Field(default=32_000, ge=100, le=393_216)
+    # cortava o JSON dos cenários (avaliação da Fase 4, 06/12/2026), e a primeira análise de verdade
+    # usou 29.460 (30/12/2026).
+    llm_max_output_tokens_raciocinio: int = Field(default=48_000, ge=100, le=393_216)
     llm_token_budget: int | None = Field(
         default=5_000_000,
         ge=1000,

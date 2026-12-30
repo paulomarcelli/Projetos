@@ -5,7 +5,16 @@ falta o essencial):
 - citação: `ref` precisa existir no dossiê (T ou G; sinal não se cita) e o texto citado precisa
   estar no item (`evidencia_no_texto`: ignora acento, caixa, aspas e espaços). Citação ruim sai;
 - afirmação: tipo `fato`, `inferencia` ou `hipotese`; fato sem citação conferida sai; texto com
-  probabilidade em número sai;
+  probabilidade em número sai. O modelo erra a forma mais que o conteúdo, e por isso forma errada
+  não apaga a afirmação: texto solto vira inferência sem citação, e um tipo que não existe vira
+  hipótese, o mais fraco dos três. Acento, caixa, sinônimo do nível ("média") e ano ou lista
+  escritos em texto também não: recusar a etapa dos cenários por isso é pagá-la de novo;
+- o que a frase diz ter vindo de notícia recente (que não se cita) não fica com a citação de um
+  documento sobre outra coisa: é hipótese sem citação;
+- fato sem prova que é parte de um item (a descrição da força, o porquê da incerteza, o problema)
+  vira inferência, e a tela diz isso: tirá-lo levaria o item e tudo o que aponta para ele;
+- palavra de dentro do motor ("dossiê") não chega a quem lê, a não ser que a pergunta ou uma fonte
+  fale de um dossiê;
 - futuro não é fato: marco da linha do tempo e implicação marcados como fato viram inferência;
 - evidência a favor ou contra um cenário só com citação conferida;
 - ids do modelo viram ids canônicos (a1, f1, i1, s1) e as referências são traduzidas; referência
@@ -19,7 +28,9 @@ falta o essencial):
 - leitura teórica: uma por teoria, com o que ela deixa de fora e sem referência bibliográfica (o
   modelo inventa autor e ano). Menos de duas não é comparação: saem todas;
 - precedente: fato com citação conferida, ano no texto da fonte e anterior ao horizonte, com
-  semelhanças e diferenças;
+  semelhanças e diferenças. Acontecimento deste mesmo caso não é precedente dele;
+- força: as incertezas saem delas. Sem nenhuma válida, a estrutura é recusada e a etapa barata
+  tenta de novo, antes da cara;
 - acontecimento com data: fato com citação conferida, e a data só vai até onde a fonte vai
   (`datas.conferir`): sem o dia no texto, fica o mês; sem o ano nem a data da publicação, sai. Já
   ocorreu ou está marcado: decide a data, não o modelo; compromisso vencido sem desfecho sai;
@@ -42,10 +53,11 @@ from collections import Counter
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from itertools import combinations
+from typing import get_args
 
 from pydantic import ValidationError
 
-from graphrag.normalizacao import evidencia_no_texto
+from graphrag.normalizacao import evidencia_no_texto, normalizar
 from prospective_engine import datas
 from prospective_engine.dossie import Dossie, vozes_independentes
 from prospective_engine.esquema import (
@@ -74,6 +86,7 @@ from prospective_engine.esquema import (
     ProvaDaOpcao,
     RelacaoProspectiva,
     SinalAObservar,
+    TipoDaRelacao,
 )
 from shared.esquemas import Avaliacao, sem_probabilidade_numerica
 from shared.geografia import iso3_valido
@@ -97,7 +110,6 @@ SINONIMOS_DO_ORDINAL = {
     "baixo": "baixa",
     "moderado": "moderada",
     "medio": "moderada",
-    "média": "moderada",
     "media": "moderada",
     "alto": "alta",
 }
@@ -105,9 +117,19 @@ SENTIDOS = ("reforca", "freia")
 FORCAS_DA_INFLUENCIA = ("fraca", "media", "forte")
 CAPACIDADES = ("decisiva", "influente", "limitada")
 RESULTADOS = ("funciona", "ajuste", "falha")
+TIPOS_DE_RELACAO = get_args(TipoDaRelacao)
 PLAUSIBILIDADE = ("baixa", "baixa a moderada", "moderada", "moderada a alta", "alta")
 PAPEIS = ("A", "B", "C")
 LIMITE_DE_ITENS = 12
+# "O dossiê é magro": quem lê a análise não sabe que o material foi entregue assim ao modelo.
+DOSSIE = re.compile(r"\b(d)ossi[êe](s?)\b", re.IGNORECASE)
+# "gira(m)", "ator(es)": o modelo hesitou no plural. Só depois de minúscula: "artigo 5(a)" fica.
+PLURAL_NA_DUVIDA = re.compile(r"(?<=[a-zà-ü])\((?:m|s|es|is)\)")
+# "As notícias de 30/12 indicam…", "Segundo a mesma notícia recente, …"
+ABRE_COM_A_NOTICIA = re.compile(
+    r"\W*(?:(?:segundo|conforme)\s+)?(?:(?:as?|umas?|outras?)\s+)?(?:mesmas?\s+)?not[íi]cias?\b",
+    re.IGNORECASE,
+)
 AVISO_DE_CONFIANCA = " Confiança limitada a baixa: a base tem pouca evidência para esta pergunta."
 
 
@@ -141,10 +163,36 @@ def _dicionario(valor) -> dict:
     return valor if isinstance(valor, dict) else {}
 
 
-def _ordinal(valor) -> str | None:
-    texto = str(valor or "").strip().casefold()
-    texto = SINONIMOS_DO_ORDINAL.get(texto, texto)
-    return texto if texto in ORDINAL else None
+def _escolha(valor, opcoes) -> str | None:
+    """A opção que o modelo escolheu, sem ligar para acento e caixa: "Estável", "média"."""
+    dito = normalizar(str(valor or ""))
+    return dito if dito in opcoes else None
+
+
+def _nivel(valor, niveis=ORDINAL) -> str | None:
+    palavras = normalizar(str(valor or "")).split()
+    return _escolha(" ".join(SINONIMOS_DO_ORDINAL.get(p, p) for p in palavras), niveis)
+
+
+def _varios(valor) -> list:
+    """A lista, ou os itens de uma lista escrita em texto: "A, C", "A e C"."""
+    if isinstance(valor, str):
+        return [x for x in re.split(r"[,;]|\se\s", valor) if x.strip()]
+    return _lista(valor)
+
+
+def _ano(valor) -> int | None:
+    achado = re.fullmatch(r"(\d{4})(?:-\d{2}){0,2}", str(valor).strip())
+    return int(achado[1]) if achado else None
+
+
+def _tipo_do_futuro(valor, cf: _Conferidor) -> str:
+    """No futuro não há fato: vira inferência. O que não é um dos três tipos é hipótese."""
+    dito = _escolha(valor, TIPOS)
+    if dito in ("inferencia", "hipotese"):
+        return dito
+    cf.descartes["tipo_corrigido"] += 1
+    return "inferencia" if dito == "fato" else "hipotese"
 
 
 def _polo(valor) -> int | None:
@@ -160,6 +208,22 @@ class _Conferidor:
     def __init__(self, dossie: Dossie) -> None:
         self.dossie = dossie
         self.descartes: Counter = Counter()
+        # "dossier" em inglês, francês ou espanhol também conta: o modelo traduziria como "dossiê".
+        itens = dossie.trechos + dossie.relacoes + dossie.noticias
+        do_caso = [dossie.delimitacao.pergunta, dossie.delimitacao.objetivo or ""]
+        do_caso += [f"{i.titulo} {getattr(i, 'texto', '')}" for i in itens]
+        self._ha_dossie_no_caso = any("dossi" in texto.casefold() for texto in do_caso)
+
+    def _legivel(self, texto: str) -> str:
+        texto = PLURAL_NA_DUVIDA.sub("", texto)
+        if self._ha_dossie_no_caso:
+            return texto
+
+        def material(m: re.Match) -> str:
+            dito = "materiais reunidos" if m[2] else "material reunido"
+            return dito.capitalize() if m[1] == "D" else dito
+
+        return DOSSIE.sub(material, texto)
 
     def texto(self, valor, *, limite: int = 4000) -> str | None:
         texto = str(valor).strip() if isinstance(valor, str | int | float) else ""
@@ -168,7 +232,7 @@ class _Conferidor:
         if not sem_probabilidade_numerica(texto):
             self.descartes["probabilidade_numerica"] += 1
             return None
-        return texto[:limite]
+        return self._legivel(texto)[:limite]
 
     def citacoes(self, valor) -> list[Citacao]:
         saida: list[Citacao] = []
@@ -189,8 +253,24 @@ class _Conferidor:
             )
         return saida
 
-    def afirmacao(self, valor, *, futuro: bool = False) -> Afirmacao | None:
-        if not isinstance(valor, dict) or valor.get("tipo") not in TIPOS:
+    def _emprestada(self, texto: str, citacoes: list[Citacao]) -> bool:
+        """A frase diz que vem da notícia recente e cita um documento, que fala de outra coisa."""
+        return bool(
+            citacoes
+            and self.dossie.noticias
+            and ABRE_COM_A_NOTICIA.match(texto)
+            and not any(self.dossie.item(c.ref).tipo_da_fonte == "noticia" for c in citacoes)
+        )
+
+    def afirmacao(self, valor, *, parte: bool = False) -> Afirmacao | None:
+        """`parte`: a afirmação é um pedaço de outro item (a descrição da força, o porquê da
+        incerteza). Fato sem prova ali vira inferência, porque tirá-lo levaria o item inteiro."""
+        if isinstance(valor, str):
+            valor, dito, tipo = {"texto": valor}, None, "inferencia"
+        elif isinstance(valor, dict):
+            dito = _escolha(valor.get("tipo"), TIPOS)
+            tipo = dito or "hipotese"
+        else:
             self.descartes["afirmacao_invalida"] += 1
             return None
         texto = self.texto(valor.get("texto"))
@@ -199,13 +279,16 @@ class _Conferidor:
                 self.descartes["afirmacao_invalida"] += 1  # vazia (probabilidade já contou)
             return None
         citacoes = self.citacoes(valor.get("citacoes"))
-        tipo = valor["tipo"]
-        if tipo == "fato" and futuro:
-            tipo = "inferencia"
-            self.descartes["tipo_corrigido"] += 1
+        if self._emprestada(texto, citacoes):
+            self.descartes["citacao_emprestada"] += len(citacoes)
+            citacoes, tipo = [], "hipotese"
         if tipo == "fato" and not citacoes:
-            self.descartes["fato_sem_citacao"] += 1
-            return None
+            if not parte:
+                self.descartes["fato_sem_citacao"] += 1
+                return None
+            tipo = "inferencia"
+        if tipo != dito:
+            self.descartes["tipo_corrigido"] += 1
         return Afirmacao(texto=texto, tipo=tipo, citacoes=citacoes)
 
     def afirmacoes(self, valor) -> list[Afirmacao]:
@@ -329,18 +412,12 @@ def _influencias(valor, do_modelo: dict[str, str], cf: _Conferidor) -> list[Infl
         item = _dicionario(item)
         de, para = do_modelo.get(str(item.get("de"))), do_modelo.get(str(item.get("para")))
         como = cf.texto(item.get("como"), limite=300)
-        if (
-            not (de and para and como)
-            or de == para
-            or (de, para) in saida
-            or item.get("sentido") not in SENTIDOS
-            or item.get("forca") not in FORCAS_DA_INFLUENCIA
-        ):
+        sentido = _escolha(item.get("sentido"), SENTIDOS)
+        forca = _escolha(item.get("forca"), FORCAS_DA_INFLUENCIA)
+        if not (de and para and como and sentido and forca) or de == para or (de, para) in saida:
             cf.descartes["influencia_invalida"] += 1
             continue
-        saida[de, para] = Influencia(
-            de=de, para=para, sentido=item["sentido"], forca=item["forca"], como=como
-        )
+        saida[de, para] = Influencia(de=de, para=para, sentido=sentido, forca=forca, como=como)
     return list(saida.values())
 
 
@@ -353,22 +430,19 @@ def _posicoes(
         ator = atores.get(str(item.get("ator")))
         incerteza = incertezas.get(str(item.get("incerteza")))
         por_que = cf.texto(item.get("por_que"), limite=300)
+        capacidade = _escolha(item.get("capacidade"), CAPACIDADES)
         try:
             polo = _polo(item.get("polo"))
         except ValueError:
             por_que = None
-        if (
-            not (ator and incerteza and por_que)
-            or (ator, incerteza) in saida
-            or item.get("capacidade") not in CAPACIDADES
-        ):
+        if not (ator and incerteza and por_que and capacidade) or (ator, incerteza) in saida:
             cf.descartes["posicao_invalida"] += 1
             continue
         saida[ator, incerteza] = PosicaoDoAtor(
             ator=ator,
             incerteza=incerteza,
             polo=polo,
-            capacidade=item["capacidade"],
+            capacidade=capacidade,
             por_que=por_que,
         )
     return list(saida.values())
@@ -410,8 +484,10 @@ def interpretar_estrutura(bruto: str, dossie: Dossie, *, hoje: datetime | None =
     dados = _json(bruto)
     cf = _Conferidor(dossie)
     e = Estrutura(sintese=_essencial(dados.get("sintese"), "a síntese", cf))
-    e.problema = cf.afirmacao(dados.get("problema")) if dados.get("problema") else None
-    e.relevancia = cf.afirmacao(dados.get("relevancia")) if dados.get("relevancia") else None
+    if dados.get("problema"):
+        e.problema = cf.afirmacao(dados["problema"], parte=True)
+    if dados.get("relevancia"):
+        e.relevancia = cf.afirmacao(dados["relevancia"], parte=True)
     e.conjuntura = cf.afirmacoes(dados.get("conjuntura"))
     e.acontecimentos = _acontecimentos(
         dados.get("acontecimentos"), dossie, hoje or datetime.now(UTC), cf
@@ -425,7 +501,8 @@ def interpretar_estrutura(bruto: str, dossie: Dossie, *, hoje: datetime | None =
     for item in _lista(dados.get("atores")):
         nome = cf.texto(item.get("nome"), limite=300) if isinstance(item, dict) else None
         papel = cf.texto(item.get("papel")) if isinstance(item, dict) else None
-        if not (nome and papel and item.get("tipo") in TIPOS_DE_ATOR):
+        tipo = _escolha(item.get("tipo"), TIPOS_DE_ATOR) if isinstance(item, dict) else None
+        if not (nome and papel and tipo):
             cf.descartes["ator_invalido"] += 1
             continue
         iso3 = str(item.get("iso3") or "").strip().upper()
@@ -433,7 +510,7 @@ def interpretar_estrutura(bruto: str, dossie: Dossie, *, hoje: datetime | None =
             Ator(
                 id=_registrar_id(e.ids_atores, None, "a"),
                 nome=nome,
-                tipo=item["tipo"],
+                tipo=tipo,
                 iso3=iso3 if iso3_valido(iso3) else None,
                 papel=papel,
                 interesses=cf.afirmacoes(item.get("interesses")),
@@ -446,25 +523,28 @@ def interpretar_estrutura(bruto: str, dossie: Dossie, *, hoje: datetime | None =
             cf.descartes["forca_invalida"] += 1
             continue
         nome = cf.texto(item.get("nome"), limite=300)
-        descricao = cf.afirmacao(item.get("descricao"))
+        descricao = cf.afirmacao(item.get("descricao"), parte=True)
         importa = cf.texto(item.get("por_que_importa"))
         if not (nome and descricao and importa):
             cf.descartes["forca_invalida"] += 1
             continue
-        tendencia = item.get("tendencia")
         e.forcas.append(
             Forca(
                 id=_registrar_id(e.ids_forcas, None, "f"),
                 nome=nome,
                 descricao=descricao,
                 por_que_importa=importa,
-                tendencia=tendencia if tendencia in TENDENCIAS else None,
-                nivel=item.get("nivel") if item.get("nivel") in NIVEIS_DE_ANALISE else None,
-                impacto=_ordinal(item.get("impacto")),
-                incerteza=_ordinal(item.get("incerteza")),
+                tendencia=_escolha(item.get("tendencia"), TENDENCIAS),
+                nivel=_escolha(item.get("nivel"), NIVEIS_DE_ANALISE),
+                impacto=_nivel(item.get("impacto")),
+                incerteza=_nivel(item.get("incerteza")),
             )
         )
         forcas_do_modelo.setdefault(str(item.get("id")), e.forcas[-1].id)
+    if not e.forcas:
+        raise ErroDeAnalise(
+            "a estrutura não trouxe nenhuma força válida (com nome, descrição e por que importa)"
+        )
 
     for item in _lista(dados.get("incertezas"))[:3]:
         if not isinstance(item, dict):
@@ -473,7 +553,7 @@ def interpretar_estrutura(bruto: str, dossie: Dossie, *, hoje: datetime | None =
         nome = cf.texto(item.get("nome"), limite=300)
         pergunta = cf.texto(item.get("pergunta"), limite=300)
         polos = [cf.texto(p, limite=300) for p in _lista(item.get("polos"))]
-        por_que = cf.afirmacao(item.get("por_que"))
+        por_que = cf.afirmacao(item.get("por_que"), parte=True)
         if not (nome and pergunta and por_que and len(polos) == 2 and all(polos)):
             cf.descartes["incerteza_invalida"] += 1
             continue
@@ -540,8 +620,8 @@ def qualidade_das_evidencias(
 
 def _referencias(valores, mapa: dict[str, str], cf: _Conferidor) -> list[str]:
     saida = []
-    for v in _lista(valores):
-        alvo = mapa.get(str(v))
+    for v in _varios(valores):
+        alvo = mapa.get(str(v).strip())
         if alvo is None:
             cf.descartes["referencia_inexistente"] += 1
         elif alvo not in saida:
@@ -550,14 +630,16 @@ def _referencias(valores, mapa: dict[str, str], cf: _Conferidor) -> list[str]:
 
 
 def _papeis(valores) -> list[str]:
-    return [p for p in PAPEIS if p in _lista(valores)]
+    ditos = {str(v).strip().upper() for v in _varios(valores)}
+    return [p for p in PAPEIS if p in ditos]
 
 
 def _avaliacao(valor, niveis, nome: str, cf: _Conferidor) -> dict:
-    if not isinstance(valor, dict) or valor.get("nivel") not in niveis:
+    nivel = _nivel(valor.get("nivel"), niveis) if isinstance(valor, dict) else None
+    if nivel is None:
         raise ErroDeAnalise(f"{nome} fora dos níveis em palavras")
     return {
-        "nivel": valor["nivel"],
+        "nivel": nivel,
         "justificativa": _essencial(valor.get("justificativa"), nome, cf),
     }
 
@@ -609,8 +691,10 @@ def _premissa_chave(valor, cf: _Conferidor) -> PremissaChave | None:
 def _leituras(valor, estrutura: Estrutura, cf: _Conferidor) -> list[LeituraTeorica]:
     saida: dict[str, LeituraTeorica] = {}
     for item in _lista(valor):
-        teoria = item.get("teoria") if isinstance(item, dict) else None
-        if teoria not in TEORIAS or teoria in saida:
+        # "Institucionalismo liberal" é como o prompt a explica.
+        dita = normalizar(str(item.get("teoria") or "")) if isinstance(item, dict) else ""
+        teoria = next((t for t in TEORIAS if dita.startswith(t)), None)
+        if teoria is None or teoria in saida:
             cf.descartes["leitura_invalida"] += 1
             continue
         leitura, fora = cf.texto(item.get("leitura")), cf.texto(item.get("deixa_de_fora"))
@@ -633,7 +717,17 @@ def _leituras(valor, estrutura: Estrutura, cf: _Conferidor) -> list[LeituraTeori
     return [saida[t] for t in TEORIAS if t in saida]
 
 
-def _precedentes(valor, dossie: Dossie, cf: _Conferidor) -> list[Precedente]:
+def _do_proprio_caso(ano: int, texto: str, acontecimentos: list[Acontecimento]) -> bool:
+    """O mesmo ano e quase as mesmas palavras de um acontecimento deste caso."""
+    dito = _palavras(texto)
+    for a in acontecimentos:
+        outro = _palavras(a.texto)
+        if a.data[:4] == str(ano) and len(dito & outro) >= 0.6 * min(len(dito), len(outro)):
+            return True
+    return False
+
+
+def _precedentes(valor, dossie: Dossie, estrutura: Estrutura, cf: _Conferidor) -> list[Precedente]:
     saida: list[Precedente] = []
     for item in _lista(valor):
         if not isinstance(item, dict) or len(saida) >= MAX_PRECEDENTES:
@@ -642,10 +736,10 @@ def _precedentes(valor, dossie: Dossie, cf: _Conferidor) -> list[Precedente]:
         caso = cf.texto(item.get("caso"), limite=300)
         houve = cf.afirmacao(item.get("o_que_houve"))
         iguais, diferentes = cf.texto(item.get("semelhancas")), cf.texto(item.get("diferencas"))
-        ano = item.get("ano")
+        ano = _ano(item.get("ano"))
         no_texto = (
             houve is not None
-            and type(ano) is int
+            and ano is not None
             and any(
                 re.search(rf"(?<!\d){ano}(?!\d)", dossie.item(c.ref).texto) for c in houve.citacoes
             )
@@ -656,6 +750,9 @@ def _precedentes(valor, dossie: Dossie, cf: _Conferidor) -> list[Precedente]:
             or not 1000 <= ano < dossie.delimitacao.horizonte.inicio
         ):
             cf.descartes["precedente_invalido"] += 1
+            continue
+        if _do_proprio_caso(ano, houve.texto, estrutura.acontecimentos):
+            cf.descartes["precedente_do_proprio_caso"] += 1
             continue
         saida.append(
             Precedente(
@@ -682,8 +779,9 @@ def _opcoes(valor, estrutura: Estrutura, cf: _Conferidor) -> list[Opcao]:
         for papel in PAPEIS:
             prova = _dicionario(_dicionario(item.get("cenarios")).get(papel))
             por_que = cf.texto(prova.get("por_que"), limite=300)
-            if por_que and prova.get("resultado") in RESULTADOS:
-                provas[papel] = ProvaDaOpcao(resultado=prova["resultado"], por_que=por_que)
+            resultado = _escolha(prova.get("resultado"), RESULTADOS)
+            if por_que and resultado:
+                provas[papel] = ProvaDaOpcao(resultado=resultado, por_que=por_que)
         if not (nome and descricao) or len(provas) != 3:
             cf.descartes["opcao_invalida"] += 1
             continue
@@ -753,32 +851,31 @@ def interpretar_cenarios(bruto: str, dossie: Dossie, estrutura: Estrutura) -> Ce
             )
         )
 
-    brutos = [c for c in _lista(dados.get("cenarios")) if isinstance(c, dict)]
-    if sorted(str(c.get("papel")) for c in brutos) != list(PAPEIS):
+    brutos = [
+        c | {"papel": str(c.get("papel")).strip().upper()}
+        for c in _lista(dados.get("cenarios"))
+        if isinstance(c, dict)
+    ]
+    if sorted(c["papel"] for c in brutos) != list(PAPEIS):
         raise ErroDeAnalise("os cenários precisam ser A, B e C, uma vez cada")
 
     for c in brutos:
         marcos = []
         for m in _lista(c.get("linha_do_tempo")):
-            ano = m.get("ano") if isinstance(m, dict) else None
+            ano = _ano(m.get("ano")) if isinstance(m, dict) else None
             texto = cf.texto(m.get("texto")) if isinstance(m, dict) else None
-            if not isinstance(ano, int) or not (horizonte.inicio - 1 <= ano <= horizonte.fim):
+            if ano is None or not (horizonte.inicio - 1 <= ano <= horizonte.fim):
                 cf.descartes["marco_fora_do_horizonte"] += 1
                 continue
             if texto is None:
                 continue
-            tipo = m.get("tipo") if m.get("tipo") in ("inferencia", "hipotese") else "inferencia"
-            if m.get("tipo") != tipo:
-                cf.descartes["tipo_corrigido"] += 1
-            marcos.append(Marco(ano=ano, texto=texto, tipo=tipo))
+            marcos.append(Marco(ano=ano, texto=texto, tipo=_tipo_do_futuro(m.get("tipo"), cf)))
         implicacoes = []
         for i in _lista(c.get("implicacoes")):
             texto = cf.texto(i.get("texto")) if isinstance(i, dict) else None
             if texto is None:
                 continue
-            tipo = i.get("tipo") if i.get("tipo") in ("inferencia", "hipotese") else "inferencia"
-            if i.get("tipo") != tipo:
-                cf.descartes["tipo_corrigido"] += 1
+            tipo = _tipo_do_futuro(i.get("tipo"), cf)
             atores = _referencias(i.get("atores"), estrutura.ids_atores, cf)
             implicacoes.append(Implicacao(texto=texto, tipo=tipo, atores=atores))
         posicao = {}
@@ -801,8 +898,8 @@ def interpretar_cenarios(bruto: str, dossie: Dossie, estrutura: Estrutura) -> Ce
                 cf.descartes["referencia_inexistente"] += 1
                 continue
             direcao[alvo] = texto
-            if _dicionario(valor).get("estado") in TENDENCIAS:
-                estado[alvo] = valor["estado"]
+            if dito := _escolha(_dicionario(valor).get("estado"), TENDENCIAS):
+                estado[alvo] = dito
         a_favor = cf.evidencias(c.get("evidencias_a_favor"))
         confianca = _avaliacao(c.get("confianca"), ORDINAL, "a confiança", cf)
         if not dossie.evidencia_suficiente and confianca["nivel"] != "baixa":
@@ -847,7 +944,7 @@ def interpretar_cenarios(bruto: str, dossie: Dossie, estrutura: Estrutura) -> Ce
     _logicas_diferentes(r.cenarios, estrutura.incertezas)
     r.relacoes = _relacoes(dados.get("relacoes"), estrutura, cf)
     r.leituras_teoricas = _leituras(dados.get("leituras_teoricas"), estrutura, cf)
-    r.precedentes = _precedentes(dados.get("precedentes"), dossie, cf)
+    r.precedentes = _precedentes(dados.get("precedentes"), dossie, estrutura, cf)
     r.opcoes = _opcoes(dados.get("opcoes"), estrutura, cf)
     r.curinga = _curinga(dados.get("curinga"), r.cenarios, cf)
     r.limitacoes = [t for t in (cf.texto(x) for x in _lista(dados.get("limitacoes"))) if t]
@@ -882,16 +979,19 @@ def _relacoes(valor, estrutura: Estrutura, cf: _Conferidor) -> list[RelacaoProsp
                 texto = cf.texto(e.get("texto"), limite=300)
                 if texto is None:
                     raise ValueError("estado sem texto")
+                # Tipo que não existe fica vazio: só quer dizer que a natureza da relação não muda.
                 estados[papel] = EstadoDaRelacao(
-                    mudanca=e.get("mudanca"), tipo=e.get("tipo") or None, texto=texto
+                    mudanca=normalizar(str(e.get("mudanca"))),
+                    tipo=_escolha(e.get("tipo"), TIPOS_DE_RELACAO),
+                    texto=texto,
                 )
             hoje = bruta.get("hoje")
             saida.append(
                 RelacaoProspectiva(
                     de=de,
                     para=para,
-                    tipo=bruta.get("tipo"),
-                    tema=bruta.get("tema"),
+                    tipo=normalizar(str(bruta.get("tipo"))),
+                    tema=normalizar(str(bruta.get("tema"))),
                     hoje=cf.afirmacao(hoje) if isinstance(hoje, dict) else None,
                     mecanismo=cf.texto(bruta.get("mecanismo"), limite=300) or "",
                     cenarios=estados,

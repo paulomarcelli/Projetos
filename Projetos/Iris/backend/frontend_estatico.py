@@ -27,6 +27,7 @@ PREFIXOS_DA_API = (
     "/documents",
     "/health",
     "/news",
+    "/fontes",
     "/graph",
     "/search",
     "/conversation",

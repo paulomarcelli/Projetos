@@ -12,7 +12,8 @@ import logging
 import threading
 import time
 import unicodedata
-from concurrent.futures import ThreadPoolExecutor
+from collections.abc import Iterable
+from concurrent.futures import ThreadPoolExecutor, wait
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any
@@ -34,6 +35,7 @@ MAX_BYTES = 8 * 1024 * 1024
 INTERVALO_S = 1.0
 ESPERA_MAXIMA_S = 20.0
 SIMULTANEAS = 8
+PRAZO_S = 20.0  # quanto uma análise espera pelas fontes
 MAX_GUARDADAS = 300
 MAX_POR_FONTE = 10  # na busca conjunta: nenhuma fonte toma a lista inteira
 _REFERENCIAS = "https://comtradeapi.un.org/files/v1/app/reference/"
@@ -162,6 +164,30 @@ class Fontes:
         antigo = datetime.min.replace(tzinfo=UTC)
         resultado.itens.sort(key=lambda i: i.publicado_em or antigo, reverse=True)
         resultado.itens = _sem_repetir(resultado.itens)[:limite]
+        return resultado
+
+    def recentes(self, tipos: Iterable[Tipo], *, prazo_s: float = PRAZO_S) -> Resultado:
+        """O que as fontes desses tipos publicaram por último, sem filtro de assunto. Quem demora
+        mais que o prazo aparece em `falhas` e termina de baixar para a próxima busca."""
+        tipos = set(tipos) - {"dados"}
+        grupo = ThreadPoolExecutor(SIMULTANEAS)
+        pedidos = {
+            grupo.submit(self.itens, f.id, limite=MAX_POR_FONTE): f.id
+            for f in FONTES.values()
+            if f.tipo in tipos
+        }
+        prontos, _ = wait(pedidos, timeout=prazo_s)
+        grupo.shutdown(wait=False, cancel_futures=True)
+        resultado = Resultado()
+        for pedido, fonte_id in pedidos.items():
+            if pedido not in prontos:
+                resultado.falhas[fonte_id] = "demorou demais"
+                continue
+            try:
+                resultado.itens += pedido.result()
+            except ErroDeFonte as erro:
+                resultado.falhas[fonte_id] = str(erro)
+        resultado.itens = _sem_repetir(resultado.itens)
         return resultado
 
     # ---------- dados ----------

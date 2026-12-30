@@ -178,6 +178,8 @@ describe("leitura contínua (v4: sem barra de paradas)", () => {
     expect(primeira).toHaveTextContent("agencia-c.example · 4 dez. 2026");
     // sem data, só o veículo: nada de separador solto
     expect(semData).toHaveTextContent(/jornal-b\.example$/);
+    // quem fala só aparece quando não é a imprensa: a posição de um governo não pode passar por notícia
+    expect(primeira).not.toHaveTextContent("imprensa");
     // elas não entram na numeração das fontes citadas
     expect(within(screen.getByRole("region", { name: "Fontes" })).queryByText(/marcam reunião/)).not.toBeInTheDocument();
     unmount();
@@ -189,6 +191,18 @@ describe("leitura contínua (v4: sem barra de paradas)", () => {
       </MemoryRouter>,
     );
     expect(screen.queryByRole("region", { name: "Notícias da semana" })).not.toBeInTheDocument();
+  });
+
+  it("a posição de um governo ou organismo aparece como posição oficial", () => {
+    const nota = { titulo: "Nota sobre a soja", lide: "", veiculo: "Itamaraty", data: "2026-12-05", url: "https://gov.example/1", marca: "notícia recente", tipo: "oficial" } as const;
+    render(
+      <MemoryRouter>
+        <ProvedorDoResultado r={{ ...motor, noticiasRecentes: [nota] }}>
+          <ParadaFundamentos inicial="referencias" />
+        </ProvedorDoResultado>
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole("region", { name: "Notícias da semana" })).toHaveTextContent("Itamaraty · posição oficial · 5 dez. 2026");
   });
 
   it("os títulos descem um nível por vez (quem navega por títulos não cai num buraco)", async () => {

@@ -14,6 +14,8 @@ from fastapi.testclient import TestClient
 from backend.main import create_app
 from daily_intelligence import sob_demanda
 from daily_intelligence.sob_demanda import BuscadorDeNoticias, consulta_da_gdelt, entender
+from fontes_oficiais.leitores import Item
+from fontes_oficiais.servico import Resultado
 
 FIX = Path(__file__).parent / "fixtures"
 GDELT = json.loads((FIX / "gdelt.json").read_text())
@@ -182,6 +184,71 @@ def test_tema_vazio_nao_busca_nada(settings):
     assert contexto.noticias == () and contexto.consulta is None and pedidos == []
 
 
+# --- as fontes oficiais e de análise (fontes_oficiais) ----------------------------------------
+
+
+class FontesDeTeste:
+    """No lugar de `fontes_oficiais.servico.Fontes`: devolve publicações prontas, sem rede."""
+
+    def __init__(self, *itens, falhas=None, erro=None):
+        self.itens, self.falhas, self.erro, self.tipos = list(itens), falhas or {}, erro, None
+
+    def recentes(self, tipos):
+        self.tipos = tuple(tipos)
+        if self.erro:
+            raise self.erro
+        return Resultado(itens=self.itens, falhas=self.falhas)
+
+
+def _publicacao(titulo, fonte="itamaraty", horas=5, resumo=None, n=1):
+    quando = None if horas is None else datetime.now(UTC) - timedelta(hours=horas)
+    url = f"https://{fonte}.example/{n}"
+    return Item(fonte=fonte, titulo=titulo, url=url, publicado_em=quando, resumo=resumo)
+
+
+def _com_fontes(settings, *itens, **kw):
+    return BuscadorDeNoticias(
+        settings, httpx.Client(transport=_transporte([])), fontes=FontesDeTeste(*itens, **kw)
+    )
+
+
+def test_posicao_oficial_entra_com_o_tipo_e_o_nome_da_fonte(settings):
+    # A nota do Itamaraty fala da China sem dizer "Brasil": quem publica já é um dos atores.
+    b = _com_fontes(settings, _publicacao("Reunião com a chancelaria da China sobre a soja"))
+    contexto = b.buscar("comércio entre Brasil e China", limite=5)
+    [nota] = [n for n in contexto.noticias if n.tipo == "oficial"]
+    assert nota.veiculo == "Itamaraty, notas à imprensa" and nota.origem == "fonte"
+    assert b.fontes.tipos == ("oficial", "analise")
+    assert all(n.tipo == "imprensa" for n in contexto.noticias if n is not nota)
+
+
+def test_publicacao_fora_do_tema_velha_ou_sem_data_fica_de_fora(settings):
+    b = _com_fontes(
+        settings,
+        _publicacao("Nota de pesar pelo terremoto no Chile", n=1),
+        _publicacao("Reunião com a China", horas=400, n=2),
+        _publicacao("Encontro com a China", horas=None, n=3),
+    )
+    contexto = b.buscar("comércio entre Brasil e China", limite=5)
+    assert [n for n in contexto.noticias if n.tipo != "imprensa"] == []
+
+
+def test_noticias_nao_tomam_o_lugar_das_posicoes_oficiais(settings):
+    """O feed traz a guerra com as duas partes; a da OTAN, menos aderente, tem lugar guardado."""
+    b = _com_fontes(settings, _publicacao("Statement on Ukraine", fonte="otan"))
+    contexto = b.buscar("guerra entre Ucrânia e OTAN", limite=2)
+    assert "oficial" in [n.tipo for n in contexto.noticias] and len(contexto.noticias) <= 2
+
+
+def test_fontes_que_falham_nao_derrubam_a_busca(settings):
+    falha = _com_fontes(settings, falhas={"omc": "site fora do ar no momento"})
+    contexto = falha.buscar("Rússia e Ucrânia")
+    assert contexto.noticias
+    assert "Organização Mundial do Comércio: site fora do ar no momento" in contexto.falhas_de_fonte
+    quebrada = _com_fontes(settings, erro=RuntimeError("defeito"))
+    assert quebrada.buscar("Rússia e Ucrânia").noticias
+
+
 # --- API --------------------------------------------------------------------------------------
 
 
@@ -194,7 +261,9 @@ def test_api_contexto_sem_banco_e_sem_chave(settings):
         dados = resposta.json()
         assert dados["entidades"] == ["ucrania"] and dados["palavras"] == ["guerra"]
         assert 0 < len(dados["noticias"]) <= 3
-        assert {"titulo", "veiculo", "url", "trecho", "aderencia"} <= set(dados["noticias"][0])
+        assert {"titulo", "veiculo", "url", "trecho", "tipo", "aderencia"} <= set(
+            dados["noticias"][0]
+        )
         assert cliente.post(
             "/news/context", json={"tema": "Guerra na Ucrânia", "limite": 3}
         ).json()["do_cache"]

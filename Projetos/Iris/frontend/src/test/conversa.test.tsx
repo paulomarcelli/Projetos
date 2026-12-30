@@ -102,7 +102,7 @@ describe("delimitação: regras simples e explicáveis", () => {
 describe("entrada estilo chat (D1/M1)", () => {
   it("só a saudação, a caixa em pílula e 3 exemplos; sem a linha do método, sem stepper nem painel lateral", async () => {
     montar("/app/nova");
-    expect(screen.getByRole("heading", { level: 1, name: "O que vamos explorar com prospectiva?" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: "O que vamos explorar com prospectiva?" })).toBeInTheDocument();
     expect(screen.getByRole("textbox", { name: "Sua pergunta sobre o futuro" })).toBeInTheDocument();
     expect(within(screen.getByRole("group", { name: "Exemplos de perguntas sobre o futuro" })).getAllByRole("button")).toHaveLength(3);
     expect(screen.queryByText(/Etapa 1 de 5/)).not.toBeInTheDocument();
@@ -121,7 +121,7 @@ describe("entrada estilo chat (D1/M1)", () => {
   it("Shift+Enter quebra a linha; Enter envia", async () => {
     const u = userEvent.setup();
     montar("/app/nova");
-    const caixa = screen.getByRole("textbox", { name: "Sua pergunta sobre o futuro" });
+    const caixa = await screen.findByRole("textbox", { name: "Sua pergunta sobre o futuro" });
     await u.type(caixa, "Como o Mercosul pode mudar{Shift>}{Enter}{/Shift}até 2035?");
     expect(caixa).toHaveValue("Como o Mercosul pode mudar\naté 2035?");
     await u.keyboard("{Enter}");
@@ -131,14 +131,14 @@ describe("entrada estilo chat (D1/M1)", () => {
   it("pergunta curta: a Iris pede um pouco mais, sem enviar", async () => {
     const u = userEvent.setup();
     montar("/app/nova");
-    await u.type(screen.getByRole("textbox", { name: "Sua pergunta sobre o futuro" }), "Brasil?{Enter}");
+    await u.type(await screen.findByRole("textbox", { name: "Sua pergunta sobre o futuro" }), "Brasil?{Enter}");
     expect(screen.getByRole("alert")).toHaveTextContent(/um pouco mais/);
     expect(screen.queryByRole("log")).not.toBeInTheDocument();
   });
 
-  it("a pergunta trazida da landing (?pergunta=) entra na caixa, sem ser enviada", () => {
+  it("a pergunta trazida da landing (?pergunta=) entra na caixa, sem ser enviada", async () => {
     montar("/app?pergunta=Como%20a%20OTAN%20pode%20afetar%20a%20ordem%20regional%3F");
-    expect(screen.getByRole("textbox", { name: "Sua pergunta sobre o futuro" })).toHaveValue("Como a OTAN pode afetar a ordem regional?");
+    expect(await screen.findByRole("textbox", { name: "Sua pergunta sobre o futuro" })).toHaveValue("Como a OTAN pode afetar a ordem regional?");
     expect(JSON.parse(window.localStorage.getItem("iris:conversas:v1") ?? "[]")).toEqual([]);
   });
 });
@@ -151,7 +151,7 @@ describe("conversa de delimitação (D2–D4)", () => {
     vi.stubGlobal("fetch", vi.fn(async () => new Response("", { status: 404 })));
     const u = userEvent.setup();
     montar("/app/nova");
-    await u.type(screen.getByRole("textbox", { name: "Sua pergunta sobre o futuro" }), `Como uma escalada entre China e Estados Unidos pode afetar o Brasil até ${ANO}?{Enter}`);
+    await u.type(await screen.findByRole("textbox", { name: "Sua pergunta sobre o futuro" }), `Como uma escalada entre China e Estados Unidos pode afetar o Brasil até ${ANO}?{Enter}`);
     const log = screen.getByRole("log", { name: "Conversa com a Iris" });
     expect(log).toHaveAttribute("aria-live", "polite");
     expect(within(log).getByText(/sugestões tiradas da pergunta/)).toBeInTheDocument();
@@ -182,9 +182,9 @@ describe("conversa de delimitação (D2–D4)", () => {
     expect(within(within(resumo).getByRole("list", { name: "Atores principais" })).getAllByRole("listitem").map((x) => x.textContent)).toEqual(["China", "Estados Unidos", "Brasil"]);
     expect(within(resumo).getAllByRole("button", { name: /^Editar/ })).toHaveLength(4);
     await u.click(within(resumo).getByRole("button", { name: /Gerar análise prospectiva/ }));
-    expect(screen.getByTestId("local")).toHaveTextContent(/^\/app\/conversas\//);
     // P2: fora da prévia não há motor, e a Iris não inventa resultado
     expect(await screen.findByText(/não vou inventar um resultado/)).toBeInTheDocument();
+    expect(screen.getByTestId("local")).toHaveTextContent(/^\/app\/conversas\//);
     const salvas = JSON.parse(window.localStorage.getItem("iris:conversas:v1") ?? "[]");
     expect(salvas[0]).toMatchObject({ horizonte: prazoDoAno(ANO), delimitacao: { recorte: "América do Sul", atores: ["China", "Estados Unidos", "Brasil"], ano: ANO } });
   });
@@ -192,7 +192,7 @@ describe("conversa de delimitação (D2–D4)", () => {
   it("sem prazo na pergunta: horizonte em chips; aceita intervalo escrito; Pular nos opcionais", async () => {
     const u = userEvent.setup();
     montar("/app/nova");
-    await u.type(screen.getByRole("textbox", { name: "Sua pergunta sobre o futuro" }), "Que futuros são possíveis para a integração regional?{Enter}");
+    await u.type(await screen.findByRole("textbox", { name: "Sua pergunta sobre o futuro" }), "Que futuros são possíveis para a integração regional?{Enter}");
     await u.click(screen.getByRole("button", { name: "Global" }));
     expect(screen.getByText(/Quem são os atores principais/)).toBeInTheDocument();
     await u.click(screen.getByRole("button", { name: "Pular" }));
@@ -212,7 +212,7 @@ describe("conversa de delimitação (D2–D4)", () => {
   it("horizonte inválido é recusado com erro claro", async () => {
     const u = userEvent.setup();
     montar("/app/nova");
-    await u.type(screen.getByRole("textbox", { name: "Sua pergunta sobre o futuro" }), "Que futuros são possíveis para a integração regional?{Enter}");
+    await u.type(await screen.findByRole("textbox", { name: "Sua pergunta sobre o futuro" }), "Que futuros são possíveis para a integração regional?{Enter}");
     await u.click(screen.getByRole("button", { name: "Global" }));
     await u.click(screen.getByRole("button", { name: "Pular" }));
     await u.type(screen.getByRole("textbox", { name: "Resposta: horizonte" }), `${ANO_ATUAL + 9}–${ANO_ATUAL + 1}{Enter}`);
@@ -223,7 +223,7 @@ describe("conversa de delimitação (D2–D4)", () => {
   it("tudo é opcional: pulando os quatro campos, dá para gerar, e nada é inventado", async () => {
     const u = userEvent.setup();
     montar("/app/nova");
-    await u.type(screen.getByRole("textbox", { name: "Sua pergunta sobre o futuro" }), "Que futuros são possíveis para a integração regional?{Enter}");
+    await u.type(await screen.findByRole("textbox", { name: "Sua pergunta sobre o futuro" }), "Que futuros são possíveis para a integração regional?{Enter}");
     for (let i = 0; i < 4; i++) await u.click(screen.getByRole("button", { name: "Pular" }));
     const resumo = screen.getByRole("region", { name: "Resumo da delimitação" });
     await u.click(within(resumo).getByRole("button", { name: /Gerar análise prospectiva/ }));
@@ -236,7 +236,7 @@ describe("conversa de delimitação (D2–D4)", () => {
   it("a sugestão pode ser trocada: o aluno escreve outro valor", async () => {
     const u = userEvent.setup();
     montar("/app/nova");
-    await u.type(screen.getByRole("textbox", { name: "Sua pergunta sobre o futuro" }), `Como o Mercosul pode mudar na América do Sul até ${ANO}?{Enter}`);
+    await u.type(await screen.findByRole("textbox", { name: "Sua pergunta sobre o futuro" }), `Como o Mercosul pode mudar na América do Sul até ${ANO}?{Enter}`);
     // a região também foi sugerida pela pergunta
     expect(screen.getByRole("button", { name: "Usar a sugestão: América do Sul" })).toBeInTheDocument();
     await u.click(screen.getByRole("button", { name: "Brasil" }));
@@ -254,7 +254,7 @@ describe("conversa de delimitação (D2–D4)", () => {
   it("validação: pergunta sobre o presente vira mensagem da Iris com 2 reformulações, sem erro nem bloqueio", async () => {
     const u = userEvent.setup();
     montar("/app/nova");
-    await u.type(screen.getByRole("textbox", { name: "Sua pergunta sobre o futuro" }), "Como está a eleição em Valdora?{Enter}");
+    await u.type(await screen.findByRole("textbox", { name: "Sua pergunta sobre o futuro" }), "Como está a eleição em Valdora?{Enter}");
     expect(screen.getByText(/Essa pergunta é sobre o presente/)).toBeInTheDocument();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     const grupo = screen.getByRole("group", { name: "Reformulações sugeridas" });
@@ -268,7 +268,7 @@ describe("conversa de delimitação (D2–D4)", () => {
   it("Editar no cartão salva na linha (Enter) e Esc cancela; a região pode ficar vazia", async () => {
     const u = userEvent.setup();
     montar("/app/nova");
-    await u.type(screen.getByRole("textbox", { name: "Sua pergunta sobre o futuro" }), `Como a China pode mudar a ordem regional até ${ANO}?{Enter}`);
+    await u.type(await screen.findByRole("textbox", { name: "Sua pergunta sobre o futuro" }), `Como a China pode mudar a ordem regional até ${ANO}?{Enter}`);
     await u.click(screen.getByRole("button", { name: "Global" }));
     for (let i = 0; i < 3; i++) await u.click(screen.getByRole("button", { name: "Pular" }));
     const resumo = screen.getByRole("region", { name: "Resumo da delimitação" });
@@ -293,7 +293,7 @@ describe("conversa de delimitação (D2–D4)", () => {
   it("o rascunho entra nos Recentes do menu (marcado como rascunho e ativo); o endereço antigo retoma a conversa", async () => {
     const u = userEvent.setup();
     const { unmount } = montar("/app/nova");
-    await u.type(screen.getByRole("textbox", { name: "Sua pergunta sobre o futuro" }), `Como a OTAN pode afetar a ordem regional até ${ANO}?{Enter}`);
+    await u.type(await screen.findByRole("textbox", { name: "Sua pergunta sobre o futuro" }), `Como a OTAN pode afetar a ordem regional até ${ANO}?{Enter}`);
     await u.click(screen.getByRole("button", { name: "Brasil" }));
     const recentes = screen.getByRole("region", { name: "Recentes" });
     const item = within(recentes).getByRole("link", { name: /Como a OTAN pode afetar a ordem regional.*\(rascunho\)/ });
@@ -302,8 +302,8 @@ describe("conversa de delimitação (D2–D4)", () => {
     const id = JSON.parse(window.localStorage.getItem("iris:rascunhos:v1") ?? "[]")[0].id;
     unmount();
     montar(`/app/investigacoes?rascunho=${id}`);
+    const log = await screen.findByRole("log");
     expect(screen.getByTestId("local")).toHaveTextContent(/^\/app\/nova$/);
-    const log = screen.getByRole("log");
     expect(log).toHaveTextContent("Como a OTAN pode afetar a ordem regional");
     // retoma de onde parou: a região já foi respondida; a próxima são os atores, com a sugestão da pergunta
     expect(within(log).getByRole("group", { name: "Respostas rápidas: atores" })).toBeInTheDocument();

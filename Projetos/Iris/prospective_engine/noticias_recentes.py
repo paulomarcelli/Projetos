@@ -6,8 +6,9 @@ relevantes: com aderência ao tema e citando algum ator da delimitação. De cad
 título, um lide de até `MAX_LIDE` caracteres, o veículo, a data e o link, nunca o texto da matéria.
 
 São contexto marcado ("notícia recente"), não evidência: as afirmações da análise continuam citando
-só a base conferível (T e G). Se nada for relevante, nada entra. Se a busca falhar, a análise
-segue sem notícias (falha é caso normal).
+só a base conferível (T e G). Posições oficiais e análises (`fontes_oficiais`) têm lugar guardado e
+vão com o tipo. Se nada for relevante, nada entra. Se a busca falhar, a análise segue sem notícias
+(falha é caso normal).
 
 Orçamento: a busca não chama LLM (US$ 0); no prompt, cinco notícias somam no máximo ~2 mil
 caracteres (~600 tokens de entrada por etapa).
@@ -18,6 +19,7 @@ from __future__ import annotations
 import logging
 from collections.abc import Callable
 
+from daily_intelligence.sob_demanda import com_reserva
 from daily_intelligence.texto import cortar
 from prospective_engine.dossie import cobre
 from prospective_engine.esquema import Delimitacao, NoticiaRecente
@@ -37,8 +39,6 @@ def selecionar(
     saida: list[NoticiaRecente] = []
     atores = list(delimitacao.atores)
     for n in contexto.noticias:
-        if len(saida) >= min(maximo, MAX_NOTICIAS):
-            break
         texto = f"{n.titulo}\n{n.trecho or ''}"
         if n.aderencia < ADERENCIA_MINIMA:
             continue
@@ -58,9 +58,10 @@ def selecionar(
                 url=n.url,
                 publicada_em=n.publicada_em,
                 lide=lide or None,
+                tipo=n.tipo,
             )
         )
-    return saida
+    return com_reserva(saida, min(maximo, MAX_NOTICIAS))
 
 
 def buscar_para(

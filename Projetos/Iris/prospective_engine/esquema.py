@@ -407,6 +407,8 @@ class NoticiaRecente(_Modelo):
     publicada_em: datetime | None = None
     lide: Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)] | None = None
     marca: Literal["notícia recente"] = "notícia recente"
+    # quem fala; "oficial" é a posição do ator, não a prova do fato
+    tipo: Literal["imprensa", "oficial", "analise"] = "imprensa"
 
 
 class FuturoDoRival(_Modelo):

@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import json
+from dataclasses import replace
 from datetime import UTC, datetime
 
 from test_prospectiva_motor import CENARIOS, ESTRUTURA, motor, sdk_em_sequencia
 from test_prospectiva_validacao import dossie
 
 from daily_intelligence.sob_demanda import ContextoDeNoticias, NoticiaDoTema, entender
+from prospective_engine.esquema import NoticiaRecente
 from prospective_engine.noticias_recentes import (
     MAX_LIDE,
     MAX_NOTICIAS,
@@ -95,3 +97,25 @@ def test_noticia_com_probabilidade_em_numero_fica_de_fora():
     com = _n("Brasil e China: 70% de chance de acordo", "Analistas dão 70% de chance.")
     sem = _n("Brasil e China retomam conversa", "Lide.", url="https://v.example/b")
     assert [n.titulo for n in selecionar(_contexto(com, sem), DELIM)] == [sem.titulo]
+
+
+def test_posicao_oficial_guarda_lugar_e_chega_marcada_ao_dossie_():
+    imprensa = [
+        _n(f"Brasil e China assinam acordo {i}", aderencia=6, url=f"https://v.example/{i}")
+        for i in range(7)
+    ]
+    nota = replace(
+        _n("Nota sobre a visita à China", aderencia=2, url="https://gov.example/1"),
+        tipo="oficial",
+        veiculo="Itamaraty",
+    )
+    escolhidas = selecionar(_contexto(*imprensa, nota), DELIM)
+    assert len(escolhidas) == MAX_NOTICIAS
+    assert [n.veiculo for n in escolhidas if n.tipo == "oficial"] == ["Itamaraty"]
+    d = dossie()
+    d.noticias = escolhidas
+    assert 'tipo="posição oficial"' in d.texto() and 'tipo="imprensa"' in d.texto()
+
+
+def test_analise_antiga_sem_o_tipo_continua_abrindo():
+    assert NoticiaRecente(titulo="Brasil", url="https://v.example/1").tipo == "imprensa"

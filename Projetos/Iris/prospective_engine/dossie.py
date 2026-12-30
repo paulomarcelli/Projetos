@@ -136,12 +136,19 @@ class Dossie:
         for i, n in enumerate(self.noticias, start=1):
             lide = f"\n{limpar(n.lide)}" if n.lide else ""
             partes.append(
-                f'<noticia_recente id="N{i}" marca="notícia recente" '
+                f'<noticia_recente id="N{i}" marca="notícia recente" tipo="{_QUEM_FALA[n.tipo]}" '
                 f'veiculo="{_atributo(n.veiculo)}" data="{_data(n.publicada_em)}">\n'
                 f"{limpar(n.titulo)}{lide}\n</noticia_recente>"
             )
         partes.append("</dossie>")
         return "\n".join(partes)
+
+
+_QUEM_FALA = {
+    "imprensa": "imprensa",
+    "oficial": "posição oficial",
+    "analise": "centro de análise",
+}
 
 
 def _data(momento: datetime | None) -> str:

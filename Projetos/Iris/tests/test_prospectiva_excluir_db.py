@@ -6,11 +6,17 @@ from __future__ import annotations
 import uuid
 from datetime import UTC, datetime, timedelta
 
+import pytest
 from sqlalchemy import select, text
-from test_auth_db import CONTA, _app, _cliente, _csrf, limpo
+from test_auth_db import CONTA, URL, _app, _cliente, _csrf, limpo
 from test_grafo_temporal_db import banco, fabrica
 
 from database.models import ProspectiveAnalysis, User
+
+pytestmark = [
+    pytest.mark.integration,
+    pytest.mark.skipif(not URL, reason="defina IRIS_TEST_DATABASE_URL"),
+]
 
 ROTA = "/prospective/analyses"
 

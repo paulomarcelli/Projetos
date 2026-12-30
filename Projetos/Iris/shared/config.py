@@ -225,6 +225,10 @@ class Settings(BaseSettings):
     news_context_use_rss: bool = Field(
         default=True, description="Além da GDELT, filtra os feeds RSS pelo tema."
     )
+    news_context_use_fontes: bool = Field(
+        default=True,
+        description="Também lê chancelarias, organismos e centros de análise (fontes_oficiais).",
+    )
     # Fase 7: notícias recentes no dossiê da análise (prospective_engine/noticias_recentes.py).
     # 0 desliga. Só título, lide curto, veículo, data e link; contexto marcado, não citável.
     news_analysis_max: int = Field(default=5, ge=0, le=5)

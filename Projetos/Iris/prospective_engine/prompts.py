@@ -33,6 +33,7 @@ _REGRAS = """Regras que valem para toda a resposta:
   copiado LITERALMENTE dele (curto, sem parafrasear). Sinais (S) não se citam: cite a relação G.
 - <noticia_recente> (N) é contexto da última semana (título e lide de uma notícia recente): não se
   cita e não prova fato. Use para notar o que pode ter mudado; o que depender dela é hipótese.
+  tipo="posição oficial" é o que um governo ou organismo declara: diz a posição dele, não o fato.
 - Trecho com "copiado_em" é uma matéria só, republicada nesses veículos: não vale como confirmação.
 - Não use conhecimento de fora do dossiê para afirmar fatos. Se precisar de algo que o dossiê não
   traz, escreva como hipótese ou diga nas limitações.

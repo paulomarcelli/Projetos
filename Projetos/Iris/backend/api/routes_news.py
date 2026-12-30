@@ -22,10 +22,11 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, aliased
 
+from backend.api.routes_fontes import fontes_dep
 from daily_intelligence import retencao
 from daily_intelligence.pipeline import Coletor, cliente_http
 from daily_intelligence.servicos import embeddings_ou_nada, extrator_ou_nada
-from daily_intelligence.sob_demanda import BuscadorDeNoticias
+from daily_intelligence.sob_demanda import BuscadorDeNoticias, TipoDeNoticia
 from database.models import GraphCommunity, GraphEntity, GraphRelation, NewsArticle
 from database.session import get_session
 from graphrag import consulta as grafo_consulta
@@ -307,6 +308,7 @@ class NoticiaDoTema(BaseModel):
     trecho: str | None
     origem_do_trecho: str | None
     aderencia: int
+    tipo: TipoDeNoticia  # quem fala: imprensa, ator oficial ou centro de análise
 
 
 class ContextoDeNoticias(BaseModel):
@@ -324,7 +326,8 @@ def buscador_dep(request: Request) -> BuscadorDeNoticias:
     buscador = getattr(request.app.state, "buscador_de_noticias", None)
     if buscador is None:
         settings = request.app.state.settings
-        buscador = BuscadorDeNoticias(settings, cliente_http(settings))
+        fontes = fontes_dep() if settings.news_context_use_fontes else None
+        buscador = BuscadorDeNoticias(settings, cliente_http(settings), fontes=fontes)
         request.app.state.buscador_de_noticias = buscador
     return buscador
 
@@ -339,8 +342,8 @@ def contexto_do_tema(
     corpo: PedidoDeContexto,
     buscador: Annotated[BuscadorDeNoticias, Depends(buscador_dep)],
 ) -> ContextoDeNoticias:
-    """Busca na GDELT e nos feeds RSS só as poucas notícias do tema. Não usa banco nem LLM: é o
-    contexto recente que a análise junta com o RAG dos documentos."""
+    """Busca na GDELT, nos feeds RSS e nas fontes oficiais só o pouco que fala do tema.
+    Não usa banco nem LLM: é o contexto recente que a análise junta com o RAG dos documentos."""
     c = buscador.buscar(corpo.tema, limite=corpo.limite, horas=corpo.horas)
     return ContextoDeNoticias(
         entidades=list(c.tema.entidades),

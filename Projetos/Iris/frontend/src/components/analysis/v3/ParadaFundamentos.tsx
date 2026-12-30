@@ -65,6 +65,9 @@ function Atores() {
 const APLICACAO = { aplicado: "", parcial: " (em parte)", "nao-aplicado": " (não aplicado)" } as const;
 const NATUREZA = { primaria: "fonte primária", secundaria: "fonte secundária", terciaria: "fonte terciária" } as const;
 
+/** A imprensa é o comum e fica sem rótulo; governo, organismo e centro de análise dizem o que são. */
+const QUEM_FALA = { imprensa: "", oficial: "posição oficial", analise: "centro de análise" } as const;
+
 function Lista({ titulo, nota, children }: { titulo: string; nota?: string; children: ReactNode }) {
   return (
     <section aria-label={titulo} className="flex max-w-leitura flex-col gap-2">
@@ -111,7 +114,7 @@ function Referencias() {
               <LinkExterno href={n.url} className="w-fit text-v3-texto hover:underline">
                 {n.titulo}
               </LinkExterno>
-              <span className="text-v3-texto-3">{[n.veiculo, dataDaFonte(n.data)].filter(Boolean).join(" · ")}</span>
+              <span className="text-v3-texto-3">{[n.veiculo, n.tipo && QUEM_FALA[n.tipo], dataDaFonte(n.data)].filter(Boolean).join(" · ")}</span>
             </li>
           ))}
         </Lista>

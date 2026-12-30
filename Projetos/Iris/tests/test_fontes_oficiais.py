@@ -4,6 +4,8 @@
 from __future__ import annotations
 
 import json
+import threading
+import time
 from datetime import UTC, datetime
 
 import httpx
@@ -253,3 +255,22 @@ def test_busca_conjunta_nao_deixa_uma_fonte_tomar_a_lista():
     achado = fontes.buscar("sanctions", fontes=["eua-diario-oficial", "onu-news"])
     assert sum(i.fonte == "eua-diario-oficial" for i in achado.itens) == servico.MAX_POR_FONTE
     assert any(i.fonte == "onu-news" for i in achado.itens)
+
+
+def test_recentes_filtra_o_tipo_e_nao_espera_a_fonte_lenta():
+    solta = threading.Event()
+
+    def responder(pedido):
+        if "wto.org" in pedido.url.host:
+            solta.wait(10)
+        return feed(pedido)
+
+    fontes, _, _ = montar(responder)
+    try:
+        inicio = time.monotonic()
+        achado = fontes.recentes(("oficial",), prazo_s=1.5)
+        assert time.monotonic() - inicio < 5
+    finally:
+        solta.set()
+    assert achado.falhas["omc"] == "demorou demais"
+    assert achado.itens and {FONTES[i.fonte].tipo for i in achado.itens} == {"oficial"}

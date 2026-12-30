@@ -789,6 +789,7 @@ class _Conversor:
                 "data": n.publicada_em.date().isoformat() if n.publicada_em else "",
                 "url": n.url,
                 "marca": n.marca,
+                "tipo": n.tipo,
             }
             for n in a.noticias_recentes
         ]

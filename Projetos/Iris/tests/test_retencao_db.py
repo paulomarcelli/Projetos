@@ -7,13 +7,19 @@ import hashlib
 import uuid
 from datetime import UTC, datetime, timedelta
 
+import pytest
 from sqlalchemy import select, text
-from test_auth_db import CONTA, _app, _cliente, limpo
+from test_auth_db import CONTA, URL, _app, _cliente, limpo
 from test_grafo_temporal_db import banco, fabrica
 
 from backend import retencao
 from backend.auth import hash_do_email
 from database.models import AuthAttempt, OptimizerEvent, OptimizerReservation
+
+pytestmark = [
+    pytest.mark.integration,
+    pytest.mark.skipif(not URL, reason="defina IRIS_TEST_DATABASE_URL"),
+]
 
 AGORA = datetime(2026, 12, 7, 12, tzinfo=UTC)
 

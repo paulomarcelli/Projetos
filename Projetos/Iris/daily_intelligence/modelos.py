@@ -6,7 +6,8 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Literal
 
-Origem = Literal["gdelt", "rss"]
+# "fonte": do catálogo fontes_oficiais, só sob demanda (não vai ao banco)
+Origem = Literal["gdelt", "rss", "fonte"]
 
 
 @dataclass(frozen=True)

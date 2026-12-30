@@ -1563,7 +1563,8 @@
    "veiculo": "agencia-c.example",
    "data": "2026-12-04",
    "url": "https://agencia-c.example/31",
-   "marca": "notícia recente"
+   "marca": "notícia recente",
+   "tipo": "imprensa"
   },
   {
    "titulo": "Chuva volta ao Centro-Oeste e anima o plantio",
@@ -1571,7 +1572,8 @@
    "veiculo": "jornal-b.example",
    "data": "",
    "url": "https://jornal-b.example/32",
-   "marca": "notícia recente"
+   "marca": "notícia recente",
+   "tipo": "imprensa"
   }
  ]
 }

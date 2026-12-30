@@ -114,6 +114,8 @@ export interface NoticiaRecente {
   data: string;
   url: string;
   marca: "notícia recente";
+  /** Quem fala. "oficial" é a posição do ator, não a prova do fato. Falta nas análises antigas: é imprensa. */
+  tipo?: "imprensa" | "oficial" | "analise";
 }
 
 export type TeoriaDeRI = "realismo" | "institucionalismo" | "construtivismo";

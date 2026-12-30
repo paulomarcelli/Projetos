@@ -24,6 +24,9 @@ def test_serve_o_build_com_fallback_do_spa_sem_engolir_a_api(make_settings, tmp_
         assert "não pode sair" not in c.get("/../segredo.txt").text
         assert c.get("/auth/nao-existe").status_code == 404
         assert c.get("/auth/nao-existe").headers["content-type"].startswith("application/json")
+        for rota in ("/fontes/nao-existe", "/fontes/busca/nada"):
+            r = c.get(rota)
+            assert r.status_code == 404 and r.headers["content-type"].startswith("application/json")
         assert c.get("/entrar").status_code == 200
 
 

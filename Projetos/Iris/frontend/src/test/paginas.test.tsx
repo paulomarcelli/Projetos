@@ -73,21 +73,21 @@ function em(caminho: string) {
 }
 
 describe("rotas", () => {
-  it("opção B: /app é só a entrada (a mesma tela de /app/nova), sem os blocos da Visão geral antiga", () => {
+  it("opção B: /app é só a entrada (a mesma tela de /app/nova), sem os blocos da Visão geral antiga", async () => {
     const { unmount } = em("/app");
-    expect(screen.getByRole("heading", { level: 1, name: "O que vamos explorar com prospectiva?" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: "O que vamos explorar com prospectiva?" })).toBeInTheDocument();
     expect(screen.getByRole("textbox", { name: "Sua pergunta sobre o futuro" })).toBeInTheDocument();
     for (const bloco of ["Em andamento", "Atividade recente", "Ainda não há acompanhamento ligado"]) expect(screen.queryByText(new RegExp(bloco))).not.toBeInTheDocument();
     // sem API de monitoramento, nenhuma linha de "sinal novo" acima da saudação
     expect(screen.queryByText(/sinal novo/i)).not.toBeInTheDocument();
     unmount();
     em("/app/nova");
-    expect(screen.getByRole("heading", { level: 1, name: "O que vamos explorar com prospectiva?" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: "O que vamos explorar com prospectiva?" })).toBeInTheDocument();
   });
 
-  it("Em andamento é um filtro de Minhas investigações, aberto por ?filtro=andamento", () => {
+  it("Em andamento é um filtro de Minhas investigações, aberto por ?filtro=andamento", async () => {
     em("/app/investigacoes?filtro=andamento");
-    expect(screen.getByRole("combobox", { name: "Mostrar" })).toHaveValue("andamento");
+    expect(await screen.findByRole("combobox", { name: "Mostrar" })).toHaveValue("andamento");
     expect(screen.getByText("Nada em andamento")).toBeInTheDocument();
   });
 
@@ -121,10 +121,10 @@ describe("rotas", () => {
   it("a busca da barra superior leva à base de conhecimento, com o termo", async () => {
     const u = userEvent.setup();
     em("/app/monitoramento");
-    const busca = within(screen.getByRole("banner")).getByRole("searchbox", { name: "Buscar na base de conhecimento" });
+    const busca = within(await screen.findByRole("banner")).getByRole("searchbox", { name: "Buscar na base de conhecimento" });
     await u.type(busca, "Mercosul{Enter}");
+    expect(await screen.findByRole("searchbox", { name: "Buscar por título, autor, ano ou dentro dos textos" })).toHaveValue("Mercosul");
     expect(screen.getByTestId("local")).toHaveTextContent("/app/base-cientifica");
-    expect(screen.getByRole("searchbox", { name: "Buscar por título, autor, ano ou dentro dos textos" })).toHaveValue("Mercosul");
   });
 
   it("monitoramento e linha do tempo sem análises: dizem de onde vêm os dados, sem exemplo nem número simulado", async () => {
@@ -142,8 +142,9 @@ describe("rotas", () => {
     expect(screen.getByTestId("local")).toHaveTextContent("/app/base-cientifica/abc");
   });
 
-  it("endereço desconhecido fora da plataforma volta à landing", () => {
+  it("endereço desconhecido fora da plataforma volta à landing", async () => {
     em("/qualquer-coisa");
+    expect(await screen.findByRole("heading", { level: 1, name: "IRIS" })).toBeInTheDocument();
     expect(screen.getByTestId("local")).toHaveTextContent(/^\/$/);
   });
 });

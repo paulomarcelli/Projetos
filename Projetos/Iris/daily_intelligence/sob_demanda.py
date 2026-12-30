@@ -1,6 +1,7 @@
 """Notícias sob demanda: buscadas só quando uma análise é criada, sobre o tema dela.
 
-Em vez de coletar o tempo todo, a Iris pergunta à GDELT (e filtra os feeds RSS) apenas pelo tema
+Em vez de coletar o tempo todo, a Iris pergunta à GDELT (e filtra os feeds RSS e as fontes oficiais
+e de análise do catálogo `fontes_oficiais`) apenas pelo tema
 da análise — "guerra entre Rússia e Ucrânia" — e devolve as poucas notícias mais aderentes (5 a 10),
 cada uma com um trecho curto e o link. Esse é o contexto recente que a análise junta com o RAG dos
 documentos.
@@ -21,6 +22,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
+from typing import Literal
 
 import httpx
 
@@ -32,9 +34,16 @@ from daily_intelligence.modelos import NoticiaColetada
 from daily_intelligence.relevancia import _achados, _siglas, avaliar, paises_em
 from daily_intelligence.texto import cortar
 from daily_intelligence.urls import canonica
+from fontes_oficiais.catalogo import FONTES
+from fontes_oficiais.servico import Fontes
 from shared.config import Settings
 
 logger = logging.getLogger(__name__)
+
+# Quem fala: a imprensa, um ator (governo ou organismo: é a posição dele, não a prova do fato) ou
+# um centro de análise.
+TipoDeNoticia = Literal["imprensa", "oficial", "analise"]
+TIPOS_DAS_FONTES: tuple[TipoDeNoticia, ...] = ("oficial", "analise")
 
 INTERVALO_DA_GDELT = 5.0  # segundos entre pedidos (limite da própria GDELT)
 IDIOMAS_DA_CONSULTA = "(sourcelang:portuguese OR sourcelang:english OR sourcelang:spanish)"
@@ -318,6 +327,7 @@ class NoticiaDoTema:
     origem_do_trecho: str | None
     aderencia: int  # quanto do tema aparece no título e no resumo
     pontos: int  # ordem final: aderência + relevância para RI + atualidade
+    tipo: TipoDeNoticia = "imprensa"
 
 
 @dataclass(frozen=True)
@@ -335,9 +345,12 @@ class _Candidata:
     noticia: NoticiaColetada
     aderencia: int
     pontos: int
+    tipo: TipoDeNoticia = "imprensa"
 
 
-def _pontuar(noticia: NoticiaColetada, tema: Tema, agora: datetime) -> _Candidata:
+def _pontuar(
+    noticia: NoticiaColetada, tema: Tema, agora: datetime, tipo: TipoDeNoticia = "imprensa"
+) -> _Candidata:
     texto = f"{noticia.titulo} {noticia.resumo or ''}"
     entidades = len(_entidades_em(texto) & set(tema.entidades))
     palavras = len(_palavras_em(texto) & set(tema.palavras))
@@ -349,7 +362,19 @@ def _pontuar(noticia: NoticiaColetada, tema: Tema, agora: datetime) -> _Candidat
         idade = agora - noticia.publicada_em
         atualidade = 2 if idade <= timedelta(hours=24) else 1 if idade <= timedelta(days=3) else 0
     relevancia = min(avaliar(noticia.titulo, noticia.resumo).pontos, 8) // 2
-    return _Candidata(noticia, aderencia, 3 * aderencia + relevancia + atualidade)
+    return _Candidata(noticia, aderencia, 3 * aderencia + relevancia + atualidade, tipo)
+
+
+def com_reserva(itens: list, limite: int) -> list:
+    """Os primeiros `limite` itens, com até um terço dos lugares guardado para as posições oficiais
+    e análises: a imprensa, sempre em maior número, não as tira da lista. Mantém a ordem."""
+    fora = [i for i in range(len(itens)) if itens[i].tipo != "imprensa"]
+    guardados = set(fora[: max(1, limite // 3)]) if limite > 1 else set()
+    for i in range(len(itens)):
+        if len(guardados) >= limite:
+            break
+        guardados.add(i)
+    return [itens[i] for i in sorted(guardados)]
 
 
 @dataclass
@@ -364,6 +389,7 @@ class BuscadorDeNoticias:
 
     settings: Settings
     http: httpx.Client
+    fontes: Fontes | None = None
     _cache: dict[str, _Entrada] = field(default_factory=dict)
     _trava_do_cache: threading.Lock = field(default_factory=threading.Lock)
     _trava_da_gdelt: threading.Lock = field(default_factory=threading.Lock)
@@ -445,12 +471,56 @@ class BuscadorDeNoticias:
                         noticias.append(n)
         return noticias, falhas
 
+    def _das_fontes(
+        self, tema: Tema
+    ) -> tuple[list[tuple[NoticiaColetada, TipoDeNoticia]], list[str]]:
+        """Posições oficiais e análises do tema. Quem publica conta como ator citado: a nota do
+        Itamaraty sobre a China é de um tema Brasil e China, mesmo sem dizer "Brasil"."""
+        if self.fontes is None:
+            return [], []
+        try:
+            achado = self.fontes.recentes(TIPOS_DAS_FONTES)
+        except Exception as erro:  # um defeito aqui não pode tirar as notícias da análise
+            logger.warning("Fontes oficiais indisponíveis (%s)", type(erro).__name__)
+            return [], ["fontes oficiais: indisponíveis"]
+        saida: list[tuple[NoticiaColetada, TipoDeNoticia]] = []
+        for item in achado.itens:
+            fonte = FONTES[item.fonte]
+            if item.publicado_em is None:  # sem data, não dá para dizer que é recente
+                continue
+            texto = f"{item.titulo} {item.resumo or ''}"
+            if tema.entidades:
+                citadas = _entidades_em(texto) & set(tema.entidades)
+                atores = citadas | (_entidades_em(fonte.origem) & set(tema.entidades))
+                serve = bool(citadas) and len(atores) >= min(2, len(tema.entidades))
+            elif tema.palavras:
+                serve = bool(_palavras_em(texto) & set(tema.palavras))
+            else:
+                serve = len(_achados(texto, set(tema.livres))) == len(tema.livres)
+            if serve:
+                noticia = NoticiaColetada(
+                    url=item.url,
+                    titulo=item.titulo,
+                    veiculo=fonte.nome,
+                    origem="fonte",
+                    publicada_em=item.publicado_em,
+                    idioma=item.idioma,
+                    resumo=item.resumo,
+                )
+                saida.append((noticia, fonte.tipo))
+        return saida, [f"{FONTES[i].nome}: {motivo}" for i, motivo in achado.falhas.items()]
+
     def _buscar_sem_cache(self, tema: Tema, *, limite: int, horas: int) -> ContextoDeNoticias:
         agora = datetime.now(UTC)
         consulta = consulta_da_gdelt(tema)
         if tema.vazio or consulta is None:
             return ContextoDeNoticias(tema, None, (), (), agora)
 
+        # as fontes correm ao lado da GDELT, que faz a busca esperar a vez
+        ao_lado = ThreadPoolExecutor(max_workers=1)
+        das_fontes = ao_lado.submit(self._das_fontes, tema)
+        ao_lado.shutdown(wait=False)
+        limite_de_idade = agora - timedelta(hours=horas)
         candidatas: list[NoticiaColetada] = []
         falhas: list[str] = []
         if self.settings.gdelt_enabled:
@@ -460,27 +530,33 @@ class BuscadorDeNoticias:
                 falhas.append(f"gdelt: {erro}")
         if self.settings.news_context_use_rss:
             do_rss, falhas_rss = self._rss(tema)
-            limite_de_idade = agora - timedelta(hours=horas)
             candidatas += [
                 n for n in do_rss if n.publicada_em is None or n.publicada_em >= limite_de_idade
             ]
             falhas += falhas_rss
 
+        oficiais, falhas_das_fontes = das_fontes.result()
+        falhas += falhas_das_fontes
+
         pontuadas = sorted(
-            (_pontuar(n, tema, agora) for n in candidatas),
+            [_pontuar(n, tema, agora) for n in candidatas]
+            + [
+                _pontuar(n, tema, agora, t)
+                for n, t in oficiais
+                if n.publicada_em >= limite_de_idade
+            ],
             key=lambda c: (c.pontos, c.noticia.publicada_em or datetime.min.replace(tzinfo=UTC)),
             reverse=True,
         )
-        escolhidas: list[_Candidata] = []
+        unicas: list[_Candidata] = []
         dedup = Deduplicador()
         for c in pontuadas:
             url = canonica(c.noticia.url)
             if dedup.duplicata_de(url, texto_de_comparacao(c.noticia.titulo)) is not None:
                 continue
             dedup.conhecer(url, texto_de_comparacao(c.noticia.titulo))
-            escolhidas.append(c)
-            if len(escolhidas) >= limite:
-                break
+            unicas.append(c)
+        escolhidas = com_reserva(unicas, limite)
 
         with ThreadPoolExecutor(max_workers=6) as grupo:
             trechos = list(grupo.map(self._trecho, (c.noticia for c in escolhidas)))
@@ -496,13 +572,14 @@ class BuscadorDeNoticias:
                 origem_do_trecho=origem,
                 aderencia=c.aderencia,
                 pontos=c.pontos,
+                tipo=c.tipo,
             )
             for c, (trecho, origem) in zip(escolhidas, trechos, strict=True)
         )
         logger.info(
             "Notícias do tema %s: %d candidatas, %d escolhidas",
             tema.chave,
-            len(candidatas),
+            len(candidatas) + len(oficiais),
             len(noticias),
         )
         return ContextoDeNoticias(tema, consulta, noticias, tuple(falhas), agora)
@@ -510,7 +587,8 @@ class BuscadorDeNoticias:
     def _trecho(self, noticia: NoticiaColetada) -> tuple[str | None, str | None]:
         limite = self.settings.news_excerpt_chars
         resumo = noticia.resumo or ""
-        if len(resumo) >= extracao.MINIMO_UTIL or not self.settings.news_fetch_article_text:
+        so_o_resumo = noticia.origem == "fonte" or not self.settings.news_fetch_article_text
+        if len(resumo) >= extracao.MINIMO_UTIL or so_o_resumo:
             return (cortar(resumo, limite), "feed") if resumo else (None, None)
         da_pagina = extracao.baixar_trecho(self.http, noticia.url, limite=limite)
         if da_pagina:

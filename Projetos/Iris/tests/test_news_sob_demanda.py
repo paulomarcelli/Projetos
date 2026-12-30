@@ -212,9 +212,27 @@ def _com_fontes(settings, *itens, **kw):
     )
 
 
+def test_citar_os_paises_de_passagem_nao_basta(settings):
+    """Visto ao vivo em 30/12/2026: comércio Brasil e China trazia notas sobre um ataque a Cuba."""
+    b = _com_fontes(
+        settings,
+        _publicacao(
+            "Brasil condena ataque a Cuba",
+            resumo="A China também se manifestou. " + "x " * 200 + "Havia comércio.",
+            n=1,
+        ),
+        _publicacao("Tarifas da carne", resumo="A China reviu a cota do Brasil.", n=2),
+        _publicacao("Ministros do Brasil e da China se reúnem em Pequim", n=3),
+    )
+    contexto = b.buscar("comércio entre Brasil e China", limite=10)
+    titulos = {n.titulo for n in contexto.noticias if n.tipo == "oficial"}
+    # fala do assunto (tarifas é comércio) ou o título é sobre os dois países
+    assert titulos == {"Tarifas da carne", "Ministros do Brasil e da China se reúnem em Pequim"}
+
+
 def test_posicao_oficial_entra_com_o_tipo_e_o_nome_da_fonte(settings):
     # A nota do Itamaraty fala da China sem dizer "Brasil": quem publica já é um dos atores.
-    b = _com_fontes(settings, _publicacao("Reunião com a chancelaria da China sobre a soja"))
+    b = _com_fontes(settings, _publicacao("Acordo com a chancelaria da China sobre a soja"))
     contexto = b.buscar("comércio entre Brasil e China", limite=5)
     [nota] = [n for n in contexto.noticias if n.tipo == "oficial"]
     assert nota.veiculo == "Itamaraty, notas à imprensa" and nota.origem == "fonte"

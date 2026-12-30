@@ -248,6 +248,18 @@ VAZIAS = {
     "the",
     "and",
 }
+LIDE = 300  # caracteres do resumo que ainda contam como o assunto da matéria
+# Palavras do mesmo assunto: "drones contra Kiev" é da guerra, "tarifas" é do comércio.
+ASSUNTOS = (
+    {"guerra", "conflito", "paz", "cessar fogo", "ataque", "ataques", "drones", "armas"}
+    | {"invasao", "terrorismo", "negociacoes"},
+    {"nuclear", "armas", "sancoes", "negociacoes", "acordo"},
+    {"comercio", "tarifas", "sancoes", "acordo", "petroleo", "inflacao"},
+    {"petroleo", "energia", "clima"},
+    {"refugiados", "migracao", "fronteira", "fome", "ajuda humanitaria"},
+    {"eleicoes", "eleicao", "protestos", "golpe"},
+    {"diplomacia", "cupula", "negociacoes", "acordo"},
+)
 _PALAVRA_DO_INGLES = {en: pt for pt, ens in PALAVRAS.items() for en in ens}
 
 
@@ -277,6 +289,20 @@ def _palavras_em(texto: str) -> set[str]:
     pt = _achados(texto, set(PALAVRAS))
     en = {_PALAVRA_DO_INGLES[e] for e in _achados(texto, set(_PALAVRA_DO_INGLES))}
     return pt | en
+
+
+def _fala_do_assunto(titulo: str, resumo: str | None, tema: Tema, quem: str = "") -> bool:
+    """Citar os países de passagem não basta: o assunto do tema está no título ou no começo do
+    resumo (há feed que manda a matéria inteira), ou o título já é sobre os países do tema (dois,
+    ou o único que houver). `quem` publica, se for um ator, conta como um deles."""
+    if not tema.entidades or not tema.palavras:
+        return True  # sem um dos dois, quem chama já exigiu o que havia
+    parentes = set(tema.palavras).union(*(a for a in ASSUNTOS if a & set(tema.palavras)))
+    if _palavras_em(f"{titulo} {(resumo or '')[:LIDE]}") & parentes:
+        return True
+    return len(_entidades_em(f"{titulo} {quem}") & set(tema.entidades)) >= min(
+        2, len(tema.entidades)
+    )
 
 
 def entender(tema: str) -> Tema:
@@ -462,7 +488,9 @@ class BuscadorDeNoticias:
                 for n in itens:  # dos feeds, só o que fala do tema no título ou no resumo
                     texto = f"{n.titulo} {n.resumo or ''}"
                     if tema.entidades:
-                        if set(tema.entidades) <= _entidades_em(texto):
+                        if set(tema.entidades) <= _entidades_em(texto) and _fala_do_assunto(
+                            n.titulo, n.resumo, tema
+                        ):
                             noticias.append(n)
                     elif tema.palavras:
                         if _palavras_em(texto) & set(tema.palavras):
@@ -492,7 +520,11 @@ class BuscadorDeNoticias:
             if tema.entidades:
                 citadas = _entidades_em(texto) & set(tema.entidades)
                 atores = citadas | (_entidades_em(fonte.origem) & set(tema.entidades))
-                serve = bool(citadas) and len(atores) >= min(2, len(tema.entidades))
+                serve = (
+                    bool(citadas)
+                    and len(atores) >= min(2, len(tema.entidades))
+                    and _fala_do_assunto(item.titulo, item.resumo, tema, fonte.origem)
+                )
             elif tema.palavras:
                 serve = bool(_palavras_em(texto) & set(tema.palavras))
             else:

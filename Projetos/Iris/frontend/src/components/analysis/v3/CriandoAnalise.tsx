@@ -46,7 +46,7 @@ export function CriandoAnalise({ pergunta, etapas, aoInterromper, texto, aoMudar
           </div>
         </div>
       </div>
-      <CaixaDePergunta valor={valor} aoMudar={mudar} aoEnviar={() => {}} rotulo="Mensagem para a Iris" placeholder="Assim que a análise ficar pronta, pergunte sobre ela…" ocupado />
+      <CaixaDePergunta valor={valor} aoMudar={mudar} aoEnviar={() => {}} rotulo="Mensagem para a Iris" placeholder="Escreva a próxima pergunta…" ocupado />
       <p className="-mt-2 m-0 text-center v3-legenda text-v3-texto-3">{TEXTO_AVISO_DE_IA}</p>
       {PREVIA && <p className="m-0 text-center v3-legenda text-v3-texto-3">Demonstração: na prévia, o progresso é encenado com o exemplo, sem motor.</p>}
     </section>

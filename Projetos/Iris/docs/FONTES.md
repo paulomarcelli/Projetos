@@ -16,6 +16,10 @@ A busca procura as palavras na língua da fonte e traz até 10 itens de cada uma
 
 Para conferir todas ao vivo: `python -m fontes_oficiais`. O comando avisa quando uma fonte cai ou para de publicar.
 
+## Nas análises
+
+Ao criar uma análise, a Iris procura notícias na GDELT, nos feeds e nestas fontes. Entram as publicações recentes de órgãos oficiais e centros de análise que falam do assunto e dos atores da pergunta. Cada uma vai marcada como `imprensa`, `oficial` ou `analise`, para o texto dizer quem está falando. Se as fontes caírem, a análise sai sem elas e o registro diz isso.
+
 ## Regras
 
 - **Tipo e origem sempre visíveis.** `oficial` é a posição do ator, não a prova do fato.

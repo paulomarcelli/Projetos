@@ -61,10 +61,10 @@ class EmbeddingsLocais(Embeddings):
             if self._modelo is None:
                 logger.info("Carregando o modelo de embeddings %s", self.nome)
                 self._modelo = _carregar_st(self.nome)
-            if self._modelo.get_sentence_embedding_dimension() != self.dimensao:
+            if self._modelo.get_embedding_dimension() != self.dimensao:
                 raise ValueError(
                     f"o modelo {self.nome} gera vetores de outra dimensão "
-                    f"({self._modelo.get_sentence_embedding_dimension()} ≠ {self.dimensao})"
+                    f"({self._modelo.get_embedding_dimension()} ≠ {self.dimensao})"
                 )
             return self._modelo
 

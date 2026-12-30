@@ -18,7 +18,7 @@ class StFalso:
         self.dim = dim
         self.recebidos: list[list[str]] = []
 
-    def get_sentence_embedding_dimension(self):
+    def get_embedding_dimension(self):
         return self.dim
 
     def encode(self, textos, *, normalize_embeddings, batch_size, show_progress_bar):

@@ -194,7 +194,7 @@ function createEngine(cv: HTMLCanvasElement, text: string, pal: Palette, fonte: 
     const lh = fs * f.entrelinha;
     box = { x: 0, y: 0, w: W, h: H };
     field = { cx: W / 2, cy: H / 2, rx: Math.min(420, W * 0.46), ry: Math.max(18, H * 0.42) };
-    const o = textCv.getContext("2d") as CanvasRenderingContext2D;
+    const o = textCv.getContext("2d", { willReadFrequently: true }) as CanvasRenderingContext2D;
     o.setTransform(dpr, 0, 0, dpr, 0, 0); o.clearRect(0, 0, W, H);
     o.font = `${f.peso} ${fs}px ${f.familia}`; o.textAlign = "center"; o.textBaseline = "middle";
     // o mesmo espaçamento entre letras do h1 (Chrome e Safari aceitam; onde não houver, fica o padrão)

@@ -89,7 +89,7 @@ def avaliar(nome: str, rerank: str | None) -> dict:
     ordens = [[ids[j] for j in np.argsort(-linha)] for linha in sim]
     saida = {
         "modelo": nome,
-        "dimensao": modelo.get_sentence_embedding_dimension(),
+        "dimensao": modelo.get_embedding_dimension(),
         "parametros_milhoes": round(sum(p.numel() for p in modelo.parameters()) / 1e6),
         "carga_s": round(carga, 2),
         "ms_por_texto": round(1000 * codificacao / (len(textos) + len(perguntas)), 1),

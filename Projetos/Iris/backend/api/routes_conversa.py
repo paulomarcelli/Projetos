@@ -122,6 +122,10 @@ def monitor_de(fabrica, usuario: str, origem: str, ip: str | None = None):
 
 MAXIMO_DO_CORPO = 1_000_000  # bytes; 50 anteriores de 2 mil caracteres cabem com folga
 _CABECALHOS_SSE = {"Cache-Control": "no-cache", "X-Accel-Buffering": "no"}
+# A etapa dos cenários passa minutos sem evento nenhum (4 min 33 s na análise real de 30/12/2026).
+# O comentário SSE diz que o servidor segue vivo: a tela desiste após 3 minutos sem receber nada, e
+# muitos proxies fecham a conexão calada em 30 a 60 segundos.
+SINAL_DE_VIDA_S = 15
 _FIM = object()
 
 
@@ -196,7 +200,8 @@ def _mensagem_de_validacao(erro: ValidationError) -> str:
 async def _fluxo_em_thread(gerar: Callable[[], Iterator[dict]], ao_terminar: Callable[[], None]):
     """M3: o gerador síncrono roda numa thread própria (fora do pool do AnyIO) e entrega os
     eventos ao laço por uma `asyncio.Queue`. Se a pessoa fechar a página, a thread termina o que
-    começou (a análise fica gravada) e libera a vaga."""
+    começou (a análise fica gravada) e libera a vaga. Sem evento por `SINAL_DE_VIDA_S`, vai um
+    comentário (`: ok`), que a tela ignora."""
     laco = asyncio.get_running_loop()
     fila: asyncio.Queue = asyncio.Queue()
 
@@ -216,7 +221,14 @@ async def _fluxo_em_thread(gerar: Callable[[], Iterator[dict]], ao_terminar: Cal
             entregar(_FIM)
 
     threading.Thread(target=trabalhar, name="conversa-sse", daemon=True).start()
-    while (item := await fila.get()) is not _FIM:
+    while True:
+        try:
+            item = await asyncio.wait_for(fila.get(), SINAL_DE_VIDA_S)
+        except TimeoutError:
+            yield ": ok\n\n"
+            continue
+        if item is _FIM:
+            return
         yield evento_sse(item)
 
 

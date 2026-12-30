@@ -18,7 +18,8 @@ export type Etapa = "pergunta" | "evidencias" | "atores" | "cenarios";
 export type EstadoDosCenarios = "gerando" | "prontos";
 
 export type Resposta =
-  | { tipo: "processando" }
+  /** Com o id assim que a análise existe no servidor: se a página fechar ou a conexão cair, a conversa a acompanha. */
+  | { tipo: "processando"; investigacaoId?: string }
   | {
       tipo: "analise";
       investigacaoId: string;
@@ -99,7 +100,7 @@ export interface Delimitacao {
 }
 
 /** O que acontece enquanto uma pergunta é processada (contrato entre o serviço e o motor). */
-export type EventoDaPergunta = { tipo: "etapa"; etapa: Etapa } | { tipo: "resposta"; resposta: Resposta };
+export type EventoDaPergunta = { tipo: "etapa"; etapa: Etapa; investigacaoId?: string } | { tipo: "resposta"; resposta: Resposta };
 
 /** Contexto enviado com cada pergunta: é o que faz a seguinte continuar a investigação, e não começar outra. */
 export interface ContextoDaPergunta {

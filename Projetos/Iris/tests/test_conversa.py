@@ -2,13 +2,16 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
+import time
 import uuid
 from datetime import UTC, datetime
 from types import SimpleNamespace
 
 import pytest
 
+from backend.api import routes_conversa
 from prospective_engine.conversa import (
     ContextoDaPergunta,
     PedidoDeConversa,
@@ -174,3 +177,32 @@ def test_evento_sse_e_uma_linha_data_json():
     assert linha.startswith("data: ") and linha.endswith("\n\n")
     assert json.loads(linha[6:]) == {"tipo": "etapa", "etapa": "pergunta"}
     assert "\n" not in linha[:-2]  # o JSON vai numa linha só
+
+
+def test_fluxo_manda_sinal_de_vida_enquanto_o_modelo_pensa(monkeypatch):
+    """A etapa dos cenários passou 4 min 33 s calada na análise real de 30/12/2026, e a tela (que
+    espera 3 minutos sem nada) desistiu dela. O sinal é um comentário SSE: não é evento."""
+    monkeypatch.setattr(routes_conversa, "SINAL_DE_VIDA_S", 0.03)
+    etapa = {"tipo": "etapa", "etapa": "cenarios"}
+    fim = {"tipo": "resposta", "resposta": {"tipo": "indisponivel"}}
+    terminou = []
+
+    def gerar():
+        yield etapa
+        time.sleep(0.25)
+        yield fim
+
+    async def ler():
+        fluxo = routes_conversa._fluxo_em_thread(gerar, lambda: terminou.append(True))
+        return [parte async for parte in fluxo]
+
+    partes = asyncio.run(ler())
+    assert partes[0] == evento_sse(etapa) and partes[-1] == evento_sse(fim)
+    vida = partes[1:-1]
+    assert len(vida) >= 3 and set(vida) == {": ok\n\n"}
+    assert terminou == [True]
+
+
+def test_sinal_de_vida_vem_antes_do_corte_comum_dos_proxies():
+    """nginx e a maioria dos serviços de hospedagem fecham uma conexão calada em 30 a 60 s."""
+    assert 5 <= routes_conversa.SINAL_DE_VIDA_S <= 20

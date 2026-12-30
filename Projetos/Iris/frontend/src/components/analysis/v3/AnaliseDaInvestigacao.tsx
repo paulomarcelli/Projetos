@@ -27,7 +27,7 @@ import { useInvestigacao, type EstadoDaInvestigacao } from "../investigacao/hook
 import { useConversas } from "../conversa/historico";
 import { ProvedorDoChat, useChatDaAnalise } from "./chatContexto";
 import { ConversaDaInvestigacao, type ModoDaConversa } from "./ConversaDaInvestigacao";
-import { useEtapas } from "../conversa/motor";
+import { retomar, useEtapas } from "../conversa/motor";
 import { AnaliseEmPreparo, PainelDaAnalise } from "./PainelDaAnalise";
 import { PARADAS, type Parada } from "./prospectiva";
 import type { BlocoFundamento } from "./ParadaFundamentos";
@@ -432,6 +432,11 @@ export function VisaoDaInvestigacao({ conversa: conversaDada, resultado, paradaP
   const conversas = useConversas();
   const conversa = conversaDada ?? (resultado ? conversas.find((c) => c.investigacaoId === resultado.id && c.canal !== "analise") ?? conversas.find((c) => c.investigacaoId === resultado.id) : undefined);
   const primeiro = conversa && conversa.canal !== "analise" ? conversa.turnos[0] : undefined;
+  // a página foi fechada no meio da criação: a análise seguiu no servidor, e a conversa a encontra pelo id
+  const idDaConversa = conversa?.id;
+  useEffect(() => {
+    if (idDaConversa) retomar(idDaConversa);
+  }, [idDaConversa]);
   const idDoResultado = resultado ? undefined : primeiro?.resposta.tipo === "analise" ? primeiro.resposta.investigacaoId : undefined;
   const carregado = useInvestigacao(idDoResultado ?? null);
   const [exemplo, setExemplo] = useState<ResultadoDeInvestigacao | null>(null);

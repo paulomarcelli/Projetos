@@ -140,6 +140,24 @@ def em_andamento(sessao: Session) -> int:
     )
 
 
+def em_curso_igual(
+    sessao: Session, delimitacao: Delimitacao, dono: str = "anonimo"
+) -> uuid.UUID | None:
+    """A análise que `dono` já está gerando com esta mesma delimitação, dentro do prazo."""
+    p = ProspectiveAnalysis
+    return sessao.scalar(
+        select(p.id)
+        .where(
+            p.owner == dono,
+            p.status == "gerando",
+            p.created_at >= _agora() - PRAZO_DA_GERACAO,
+            p.scope == delimitacao.model_dump(mode="json"),
+        )
+        .order_by(p.created_at.desc())
+        .limit(1)
+    )
+
+
 class AnalisesDemais(Exception):
     """Já há `PROSPECTIVE_MAX_SIMULTANEOUS` análises em `gerando`."""
 

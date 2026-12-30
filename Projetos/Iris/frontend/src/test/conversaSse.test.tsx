@@ -130,6 +130,70 @@ describe("POST /conversation/ask em SSE", () => {
     await expect(gen.next()).rejects.toMatchObject({ name: "AbortError" });
   });
 
+  it("o sinal de vida do servidor (comentário SSE) segura a espera enquanto o modelo pensa", async () => {
+    // os cenários da análise real de 30/12/2026 levaram 4 min 33 s sem evento nenhum; aqui, 8 sinais de 20 ms contra uma espera de 60
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        const enc = new TextEncoder();
+        const corpo = new ReadableStream<Uint8Array>({
+          async start(c) {
+            c.enqueue(enc.encode(`data: {"tipo":"etapa","etapa":"cenarios"}\n\n`));
+            for (let i = 0; i < 8; i++) {
+              await new Promise((s) => setTimeout(s, 20));
+              c.enqueue(enc.encode(": ok\n\n"));
+            }
+            c.enqueue(enc.encode(`data: ${JSON.stringify(COMPLEMENTO)}\n\n`));
+            c.close();
+          },
+        });
+        return new Response(corpo, { headers: { "Content-Type": "text/event-stream" } });
+      }),
+    );
+    expect((await perguntar(undefined, { conexao: 1000, eventos: 60 })).at(-1)).toMatchObject({ resposta: { tipo: "complemento" } });
+  });
+
+  it("a conexão cai com a análise já em andamento: a conversa passa a acompanhá-la pelo id, sem erro", async () => {
+    const etapa = `data: {"tipo":"etapa","etapa":"atores","investigacaoId":"u-7"}\n\n`;
+    const acompanha = { tipo: "resposta", resposta: { tipo: "analise", investigacaoId: "u-7", versao: 1, cenarios: "prontos", demonstracao: false } };
+    // o fluxo acaba sem resposta
+    vi.stubGlobal("fetch", fluxo([etapa]));
+    const evs = await perguntar();
+    expect(evs[0]).toEqual({ tipo: "etapa", etapa: "atores", investigacaoId: "u-7" });
+    expect(evs.at(-1)).toEqual(acompanha);
+    // a rede some no meio (o celular bloqueou, o wi-fi trocou)
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        const corpo = new ReadableStream<Uint8Array>({
+          start(c) {
+            c.enqueue(new TextEncoder().encode(etapa));
+            setTimeout(() => c.error(new TypeError("network error")), 10);
+          },
+        });
+        return new Response(corpo, { headers: { "Content-Type": "text/event-stream" } });
+      }),
+    );
+    expect((await perguntar()).at(-1)).toEqual(acompanha);
+    // calou de vez: a espera acaba, a análise não
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_u: string, init: RequestInit) => {
+        const corpo = new ReadableStream<Uint8Array>({
+          start(c) {
+            c.enqueue(new TextEncoder().encode(etapa));
+            init.signal?.addEventListener("abort", () => c.error(new DOMException("abortado", "AbortError")));
+          },
+        });
+        return new Response(corpo, { headers: { "Content-Type": "text/event-stream" } });
+      }),
+    );
+    expect((await perguntar(undefined, { conexao: 1000, eventos: 30 })).at(-1)).toEqual(acompanha);
+    // o erro que o próprio servidor manda continua sendo erro
+    vi.stubGlobal("fetch", fluxo([etapa, `data: {"tipo":"resposta","resposta":{"tipo":"erro","mensagem":"O modelo não devolveu uma análise válida."}}\n\n`]));
+    expect((await perguntar()).at(-1)).toMatchObject({ resposta: { tipo: "erro", mensagem: "O modelo não devolveu uma análise válida." } });
+  });
+
   it("manda só as 50 perguntas anteriores mais recentes e corta rótulos nos limites do servidor", () => {
     const anteriores = Array.from({ length: 60 }, (_, i) => `pergunta ${i + 1}`);
     const c = contextoNosLimites({ anteriores, foco: { tipo: "trecho", rotulo: "x".repeat(800) } });

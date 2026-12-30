@@ -9,7 +9,9 @@
 
 Antes de gastar, reserva o custo máximo no orçamento do usuário; libera ao terminar. A geração
 roda numa thread própria: se a pessoa fechar a página, a análise termina e fica gravada (o que já
-foi pago não se perde). Todo erro vira `{tipo:"erro", mensagem}` com texto fixo.
+foi pago não se perde). Se ela repetir a mesma pergunta enquanto a análise ainda roda (a conexão
+caiu, ela tocou em "Tentar de novo"), acompanha a que está em andamento, sem pagar outra. Todo erro
+vira `{tipo:"erro", mensagem}` com texto fixo.
 """
 
 from __future__ import annotations
@@ -17,6 +19,7 @@ from __future__ import annotations
 import logging
 import queue
 import threading
+import time
 import uuid
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
@@ -42,6 +45,7 @@ logger = logging.getLogger(__name__)
 # preço de pico (US$ 0,0069), com folga para uma segunda tentativa.
 RESERVA_DO_COMPLEMENTO_USD = 0.02
 ESPERA_MAXIMA_S = 35 * 60  # acima do prazo da geração (30 min): depois disso, a thread se perdeu
+CONSULTA_S = 1.0  # de quanto em quanto tempo quem acompanha uma análise olha se ela terminou
 
 MENSAGENS = {
     "llm_nao_configurado": "O provedor de IA não está configurado no servidor.",
@@ -56,6 +60,8 @@ MENSAGENS = {
     "sem_evidencia": "A base não tem evidência sobre esta pergunta; a Iris não monta cenários.",
 }
 _FIM = object()
+# As etapas que cada análise em andamento neste processo já avisou; sai quando ela termina.
+_etapas_em_curso: dict[uuid.UUID, list[str]] = {}
 
 
 @dataclass
@@ -70,8 +76,10 @@ class Servicos:
     buscar_noticias: Callable | None = None  # Fase 7: notícias recentes do tema
 
 
-def _etapa(etapa: str) -> dict:
-    return {"tipo": "etapa", "etapa": etapa}
+def _etapa(etapa: str, ident: uuid.UUID | None = None) -> dict:
+    """Com o id assim que a análise existe: se a conexão cair, a tela a acompanha por ele."""
+    evento = {"tipo": "etapa", "etapa": etapa}
+    return evento if ident is None else evento | {"investigacaoId": str(ident)}
 
 
 def _resposta(resposta: dict) -> dict:
@@ -115,6 +123,11 @@ def _investigacao(pedido: PedidoDeConversa, s: Servicos, hoje: datetime | None) 
         numero = any("probabilidade" in e["msg"] for e in erro.errors())
         yield _erro(MENSAGENS["curta" if curta else "com_numero" if numero else "pedido_invalido"])
         return
+    with s.fabrica() as sessao:
+        em_curso = armazenamento.em_curso_igual(sessao, delimitacao, s.usuario)
+    if em_curso is not None:
+        yield from _acompanhar(em_curso, s)
+        return
     maximo = s.settings.prospective_max_simultaneous
     try:
         reserva, ident = s.orcamento.reservar_e(
@@ -139,6 +152,11 @@ def _investigacao(pedido: PedidoDeConversa, s: Servicos, hoje: datetime | None) 
         raise
 
     fila: queue.Queue = queue.Queue()
+    etapas = _etapas_em_curso[ident] = []
+
+    def avisar(etapa: str) -> None:
+        etapas.append(etapa)
+        fila.put(etapa)
 
     def trabalhar() -> None:
         try:
@@ -148,11 +166,12 @@ def _investigacao(pedido: PedidoDeConversa, s: Servicos, hoje: datetime | None) 
                 ident,
                 cliente,
                 hoje=hoje,
-                progresso=fila.put,
+                progresso=avisar,
                 buscar_noticias=s.buscar_noticias,
             )
         finally:
             _liberar(s, reserva)
+            _etapas_em_curso.pop(ident, None)
             fila.put(_FIM)
 
     threading.Thread(target=trabalhar, name=f"conversa-{ident}", daemon=True).start()
@@ -164,18 +183,42 @@ def _investigacao(pedido: PedidoDeConversa, s: Servicos, hoje: datetime | None) 
             return
         if item is _FIM:
             break
-        yield _etapa(item)
+        yield _etapa(item, ident)
+    yield _desfecho(ident, s)
 
+
+def _acompanhar(ident: uuid.UUID, s: Servicos) -> Iterator[dict]:
+    """Os eventos de uma análise que outro pedido da mesma pessoa começou. A geração vencida
+    (30 min) é lida como falha, então a espera sempre acaba."""
+    yield _etapa(
+        "evidencias", ident
+    )  # a primeira de todas; vale também se ela roda noutro processo
+    vistas = 1
+    while True:
+        etapas = _etapas_em_curso.get(ident, [])[vistas:]  # a lista só cresce
+        vistas += len(etapas)
+        yield from (_etapa(e, ident) for e in etapas)
+        with s.fabrica() as sessao:
+            linha = armazenamento.obter(sessao, ident)
+            if linha is None or linha.status != "gerando":
+                break
+        time.sleep(CONSULTA_S)
+    yield _desfecho(ident, s)
+
+
+def _desfecho(ident: uuid.UUID, s: Servicos) -> dict:
+    """O último evento de uma análise que terminou."""
     with s.fabrica() as sessao:
         linha = armazenamento.obter(sessao, ident)
+        if linha is None:  # apagada enquanto alguém a acompanhava
+            return _erro(MENSAGENS["nao_encontrada"])
         estado, codigo = linha.status, linha.error_code
         analise = linha.analysis or {}
     if estado == "evidencia_insuficiente" and not analise.get("cenarios"):
         # B1: sem cenários não há o que dizer "prontos"; a síntese da análise diz o que faltou
-        yield _erro(analise.get("sintese") or MENSAGENS["sem_evidencia"])
-        return
+        return _erro(analise.get("sintese") or MENSAGENS["sem_evidencia"])
     if estado in ("pronta", "evidencia_insuficiente"):
-        yield _resposta(
+        return _resposta(
             {
                 "tipo": "analise",
                 "investigacaoId": str(ident),
@@ -184,8 +227,7 @@ def _investigacao(pedido: PedidoDeConversa, s: Servicos, hoje: datetime | None) 
                 "demonstracao": False,
             }
         )
-    else:
-        yield _erro(armazenamento.ERROS.get(codigo or "", armazenamento.ERROS["erro_interno"]))
+    return _erro(armazenamento.ERROS.get(codigo or "", armazenamento.ERROS["erro_interno"]))
 
 
 def _foco(pedido: PedidoDeConversa) -> str | None:

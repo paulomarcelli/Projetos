@@ -90,7 +90,7 @@ export function useMinhasInvestigacoes(): ItemInvestigacao[] {
               tipo: "conversa",
               para: ROTAS.conversa(c.id),
               horizonte: anoDoHorizonte(c),
-              emAndamento: c.turnos.at(-1)?.resposta.tipo === "processando",
+              emAndamento: c.turnos.at(-1)?.resposta.tipo === "processando" || daConta.some((x) => x.id === c.investigacaoId && x.estado === "gerando"),
               analiseDaConta: daConta.some((x) => x.id === c.investigacaoId && x.estado !== "gerando") ? c.investigacaoId : undefined,
             }),
           ),

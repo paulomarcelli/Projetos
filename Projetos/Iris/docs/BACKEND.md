@@ -401,6 +401,14 @@ Fluxo de eventos:
   na pergunta, como "até 2032" ou "próxima década"; sem nenhum, 5 anos; atores e recorte da
   `delimitacao`), lida em `GET /prospective/analyses/{id}?formato=frontend`. Base sem evidência:
   as etapas param em `evidencias` e a análise vem em `evidencia_insuficiente`.
+  A partir de `evidencias`, cada etapa traz também o `investigacaoId`: a análise já existe. Se a
+  conexão cair ou a página fechar, o servidor continua, e a tela a acompanha por esse id na rota de
+  consulta. Repetir a mesma pergunta enquanto ela roda acompanha a que está em andamento, sem
+  reservar nem pagar outra.
+- **sinal de vida:** a etapa dos cenários passa minutos sem evento (4 min 33 s na análise real de
+  30/12/2026). A cada 15 s de silêncio o servidor manda o comentário `: ok`, que a tela ignora: ela
+  só dá a conexão por perdida depois de 1 minuto sem receber nada, e os proxies que fecham conexão
+  calada (30 a 60 s) não a derrubam.
 - **com `investigacaoId`** (aprofunda): `etapa` `evidencias` e `{"tipo":"resposta","resposta":
   {"tipo":"complemento","investigacaoId","intencao","demonstracao":false,"afirmacoes":[{"tipo":
   "fato|inferencia|hipotese|limitacao","texto","evidencias":["e-t1-1"]}]}}`. O campo

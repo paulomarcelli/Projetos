@@ -7,7 +7,8 @@
  * demonstração responde com a investigação de exemplo, marcada como tal.
  *
  * Gasta crédito do provedor de IA no servidor. Se a pessoa interromper (ou fechar a página), o `AbortSignal` corta a
- * leitura; o servidor termina a análise e a guarda (o que foi pago não se perde), mas esta conversa não recebe o id.
+ * leitura; o servidor termina a análise e a guarda (o que foi pago não se perde). As etapas trazem o id da análise assim
+ * que ela existe: se a conexão cair, a última resposta é a própria análise, que a conversa acompanha por ele.
  */
 import { API_BASE } from "../config/env";
 import type { AfirmacaoDaResposta, ContextoDaPergunta, Etapa, EventoDaPergunta, Intencao, Resposta } from "../types/conversa";
@@ -19,14 +20,13 @@ const carregarDemonstracao = import.meta.env.MODE === "previa" ? () => import(".
 
 /** Sem resposta do servidor até os cabeçalhos: desiste. */
 const ESPERA_DA_CONEXAO_MS = 30_000;
-/** Sem nenhum evento por este tempo no meio do fluxo: desiste (os cenários podem levar alguns minutos). */
-const ESPERA_ENTRE_EVENTOS_MS = 180_000;
+/** Sem nada por este tempo no meio do fluxo, a conexão morreu: o servidor manda um sinal de vida a cada 15 s. */
+const ESPERA_ENTRE_EVENTOS_MS = 60_000;
 
 export const MENSAGENS = {
   semConexao: "Não foi possível falar com o servidor da Iris. Confira a conexão e tente de novo.",
   semResposta: "O servidor da Iris não respondeu a tempo. Tente de novo em alguns minutos.",
-  parou:
-    "A Iris ficou mais de três minutos sem dar sinal e a espera foi encerrada. Se a análise já tinha começado, o servidor a termina e guarda; tente de novo em alguns minutos.",
+  parou: "A Iris ficou mais de um minuto sem dar sinal, e a espera foi encerrada. Tente de novo.",
   caiu: "A conexão caiu antes da resposta.",
   foraDoAr: "O servidor da Iris está fora do ar agora. Tente de novo em alguns minutos.",
   invalida: "O servidor mandou uma resposta que a interface não reconhece. Nada foi mostrado, para não exibir dado errado.",
@@ -45,6 +45,9 @@ export async function* perguntar(pergunta: string, contexto: ContextoDaPergunta,
 const erro = (mensagem: string): EventoDaPergunta => ({ tipo: "resposta", resposta: { tipo: "erro", mensagem } });
 const abortada = () => new DOMException("Pergunta interrompida", "AbortError");
 
+/** A análise que o servidor já está fazendo (ou já fez): a conversa a abre pelo id, esperando se ela ainda gera. */
+export const acompanharPeloId = (investigacaoId: string): Resposta => ({ tipo: "analise", investigacaoId, versao: 1, cenarios: "prontos", demonstracao: false });
+
 /**
  * Lê o fluxo SSE de `POST /conversation/ask`. Interrupção pela pessoa sai como AbortError (quem chama diz
  * "interrompida"); qualquer outra falha vira o último evento, uma resposta de erro com texto honesto.
@@ -61,6 +64,9 @@ export async function* perguntarAoServidor(
   const repassar = () => controle.abort();
   sinal.addEventListener("abort", repassar, { once: true });
   let esgotou: "conexao" | "eventos" | null = null;
+  let emCurso: string | undefined;
+  /** A conexão se foi. A análise que já existe segue no servidor, e perdê-la aqui não é uma falha dela. */
+  const queda = (mensagem: string): EventoDaPergunta => (emCurso ? { tipo: "resposta", resposta: acompanharPeloId(emCurso) } : erro(mensagem));
   let relogio: ReturnType<typeof setTimeout> | undefined;
   const armar = (qual: "conexao" | "eventos") => {
     clearTimeout(relogio);
@@ -117,7 +123,7 @@ export async function* perguntarAoServidor(
           parte = await leitor.read();
         } catch {
           if (sinal.aborted) throw abortada();
-          yield erro(esgotou === "eventos" ? MENSAGENS.parou : MENSAGENS.caiu);
+          yield queda(esgotou === "eventos" ? MENSAGENS.parou : MENSAGENS.caiu);
           return;
         }
         if (parte.done) break;
@@ -133,7 +139,10 @@ export async function* perguntarAoServidor(
             return;
           }
           yield ev;
-          if (ev.tipo !== "resposta") continue;
+          if (ev.tipo !== "resposta") {
+            emCurso = ev.investigacaoId ?? emCurso;
+            continue;
+          }
           respondeu = true;
           // a análise pode vir em duas partes (cenários "gerando" → "prontos"); o resto encerra o fluxo
           if (ev.resposta.tipo !== "analise" || ev.resposta.cenarios === "prontos") return;
@@ -149,7 +158,7 @@ export async function* perguntarAoServidor(
         yield ultimo;
         if (ultimo.tipo === "resposta") respondeu = true;
       }
-      if (!respondeu) yield erro(statusDeErro ? mensagemPeloStatus(resposta.status, null) : MENSAGENS.caiu);
+      if (!respondeu) yield statusDeErro ? erro(mensagemPeloStatus(resposta.status, null)) : queda(MENSAGENS.caiu);
     } finally {
       leitor.cancel().catch(() => {});
     }
@@ -236,8 +245,11 @@ export function lerEvento(bloco: string): EventoDaPergunta | null | "invalido" {
     return "invalido";
   }
   if (!v || typeof v !== "object") return "invalido";
-  const o = v as { tipo?: unknown; etapa?: unknown; resposta?: unknown };
-  if (o.tipo === "etapa") return ETAPAS.includes(o.etapa as Etapa) ? { tipo: "etapa", etapa: o.etapa as Etapa } : "invalido";
+  const o = v as { tipo?: unknown; etapa?: unknown; investigacaoId?: unknown; resposta?: unknown };
+  if (o.tipo === "etapa") {
+    if (!ETAPAS.includes(o.etapa as Etapa)) return "invalido";
+    return { tipo: "etapa", etapa: o.etapa as Etapa, ...(typeof o.investigacaoId === "string" && o.investigacaoId ? { investigacaoId: o.investigacaoId } : {}) };
+  }
   if (o.tipo !== "resposta") return "invalido";
   const r = validarResposta(o.resposta);
   return r ? { tipo: "resposta", resposta: r } : "invalido";

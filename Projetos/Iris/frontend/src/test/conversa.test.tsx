@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, useLocation } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -108,8 +108,8 @@ describe("entrada estilo chat (D1/M1)", () => {
     expect(within(screen.getByRole("group", { name: "Exemplos de perguntas sobre o futuro" })).getAllByRole("button")).toHaveLength(3);
     expect(screen.queryByText(/Etapa 1 de 5/)).not.toBeInTheDocument();
     expect(screen.queryByText("A investigação até agora")).not.toBeInTheDocument();
-    // a barra superior fica limpa: sem busca
-    expect(within(screen.getAllByRole("banner")[0]).queryByRole("searchbox")).not.toBeInTheDocument();
+    // a barra superior fica limpa: sem busca (a página avisa a barra depois de montar)
+    await waitFor(() => expect(within(screen.getAllByRole("banner")[0]).queryByRole("searchbox")).not.toBeInTheDocument());
     // sem documentos na base (aqui a API não responde), o "Anexar da base" não aparece
     expect(screen.queryByRole("button", { name: "Usar documento da base" })).not.toBeInTheDocument();
     // vazio, enviar fica desabilitado (45% + aria-disabled)

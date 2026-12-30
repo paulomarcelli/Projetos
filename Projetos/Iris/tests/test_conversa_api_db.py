@@ -114,6 +114,64 @@ def test_primeira_pergunta_abre_a_investigacao_com_etapas(
     assert len(reservas) == 1 and reservas[0].released_at is not None
 
 
+def test_a_mesma_pergunta_em_andamento_e_acompanhada_e_nao_paga_de_novo(
+    make_settings, tmp_path, limpo, grafo, fabrica
+):
+    """A conexão caiu no meio (celular que bloqueia, rede que troca) e a pessoa tocou em "Tentar de
+    novo" com a primeira ainda no servidor: as duas esperas terminam na mesma análise."""
+    import threading
+
+    sdk = sdk_em_sequencia(*_respostas_para_o_grafo())
+    original = sdk.chat.completions.create
+    comecou, liberar = threading.Event(), threading.Event()
+
+    def lento(**pedido):
+        comecou.set()
+        assert liberar.wait(10)
+        return original(**pedido)
+
+    sdk.chat.completions.create = lento
+    saidas = {}
+    # cota para UMA reserva só: a segunda espera não pode depender de haver saldo para outra
+    app = _app(make_settings, tmp_path, sdk, optimizer_user_daily_usd=0.3)
+    with TestClient(app) as c:
+        primeira = threading.Thread(target=lambda: saidas.update(um=_perguntar(c, PRIMEIRA)))
+        primeira.start()
+        assert comecou.wait(10)
+        segunda = threading.Thread(target=lambda: saidas.update(dois=_perguntar(c, PRIMEIRA)))
+        segunda.start()
+        segunda.join(0.5)
+        assert segunda.is_alive()  # espera a que está em andamento
+        liberar.set()
+        primeira.join(20)
+        segunda.join(20)
+    um, dois = saidas["um"], saidas["dois"]
+    assert um[-1]["resposta"]["tipo"] == "analise"
+    assert dois[-1] == um[-1]
+    etapas = [e["etapa"] for e in dois[:-1]]
+    assert etapas[:3] == ["pergunta", "evidencias", "atores"]  # a tela mostra onde ela já está
+    assert len(sdk.chamadas) == 2  # as duas etapas de UMA análise
+    with fabrica() as s:
+        assert s.scalar(select(func.count()).select_from(ProspectiveAnalysis)) == 1
+
+
+def test_a_mesma_pergunta_de_outra_pessoa_e_outra_analise(
+    make_settings, tmp_path, limpo, grafo, fabrica
+):
+    """Acompanhar a de outra conta mostraria a ela o que não é dela."""
+    from prospective_engine import armazenamento
+    from prospective_engine.conversa import delimitacao_da_pergunta
+
+    pedido = conversa_servico.PedidoDeConversa.model_validate(PRIMEIRA)
+    with fabrica() as s, s.begin():
+        d = delimitacao_da_pergunta(pedido.pergunta, pedido.contexto, None)
+        armazenamento.criar(s, d, "bia")
+    sdk = sdk_em_sequencia(*_respostas_para_o_grafo())
+    with TestClient(_app(make_settings, tmp_path, sdk)) as c:
+        r = _perguntar(c, PRIMEIRA)[-1]["resposta"]
+    assert r["tipo"] == "analise" and len(sdk.chamadas) == 2
+
+
 @pytest.fixture
 def investigacao(make_settings, tmp_path, limpo, grafo):
     """Uma investigação pronta, gerada pela conversa; devolve (app, id, ids de evidência, sdk)."""

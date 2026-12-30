@@ -355,14 +355,13 @@ Desde a Fase 5, o POST também reserva `PROSPECTIVE_MAX_USD` no orçamento diár
 
 ## Conversa e IRIS Optimizer (Fase 5, 06/12/2026)
 
-O servidor da conversa do frontend (`frontend/src/services/conversa.ts`, que hoje responde
-"indisponivel"). Detalhes do Optimizer: [`optimizer/README.md`](../optimizer/README.md).
+O servidor da conversa do frontend (`frontend/src/services/conversa.ts`). Detalhes do Optimizer: [`optimizer/README.md`](../optimizer/README.md).
 
 | Rota | O que faz |
 |---|---|
 | `POST /conversation/ask` | Corpo `{pergunta (3–500), contexto: ContextoDaPergunta}` (o mesmo tipo do frontend: `investigacaoId`, `anteriores`, `horizonte` 1/3/5/10/25, `delimitacao` {recorte, atores, objetivo, ano, inicio, documentos}, `foco`). Resposta: **Server-Sent Events**, uma linha `data: {EventoDaPergunta}` por evento. Erros (422, 413, 429, 503) também em SSE. **Gasta crédito.** |
 | `GET /optimizer/monitor` | Chamadas, do cache, falhas, tokens, custo e duração média por `tarefa`, `modelo`, `usuario`, `origem` ou `dia`, só do usuário que pede (todos com `X-Iris-Admin`). 422 `invalid_period`, 403 `admin_required`. |
-| `GET /optimizer/budget` | Orçamento do dia (UTC) do usuário do cabeçalho e o global. |
+| `GET /optimizer/budget` | Orçamento do dia (UTC) de quem pede e o global. `disponivel_usd` é o menor entre o que resta à pessoa, à rede (IP) e à Iris. |
 
 Fluxo de eventos:
 - **sem `investigacaoId`** (abre a investigação): `etapa` `pergunta` → `evidencias` → `atores` →
@@ -375,15 +374,16 @@ Fluxo de eventos:
 - **com `investigacaoId`** (aprofunda): `etapa` `evidencias` e `{"tipo":"resposta","resposta":
   {"tipo":"complemento","investigacaoId","intencao","demonstracao":false,"afirmacoes":[{"tipo":
   "fato|inferencia|hipotese|limitacao","texto","evidencias":["e-t1-1"]}]}}`. O campo
-  `afirmacoes` é **novo** (proposta para a Sofia: o tipo `Resposta` do frontend ainda não o tem).
+  `afirmacoes` é o que a tela mostra, com o rótulo de cada tipo.
   Responde só com a análise gravada; ids de evidência são os do `ResultadoDeInvestigacao`; fato
   sem evidência e número de probabilidade são descartados.
 - **erros** viram o último evento, com texto fixo: `{"tipo":"resposta","resposta":{"tipo":
   "erro","mensagem":"…"}}` (orçamento, investigação não encontrada ou não pronta, resposta
-  inválida, provedor fora). Sem LLM configurado: `{"tipo":"indisponivel"}`.
+  inválida, provedor fora, sem saldo ou com a chave recusada). O aviso de cota diz de quem ela é
+  (da pessoa, da rede ou da Iris), quanto é e que recomeça às 21h de Brasília (0h UTC). Sem LLM configurado: `{"tipo":"indisponivel"}`.
 
 Se a pessoa fechar a página no meio, a análise termina e fica gravada (o que foi pago não se
-perde). A mudança no frontend é só em `perguntar` (ler o SSE com `fetch` e o `AbortSignal`).
+perde).
 
 ### Usuário, dono e limites (revisão das Fases 4 e 5)
 

@@ -1,7 +1,7 @@
 /**
  * Monitoramento prospectivo: o que aconteceu DEPOIS da investigação e como isso se relaciona com os cenários.
  *
- * Ainda não existe no servidor (não há motor de investigação nem de monitoramento). Este é o contrato que a
+ * Ainda não existe no servidor: o motor entrega os sinais, e quem confere é a pessoa. Este é o contrato que a
  * interface espera; o campo é opcional em `ResultadoDeInvestigacao`, e sem ele a seção mostra estados vazios
  * honestos. Ver docs/CONTRATO-MONITORAMENTO.md.
  *

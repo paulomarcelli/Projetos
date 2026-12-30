@@ -120,9 +120,9 @@ Cada análise que você cria aparece nas duas telas, escolhida num seletor ligad
 | Interface (landing, conversa, criação da análise, análise em 3 partes, cenários, mapa de relações, linha do tempo, base de conhecimento, conta e configurações) | 🟢 Pronta, com dados de exemplo na prévia |
 | Acervo: envio de PDF, EPUB, HTML, TXT e legendas, com origem e licença obrigatórias, quarentena e dono de cada documento | 🟢 Pronto ([`docs/ACERVO.md`](docs/ACERVO.md)) |
 | Busca híbrida (palavras + significado + reordenação) e grafo temporal de atores e relações | 🟢 Pronta |
-| Motor prospectivo: cenários A, B e C com argumentos contra, relações entre países e poucas notícias recentes, por cerca de US$ 0,03 por análise | 🟢 Pronto no servidor de testes |
+| Motor prospectivo: cenários A, B e C com argumentos contra, relações entre países e poucas notícias recentes, com teto de custo por análise (US$ 0,25) | 🟢 Pronto no servidor de testes |
 | Conversa em tempo real, com cada frase marcada como fato, inferência, hipótese ou limitação | 🟢 Pronta |
-| Controle de custo: teto diário por pessoa e total, reaproveitamento de respostas e registro de gastos | 🟢 Pronto |
+| Controle de custo: teto diário por pessoa, por rede e total, reaproveitamento de respostas e registro de gastos | 🟢 Pronto |
 | Login com e-mail e senha e com o Google, exportar e apagar a conta | 🟢 Pronto, desligado até a hospedagem |
 | Hospedagem (Render com domínio próprio) | 🟡 Preparada ([`docs/HOSPEDAGEM.md`](docs/HOSPEDAGEM.md)), ainda não criada |
 | Política de privacidade e termos de uso | 🔴 A fazer, com revisão jurídica |

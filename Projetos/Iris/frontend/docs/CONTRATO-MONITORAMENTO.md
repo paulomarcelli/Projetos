@@ -1,5 +1,8 @@
 # Contrato do monitoramento prospectivo (frontend ↔ servidor)
 
+> **Ainda não implementado no servidor.** O motor de análise existe e entrega os sinais. O que falta é conferir os sinais
+> sozinho: hoje quem marca é a pessoa, na página Monitoramento.
+
 A seção **04 Monitoramento prospectivo** da investigação já está pronta na interface. O servidor ainda não produz
 nada dela: não existe motor de investigação nem de monitoramento (hoje o servidor só tem `/documents` e `/health`).
 Este documento diz o que o servidor precisa entregar para a seção funcionar com dados reais.

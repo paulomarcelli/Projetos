@@ -1,5 +1,8 @@
 # Iris · Design System (rodada da auditoria de 24/11/2026)
 
+> **Histórico.** Auditoria de novembro de 2026. O sistema em vigor é o
+> [`redesign-v3/design-system-v3.md`](redesign-v3/design-system-v3.md).
+
 > **Como ler este documento.** Cada item vem marcado:
 > - **[No código]**: já existe em `src/styles/variaveis.css`, `globais.css` ou nos componentes (lido em 24/11/2026).
 > - **[Proposta]**: desenhado no Figma nesta rodada, ainda **não implementado**. Quem implementa é a Karol, a partir daqui.

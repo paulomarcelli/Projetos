@@ -1,5 +1,8 @@
 # Conversa com a Iris: o que o backend precisa oferecer
 
+> **Histórico.** Esta foi a proposta que originou a conversa. O servidor já a cumpre: o contrato em vigor está em
+> [`docs/BACKEND.md`](../../docs/BACKEND.md) (Conversa e IRIS Optimizer), e o cliente em `src/services/conversa.ts`.
+
 **Situação hoje:** o backend tem só `/health` e `/documents`. Não existe endpoint de investigação nem de conversa, e
 o frontend não inventa um. A interface conversacional está pronta e funciona assim:
 

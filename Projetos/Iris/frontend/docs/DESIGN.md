@@ -1,5 +1,8 @@
 # IRIS — Especificação de design
 
+> **Histórico.** Este é o sistema visual até novembro de 2026. O que vale hoje está em
+> [`redesign-v3/design-system-v3.md`](redesign-v3/design-system-v3.md), da §21 em diante.
+
 Documento de referência do sistema visual e de interação da IRIS, escrito para ser avaliado por
 outra pessoa ou IA sem acesso ao código. Descreve o estado ATUAL da implementação (React 19,
 Vite, TypeScript, Tailwind CSS 4). Valores entre crases são tokens ou nomes reais do código.

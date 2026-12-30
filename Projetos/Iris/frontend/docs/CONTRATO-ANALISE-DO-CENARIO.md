@@ -1,5 +1,8 @@
 # Contrato da Análise do Cenário (frontend ↔ servidor)
 
+> **Histórico.** O motor prospectivo existe e já entrega os campos que a página usa. O formato em vigor é
+> `ResultadoDeInvestigacao` (`src/types/investigacao.ts`), montado em `prospective_engine/frontend.py`.
+
 Cada cenário da investigação tem uma página própria, a **Análise do Cenário**
 (`/app/investigacoes/:id/cenarios/:letra`). Ela é o segundo nível de navegação:
 

@@ -2,6 +2,19 @@
 
 Documento para quem pegar o trabalho daqui (pessoa ou outra IA). Leia antes de mexer.
 
+## Estado de hoje (30/12/2026)
+
+Esta parte vale sobre o resto do arquivo, que fica como histórico.
+
+- **Lugar das coisas:** a conversa fica à esquerda e a análise, à direita. No celular e no tablet em pé, abas Conversa e
+  Análise. O mapa vem depois dos futuros, dentro dos Fundamentos.
+- **O motor existe e está ligado:** a tela conversa com a API (`services/conversa.ts`, `services/api/`). A prévia do Pages
+  continua sem servidor, com uma análise de exemplo marcada como exemplo.
+- **Notícias e fontes de RI** entram na análise pelo servidor, quando ela é criada.
+- **Especificação atual:** `design-system-v3.md`, §21 em diante. As mais novas são §33 a §36.
+- **Áreas protegidas:** só os valores de `variaveis.css` e a logo. O mapa e a landing foram refeitos em dezembro.
+- **Publicação:** nada vai para a `main` nem para o Pages sem o ok do Paulo.
+
 ## Onde está tudo
 - **Branch:** `iris/v3-redesign`. A `main` publica no GitHub Pages: https://paulomarcelli.github.io/Projetos/Projetos/Iris/. Só faça merge na `main` com aprovação do Paulo.
 - **Brief do Paulo:** está nesta mesma conversa, resumido em `diagnostico.md`.

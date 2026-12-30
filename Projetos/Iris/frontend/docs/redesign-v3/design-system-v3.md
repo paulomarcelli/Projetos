@@ -778,10 +778,10 @@ Sabrina (`agentes/relatorios/sabrina/2026-12-03-iris-auditoria.md`).
 
 ### 16.8 B11 · Um anel de foco só, para todos os campos
 
-- **Regra:** campo com foco = anel de 2 px em `foco`, afastado 2 px (`outline: 2px solid var(--color-v3-foco);
-  outline-offset: 2px`, em `:focus-visible` no `input` ou `:focus-within` na caixa). **A borda não muda** (continua
-  `linha-campo`). Nunca borda colorida + anel ao mesmo tempo (era o "anel dentro do anel" do celular).
-- Erro + foco: borda `erro` e o mesmo anel `foco`.
+- **Regra (revista em 30/12/2026):** campo com foco = **um contorno só**, de 2 px, na cor `foco`, no lugar da borda. Sem
+  afastamento, sem halo e sem brilho. Vale também com erro: enquanto a pessoa digita, o contorno é o de foco; a mensagem
+  de erro continua embaixo.
+- Antes, o anel ficava 2 px afastado e a borda aparecia por dentro: eram dois contornos.
 - Contraste do anel: 6,46 / 9,34 sobre `fundo`; 7,11 / 7,58 sobre `elevada`.
 - Componentes atualizados: Campo `2:80` (Foco), Caixa de pergunta `28:71` (as duas variantes Foco) e Conta · Campo de
   senha `45:40` (Foco). No Figma o anel é desenhado por duas sombras (4 px `foco` + 2 px `fundo`).
@@ -1621,3 +1621,48 @@ tempo. Destaque nunca é borda grossa de um lado só.
   "Sem IA: só leitura e busca". Gerar não envia e o rascunho fica.
 - **Base:** um campo só. A lista filtra na hora; "Dentro dos textos" vem logo abaixo, 0,6 s depois de a pessoa parar de
   escrever (mínimo de 3 letras). Não há mais o botão "Buscar nos textos".
+
+## 33. Mapa de relações e linha do tempo refeitos (25/12/2026)
+
+- **Mapa** (`relations/motor/MapaDeRelacoes.tsx`): o mesmo componente na página e nos Fundamentos. Vistas Hoje, A, B e C;
+  três jeitos de ver a rede (mapa, comparar, tabela). Hoje junta a análise e a base de relações do servidor; se a base
+  não responde, segue só com a análise e avisa.
+- **Cor:** em A, B e C só o que muda ganha a cor do cenário; o resto apaga. Cada família de relação tem símbolo próprio,
+  então a cor nunca diz nada sozinha. A legenda é o filtro.
+- **Detalhe:** ao lado do mapa quando há largura; embaixo no estreito. Cada relação diz o porquê e leva à fonte.
+- **Linha do tempo** (`tempo/LinhaDoTempo.tsx`): os fatos chegam até Hoje, e de Hoje saem os três futuros. Três arranjos
+  pela largura da caixa: para a direita, desce com os três lado a lado, ou desce com um futuro por vez. Cada marco tem
+  44 px de área de toque.
+
+## 34. Análise: a matriz é a figura principal (25/12/2026)
+
+- **Matriz de futuros** (`MatrizDeFuturos.tsx`): as duas incertezas são os eixos, e cada futuro mora no quadrante que o
+  gera. A partir de 640 px o quadrante traz tudo; abaixo, letra e nome, com as ideias numa legenda. Quadrante vazio diz
+  que está vazio.
+- **Linhas × futuros** (`PorFuturo.tsx`): opções e forças usam a mesma peça. À esquerda, o que é; depois, uma palavra por
+  futuro; a linha abre no lugar.
+- **Página de um futuro** (`ExploracaoDoCenario.tsx`): como acontece, o que muda, do que depende, o que observar,
+  evidências. O que se repete em toda linha não é escrito em toda linha.
+- **Sinais** (`Sinais.tsx`): uma linha por sinal; aberta, diz como ler, onde verificar, até quando e o que conta como
+  "não ocorreu".
+- **Papel:** cada futuro e os Fundamentos começam numa folha; o título de uma seção não fica sozinho no pé da página.
+
+## 35. Páginas de apoio (26/12/2026)
+
+- **Monitoramento:** a agenda de sinais de uma análise, em ordem de prazo. A Iris ainda não confere os sinais sozinha: a
+  página diz isso, e a pessoa marca o que viu. Sem placar por cenário, que pareceria confirmar um futuro.
+- **Configurações:** cada escolha vale na hora, e a página é a prévia dela. O estado do sistema é uma frase, com detalhe
+  para quem quiser.
+- **Base de conhecimento:** a busca é a peça principal; Favoritos acende o mesmo item do menu.
+
+## 36. Acertos de 30/12/2026
+
+- **Conversa:** quando a resposta chega, a última pergunta vai ao alto da lista (16 px) e a resposta começa à vista.
+  Enquanto a Iris escreve, a lista acompanha o fim. Dicas curtas no campo: "Sobre a análise…", "Sobre os futuros…",
+  "Sobre o cenário B…".
+- **Aviso, citação e referência** não levam borda grossa de um lado. Vale para todo bloco.
+- **Página inicial:** os temas são uma linha de texto (não parecem mais botões), e os problemas não têm número.
+- **Matriz no celular:** a seta fica no canto do cartão e não corta o nome do futuro.
+- **Mapa em 1024 px:** a barra de vistas quebra antes de encostar na borda.
+- **Letra do cenário:** o raio do quadrado é um terço do lado, em todos os tamanhos.
+- **Policy brief:** a impressão mostra a folha inteira. Fonte sem veículo não deixa parênteses nem vírgula soltos.

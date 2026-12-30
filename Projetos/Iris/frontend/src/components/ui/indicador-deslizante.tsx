@@ -66,8 +66,9 @@ export function useIndicadorDeslizante<T extends HTMLElement>(valor: unknown) {
         if (trilho.offsetWidth !== larguraMedida) medirParado();
         return;
       }
-      // Só o tamanho mudou (texto maior, largura da tela): acompanha sem deslizar.
-      if (trilho.dataset.indicador === "pronto") medirParado();
+      // Só o tamanho mudou (texto maior, largura da tela): acompanha sem deslizar. Vale também para uma segunda mudança
+      // antes de a transição religar (girar o celular, arrastar a janela), senão ficaria a medida do meio do caminho.
+      if (trilho.dataset.indicador) medirParado();
     });
     observador.observe(trilho);
     return () => {

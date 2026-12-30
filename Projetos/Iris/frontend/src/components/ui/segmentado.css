@@ -47,8 +47,10 @@
     }
   }
   @media (max-width: 400px) {
+    /* com a letra ampliada, o rótulo que não cabe quebra em duas linhas dentro do item, e não passa da borda */
     .v3-escolha > button {
       padding: 0 11px;
+      white-space: normal;
     }
   }
 

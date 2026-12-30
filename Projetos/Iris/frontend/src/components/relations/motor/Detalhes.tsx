@@ -111,7 +111,11 @@ function Fontes({ fontes }: { fontes: FonteDaRelacao[] }) {
             <LinkDaFonte fonte={f} trecho={f.citacao} className="v3-link" semLink="">
               {f.veiculo || f.titulo}
             </LinkDaFonte>
-            , <span className="v3-dados">{dataCurta(f.data)}</span>
+            {f.data && (
+              <>
+                , <span className="v3-dados">{dataCurta(f.data)}</span>
+              </>
+            )}
           </span>
         </li>
       ))}

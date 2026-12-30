@@ -4,9 +4,10 @@ esquema `RelacaoTemporal` também a usa); aqui só é reexportada para quem trab
 from shared.esquemas.predicados import (
     PREDICADOS,
     Predicado,
+    em_frase,
     lista_para_prompt,
     polaridade,
     predicado,
 )
 
-__all__ = ["PREDICADOS", "Predicado", "lista_para_prompt", "polaridade", "predicado"]
+__all__ = ["PREDICADOS", "Predicado", "em_frase", "lista_para_prompt", "polaridade", "predicado"]

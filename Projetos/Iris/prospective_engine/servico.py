@@ -111,7 +111,9 @@ def executar(
         if codigo == "erro_interno":
             logger.exception("Análise prospectiva %s falhou (%s)", ident, type(erro).__name__)
         else:
-            logger.warning("Análise prospectiva %s falhou: %s", ident, codigo)
+            # O motivo da recusa é uma frase nossa (nunca texto de fonte ou chave).
+            motivo = f" ({erro})" if isinstance(erro, ErroDeAnalise) else ""
+            logger.warning("Análise prospectiva %s falhou: %s%s", ident, codigo, motivo)
         try:
             armazenamento.falhar(
                 fabrica,

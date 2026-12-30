@@ -37,7 +37,7 @@ from database.models import GraphEntity, GraphRelation, GraphRelationChange, Sou
 from graphrag import ritmo
 from graphrag.consulta import entidades_na_pergunta
 from graphrag.normalizacao import normalizar
-from graphrag.predicados import PREDICADOS
+from graphrag.predicados import PREDICADOS, em_frase
 from shared.esquemas import RelacaoEntrePaises
 
 PRESENTES = {"fato", "anuncio"}
@@ -544,6 +544,21 @@ def _fontes_da_relacao(
     return saida
 
 
+def _descricao(lista: list[AfirmacaoComFonte]) -> str:
+    """ "Brasil critica China (1 fonte)." O que só foi anunciado vem marcado."""
+    assercoes: dict[str, set[str | None]] = defaultdict(set)
+    for a in lista:
+        p = PREDICADOS.get(a.predicado)
+        pontas = [a.origem, a.destino]
+        if p and p.simetrico:
+            pontas.sort(key=lambda e: e.iso3 or "")
+        frase = em_frase(a.predicado, *(e.nome for e in pontas))
+        assercoes[frase].add(a.assercao)
+    frases = [f + (", por anúncio" if v == {"anuncio"} else "") for f, v in assercoes.items()]
+    n = _fontes_independentes(lista)
+    return f"{'; '.join(frases)} ({n} {'fonte' if n == 1 else 'fontes'})."
+
+
 def relacoes_entre_paises(
     sessao: Session,
     *,
@@ -590,8 +605,6 @@ def relacoes_entre_paises(
             de, para, direcao = iso_a, iso_b, "bidirecional"
         else:
             (de, para), direcao = next(iter(sentidos)), "origem_para_destino"
-        predicados = sorted({a.predicado for a in lista})
-        fontes = _fontes_independentes(lista)
         saida.append(
             RelacaoEntrePaises(
                 origem=de,
@@ -602,9 +615,7 @@ def relacoes_entre_paises(
                 confianca=_confianca(lista),
                 evidencias=[f"rel:{a.id}" for a in lista],
                 cenario="presente",
-                descricao=(
-                    f"{len(lista)} afirmação(ões) de {fontes} fonte(s) ({', '.join(predicados)})."
-                ),
+                descricao=_descricao(lista),
                 fontes=_fontes_da_relacao(lista, paginas),
             )
         )

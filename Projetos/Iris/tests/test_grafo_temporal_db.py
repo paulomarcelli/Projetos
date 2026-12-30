@@ -603,6 +603,8 @@ def test_relacoes_entre_paises_para_o_mapa(grafo, fabrica):
         )
         assert conflito.evidencias and all(e.startswith("rel:") for e in conflito.evidencias)
         assert not hasattr(conflito, "plausibilidade")
+        assert conflito.descricao == "Brasil sanciona China (1 fonte)."
+        assert chave[("BRA", "CHN", "cooperacao")].descricao.startswith("Brasil e China cooperam (")
         recentes = temporal.relacoes_entre_paises(s, desde=D(2026, 11, 25))
         assert [(r.origem, r.destino, r.tipo) for r in recentes] == [("BRA", "CHN", "conflito")]
 

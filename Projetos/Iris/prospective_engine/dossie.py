@@ -69,6 +69,12 @@ class ItemDoDossie:
     copias: tuple[str, ...] = ()  # só T: outros veículos com o mesmo texto
     pagina: int | None = None  # documento do acervo: a página de onde o texto saiu
 
+    @property
+    def fonte(self) -> str:
+        """Título e veículo; um documento enviado por alguém não tem veículo."""
+        veiculo = _atributo(self.veiculo)
+        return _atributo(self.titulo) + (f" ({veiculo})" if veiculo else "")
+
 
 @dataclass(frozen=True)
 class SinalDoDossie:
@@ -121,13 +127,13 @@ class Dossie:
         for t in self.trechos:
             copias = f' copiado_em="{_atributo(", ".join(t.copias))}"' if t.copias else ""
             partes.append(
-                f'<trecho id="{t.ref}" fonte="{_atributo(t.titulo)} ({_atributo(t.veiculo)})" '
+                f'<trecho id="{t.ref}" fonte="{t.fonte}" '
                 f'data="{_data(t.data)}" tipo="{t.tipo_da_fonte or ""}"{copias}>\n'
                 f"{limpar(t.texto)[:MAX_CARACTERES]}\n</trecho>"
             )
         for g in self.relacoes:
             partes.append(
-                f'<relacao id="{g.ref}" fonte="{_atributo(g.titulo)} ({_atributo(g.veiculo)})" '
+                f'<relacao id="{g.ref}" fonte="{g.fonte}" '
                 f'data="{_data(g.data)}">\n{limpar(g.descricao)}\n'
                 f'evidência: "{limpar(g.texto)[:MAX_CARACTERES]}"\n</relacao>'
             )

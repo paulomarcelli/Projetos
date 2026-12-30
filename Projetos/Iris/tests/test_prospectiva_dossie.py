@@ -278,3 +278,9 @@ def test_m6_varias_fontes_de_um_veiculo_so_deixam_a_evidencia_fina(grafo, fabric
     assert len({t.fonte_id for t in d.trechos}) >= 2
     assert {t.veiculo for t in d.trechos} - {""} == {"n.example"}
     assert not d.evidencia_suficiente
+
+
+def test_documento_sem_veiculo_nao_deixa_parenteses_vazios():
+    texto = Dossie(delimitacao=D, trechos=[_item(veiculo="", titulo="nota.txt")]).texto()
+    assert 'fonte="nota.txt"' in texto
+    assert 'fonte="Brasil e China (n.example)"' in Dossie(delimitacao=D, trechos=[_item()]).texto()

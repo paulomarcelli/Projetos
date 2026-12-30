@@ -157,8 +157,8 @@ export function ListaDeEvidencias({ evidencias }: { evidencias?: string[] }) {
             <span className="v3-dados text-v3-acao">[{n}]</span>{" "}
             <LinkDaFonte fonte={{ ...fonte, pagina }} trecho={trecho} className="v3-link" semLink="">
               {fonte.titulo}
-            </LinkDaFonte>{" "}
-            · {[fonte.veiculo, dataDaFonte(fonte.data), pagina && `página ${pagina}`].filter(Boolean).join(" · ")}
+            </LinkDaFonte>
+            {[fonte.veiculo, dataDaFonte(fonte.data), pagina && `página ${pagina}`].filter(Boolean).map((x) => ` · ${x}`)}
             {fonte.conferencia === "nao-conferido" && " · trecho não conferido"}
             {fonte.demonstrativa && " · referência ilustrativa"}
           </p>

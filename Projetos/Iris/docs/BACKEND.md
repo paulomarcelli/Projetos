@@ -274,7 +274,7 @@ agregado; protege a rota pública). Resposta: lista de objetos, um por (par de p
 ```json
 {"origem": "BRA", "destino": "CHN", "tipo": "cooperacao", "intensidade": "moderada",
  "direcao": "bidirecional", "confianca": "alta", "evidencias": ["rel:12", "rel:40"],
- "cenario": "presente", "descricao": "2 afirmação(ões) de 2 fonte(s) (coopera_com).",
+ "cenario": "presente", "descricao": "Brasil e China cooperam (2 fontes).",
  "fontes": [{"citacao": "Brasil e China assinaram um acordo de cooperação", "veiculo": "n.example",
              "data": "2026-12-01", "titulo": "Brasil e China", "url": "https://n.example/a"}]}
 ```

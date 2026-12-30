@@ -8,7 +8,8 @@ import { detectarIntencao, montarComplemento } from "../components/analysis/conv
 import { montarDiagnostico } from "../components/analysis/investigacao/estrutura";
 import { INVESTIGACAO_EXEMPLO as r } from "../previa/investigacao-exemplo";
 import { armazenamentoLocal } from "../hooks/useArmazenamentoLocal";
-import { ANO_ATUAL, deduzirAno, deduzirAtores, falaDoFuturo, prazoDoAno, reformular } from "../components/research/consulta/delimitacao";
+import { deduzirAtores } from "../components/research/consulta/atores";
+import { ANO_ATUAL, deduzirAno, falaDoFuturo, prazoDoAno, reformular } from "../components/research/consulta/delimitacao";
 
 afterEach(() => {
   vi.unstubAllGlobals();

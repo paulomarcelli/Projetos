@@ -4,6 +4,8 @@
 // Gera src/components/relations/geo/paises-iso3.json: ISO 3166-1 alfa-3 → [ISO numérico, nome em português, nome
 // curto para o mapa, longitude, latitude]. O mapa de relações entre países (GET /graph/countries devolve alfa-3) põe
 // o nó no centro aproximado do país (campo `latlng` do pacote world-countries), não na capital.
+// Os nomes são os do português do Brasil (Unicode CLDR, pelo Intl do Node), os mesmos de shared/geografia/paises.json:
+// o pacote traz os de Portugal ("Irão", "Vietname") e chama Taiwan de "Ilha Formosa".
 // Rode com `node scripts/gerar-paises-iso3.mjs` só se mudar as regras abaixo.
 import { writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -23,18 +25,27 @@ const CURTO = {
   KOR: "Coreia do Sul",
   PRK: "Coreia do Norte",
 };
-/** Nomes que o pacote traz diferentes do uso no Brasil. */
-const NOME = { USA: "Estados Unidos", RUS: "Rússia" };
+/** Nomes que o CLDR escreve de um jeito ruim para rótulo ("Congo - Kinshasa", "Hong Kong, RAE da China"). */
+const NOME = {
+  COD: "República Democrática do Congo",
+  HKG: "Hong Kong",
+  MAC: "Macau",
+  MMR: "Mianmar",
+  PSE: "Palestina",
+};
+const nomes = new Intl.DisplayNames("pt-BR", { type: "region" });
 
 const saida = {};
 for (const p of paises) {
   if (!p.cca3 || !p.latlng || p.latlng.length < 2) continue;
-  const nome = NOME[p.cca3] ?? p.translations?.por?.common ?? p.name.common;
+  // Kosovo não tem código ISO oficial; o pacote usa UNK, e o resto do mundo, XKX
+  const iso3 = p.cca2 === "XK" ? "XKX" : p.cca3;
+  const nome = NOME[iso3] ?? nomes.of(p.cca2);
   const [lat, lon] = p.latlng;
-  saida[p.cca3] = [
+  saida[iso3] = [
     p.ccn3 ?? "",
     nome,
-    CURTO[p.cca3] ?? nome,
+    CURTO[iso3] ?? nome,
     Math.round(lon * 100) / 100,
     Math.round(lat * 100) / 100,
   ];

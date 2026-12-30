@@ -19,6 +19,14 @@ const rede = redeDaAnalise(r, base);
 const no = (id: string) => rede.nos.find((n) => n.id === id)!;
 const daBase = (x: Partial<RelacaoEntrePaises>): RelacaoEntrePaises => ({ origem: "BRA", destino: "USA", tipo: "cooperacao", intensidade: "baixa", direcao: "bidirecional", confianca: "baixa", evidencias: ["x1"], cenario: "presente", fontes: [], ...x });
 
+describe("nomes dos países", () => {
+  it("em português do Brasil, do jeito que se escreve num rótulo", () => {
+    const nomes = { IRN: "Irã", VNM: "Vietnã", TWN: "Taiwan", POL: "Polônia", ROU: "Romênia", KEN: "Quênia", YEM: "Iêmen", CZE: "Tchéquia", GRL: "Groenlândia", NLD: "Países Baixos", PSE: "Palestina", HKG: "Hong Kong", MMR: "Mianmar", COD: "República Democrática do Congo", XKX: "Kosovo" };
+    for (const [iso, nome] of Object.entries(nomes)) expect(infoDoPais(iso)?.nome, iso).toBe(nome);
+    expect(infoDoPais("USA")).toMatchObject({ nome: "Estados Unidos", curto: "EUA" });
+  });
+});
+
 describe("o que a base manda (contrato de GET /graph/countries)", () => {
   it("só pares de países com fonte, em ISO alfa-3, com intensidade e confiança em palavras", () => {
     expect(base.length).toBeGreaterThan(0);

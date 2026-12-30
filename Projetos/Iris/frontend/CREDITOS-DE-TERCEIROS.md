@@ -7,7 +7,8 @@ dependências está no `package.json`; cada pacote traz a sua licença em `node_
 
 | O quê | Onde no projeto | Origem | Licença |
 |---|---|---|---|
-| Nomes em português e posição aproximada de cada país | `src/components/relations/geo/paises-iso3.json` (gerado por `scripts/gerar-paises-iso3.mjs`) | [mledoze/countries](https://github.com/mledoze/countries) (pacote `world-countries`) | [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1.0/). O arquivo é uma base derivada e segue sob a ODbL. A atribuição aparece no rodapé do mapa de relações. |
+| Códigos e posição aproximada de cada país | `src/components/relations/geo/paises-iso3.json` (gerado por `scripts/gerar-paises-iso3.mjs`) | [mledoze/countries](https://github.com/mledoze/countries) (pacote `world-countries`) | [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1.0/). O arquivo é uma base derivada e segue sob a ODbL. A atribuição aparece no rodapé do mapa de relações. |
+| Nomes dos países em português do Brasil | o mesmo arquivo | [Unicode CLDR](https://cldr.unicode.org/), pelo `Intl` do Node | [Unicode License v3](https://www.unicode.org/license.txt) |
 | Contornos dos países (1:110m) | `src/components/relations/geo/contornos.json` (gerado por `scripts/gerar-mapa.mjs`) | [Natural Earth](https://www.naturalearthdata.com/), via o pacote `world-atlas` | Natural Earth: domínio público. `world-atlas`: ISC. |
 
 ## Fontes

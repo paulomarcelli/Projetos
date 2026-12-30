@@ -28,7 +28,8 @@ import { iniciarConversa } from "../../analysis/conversa/motor";
 import { EstrelaIris, MarcaDaPlataforma } from "../../common/Marca";
 import { ParticleTitle } from "../../ui/particle-title";
 import { CaixaDePergunta, type DocumentoAnexado } from "../../v3/CaixaDePergunta";
-import { ANOS_RAPIDOS, ANO_ATUAL, deduzirAtores, deduzirHorizonte, deduzirRegiao, falaDoFuturo, lerHorizonte, prazoDoAno, reformular, textoDoHorizonte, type HorizonteEscolhido } from "./delimitacao";
+import { deduzirAtores } from "./atores";
+import { ANOS_RAPIDOS, ANO_ATUAL, deduzirHorizonte, deduzirRegiao, falaDoFuturo, lerHorizonte, prazoDoAno, reformular, textoDoHorizonte, type HorizonteEscolhido } from "./delimitacao";
 
 type Campo = "recorte" | "atores" | "horizonte" | "objetivo";
 const ORDEM: Campo[] = ["recorte", "atores", "horizonte", "objetivo"];

@@ -10,7 +10,9 @@
 export interface Organizacao {
   id: string;
   nome: RegExp;
-  curto?: string;
+  curto: string;
+  /** O nome para fora do mapa, quando a sigla sozinha diz pouco. */
+  extenso?: string;
   /** Longitude e latitude da sede. */
   sede?: [number, number];
   cidade?: string;
@@ -25,6 +27,7 @@ export const ORGANIZACOES: Organizacao[] = [
     id: "ue",
     nome: /uni[ãa]o europeia|european union|comiss[ãa]o europeia|conselho europeu|parlamento europeu|\bue\b/i,
     curto: "UE",
+    extenso: "União Europeia",
     sede: [4.35, 50.85],
     cidade: "Bruxelas",
     membros: lista("AUT BEL BGR HRV CYP CZE DNK EST FIN FRA DEU GRC HUN IRL ITA LVA LTU LUX MLT NLD POL PRT ROU SVK SVN ESP SWE"),

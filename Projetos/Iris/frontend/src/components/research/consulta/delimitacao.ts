@@ -3,67 +3,13 @@
  * que está escrito na pergunta (um ano, um prazo, um nome próprio conhecido) e pergunta o resto.
  *
  * - Ano-limite: um ano futuro citado ("até 2030", "em 2035") ou um prazo ("próxima década", "próximos 5 anos").
- * - Atores: nomes próprios de uma lista fechada (países, blocos e organizações comuns nas investigações).
+ * - Atores: países, organizações e grupos conhecidos (atores.ts).
  * - Futuro: a pergunta fala de possibilidade, prazo ou "e se". Sem isso, a Iris sugere 2 reformulações.
  */
 import type { Horizonte } from "../../../hooks/useArmazenamentoLocal";
 
 export const ANO_ATUAL = new Date().getFullYear();
 const PRAZOS: Horizonte[] = [1, 3, 5, 10, 25];
-
-/** Nomes próprios conhecidos, na forma em que a Iris os anota. A ordem é a da pergunta. */
-const ATORES_CONHECIDOS: [RegExp, string][] = [
-  [/\bbrasil\b/i, "Brasil"],
-  [/\bchina\b|\bchines/i, "China"],
-  [/estados unidos|\beua\b|washington/i, "Estados Unidos"],
-  [/uni[ãa]o europeia/i, "União Europeia"],
-  [/\br[úu]ssia\b/i, "Rússia"],
-  [/\bucr[âa]nia\b/i, "Ucrânia"],
-  [/\b[íi]ndia\b/i, "Índia"],
-  [/\bargentina\b/i, "Argentina"],
-  [/\bvenezuela\b/i, "Venezuela"],
-  [/\bfran[çc]a\b/i, "França"],
-  [/\balemanha\b/i, "Alemanha"],
-  [/\breino unido\b|\bgr[ãa]-bretanha\b|\blondres\b/i, "Reino Unido"],
-  [/\bit[áa]lia\b/i, "Itália"],
-  [/\bespanha\b/i, "Espanha"],
-  [/\bportugal\b/i, "Portugal"],
-  [/\bpol[ôo]nia\b/i, "Polônia"],
-  [/\bturquia\b/i, "Turquia"],
-  [/\bm[ée]xico\b/i, "México"],
-  [/\bcanad[áa]\b/i, "Canadá"],
-  [/\bcol[ôo]mbia\b/i, "Colômbia"],
-  [/\bchile\b/i, "Chile"],
-  [/\bparaguai\b/i, "Paraguai"],
-  [/\buruguai\b/i, "Uruguai"],
-  [/\bbol[íi]via\b/i, "Bolívia"],
-  [/\bperu\b/i, "Peru"],
-  [/\bcoreia do norte\b/i, "Coreia do Norte"],
-  [/\bcoreia do sul\b/i, "Coreia do Sul"],
-  [/\btaiwan\b/i, "Taiwan"],
-  [/\bar[áa]bia saudita\b/i, "Arábia Saudita"],
-  [/\b[áa]frica do sul\b/i, "África do Sul"],
-  [/\bnig[ée]ria\b/i, "Nigéria"],
-  [/\begito\b/i, "Egito"],
-  [/\bpaquist[ãa]o\b/i, "Paquistão"],
-  [/\bindon[ée]sia\b/i, "Indonésia"],
-  [/\baustr[áa]lia\b/i, "Austrália"],
-  [/\bjap[ãa]o\b/i, "Japão"],
-  [/\bir[ãa]\b/i, "Irã"],
-  [/\bisrael\b/i, "Israel"],
-  [/\bmercosul\b/i, "Mercosul"],
-  [/\botan\b/i, "OTAN"],
-  [/\bonu\b|na[çc][õo]es unidas/i, "ONU"],
-  [/\bbrics\b/i, "BRICS"],
-  [/\bstf\b|supremo tribunal/i, "STF"],
-];
-
-export function deduzirAtores(pergunta: string): string[] {
-  return ATORES_CONHECIDOS.map(([re, nome]) => ({ nome, i: pergunta.search(re) }))
-    .filter((x) => x.i >= 0)
-    .sort((a, b) => a.i - b.i)
-    .map((x) => x.nome);
-}
 
 /** Ano-limite citado na pergunta, ou null. */
 export function deduzirAno(pergunta: string): number | null {
@@ -150,20 +96,32 @@ export function deduzirHorizonte(pergunta: string): HorizonteEscolhido | null {
   return ano ? { fim: ano } : null;
 }
 
-/** Regiões que a Iris reconhece na pergunta, na forma em que as anota. Só sugere: a pessoa confirma. */
+/**
+ * Regiões que a Iris reconhece na pergunta, na forma em que as anota. Só sugere: a pessoa confirma. África do Sul e União
+ * Europeia são atores (atores.ts), não a região.
+ */
 const REGIOES_CONHECIDAS: [RegExp, string][] = [
   [/am[ée]rica do sul|sul-americ/i, "América do Sul"],
   [/am[ée]rica latina|latino-americ/i, "América Latina"],
   [/am[ée]rica do norte/i, "América do Norte"],
   [/am[ée]rica central|caribe/i, "América Central e Caribe"],
-  [/\bam[ée]ricas\b|hemisf[ée]ri/i, "Américas"],
+  [/\bam[ée]ricas\b|hemisf[ée]rio ocidental/i, "Américas"],
   [/indo-pac[íi]fico/i, "Indo-Pacífico"],
   [/[áa]sia-pac[íi]fico/i, "Ásia-Pacífico"],
   [/sudeste asi[áa]tico/i, "Sudeste Asiático"],
+  [/mar do sul da china/i, "Mar do Sul da China"],
+  [/[áa]sia central/i, "Ásia Central"],
   [/oriente m[ée]dio/i, "Oriente Médio"],
-  [/[áa]frica/i, "África"],
-  [/\beuropa\b|europeu/i, "Europa"],
-  [/\b[áa]rtico\b/i, "Ártico"],
+  [/golfo p[ée]rsico/i, "Golfo Pérsico"],
+  [/norte da [áa]frica|magreb/i, "Norte da África"],
+  [/\bsahel\b/i, "Sahel"],
+  [/chifre da [áa]frica/i, "Chifre da África"],
+  [/(?<!sul-)[áa]frica(?! do sul)/i, "África"],
+  [/leste europeu|europa oriental/i, "Leste Europeu"],
+  [/\beuropa\b|\beuropeus?\b|(?<!uni[ãa]o |comiss[ãa]o )\beuropeias?\b/i, "Europa"],
+  [/b[áa]lc[ãa]s/i, "Bálcãs"],
+  [/(?<!\p{L})[áa]rtico/iu, "Ártico"],
+  [/ant[áa]rti[dc]/i, "Antártida"],
   [/atl[âa]ntico sul/i, "Atlântico Sul"],
   [/amaz[ôo]nia|amaz[ôo]nic/i, "Amazônia"],
   [/sul global/i, "Sul Global"],

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { deduzirAtores } from "../components/research/consulta/atores";
 import { ANO_ATUAL, deduzirHorizonte, deduzirRegiao, lerHorizonte, textoDoHorizonte } from "../components/research/consulta/delimitacao";
 
 const F = ANO_ATUAL + 4;
@@ -48,5 +49,49 @@ describe("sugestões tiradas da pergunta (o aluno confirma)", () => {
     expect(deduzirRegiao("A segurança no Indo-Pacífico até 2035")).toBe("Indo-Pacífico");
     expect(deduzirRegiao("O Oriente Médio depois do acordo")).toBe("Oriente Médio");
     expect(deduzirRegiao("Como a China pode mudar a ordem regional?")).toBeNull();
+  });
+});
+
+describe("atores escritos na pergunta", () => {
+  it("nomes que começam ou terminam com letra acentuada, com ou sem o acento", () => {
+    expect(deduzirAtores("A Índia e o Irã depois do acordo")).toEqual(["Índia", "Irã"]);
+    expect(deduzirAtores("Canadá, África do Sul e Austrália")).toEqual(["Canadá", "África do Sul", "Austrália"]);
+    expect(deduzirAtores("india, ira e canada")).toEqual(["Índia", "Irã", "Canadá"]);
+  });
+  it("o adjetivo do país conta como o país", () => {
+    expect(deduzirAtores("Para onde vai a venda de soja brasileira à China até 2032?")).toEqual(["Brasil", "China"]);
+    expect(deduzirAtores("As exportações chinesas e a tarifa americana")).toEqual(["China", "Estados Unidos"]);
+    expect(deduzirAtores("O petróleo russo, o gás iraniano e o comprador indiano")).toEqual(["Rússia", "Irã", "Índia"]);
+    expect(deduzirAtores("A indústria alemã, o vinho francês e os investidores japoneses")).toEqual(["Alemanha", "França", "Japão"]);
+    expect(deduzirAtores("As relações sino-brasileiras e o eixo franco-alemão")).toEqual(["China", "Brasil", "França", "Alemanha"]);
+    expect(deduzirAtores("Tropas norte-coreanas, porta-aviões norte-americano e a frota sul-coreana")).toEqual(["Coreia do Norte", "Estados Unidos", "Coreia do Sul"]);
+  });
+  it("todo país do mapa, com o nome mais longo primeiro", () => {
+    expect(deduzirAtores("Sudão do Sul, Guiné-Bissau, Etiópia, Cuba e Quênia")).toEqual(["Sudão do Sul", "Guiné-Bissau", "Etiópia", "Cuba", "Quênia"]);
+    expect(deduzirAtores("Taiwan, Vietnã e Filipinas no Mar do Sul da China")).toEqual(["Taiwan", "Vietnã", "Filipinas", "China"]);
+  });
+  it("organizações e grupos", () => {
+    expect(deduzirAtores("O acordo Mercosul-UE, a OMC e o FMI")).toEqual(["Mercosul", "União Europeia", "OMC", "FMI"]);
+    expect(deduzirAtores("Israel e o Hamas no Conselho de Segurança")).toEqual(["Israel", "Hamas", "ONU"]);
+  });
+  it("região, palavra comum e língua não viram país", () => {
+    expect(deduzirAtores("Integração sul-americana e latino-americana na América do Sul")).toEqual([]);
+    expect(deduzirAtores("A reunião de cúpula irá discutir a granada, segundo Maurício")).toEqual([]);
+    expect(deduzirAtores("Os países de língua portuguesa e o texto em inglês sobre a zona franca")).toEqual([]);
+    expect(deduzirAtores("O indianismo e o perueiro")).toEqual([]);
+  });
+});
+
+describe("região escrita na pergunta", () => {
+  it("nomes acentuados e regiões que levam nome de país", () => {
+    expect(deduzirRegiao("Quem manda no Ártico até 2040?")).toBe("Ártico");
+    expect(deduzirRegiao("A presença no Mar do Sul da China")).toBe("Mar do Sul da China");
+    expect(deduzirRegiao("Golpes no Sahel e no norte da África")).toBe("Sahel");
+    expect(deduzirRegiao("A economia europeia")).toBe("Europa");
+  });
+  it("África do Sul e União Europeia são atores, não a região", () => {
+    expect(deduzirRegiao("O papel da África do Sul no BRICS")).toBeNull();
+    expect(deduzirRegiao("O comércio sul-africano com a União Europeia")).toBeNull();
+    expect(deduzirRegiao("O hemisfério sul")).toBeNull();
   });
 });

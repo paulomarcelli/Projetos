@@ -363,7 +363,7 @@ class SituacaoDoOrcamento(BaseModel):
 @router.get("/optimizer/budget", response_model=SituacaoDoOrcamento, responses=ERROS)
 def orcamento(request: Request, settings: SettingsDep, usuario: UsuarioDep) -> SituacaoDoOrcamento:
     """Quanto o usuário (cabeçalho `X-Iris-Usuario`) ainda pode gastar hoje (dia UTC)."""
-    situacao = orcamento_de(settings, _fabrica(request)).situacao(usuario)
+    situacao = orcamento_de(settings, _fabrica(request)).situacao(usuario, ip_de(request))
     return SituacaoDoOrcamento(
         **{k: v for k, v in situacao.items() if k in SituacaoDoOrcamento.model_fields}
     )

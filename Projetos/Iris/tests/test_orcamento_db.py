@@ -75,7 +75,7 @@ def test_situacao_soma_o_dia_utc_do_usuario_e_o_global(limpo, fabrica):
     MonitorNoBanco(fabrica, usuario="ana", origem="x").registrar(
         _evento(0.50, momento=AGORA - timedelta(days=1))  # ontem: não conta
     )
-    MonitorNoBanco(fabrica, usuario="bia", origem="x").registrar(_evento(0.20))
+    MonitorNoBanco(fabrica, usuario="bia", origem="x", ip="10.0.0.2").registrar(_evento(0.20))
     o = Orcamento(fabrica, limite_usuario_usd=1.0, limite_global_usd=5.0, agora=lambda: AGORA)
     s = o.situacao("ana")
     assert s["gasto_usd"] == pytest.approx(0.10)
@@ -87,10 +87,10 @@ def test_situacao_soma_o_dia_utc_do_usuario_e_o_global(limpo, fabrica):
 def test_reserva_respeita_o_limite_do_usuario_e_o_global(limpo, fabrica):
     o = Orcamento(fabrica, limite_usuario_usd=1.0, limite_global_usd=1.5, agora=lambda: AGORA)
     r1 = o.reservar("ana", 0.8, origem="conversa", ip="10.0.0.1")
-    with pytest.raises(OrcamentoExcedido, match="usuário"):
+    with pytest.raises(OrcamentoExcedido, match="sua cota de IA"):
         o.reservar("ana", 0.3, origem="conversa", ip="10.0.0.1")
     o.reservar("bia", 0.6, origem="conversa", ip="10.0.0.2")
-    with pytest.raises(OrcamentoExcedido, match="global"):
+    with pytest.raises(OrcamentoExcedido, match="cota de IA da Iris"):
         o.reservar("caio", 0.2, origem="conversa", ip="10.0.0.3")
     o.liberar(r1)
     o.reservar("caio", 0.2, origem="conversa", ip="10.0.0.3")  # liberou espaço
@@ -169,7 +169,7 @@ def test_m2_trocar_o_nome_no_mesmo_ip_nao_multiplica_o_limite(limpo, fabrica):
     o = Orcamento(fabrica, limite_usuario_usd=1.0, limite_global_usd=5.0, agora=lambda: AGORA)
     for nome in "abcd":
         o.reservar(nome, 0.25, origem="t", ip="10.0.0.9")
-    with pytest.raises(OrcamentoExcedido, match="IP"):
+    with pytest.raises(OrcamentoExcedido, match="sua rede"):
         o.reservar("e", 0.25, origem="t", ip="10.0.0.9")
     o.reservar("e", 0.25, origem="t", ip="10.0.0.10")  # outro IP passa
 
@@ -183,11 +183,30 @@ def test_m2_limite_por_ip_configuravel_e_gasto_do_ip_conta(limpo, fabrica):
         limite_ip_usd=0.5,
         agora=lambda: AGORA,
     )
-    with pytest.raises(OrcamentoExcedido, match="IP"):
+    with pytest.raises(OrcamentoExcedido, match="sua rede"):
         o.reservar("bia", 0.25, origem="t", ip="10.0.0.9")
     o.reservar("bia", 0.15, origem="t", ip="10.0.0.9")
     with fabrica() as s:
         assert s.scalars(select(OptimizerReservation.ip)).one() == "10.0.0.9"
+
+
+def test_o_disponivel_conta_o_limite_da_rede_e_o_aviso_diz_quando_volta(limpo, fabrica):
+    o = Orcamento(
+        fabrica,
+        limite_usuario_usd=1.0,
+        limite_global_usd=5.0,
+        limite_ip_usd=0.5,
+        agora=lambda: AGORA,
+    )
+    o.reservar("ana", 0.4, origem="t", ip="10.0.0.9")
+    assert o.situacao("bia", ip="10.0.0.9")["disponivel_usd"] == pytest.approx(0.1)
+    assert o.situacao("bia", ip="10.0.0.1")["disponivel_usd"] == pytest.approx(0.5)
+    with pytest.raises(OrcamentoExcedido) as erro:
+        o.reservar("bia", 0.25, origem="t", ip="10.0.0.9")
+    assert str(erro.value) == (
+        "A cota de IA da sua rede para hoje (US$ 0,50) não chega para esta pergunta. "
+        "Ela recomeça às 21h de Brasília."
+    )
 
 
 def test_b5_reserva_dura_mais_que_a_geracao():
@@ -209,7 +228,7 @@ def test_b5_evento_que_o_banco_recusou_fica_pendente_e_conta_no_orcamento(limpo,
     assert len(monitor_bd.PENDENTES) == 1
     o = Orcamento(fabrica, limite_usuario_usd=1.0, limite_global_usd=5.0, agora=lambda: AGORA)
     assert o.situacao("ana")["gasto_usd"] == pytest.approx(0.95)
-    with pytest.raises(OrcamentoExcedido, match="usuário"):
+    with pytest.raises(OrcamentoExcedido, match="sua cota de IA"):
         o.reservar("ana", 0.1, origem="t", ip="10.0.0.1")
     estado["fora"] = False
     MonitorNoBanco(fabrica_instavel, usuario="ana", origem="x").registrar(_evento(0.01))

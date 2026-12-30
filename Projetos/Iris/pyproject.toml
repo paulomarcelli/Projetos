@@ -59,7 +59,8 @@ markers = [
 [tool.ruff]
 line-length = 100
 target-version = "py312"
-extend-exclude = ["database/migrations/versions"]
+# "frontend": os scripts de desenho da marca não fazem parte do servidor
+extend-exclude = ["database/migrations/versions", "frontend"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "SIM"]

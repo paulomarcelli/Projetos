@@ -49,6 +49,14 @@ def usuario_valido(bruto: str | None) -> str:
     return bruto.strip()
 
 
+def _sem_cota(qual: str, limite_usd: float) -> OrcamentoExcedido:
+    """O texto vai para a tela: de quem é a cota, quanto é e quando recomeça (0h UTC)."""
+    valor = f"{limite_usd:.2f}".replace(".", ",")
+    return OrcamentoExcedido(
+        f"{qual} (US$ {valor}) não chega para esta pergunta. Ela recomeça às 21h de Brasília."
+    )
+
+
 class Orcamento:
     def __init__(
         self,
@@ -90,12 +98,14 @@ class Orcamento:
             "dia": inicio_do_dia.date().isoformat(),
         }
 
-    def situacao(self, usuario: str) -> dict:
+    def situacao(self, usuario: str, ip: str | None = None) -> dict:
+        """O gasto e o disponível de hoje: o menor entre o que resta à pessoa, à rede e à Iris."""
         agora = self._agora()
         with self._fabrica() as sessao:
-            s = self._somas(sessao, usuario, agora)
+            s = self._somas(sessao, usuario, agora, (ip or LOCAL)[:64])
         livre_usuario = self.limite_usuario - s["gasto_usd"] - s["reservado_usd"]
         livre_global = self.limite_global - s["gasto_global_usd"] - s["reservado_global_usd"]
+        livre_ip = self.limite_ip - s["gasto_ip_usd"] - s["reservado_ip_usd"]
         valores = {k: round(v, 6) for k, v in s.items() if isinstance(v, float)}
         return (
             s
@@ -104,7 +114,7 @@ class Orcamento:
                 "usuario": usuario,
                 "limite_usuario_usd": self.limite_usuario,
                 "limite_global_usd": self.limite_global,
-                "disponivel_usd": round(max(0.0, min(livre_usuario, livre_global)), 6),
+                "disponivel_usd": round(max(0.0, min(livre_usuario, livre_ip, livre_global)), 6),
             }
         )
 
@@ -131,20 +141,11 @@ class Orcamento:
             sessao.execute(text("SELECT pg_advisory_xact_lock(hashtextextended('orcamento', 0))"))
             s = self._somas(sessao, usuario, agora, ip)
             if s["gasto_usd"] + s["reservado_usd"] + valor_usd > self.limite_usuario:
-                raise OrcamentoExcedido(
-                    f"O orçamento diário do usuário (US$ {self.limite_usuario:.2f}) não comporta "
-                    "esta ação agora."
-                )
+                raise _sem_cota("A sua cota de IA para hoje", self.limite_usuario)
             if s["gasto_ip_usd"] + s["reservado_ip_usd"] + valor_usd > self.limite_ip:
-                raise OrcamentoExcedido(
-                    f"O orçamento diário por IP (US$ {self.limite_ip:.2f}) não comporta esta "
-                    "ação agora."
-                )
+                raise _sem_cota("A cota de IA da sua rede para hoje", self.limite_ip)
             if s["gasto_global_usd"] + s["reservado_global_usd"] + valor_usd > self.limite_global:
-                raise OrcamentoExcedido(
-                    f"O orçamento diário global (US$ {self.limite_global:.2f}) não comporta esta "
-                    "ação agora."
-                )
+                raise _sem_cota("A cota de IA da Iris para hoje", self.limite_global)
             reserva = OptimizerReservation(
                 id=uuid.uuid4(),
                 user_id=usuario,

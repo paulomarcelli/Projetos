@@ -140,11 +140,34 @@ def regioes_do_recorte(recorte: str | None) -> list[str]:
     return sorted(achadas)
 
 
+_ANO_NA_PERGUNTA = re.compile(r"(?<![\d.,])20\d\d(?![\d%])")
+_PROXIMOS_ANOS = re.compile(r"\bproximos (\d{1,2}|dois|tres|cinco|dez) anos\b")
+_POR_EXTENSO = {"dois": 2, "tres": 3, "cinco": 5, "dez": 10}
+_MAXIMO_DE_ANOS_DA_PERGUNTA = 50
+
+
+def ano_da_pergunta(pergunta: str, ano: int) -> int | None:
+    """O ano-limite escrito na pergunta ("até 2032", "na próxima década", "nos próximos 5 anos"),
+    com a mesma regra da Nova investigação (`delimitacao.ts`). Se ela não diz nada, None."""
+    texto = sem_acento(pergunta).casefold()
+    limite = ano + _MAXIMO_DE_ANOS_DA_PERGUNTA
+    anos = [a for a in map(int, _ANO_NA_PERGUNTA.findall(texto)) if ano < a <= limite]
+    if anos:
+        return max(anos)
+    if "proxima decada" in texto:
+        return ano + 10
+    if m := _PROXIMOS_ANOS.search(texto):
+        n = _POR_EXTENSO.get(m[1]) or int(m[1])
+        return min(ano + n, limite) if n else None
+    return None
+
+
 def delimitacao_da_pergunta(
     pergunta: str, contexto: ContextoDaPergunta, hoje: datetime | None = None
 ) -> Delimitacao:
     """A delimitação de uma investigação nova: o horizonte vai do ano que vem até o ano atual mais
-    o horizonte escolhido (ou o intervalo da Nova investigação); atores e recorte, se vieram."""
+    o horizonte escolhido (ou o intervalo da Nova investigação). Sem prazo escolhido, vale o que a
+    pergunta diz e, se ela não diz nada, o padrão. Atores e recorte, se vieram."""
     ano = (hoje or datetime.now(UTC)).year
     d = contexto.delimitacao or DelimitacaoDaConversa()
     if d.ano is not None:
@@ -152,7 +175,8 @@ def delimitacao_da_pergunta(
         inicio = d.inicio if d.inicio is not None else min(ano + 1, fim)
     else:
         inicio = ano + 1
-        fim = max(ano + (contexto.horizonte or HORIZONTE_PADRAO), inicio)
+        escrito = None if contexto.horizonte else ano_da_pergunta(pergunta, ano)
+        fim = max(escrito or ano + (contexto.horizonte or HORIZONTE_PADRAO), inicio)
     return Delimitacao(
         pergunta=pergunta,
         horizonte={"inicio": inicio, "fim": fim},

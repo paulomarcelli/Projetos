@@ -368,7 +368,8 @@ Fluxo de eventos:
 - **sem `investigacaoId`** (abre a investigação): `etapa` `pergunta` → `evidencias` → `atores` →
   `cenarios` e, por último, `{"tipo":"resposta","resposta":{"tipo":"analise","investigacaoId":
   "<uuid>","versao":1,"cenarios":"prontos","demonstracao":false}}`. A análise é a do motor
-  prospectivo (horizonte = do ano que vem até o ano atual + `horizonte`; atores e recorte da
+  prospectivo (horizonte = do ano que vem até o ano atual + `horizonte`; sem ele, até o ano escrito
+  na pergunta, como "até 2032" ou "próxima década"; sem nenhum, 5 anos; atores e recorte da
   `delimitacao`), lida em `GET /prospective/analyses/{id}?formato=frontend`. Base sem evidência:
   as etapas param em `evidencias` e a análise vem em `evidencia_insuficiente`.
 - **com `investigacaoId`** (aprofunda): `etapa` `evidencias` e `{"tipo":"resposta","resposta":

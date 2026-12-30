@@ -187,7 +187,11 @@ def test_orcamento_do_usuario_esgotado_nao_cria_nem_chama(make_settings, tmp_pat
     app = _app(make_settings, tmp_path, sdk, optimizer_user_daily_usd=0.1)
     with TestClient(app) as c:
         r = _perguntar(c, PRIMEIRA)[-1]["resposta"]
-        assert r["tipo"] == "erro" and "usuário" in r["mensagem"]
+        assert r["tipo"] == "erro"
+        assert r["mensagem"] == (
+            "A sua cota de IA para hoje (US$ 0,10) não chega para esta pergunta. "
+            "Ela recomeça às 21h de Brasília."
+        )
         p = c.post(
             "/prospective/analyses",
             json={

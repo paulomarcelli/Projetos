@@ -64,6 +64,24 @@ def test_delimitacao_com_intervalo_explicito_e_sem_horizonte():
     assert (d.horizonte.inicio, d.horizonte.fim) == (2027, 2031)  # padrão: 5 anos
 
 
+@pytest.mark.parametrize(
+    ("pergunta", "fim"),
+    [
+        ("Para onde vai a venda de soja brasileira à China até 2032?", 2032),
+        ("Como o acordo de 2015 muda entre 2028 e 2035?", 2035),
+        ("O que muda no Ártico na próxima década?", 2036),
+        ("O que muda na OTAN nos próximos três anos?", 2029),
+        ("O que muda na OTAN nos próximos 12 anos?", 2038),
+        ("O que mudou desde 2014 na Crimeia?", 2031),
+    ],
+)
+def test_sem_prazo_escolhido_vale_o_que_a_pergunta_diz(pergunta, fim):
+    d = delimitacao_da_pergunta(pergunta, ContextoDaPergunta(), HOJE)
+    assert (d.horizonte.inicio, d.horizonte.fim) == (2027, fim)
+    escolhido = ContextoDaPergunta.model_validate({"horizonte": 3})
+    assert delimitacao_da_pergunta(pergunta, escolhido, HOJE).horizonte.fim == 2029
+
+
 def test_contexto_recusa_campos_desconhecidos_e_horizonte_invalido():
     with pytest.raises(ValueError):
         ContextoDaPergunta.model_validate({"anteriores": [], "horizonte": 7})

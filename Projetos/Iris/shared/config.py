@@ -144,16 +144,52 @@ class Settings(BaseSettings):
         "fontes oficiais correm ao lado; o que a GDELT não trouxer a tempo fica de fora.",
     )
     gdelt_max_records: int = Field(default=75, ge=1, le=250)
+    news_feeds_deadline_seconds: float = Field(
+        default=8.0,
+        gt=0,
+        le=60,
+        description="Quanto a busca de uma análise espera pelos feeds. O jornal que não "
+        "responder a tempo fica de fora.",
+    )
     rss_feeds: list[str] = Field(
         default_factory=lambda: [
+            # em português
             "https://agenciabrasil.ebc.com.br/rss/internacional/feed.xml",
-            "https://news.un.org/feed/subscribe/pt/news/all/rss.xml",
+            "https://agenciabrasil.ebc.com.br/rss/economia/feed.xml",
+            "https://feeds.folha.uol.com.br/mundo/rss091.xml",
+            "https://www.canalrural.com.br/feed/",
             "https://feeds.bbci.co.uk/portuguese/rss.xml",
             "https://rss.dw.com/xml/rss-br-all",
-            "https://news.un.org/feed/subscribe/en/news/all/rss.xml",
+            "https://www.rfi.fr/br/rss",
+            "https://pt.euronews.com/rss?level=theme&name=news",
+            "https://www.rtp.pt/noticias/rss/mundo",
+            "https://news.un.org/feed/subscribe/pt/news/all/rss.xml",
+            # em espanhol
+            "https://feeds.bbci.co.uk/mundo/rss.xml",
+            "https://www.france24.com/es/rss",
+            # em inglês: o mundo todo
             "https://feeds.bbci.co.uk/news/world/rss.xml",
+            "https://www.theguardian.com/world/rss",
+            "https://www.aljazeera.com/xml/rss/all.xml",
+            "https://news.un.org/feed/subscribe/en/news/all/rss.xml",
+            # América do Sul, União Europeia, Rússia e Ucrânia
+            "https://en.mercopress.com/rss",
+            "https://www.euractiv.com/feed/",
+            "https://kyivindependent.com/news-archive/rss/",
+            "https://www.themoscowtimes.com/rss/news",
+            # África, Oriente Médio e Ásia
+            "https://allafrica.com/tools/headlines/rdf/latest/headlines.rdf",
+            "https://www.africanews.com/feed/",
+            "https://www.middleeasteye.net/rss",
+            "https://www.thehindu.com/news/international/feeder/default.rss",
+            "https://www.scmp.com/rss/4/feed",
+            "https://www.japantimes.co.jp/feed/",
+            # clima, florestas e energia
+            "https://news.mongabay.com/feed/",
+            "https://oilprice.com/rss/main",
         ],
-        description="Feeds RSS/Atom (no .env, uma lista JSON).",
+        description="Jornais lidos por RSS/Atom (no .env, uma lista JSON). O que não responder a "
+        "tempo fica de fora daquela busca.",
     )
     graph_extraction_enabled: bool = True
 

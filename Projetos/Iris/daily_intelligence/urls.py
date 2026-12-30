@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 PARAMETROS_DE_RASTREIO = {
@@ -53,4 +54,4 @@ def canonica(url: str) -> str:
 
 def veiculo(url: str) -> str:
     host = (urlsplit(url).hostname or "").lower()
-    return host[4:] if host.startswith("www.") else host
+    return re.sub(r"^www\d*\.", "", host)

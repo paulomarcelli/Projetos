@@ -12,7 +12,8 @@ análises sobre o mesmo tema não buscam de novo.
 
 A GDELT, os feeds e as fontes oficiais são lidos ao mesmo tempo. A GDELT aceita um pedido a cada
 ~5 s por IP (os pedidos marcam a vez) e às vezes demora ou recusa: o que ela não trouxer em
-`gdelt_deadline_seconds` vira falha registrada, e a busca segue com o resto.
+`gdelt_deadline_seconds` vira falha registrada, e a busca segue com o resto. Os feeds também têm
+prazo (`news_feeds_deadline_seconds`): um jornal lento não segura a análise.
 """
 
 from __future__ import annotations
@@ -29,7 +30,11 @@ from typing import Literal
 import httpx
 
 from daily_intelligence import extracao
-from daily_intelligence.deduplicacao import Deduplicador, texto_de_comparacao
+from daily_intelligence.deduplicacao import (
+    Deduplicador,
+    mesma_historia,
+    texto_de_comparacao,
+)
 from daily_intelligence.fontes import gdelt, rss
 from daily_intelligence.fontes.gdelt import ErroDeFonte
 from daily_intelligence.modelos import NoticiaColetada
@@ -49,6 +54,8 @@ TipoDeNoticia = Literal["imprensa", "oficial", "analise"]
 TIPOS_DAS_FONTES: tuple[TipoDeNoticia, ...] = ("oficial", "analise")
 
 INTERVALO_DA_GDELT = 5.0  # segundos entre pedidos (limite da própria GDELT)
+FEEDS_AO_MESMO_TEMPO = 12
+FEED_VALE = 600.0  # segundos: duas análises seguidas não pedem o mesmo jornal duas vezes
 
 
 @dataclass(frozen=True)
@@ -131,6 +138,7 @@ class BuscadorDeNoticias:
     http: httpx.Client
     fontes: Fontes | None = None
     _cache: dict[str, _Entrada] = field(default_factory=dict)
+    _feeds: dict[str, tuple[float, list[NoticiaColetada]]] = field(default_factory=dict)
     _trava_do_cache: threading.Lock = field(default_factory=threading.Lock)
     _trava_da_gdelt: threading.Lock = field(default_factory=threading.Lock)
     _proxima_gdelt: float = 0.0  # quando o próximo pedido pode sair
@@ -197,17 +205,32 @@ class BuscadorDeNoticias:
         noticias: list[NoticiaColetada] = []
         falhas: list[str] = []
 
+        vale = min(FEED_VALE, self.settings.news_context_cache_minutes * 60)
+
         def ler(feed: str):
+            expira, itens = self._feeds.get(feed, (0.0, []))
+            if expira > time.monotonic():
+                return itens, None
             try:
-                return rss.coletar(self.http, feed), None
+                itens = rss.coletar(self.http, feed)
             except ErroDeFonte as erro:
                 return [], f"{rss.veiculo_do_feed(feed)}: {erro}"
+            self._feeds[feed] = (time.monotonic() + vale, itens)
+            return itens, None
 
-        with ThreadPoolExecutor(max_workers=6) as grupo:
-            for itens, falha in grupo.map(ler, self.settings.rss_feeds):
-                if falha:
-                    falhas.append(falha)
-                noticias += [n for n in itens if serve(tema, n.titulo, n.resumo)]
+        ate = time.monotonic() + self.settings.news_feeds_deadline_seconds
+        grupo = ThreadPoolExecutor(max_workers=FEEDS_AO_MESMO_TEMPO)
+        lidos = [(feed, grupo.submit(ler, feed)) for feed in self.settings.rss_feeds]
+        grupo.shutdown(wait=False)  # o feed que passar do prazo termina sozinho
+        for feed, lido in lidos:
+            try:
+                itens, falha = lido.result(timeout=max(0.0, ate - time.monotonic()))
+            except PrazoEsgotado:
+                itens, falha = [], f"{rss.veiculo_do_feed(feed)}: sem resposta no prazo da busca"
+                lido.cancel()
+            if falha:
+                falhas.append(falha)
+            noticias += [n for n in itens if serve(tema, n.titulo, n.resumo)]
         return noticias, falhas
 
     def _das_fontes(
@@ -291,6 +314,11 @@ class BuscadorDeNoticias:
         for c in pontuadas:
             url = canonica(c.noticia.url)
             if dedup.duplicata_de(url, texto_de_comparacao(c.noticia.titulo)) is not None:
+                continue
+            if any(
+                c.tipo == u.tipo and mesma_historia(c.noticia.titulo, u.noticia.titulo)
+                for u in unicas
+            ):
                 continue
             dedup.conhecer(url, texto_de_comparacao(c.noticia.titulo))
             unicas.append(c)

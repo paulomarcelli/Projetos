@@ -16,6 +16,7 @@ from fastapi.testclient import TestClient
 from backend.main import create_app
 from daily_intelligence import sob_demanda
 from daily_intelligence.sob_demanda import BuscadorDeNoticias, consulta_da_gdelt, entender
+from daily_intelligence.tema import serve
 from fontes_oficiais.leitores import Item
 from fontes_oficiais.servico import Resultado
 
@@ -335,6 +336,129 @@ def test_depois_do_prazo_nao_ha_segunda_tentativa(settings, monkeypatch):
     time.sleep(0.5)
     assert sum("gdelt" in p for p in pedidos) == 1
     assert contexto.falhas_de_fonte == ("gdelt: GDELT indisponível (HTTPStatusError)",)
+
+
+# --- muitos jornais ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("pergunta", "titulo", "resumo"),
+    [
+        (  # o Brasil e a China reagem; a matéria é do ataque a Cuba
+            "Futuro do comércio entre Brasil e China",
+            "Brasil, China, Rússia e outros países reagem ao ataque dos EUA contra Cuba",
+            "O ataque provocou condenações do Brasil à China.",
+        ),
+        (  # as tarifas só aparecem no pé do resumo
+            "Como ficam as tarifas dos Estados Unidos sobre produtos brasileiros até 2028?",
+            "Governo Lula condena ataque dos EUA a Cuba",
+            "Nota oficial do governo. Das tarifas às instalações militares: veja a cronologia.",
+        ),
+        (  # o Irã é citado de passagem numa matéria da Coreia do Norte
+            "Qual o futuro do programa nuclear do Irã?",
+            "North Korean leader vows to expand nuclear arsenal",
+            "Kim condemned US airstrikes, following military actions in Venezuela and Iran.",
+        ),
+        (  # a China com a Ásia não é a China com a Coreia do Norte
+            "O que a aproximação entre Coreia do Norte e China muda para o Leste Asiático?",
+            "China and Central Asia Discuss Afghanistan",
+            "Afghanistan was a key agenda item at the China-Central Asia meeting.",
+        ),
+        (  # retrospectiva: o título não diz assunto nenhum
+            "Como a mudança do clima pode afetar a Amazônia até 2035?",
+            "12 gráficos para entender como foi o ano",
+            "Os dados do clima, do esporte e a menor taxa de desmatamento da Amazônia.",
+        ),
+    ],
+)
+def test_materia_que_so_cita_o_tema_de_passagem_fica_de_fora(pergunta, titulo, resumo):
+    assert not serve(entender(pergunta), titulo, resumo)
+
+
+@pytest.mark.parametrize(
+    ("pergunta", "titulo", "resumo"),
+    [
+        (
+            "O que a aproximação entre Coreia do Norte e China muda para o Leste Asiático?",
+            "Kim visits Beijing as North Korea and China pledge closer ties",
+            None,
+        ),
+        (  # outro país no título, mas o assunto é o da pergunta
+            "Como a guerra entre Rússia e Ucrânia pode evoluir até 2030?",
+            "Rússia e Ucrânia trocam prisioneiros com mediação da Turquia",
+            None,
+        ),
+        (
+            "O que acontece com a OTAN se os Estados Unidos reduzirem as tropas na Europa?",
+            "US to withdraw troops from Europe",
+            "The announcement worries allies.",
+        ),
+        (
+            "Como a mudança do clima pode afetar a Amazônia até 2035?",
+            "Desmatamento na Amazônia cai ao menor nível",
+            "O dado ajuda a meta do clima.",
+        ),
+    ],
+)
+def test_materia_do_tema_continua_entrando(pergunta, titulo, resumo):
+    assert serve(entender(pergunta), titulo, resumo)
+
+
+def _de_um_feed(titulos: list[str]) -> bytes:
+    data = format_datetime(datetime.now(UTC) - timedelta(hours=2))
+    itens = "".join(
+        f"<item><title>{t}</title><link>https://jornal{n}.example/{n}</link>"
+        f"<pubDate>{data}</pubDate><description>{t}.</description></item>"
+        for n, t in enumerate(titulos)
+    )
+    return f"<rss version='2.0'><channel>{itens}</channel></rss>".encode()
+
+
+def test_a_mesma_historia_em_varios_jornais_entra_uma_vez(make_settings):
+    titulos = [
+        "Número de mortos em Gaza desde o início da guerra chega a 75 mil",
+        "Mortes em Gaza chegam a 75 mil desde início da guerra com Israel, diz Hamas",
+        "Número de mortos na Faixa de Gaza chega a 75 mil desde o início da guerra",
+        "Guerra em Gaza: Israel e Hamas voltam a negociar no Cairo",
+    ]
+    settings = make_settings(rss_feeds=["https://feed.example/rss"], gdelt_enabled=False)
+    http = httpx.Client(
+        transport=httpx.MockTransport(lambda _: httpx.Response(200, content=_de_um_feed(titulos)))
+    )
+    achadas = BuscadorDeNoticias(settings, http).buscar(
+        "Quais os futuros possíveis para a Faixa de Gaza depois da guerra?"
+    )
+    assert len(achadas.noticias) == 2
+    assert any("Cairo" in n.titulo for n in achadas.noticias)
+
+
+def test_duas_analises_seguidas_leem_cada_jornal_uma_vez(settings):
+    """Temas diferentes, os mesmos jornais: pedir de novo em seguida cansa o site e ele recusa."""
+    pedidos: list[str] = []
+    b = buscador(settings, pedidos)
+    assert b.buscar("Rússia e Ucrânia").noticias
+    b.buscar("acordo entre Mercosul e União Europeia")
+    assert sum("feed.example" in p for p in pedidos) == 1
+
+
+def test_feed_lento_vira_falha_e_a_busca_segue(make_settings):
+    settings = make_settings(
+        rss_feeds=["https://feed.example/rss", "https://lento.example/rss"],
+        gdelt_enabled=False,
+        news_feeds_deadline_seconds=0.2,
+    )
+
+    def responder(pedido: httpx.Request) -> httpx.Response:
+        if "lento" in str(pedido.url):
+            time.sleep(0.8)
+        return httpx.Response(200, content=_feed())
+
+    inicio = time.monotonic()
+    http = httpx.Client(transport=httpx.MockTransport(responder))
+    contexto = BuscadorDeNoticias(settings, http).buscar("Rússia e Ucrânia")
+    assert time.monotonic() - inicio < 0.6
+    assert contexto.noticias
+    assert contexto.falhas_de_fonte == ("lento.example: sem resposta no prazo da busca",)
 
 
 # --- as fontes oficiais e de análise (fontes_oficiais) ----------------------------------------

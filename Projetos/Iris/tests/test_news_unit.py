@@ -114,6 +114,18 @@ def test_rss_interpreta_feed():
     assert n.publicada_em == datetime(2026, 12, 4, 9, 0, tzinfo=UTC)
 
 
+def test_rss_tira_o_redirecionador_da_folha():
+    """O link da matéria e o nome do veículo são os do jornal, não os do contador de cliques."""
+    corpo = (
+        "<rss version='2.0'><channel><item><title>Trump fala de Taiwan</title><link>"
+        "https://redir.folha.com.br/redir/online/mundo/rss091/*https://www1.folha.uol.com.br/a.shtml"
+        "</link></item></channel></rss>"
+    )
+    (noticia,) = rss.interpretar(corpo.encode(), feed="https://feeds.folha.uol.com.br/rss")
+    assert noticia.url == "https://www1.folha.uol.com.br/a.shtml"
+    assert noticia.veiculo == "folha.uol.com.br"
+
+
 def test_rss_ilegivel_e_fora_do_ar():
     with pytest.raises(ErroDeFonte):
         rss.interpretar(b"<<< nada", feed="f")
@@ -275,6 +287,12 @@ def test_robots_inacessivel_ou_bloqueado_nao_baixa():
         assert extracao.baixar_trecho(http, "https://c.example/n/1", limite=400) is None
     with cliente(erro=httpx.ConnectError("caiu")) as http:
         assert extracao.baixar_trecho(http, "https://d.example/n/1", limite=400) is None
+
+
+def test_jornais_de_fabrica_sem_repeticao(make_settings):
+    feeds = make_settings().rss_feeds
+    assert len(feeds) == len(set(feeds)) >= 25
+    assert all(f.startswith("https://") for f in feeds)
 
 
 def test_padroes_do_coletor_guardam_pouco_e_nao_baixam_a_materia():

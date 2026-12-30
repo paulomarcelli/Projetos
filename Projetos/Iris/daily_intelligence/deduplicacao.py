@@ -5,6 +5,9 @@
    MinHash + LSH sobre trigramas de palavras do título. Só o título: o resumo varia conforme a
    fonte (feed ou página), e comparar textos de origens diferentes deixaria duplicatas passarem.
    Similaridade de Jaccard estimada >= `limiar`: a segunda é descartada.
+
+A busca de uma análise, que lê muitos jornais e fica com cinco notícias, usa ainda `mesma_historia`:
+o mesmo fato contado com outras palavras ocupa um lugar só.
 """
 
 from __future__ import annotations
@@ -35,6 +38,20 @@ def assinatura(texto: str, *, permutacoes: int = 128) -> MinHash:
 def texto_de_comparacao(titulo: str, resumo: str | None = None) -> str:
     """Só o título (o `resumo` é aceito e ignorado, para as chamadas ficarem explícitas)."""
     return titulo
+
+
+def _tracos(titulo: str) -> set[str]:
+    """O começo das palavras com conteúdo e os números: "mortos" e "mortes" são o mesmo traço."""
+    palavras = _normalizar(titulo)
+    return {p[:4] for p in palavras if len(p) > 3 or p.isdigit()}
+
+
+def mesma_historia(a: str, b: str) -> bool:
+    """Dois títulos da mesma língua sobre o mesmo fato, escritos por jornais diferentes: o mais
+    curto está quase todo no outro."""
+    x, y = _tracos(a), _tracos(b)
+    menor = min(len(x), len(y))
+    return menor >= 4 and len(x & y) / menor >= 0.75
 
 
 class Deduplicador:

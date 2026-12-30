@@ -30,6 +30,8 @@ def interpretar(conteudo: bytes, *, feed: str) -> list[NoticiaColetada]:
     noticias = []
     for entrada in lido.entries:
         url = (entrada.get("link") or "").strip()
+        if "/*http" in url:  # contador de cliques da Folha: o link da matéria vem depois do "*"
+            url = url.partition("/*")[2]
         titulo = sem_html(entrada.get("title"))
         if not eh_http(url) or not titulo:
             continue

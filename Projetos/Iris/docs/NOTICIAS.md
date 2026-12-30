@@ -36,11 +36,22 @@ pergunta da análise ─► entender (código, sem LLM)      ─► GDELT ──
   soja, uma matéria sobre Cuba que cita o Brasil e a China fica de fora. **Se nada serve, nada entra.**
   Com dois ou mais atores na pergunta, a notícia cita pelo menos dois (o governo que publica conta).
   Quando a pergunta é sobre a relação ("relações sino-brasileiras", "guerra entre…"), basta o título
-  ser sobre o par.
+  ser sobre o par. O título manda: se ele é de outro país, ou se traz um terceiro país com outro
+  assunto ("Brasil e China condenam o ataque a Cuba" numa pergunta de comércio), a matéria não entra.
 - **Consulta à GDELT:** os dois primeiros atores em E, cada um como `(português OR inglês)`, e o assunto
   mais preciso. A GDELT busca na tradução inglesa de cada matéria: uma palavra só em português cortaria
   tudo, então o assunto livre não vai na consulta quando há ator ou assunto conhecido. Do resultado só se
   vê o título; ele não pode ser de outro país nem de outro assunto.
+- **Os jornais** (`RSS_FEEDS`, 28 de fábrica): em português, Agência Brasil (mundo e economia), Folha,
+  Canal Rural, BBC, DW, RFI, Euronews, RTP e ONU News; em espanhol, BBC Mundo e France 24; em inglês,
+  BBC, The Guardian, Al Jazeera, ONU News, MercoPress, Euractiv, Kyiv Independent, Moscow Times,
+  AllAfrica, Africanews, Middle East Eye, The Hindu, South China Morning Post, Japan Times, Mongabay
+  (clima e florestas) e OilPrice (energia). Todos respondem em até 2 s, trazem resumo e data, e o
+  robots.txt deixa ler o feed. Quem não deixa ficou de fora (El País, Times of Israel, Ukrainska
+  Pravda, Climate Home). O jornal que não responder em 8 s (`NEWS_FEEDS_DEADLINE_SECONDS`) vira falha
+  registrada. Cada feed lido vale por 10 minutos: duas análises seguidas não o pedem duas vezes.
+- **A mesma história em vários jornais** ocupa um lugar só (`deduplicacao.mesma_historia`): dois
+  títulos da mesma língua quase com as mesmas palavras. Entre línguas diferentes, ainda pode repetir.
 - **Fontes ao mesmo tempo:** GDELT (`sort=hybridrel`, só pt/en/es, janela `horas`), os feeds RSS
   (`NEWS_CONTEXT_USE_RSS`) e as fontes oficiais e de análise (`NEWS_CONTEXT_USE_FONTES`, ver
   [`FONTES.md`](FONTES.md)), que têm até um terço dos lugares guardado. Uma fonte fora do ar vira uma
@@ -59,6 +70,8 @@ pergunta da análise ─► entender (código, sem LLM)      ─► GDELT ──
 **Medida de 30/12/2026**, com 31 perguntas de verdade sobre 442 itens reais da semana (feeds e fontes
 oficiais): antes, a pergunta sobre a soja trazia cinco notícias, todas sobre um ataque a Cuba. Depois,
 nenhuma trouxe notícia de outro assunto, e as que não tinham matéria na semana ficaram sem nenhuma.
+Com a GDELT fora do ar, 9 das 31 tinham alguma notícia quando os jornais eram 6; com os 28, são 18.
+Nessa medida, 2 das cerca de 60 notícias escolhidas eram de outro assunto.
 
 ---
 

@@ -304,7 +304,10 @@ def serve(
     conhecidos = ditos & set(tema.palavras)
     livres = tema.livres_em(cabeca)
     atores = set(tema.entidades)
+    no_titulo_ditos = set(assuntos_em(titulo))
     if not atores:
+        if not da_gdelt and not no_titulo_ditos and not tema.livres_em(titulo):
+            return False  # o título não diz assunto nenhum: é uma retrospectiva, uma lista
         partes = len(tema.palavras) + len(tema.livres)
         return len(conhecidos) + livres >= (1 if da_gdelt else min(2, partes))
 
@@ -315,17 +318,29 @@ def serve(
     no_titulo = [a for a in atores_em(titulo) if a in atores or a in outros]
     publica = set(atores_em(quem)) & atores
     citados = set(atores_em(cabeca)) & atores
-    if da_gdelt:
-        # o título é de outro país (com uma região no tema não dá para saber: a Espanha é Europa)
-        if no_titulo and not citados and not atores & CENARIO:
-            return False
-    elif not citados or len(citados | publica) < min(2, len(atores)):
+    # o título é de outro país (com uma região no tema não dá para saber: a Espanha é Europa)
+    if no_titulo and not atores & {*no_titulo, *CENARIO}:
         return False
-    # o título é sobre os atores do tema: são os dois primeiros que ele cita
-    primeiros = set(no_titulo[:2])
-    do_par = primeiros <= atores and len(primeiros | (publica if primeiros else set())) >= 2
-    ditas = {FAMILIA[d] for d in ditos}
+    if not da_gdelt and (not citados or len(citados | publica) < min(2, len(atores))):
+        return False
     familias = {FAMILIA[p] for p in tema.palavras}
+    # há um terceiro país no título, e o assunto dele é outro: "Brasil e China condenam o ataque a
+    # Cuba" não é do comércio entre Brasil e China
+    # (numa pergunta só sobre Cuba, qualquer assunto de Cuba serve)
+    tem_foco = len(atores) > 1 or bool(tema.palavras or tema.livres)
+    terceiro = set(no_titulo) - atores - CENARIO
+    if tem_foco and terceiro and not tema.livres_em(titulo):
+        do_titulo = {FAMILIA[d] for d in no_titulo_ditos}
+        alheios = {FAMILIA[d] for d in no_titulo_ditos if d not in ENTRE_PAISES}
+        if alheios and do_titulo.isdisjoint(familias):
+            return False
+    # o título é sobre os atores do tema: são os dois primeiros que ele cita. Com dois países no
+    # tema, a região não faz par ("China e Ásia Central" não é a China com a Coreia do Norte)
+    paises = atores - CENARIO
+    primeiros = set(no_titulo[:2])
+    par = (primeiros | (publica if primeiros else set())) & (paises if len(paises) > 1 else atores)
+    do_par = primeiros <= atores and len(par) >= 2
+    ditas = {FAMILIA[d] for d in ditos}
     da_relacao = not ditas.isdisjoint(FAMILIA[p] for p in tema.palavras if p in ENTRE_PAISES)
     if tema.especificas or tema.livres:
         # "fome" aceita "ajuda humanitária"; da guerra, só a própria palavra (tropa não é ataque)

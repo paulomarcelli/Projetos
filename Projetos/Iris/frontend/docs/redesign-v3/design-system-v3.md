@@ -1666,3 +1666,10 @@ tempo. Destaque nunca é borda grossa de um lado só.
 - **Mapa em 1024 px:** a barra de vistas quebra antes de encostar na borda.
 - **Letra do cenário:** o raio do quadrado é um terço do lado, em todos os tamanhos.
 - **Policy brief:** a impressão mostra a folha inteira. Fonte sem veículo não deixa parênteses nem vírgula soltos.
+- **Como funciona** (`Demonstracao.tsx`; Figma `62:2`): a janela mostra a interface de hoje, a conversa à esquerda e os
+  três futuros à direita. Saem as cinco etapas em caixas e o "Sem probabilidade" repetido. Continua ilustração: linhas no
+  lugar do texto, os dois avisos e nenhum botão de verdade.
+- **Seus dados** (`SeusDados.tsx`; Figma `58:2`): baixar os dados e apagar a conta, em Configurações, abaixo de "Conta".
+  "Apagar a conta" é texto cinza, mais quieto que "Sair". A confirmação abre na própria página, com o foco em "Cancelar",
+  e o vermelho aparece só em "Apagar de vez".
+- **320 px:** o crédito das fotos quebra a linha, e a página inicial não rola mais para o lado.

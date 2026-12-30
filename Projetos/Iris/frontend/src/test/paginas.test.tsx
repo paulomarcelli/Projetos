@@ -60,12 +60,15 @@ describe("landing", () => {
     expect(textos(false)).toMatch(/pronto Conta própria/);
   });
 
-  it("a demonstração é ilustração: cenários A, B e C sem probabilidade e nenhum caso real", () => {
+  it("a janela de \"Como funciona\" é uma ilustração da interface de hoje: conversa e, depois, três futuros", () => {
     landing();
-    expect(screen.getByText("Ilustração da interface")).toBeInTheDocument();
-    for (const id of ["A", "B", "C"]) expect(screen.getByText(`Cenário ${id}`)).toBeInTheDocument();
-    expect(screen.getAllByText("Sem probabilidade")).toHaveLength(3);
-    expect(screen.queryByText(/Flávio|Bolsonaro/)).not.toBeInTheDocument();
+    const janela = screen.getByText("Ilustração da interface").closest("figure")!;
+    expect(janela).toHaveTextContent("Dados de exemplo, só para mostrar a interface. Não é uma análise real.");
+    // quem ouve a página recebe a descrição, e não os textos de botões que não existem
+    const desenho = within(janela).getByRole("img", { name: /^À esquerda, a conversa.*À direita, os futuros possíveis: cenário A, continuidade, a referência; cenário B, transformação; cenário C, ruptura\.$/ });
+    expect(desenho.textContent).toMatch(/Como a disputa entre EUA e China.*Futuros possíveis.*São caminhos possíveis, não previsões\..*Continuidade · referência.*Cenário A.*Transformação.*Cenário B.*Ruptura.*Cenário C/);
+    expect(janela.querySelectorAll("a, button, input, textarea, [tabindex]")).toHaveLength(0);
+    expect(janela.textContent).not.toMatch(/probabilidade|%|Sistema e atores/);
   });
 });
 

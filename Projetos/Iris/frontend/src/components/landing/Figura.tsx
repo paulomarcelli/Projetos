@@ -76,7 +76,7 @@ function Legenda({ foto }: { foto: Foto }) {
       <Camera size={14} aria-hidden="true" className="mt-[2px] shrink-0" />
       <span>
         {foto.legenda}{" "}
-        <span className="whitespace-nowrap">
+        <span className="sm:whitespace-nowrap">
           Foto:{" "}
           <a href={foto.pagina} target="_blank" rel="noopener noreferrer">
             {foto.autor}

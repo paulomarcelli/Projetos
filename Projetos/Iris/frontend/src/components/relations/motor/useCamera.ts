@@ -7,7 +7,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from "react";
 import { ALTURA, LARGURA } from "../geo/mundo";
-import { aproximarEm, enquadrar, estaNoQuadro, limitarCamera, lugarNaTela, type Camera, type Tela } from "./geometria";
+import { aproximarEm, enquadrar, estaNoQuadro, limitarCamera, lugarNaTela, type Camera, type Retangulo, type Tela } from "./geometria";
 import type { No } from "./rede";
 
 const semMovimento = () => document.documentElement.dataset.movimento === "reduzido" || (typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches);
@@ -45,14 +45,16 @@ interface Opcoes {
   tela: Tela;
   nos: No[];
   foco: string | null;
+  /** Onde ficam os controles do mapa. */
+  reservado: Retangulo[];
   /** Muda quando o assunto é outro (outra análise): a câmera volta ao quadro inicial. */
   assunto: string;
   /** A roda do mouse aproxima sem Ctrl. */
   rodaLivre: boolean;
 }
 
-export function useCamera({ caixa, tela, nos, foco, assunto, rodaLivre }: Opcoes): ControleDoMapa {
-  const inicial = useMemo(() => enquadrar(nos, tela, foco), [nos, tela, foco]);
+export function useCamera({ caixa, tela, nos, foco, reservado, assunto, rodaLivre }: Opcoes): ControleDoMapa {
+  const inicial = useMemo(() => enquadrar(nos, tela, foco, { reservado }), [nos, tela, foco, reservado]);
   const [livre, setLivre] = useState<Camera | null>(null); // nula enquanto ninguém mexe
   const [emMovimento, setEmMovimento] = useState(false);
   const cam = useMemo(() => (livre ? limitarCamera(livre, tela) : inicial), [livre, tela, inicial]);
@@ -107,7 +109,7 @@ export function useCamera({ caixa, tela, nos, foco, assunto, rodaLivre }: Opcoes
       const { cam: c, tela: t } = agora.current;
       const comLugar = alvo.filter((n) => n.lugar);
       if (t.w <= 0 || !comLugar.length || comLugar.every((n) => estaNoQuadro(n, c, t))) return;
-      const d = enquadrar(comLugar, t, comLugar[0].id, { x: t.w * 0.18, y: t.h * 0.2 }, true);
+      const d = enquadrar(comLugar, t, comLugar[0].id, { folga: { x: t.w * 0.18, y: t.h * 0.2 }, todos: true });
       // não aproxima mais do que já está: só garante que os dois lados apareçam
       voar(limitarCamera(centrada(d, t, Math.min(d.k, Math.max(c.k, 2.4))), t));
     },

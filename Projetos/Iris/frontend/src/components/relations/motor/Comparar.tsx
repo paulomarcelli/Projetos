@@ -16,8 +16,8 @@ const maiuscula = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 
 function MapaPequeno({ rede, itens, vista }: { rede: Rede; itens: LigacaoNaVista[]; vista: Vista }) {
   const { ref, tela } = useMedida<HTMLDivElement>();
-  // todos no quadro, para os quatro mostrarem a mesma coisa; só no celular fica a região do foco
-  const cam = useMemo(() => enquadrar(rede.nos, tela, rede.foco, { x: 30, y: 22 }, tela.w >= 400), [rede, tela]);
+  // todos os países no quadro, para os quatro mostrarem a mesma coisa; só no celular fica a região do foco
+  const cam = useMemo(() => enquadrar(rede.nos, tela, rede.foco, { folga: { x: 30, y: 22 }, todos: tela.w >= 400 }), [rede, tela]);
   return (
     <div ref={ref} className="mapa-rel-mini-caixa" aria-hidden="true">
       <Mapa rede={rede} itens={itens} vista={vista} tela={tela} cam={cam} estatico comTexto={false} />

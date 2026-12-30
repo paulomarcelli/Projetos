@@ -104,36 +104,80 @@ export const estaNoQuadro = (no: No, c: Camera, tela: Tela): boolean => !!lugarN
 
 const extensao = (vs: number[]) => Math.max(...vs) - Math.min(...vs);
 
+interface NoLugar {
+  n: No;
+  x: number;
+  y: number;
+}
+/** O retângulo que estes nós pedem (com `terras`, o território inteiro de cada país). */
+function moldura(ps: NoLugar[], terras: boolean) {
+  const rs = terras ? ps.map((p) => (p.n.isoNum ? territorioDoPais(p.n.isoNum) : null)).filter((r): r is Retangulo => !!r) : [];
+  const xs = [...ps.map((p) => p.x), ...rs.flatMap((r) => [r.x0, r.x1])];
+  const ys = [...ps.map((p) => p.y), ...rs.flatMap((r) => [r.y0, r.y1])];
+  // Pontos muito próximos não viram um zoom exagerado.
+  return { largo: Math.max(150, extensao(xs)), alto: Math.max(110, extensao(ys)), cx: (Math.max(...xs) + Math.min(...xs)) / 2, cy: (Math.max(...ys) + Math.min(...ys)) / 2 };
+}
+const escalaPara = (m: { largo: number; alto: number }, w: number, h: number) => Math.min(Math.max(40, w) / m.largo, Math.max(40, h) / m.alto);
+
+/** Quanto o quadro dos países pode se afastar para caber a sede de uma organização. */
+const RECUO_PELA_SEDE = 0.75;
+
+/**
+ * Quem decide o quadro são os países. A sede de uma organização diz pouco sobre a geografia do caso: a ONU em Nova
+ * York abriria o mapa do Mar do Sul da China para o mundo inteiro. A sede só entra se o mapa quase não se afastar por
+ * causa dela; a outra vira marca na borda. Com um país só, todas entram: é para elas que as linhas vão.
+ */
+function semSedesDistantes(pontos: NoLugar[], tela: Tela, menor: number): NoLugar[] {
+  const paises = pontos.filter((p) => p.n.especie !== "organizacao");
+  if (paises.length < 2) return pontos;
+  const escala = (ps: NoLugar[]) => Math.max(menor, escalaPara(moldura(ps, true), tela.w, tela.h));
+  const limite = escala(paises) * RECUO_PELA_SEDE;
+  return pontos.filter((p) => p.n.especie === "organizacao").reduce((dentro, sede) => (escala([...dentro, sede]) >= limite ? [...dentro, sede] : dentro), paises);
+}
+
+interface OpcoesDoQuadro {
+  /** Margem em volta dos nós. */
+  folga?: { x: number; y: number };
+  /** Obriga a mostrar todos os países (e as sedes por perto): os quadros de comparar e o voo até uma relação. */
+  todos?: boolean;
+  /** Onde ficam os controles do mapa: ninguém começa embaixo deles. */
+  reservado?: Retangulo[];
+}
+
 /**
  * A câmera que mostra estes nós. Onde todos cabem, abraça o território inteiro de cada país; onde não cabem (celular,
- * caixa alta), mostra a região do foco (`todos` obriga a mostrar todos, para o voo até uma relação).
+ * caixa alta), mostra a região do foco.
  */
-export function enquadrar(nos: No[], tela: Tela, foco: string | null, folga?: { x: number; y: number }, todos = false): Camera {
-  const pontos = nos.flatMap((n) => {
+export function enquadrar(nos: No[], tela: Tela, foco: string | null, { folga, todos = false, reservado = [] }: OpcoesDoQuadro = {}): Camera {
+  const comLugar = nos.flatMap((n) => {
     const u = emUnidades(n);
     return u ? [{ n, x: u[0], y: u[1] }] : [];
   });
   const menor = todos ? escalaMinima(tela) : escalaDeCobertura(tela);
-  if (!pontos.length || tela.w <= 0 || tela.h <= 0) return limitarCamera({ k: menor, x: 0, y: 0 }, tela);
+  if (!comLugar.length || tela.w <= 0 || tela.h <= 0) return limitarCamera({ k: menor, x: 0, y: 0 }, tela);
+  const pontos = semSedesDistantes(comLugar, tela, menor);
   const naoCabem = extensao(pontos.map((p) => p.x)) * menor > tela.w - BORDA * 2 || extensao(pontos.map((p) => p.y)) * menor > tela.h - BORDA * 2;
   const soRegiao = !todos && (caixaEstreita(tela) || naoCabem);
   const centro = pontos.find((p) => p.n.id === foco) ?? pontos[0];
-  const perto = soRegiao ? pontos.filter((p) => Math.hypot(p.x - centro.x, p.y - centro.y) <= RAIO_DA_REGIAO) : pontos;
-  const base = perto.length ? perto : pontos;
-  const terras = soRegiao || todos ? [] : base.map((p) => (p.n.isoNum ? territorioDoPais(p.n.isoNum) : null)).filter((r): r is Retangulo => !!r);
-  const xs = [...base.map((p) => p.x), ...terras.flatMap((r) => [r.x0, r.x1])];
-  const ys = [...base.map((p) => p.y), ...terras.flatMap((r) => [r.y0, r.y1])];
-  // Pontos muito próximos não viram um zoom exagerado.
-  const largo = Math.max(150, extensao(xs));
-  const alto = Math.max(110, extensao(ys));
-  const cx = (Math.max(...xs) + Math.min(...xs)) / 2;
-  const cy = (Math.max(...ys) + Math.min(...ys)) / 2;
+  const base = soRegiao ? pontos.filter((p) => Math.hypot(p.x - centro.x, p.y - centro.y) <= RAIO_DA_REGIAO) : pontos;
+  const m = moldura(base, !soRegiao && !todos);
   const mx = folga?.x ?? (soRegiao ? 60 : 56);
   const my = folga?.y ?? (soRegiao ? 34 : 40);
+  const montar = (w: number, h: number) => {
+    const k = Math.max(menor, escalaPara(m, w - mx * 2, h - my * 2));
+    return limitarCamera({ k, x: w / 2 - m.cx * k, y: h / 2 - m.cy * k }, tela);
+  };
   const altura = caixaEstreita(tela) && soRegiao && !folga ? tela.h - FAIXA_DE_BAIXO + my / 2 : tela.h;
-  const k = Math.max(menor, Math.min(Math.max(40, tela.w - mx * 2) / largo, Math.max(40, altura - my * 2) / alto));
-  return limitarCamera({ k, x: tela.w / 2 - cx * k, y: altura / 2 - cy * k }, tela);
+  const cam = montar(tela.w, altura);
+  // se um ator começaria embaixo dos controles, o quadro se arruma na parte livre da caixa
+  const cobrem = reservado.filter((r) => base.some((p) => embaixoDe(r, p.x * cam.k + cam.x, p.y * cam.k + cam.y)));
+  if (!cobrem.length) return cam;
+  const emPe = (r: Retangulo) => r.y1 - r.y0 > r.x1 - r.x0;
+  return montar(Math.min(tela.w, ...cobrem.filter(emPe).map((r) => r.x0)), Math.min(altura, ...cobrem.filter((r) => !emPe(r)).map((r) => r.y0)));
 }
+
+/** O ponto cai embaixo desta caixa, ou encostado nela? */
+const embaixoDe = (r: Retangulo, x: number, y: number) => x > r.x0 - 12 && x < r.x1 + 12 && y > r.y0 - 12 && y < r.y1 + 12;
 
 // ------------------------------------------------------------------ texto
 
@@ -178,7 +222,7 @@ export interface NoPosto {
 const BORDA = 20;
 const RAIO = { foco: 7, pais: 5.5, organizacao: 5.5, interno: 4.5, fora: 4.5 } as const;
 
-/** `reservado`: onde ficam os controles do mapa. A marca de borda que cairia embaixo deles anda até sair. */
+/** `reservado`: onde ficam os controles do mapa. Quem cairia embaixo deles anda até sair (e ganha o fio até o lugar certo). */
 export function porNos(nos: No[], cam: Camera, tela: Tela, foco: string | null, reservado: Retangulo[] = []): NoPosto[] {
   const postos: NoPosto[] = [];
   for (const no of nos) {
@@ -204,10 +248,11 @@ export function porNos(nos: No[], cam: Camera, tela: Tela, foco: string | null, 
   return postos;
 }
 
-/** Tira a marca de borda de baixo dos controles, pelo lado mais curto que ainda fica dentro da caixa. */
-function sairDosControles(p: NoPosto, tela: Tela, reservado: Retangulo[]) {
+/** Tira o nó de baixo dos controles, pelo lado mais curto que ainda fica dentro da caixa. Diz se precisou. */
+function sairDosControles(p: NoPosto, tela: Tela, reservado: Retangulo[]): boolean {
+  let saiu = false;
   for (const c of reservado) {
-    if (p.x < c.x0 - 12 || p.x > c.x1 + 12 || p.y < c.y0 - 12 || p.y > c.y1 + 12) continue;
+    if (!embaixoDe(c, p.x, p.y)) continue;
     const [melhor] = [
       { d: p.y - c.y0, x: p.x, y: c.y0 - 13 },
       { d: c.x1 - p.x, x: c.x1 + 13, y: p.y },
@@ -215,11 +260,14 @@ function sairDosControles(p: NoPosto, tela: Tela, reservado: Retangulo[]) {
     ]
       .filter((l) => l.x >= BORDA && l.x <= tela.w - BORDA && l.y >= BORDA)
       .sort((a, z) => a.d - z.d);
-    if (melhor) [p.x, p.y] = [melhor.x, melhor.y];
+    if (!melhor) continue;
+    [p.x, p.y] = [melhor.x, melhor.y];
+    saiu = true;
   }
+  return saiu;
 }
 
-/** Separa nós que se tocam, sem empurrar marca de borda para debaixo dos controles. */
+/** Separa nós que se tocam, sem empurrar ninguém para debaixo dos controles. */
 function afastar(ps: NoPosto[], tela: Tela, reservado: Retangulo[], folga = 11) {
   for (let volta = 0; volta < 60; volta++) {
     let mexeu = false;
@@ -246,7 +294,7 @@ function afastar(ps: NoPosto[], tela: Tela, reservado: Retangulo[], folga = 11) 
     for (const p of ps) {
       p.x = Math.min(tela.w - BORDA, Math.max(BORDA, p.x));
       p.y = Math.min(tela.h - BORDA, Math.max(BORDA, p.y));
-      if (p.fora) sairDosControles(p, tela, reservado);
+      if (sairDosControles(p, tela, reservado)) mexeu = true;
     }
     if (!mexeu) break;
   }
@@ -392,10 +440,22 @@ export const ALTURA_DA_PILULA = 20;
 /** A caixa que um nó ocupa. */
 export const caixaDoNo = (n: NoPosto): Retangulo => ({ x0: n.x - n.r - 2, y0: n.y - n.r - 2, x1: n.x + n.r + 2, y1: n.y + n.r + 2 });
 
+/** Os oito lugares do nome em volta de um nó, do melhor para o pior; nenhum encosta na caixa do próprio nó. */
+const emVolta = (n: NoPosto, l: number): Rotulo[] => [
+  { x: n.x + l, y: n.y + 4, ancora: "start" },
+  { x: n.x - l, y: n.y + 4, ancora: "end" },
+  { x: n.x, y: n.y - l - 2, ancora: "middle" },
+  { x: n.x, y: n.y + l + 10, ancora: "middle" },
+  { x: n.x + l, y: n.y - l + 2, ancora: "start" },
+  { x: n.x + l, y: n.y + l + 7, ancora: "start" },
+  { x: n.x - l, y: n.y - l + 2, ancora: "end" },
+  { x: n.x - l, y: n.y + l + 7, ancora: "end" },
+];
+
 /**
- * Põe o nome de cada nó no lado que menos encosta em linha e em vizinho. O foco escolhe primeiro. Nome sem lugar livre
- * fica de fora (continua no leitor de tela, na lista e no detalhe), a não ser que o nó tenha sido escolhido: aí ele
- * sempre aparece. Devolve as caixas dos nomes.
+ * Põe o nome de cada nó no lado que menos encosta em linha e em vizinho; sem lado livre, um pouco mais longe. O foco
+ * escolhe primeiro. Nome sem lugar nenhum fica de fora (continua no leitor de tela, na lista e no detalhe), a não ser
+ * que o nó tenha sido escolhido: aí ele sempre aparece. Devolve as caixas dos nomes.
  */
 export function porNomes(postos: NoPosto[], curvas: Curva[], tela: Tela, opcoes: { foco: string | null; ocupado: Retangulo[]; obrigatorio?: boolean }): Retangulo[] {
   const ocupado = [...opcoes.ocupado];
@@ -409,16 +469,7 @@ export function porNomes(postos: NoPosto[], curvas: Curva[], tela: Tela, opcoes:
         ? [{ x: n.x - l, y: n.y + 4, ancora: "end" }, { x: n.x + 4, y: n.y - 11, ancora: "end" }, { x: n.x + 4, y: n.y + 20, ancora: "end" }]
         : n.fora === "esquerda"
           ? [{ x: n.x + l, y: n.y + 4, ancora: "start" }, { x: n.x - 4, y: n.y - 11, ancora: "start" }, { x: n.x - 4, y: n.y + 20, ancora: "start" }]
-          : [
-              { x: n.x + l, y: n.y + 4, ancora: "start" },
-              { x: n.x - l, y: n.y + 4, ancora: "end" },
-              { x: n.x, y: n.y - l - 2, ancora: "middle" },
-              { x: n.x, y: n.y + l + 10, ancora: "middle" },
-              { x: n.x + l - 2, y: n.y - l + 2, ancora: "start" },
-              { x: n.x + l - 2, y: n.y + l + 7, ancora: "start" },
-              { x: n.x - l + 2, y: n.y - l + 2, ancora: "end" },
-              { x: n.x - l + 2, y: n.y + l + 7, ancora: "end" },
-            ];
+          : [...emVolta(n, l), ...emVolta(n, l + 9)];
     let melhor: { custo: number; o: Rotulo; c: Retangulo } | null = null;
     for (const [i, o] of lados.entries()) {
       const c = caixaDoRotulo(n, o);
@@ -426,7 +477,7 @@ export function porNomes(postos: NoPosto[], curvas: Curva[], tela: Tela, opcoes:
       const bate = ocupado.some((r) => toca(c, r));
       if (bate && !opcoes.obrigatorio) continue;
       const porCima = riscos.filter((p) => p.x > c.x0 && p.x < c.x1 && p.y > c.y0 && p.y < c.y1).length;
-      const custo = i * 0.35 + porCima * 0.8 + (bate ? 20 : 0);
+      const custo = i * 0.35 + (i > 7 ? 3 : 0) + porCima * 0.8 + (bate ? 20 : 0);
       if (!melhor || custo < melhor.custo) melhor = { custo, o, c };
     }
     if (!melhor) continue;

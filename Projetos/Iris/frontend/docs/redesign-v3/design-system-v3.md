@@ -1630,6 +1630,10 @@ tempo. Destaque nunca é borda grossa de um lado só.
 - **Cor:** em A, B e C só o que muda ganha a cor do cenário; o resto apaga. Cada família de relação tem símbolo próprio,
   então a cor nunca diz nada sozinha. A legenda é o filtro.
 - **Detalhe:** ao lado do mapa quando há largura; embaixo no estreito. Cada relação diz o porquê e leva à fonte.
+- **Quadro inicial:** quem decide são os países. A sede de uma organização longe dali (a ONU em Nova York, num caso do Mar
+  do Sul da China) não abre o mapa para o mundo: vira marca na borda, com o nome e a seta. Escolher a relação voa até
+  mostrar as duas pontas. Ninguém começa embaixo dos controles, e todo ator tem nome (30/12/2026: 16 redes típicas em 7
+  tamanhos de caixa, em `test/mapa-geometria.test.ts`).
 - **Linha do tempo** (`tempo/LinhaDoTempo.tsx`): os fatos chegam até Hoje, e de Hoje saem os três futuros. Três arranjos
   pela largura da caixa: para a direita, desce com os três lado a lado, ou desce com um futuro por vez. Cada marco tem
   44 px de área de toque.

@@ -95,13 +95,7 @@ export function MapaDeRelacoes({ nivel = 3 }: { nivel?: 2 | 3 } = {}) {
   const quadro = useMedida<HTMLDivElement>();
   const caixa = useMedida<HTMLDivElement>();
   const largo = quadro.tela.w >= LARGO;
-  const mapa = useCamera({ caixa: caixa.el, tela: caixa.tela, nos: completa.nos, foco: completa.foco, assunto: r.id, rodaLivre: naPagina || cheio });
-  const [perto, setPerto] = useState(false);
-  useEffect(() => {
-    if (!mapa.emMovimento) setPerto((p) => mapa.cam.k > (p ? 1.75 : 2.05));
-  }, [mapa.emMovimento, mapa.cam.k]);
-  const finos = useContornosFinos(perto);
-  // onde ficam os controles e os atores sem lugar: nenhum nome cai embaixo deles
+  // onde ficam os controles e os atores sem lugar: ninguém começa embaixo deles, e nenhum nome cai ali
   const reservado = useMemo(() => {
     const { w, h } = caixa.tela;
     if (caixaEstreita(caixa.tela)) return [{ x0: 0, y0: h - FAIXA_DE_BAIXO, x1: w, y1: h }];
@@ -110,6 +104,12 @@ export function MapaDeRelacoes({ nivel = 3 }: { nivel?: 2 | 3 } = {}) {
       ...(semLugar.length ? [{ x0: 0, y0: h - 58, x1: Math.min(w - 70, 40 + semLugar.length * 120), y1: h }] : []),
     ];
   }, [caixa.tela, semLugar.length]);
+  const mapa = useCamera({ caixa: caixa.el, tela: caixa.tela, nos: completa.nos, foco: completa.foco, reservado, assunto: r.id, rodaLivre: naPagina || cheio });
+  const [perto, setPerto] = useState(false);
+  useEffect(() => {
+    if (!mapa.emMovimento) setPerto((p) => mapa.cam.k > (p ? 1.75 : 2.05));
+  }, [mapa.emMovimento, mapa.cam.k]);
+  const finos = useContornosFinos(perto);
 
   // ---------------------------------------------------------------- escolher e voltar
   const lado = useRef<HTMLElement>(null);

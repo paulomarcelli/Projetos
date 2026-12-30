@@ -3,8 +3,9 @@
  * calma do mapa: a mesma relação fica no mesmo lugar em todas as vistas, e escolher um país não mexe em nada.
  */
 import { describe, expect, it } from "vitest";
-import { aproximarEm, enquadrar, escalaDeCobertura, estaNoQuadro, FAIXA_DE_BAIXO, larguraDoTexto, limitarCamera, pontoDaCurva, territorioDoPais, textoDoRotulo, type NoPosto, type Retangulo } from "../components/relations/motor/geometria";
-import { ligacoesDaVista, redeDaAnalise, VISTAS, type LigacaoNaVista } from "../components/relations/motor/rede";
+import { infoDoPais } from "../components/relations/motor/dados";
+import { aproximarEm, caixaEstreita, enquadrar, escalaDeCobertura, estaNoQuadro, FAIXA_DE_BAIXO, larguraDoTexto, limitarCamera, pontoDaCurva, territorioDoPais, textoDoRotulo, type NoPosto, type Retangulo } from "../components/relations/motor/geometria";
+import { ligacoesDaVista, redeDaAnalise, VISTAS, type LigacaoNaVista, type Rede } from "../components/relations/motor/rede";
 import { abrirPais, acompanhar, desenhar, lugaresDoMundo } from "../components/relations/motor/tracado";
 import { relacoesDeHojeDoExemplo } from "../previa/grafoDeExemplo";
 import { INVESTIGACAO_EXEMPLO as r } from "../previa/investigacao-exemplo";
@@ -28,6 +29,42 @@ const caixa = (n: NoPosto): Retangulo => {
   return { x0, y0: y - 11, x1: x0 + w, y1: y + 3 };
 };
 const toca = (a: Retangulo, b: Retangulo) => a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0;
+
+// ---- redes típicas de RI: "CHN-PHL" são dois países; um nome por extenso é uma organização
+const redeDe = (pares: string): Rede => {
+  const id = (n: string) => n.toLowerCase().replace(/\W/g, "-");
+  const relacoes = pares.split(", ").map((p, i) => ({ ...r.relacoes[0], id: `r${i}`, de: id(p.split("-")[0]), para: id(p.split("-")[1]) }));
+  const nomes = [...new Set(pares.split(/, |-/))];
+  const atores = nomes.map((n) => ({ ...r.atores[0], id: id(n), nome: n, curto: infoDoPais(n)?.curto ?? n, tipo: infoDoPais(n) ? ("estado" as const) : ("organizacao" as const), iso: infoDoPais(n) ? n : undefined }));
+  return redeDaAnalise({ ...r, atores, relacoes, blocos: [] });
+};
+const CASOS = {
+  "mar do Sul da China": "CHN-PHL, PHL-VNM, CHN-VNM, PHL-ONU",
+  "mar do Sul com EUA e ASEAN": "CHN-PHL, PHL-USA, CHN-USA, CHN-VNM, PHL-ASEAN, PHL-JPN",
+  Sudão: "SDN-EGY, SDN-ARE, SDN-SAU, SDN-ONU, SDN-União Africana",
+  Taiwan: "CHN-TWN, TWN-USA, CHN-USA, TWN-JPN",
+  "UE e Mercosul": "União Europeia-Mercosul, BRA-Mercosul, FRA-União Europeia, ARG-Mercosul, BRA-FRA",
+  Ucrânia: "RUS-UKR, UKR-OTAN, UKR-USA, UKR-União Europeia, RUS-USA",
+  "Irã e Israel": "IRN-ISR, ISR-USA, IRN-AIEA, IRN-USA",
+  Essequibo: "VEN-GUY, GUY-USA, GUY-CIJ, VEN-BRA, GUY-BRA",
+  soja: "BRA-CHN, BRA-USA, BRA-União Europeia, BRA-ARG, CHN-USA",
+  "RDC e Ruanda": "COD-RWA, COD-UGA, COD-ONU, RWA-União Africana, COD-União Africana",
+  "Índia e Paquistão": "IND-PAK, PAK-CHN, PAK-FMI, IND-CHN",
+  Coreias: "PRK-KOR, KOR-USA, PRK-CHN, KOR-JPN, PRK-ONU",
+  "Brasil e OMC": "BRA-OMC, BRA-ONU",
+  Pacífico: "AUS-CHN, NZL-AUS, FJI-CHN, FJI-AUS, AUS-USA",
+  Malvinas: "ARG-GBR, ARG-ONU, BRA-ARG",
+  Nilo: "ETH-EGY, ETH-SDN, EGY-SDN, ETH-União Africana, EGY-ONU, ETH-FMI",
+};
+/** Onde ficam os controles do mapa em cada caixa (o mesmo que a tela reserva). */
+const controles = (t: { w: number; h: number }): Retangulo[] => (caixaEstreita(t) ? [{ x0: 0, y0: t.h - FAIXA_DE_BAIXO, x1: t.w, y1: t.h }] : [{ x0: t.w - 58, y0: t.h - 218, x1: t.w, y1: t.h }]);
+function mundoDe(pares: string, tela: { w: number; h: number }) {
+  const rd = redeDe(pares);
+  const reservado = controles(tela);
+  const cam = enquadrar(rd.nos, tela, rd.foco, { reservado });
+  const { postos } = lugaresDoMundo(rd, cam, tela, { reservado, comInternos: true });
+  return { cam, postos, reservado, de: (id: string) => postos.find((p) => p.no.id === id)! };
+}
 
 describe("o quadro inicial", () => {
   it("na tela larga abraça o território inteiro de cada país e não deixa faixa vazia", () => {
@@ -66,6 +103,31 @@ describe("o quadro inicial", () => {
     expect(fora).toContain("CHN");
     expect(fora).not.toContain("USA");
     expect(new Set(d.nos.filter((n) => n.fora).map((n) => n.fora))).toEqual(new Set(["direita"]));
+  });
+
+  it("a sede de uma organização longe dali não afasta o mapa da região: vira marca na borda", () => {
+    const { cam, de } = mundoDe(CASOS["mar do Sul da China"], TELAS.analise);
+    expect(de("onu").fora).toBe("esquerda");
+    for (const id of ["CHN", "PHL", "VNM"]) expect(de(id).fora, id).toBeNull();
+    // o quadro é o dos três países, como se a ONU não existisse
+    expect(cam).toEqual(mundoDe("CHN-PHL, PHL-VNM, CHN-VNM", TELAS.analise).cam);
+    expect(mundoDe(CASOS.Nilo, TELAS.analise).de("fmi").fora).toBe("esquerda");
+  });
+
+  it("a sede que fica na região entra no quadro, e com um país só todas entram", () => {
+    expect(mundoDe(CASOS.Nilo, TELAS.analise).de("uni-o-africana").fora).toBeNull();
+    expect(mundoDe(CASOS.Ucrânia, TELAS.analise).postos.every((p) => !p.fora)).toBe(true);
+    expect(mundoDe(CASOS["Brasil e OMC"], TELAS.analise).postos.every((p) => !p.fora)).toBe(true);
+  });
+
+  it("comparar usa o mesmo recorte, e o voo até uma relação mostra as duas pontas", () => {
+    const rd = redeDe(CASOS["mar do Sul da China"]);
+    const mini = { w: 530, h: 258 };
+    const cam = enquadrar(rd.nos, mini, rd.foco, { folga: { x: 30, y: 22 }, todos: true });
+    for (const n of rd.nos) expect(estaNoQuadro(n, cam, mini), n.curto).toBe(n.id !== "onu");
+    const pontas = rd.nos.filter((n) => n.id === "PHL" || n.id === "onu");
+    const voo = enquadrar(pontas, TELAS.analise, "PHL", { folga: { x: 150, y: 95 }, todos: true });
+    expect(pontas.every((n) => estaNoQuadro(n, voo, TELAS.analise))).toBe(true);
   });
 
   it("no celular dá para afastar até caber o mundo; na tela larga, nunca sobra faixa vazia", () => {
@@ -154,6 +216,18 @@ describe("o mapa é calmo", () => {
       expect([l.de, l.para]).toContain("BRA");
     }
   });
+});
+
+describe("nenhum ator some", () => {
+  for (const [nome, pares] of Object.entries(CASOS))
+    it(`${nome}: todo ator tem nome e nenhum fica embaixo dos controles, em qualquer tela`, () => {
+      for (const [t, tela] of Object.entries({ ...TELAS, "celular baixo": { w: 358, h: 400 } })) {
+        const { postos, reservado } = mundoDe(pares, tela);
+        expect(postos.filter((p) => !p.rotulo).map((p) => p.no.curto), t).toEqual([]);
+        expect(postos.filter((p) => reservado.some((c) => p.x + p.r > c.x0 && p.x - p.r < c.x1 && p.y + p.r > c.y0 && p.y - p.r < c.y1)).map((p) => p.no.curto), t).toEqual([]);
+        for (const [i, a] of postos.entries()) for (const b of postos.slice(i + 1)) expect(toca(caixa(a), caixa(b)), `${t}: ${a.no.curto} e ${b.no.curto}`).toBe(false);
+      }
+    });
 });
 
 describe("durante um gesto", () => {

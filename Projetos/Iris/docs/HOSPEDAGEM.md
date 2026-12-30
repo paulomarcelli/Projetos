@@ -58,7 +58,7 @@ em Docker: só os testes rodaram.
      `https://iris-xxxx.onrender.com` que o Render mostrar e troque depois.
    - `GOOGLE_CLIENT_ID` e `GOOGLE_CLIENT_SECRET`: do passo 4 (podem ficar vazios no começo; o botão
      do Google só aparece quando os dois existem).
-5. `IRIS_SESSION_SECRET` é gerado pelo próprio Render. Não precisa criar.
+5. `IRIS_SESSION_SECRET` e `OPTIMIZER_ADMIN_TOKEN` são gerados pelo próprio Render. Não precisa criar.
 
 ### 3. Domínio próprio
 
@@ -113,6 +113,7 @@ bate letra por letra (`https`, barra no fim, `www`).
 |---|---|---|
 | `DATABASE_URL` | gerada do banco | conexão pela rede privada |
 | `IRIS_SESSION_SECRET` | gerada | assina o cookie do fluxo do Google |
+| `OPTIMIZER_ADMIN_TOKEN` | gerada | cabeçalho `X-Iris-Admin` do administrador: aprova documento em revisão, vê o gasto de todos e manda coletar notícias |
 | `IRIS_URL_PUBLICA` | painel | endereço de retorno do Google e origem aceita |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | painel | login com o Google |
 | `DEEPSEEK_API_KEY` | painel | conversa, análises, resumos |

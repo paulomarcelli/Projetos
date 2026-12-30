@@ -1,6 +1,6 @@
 /**
  * Análise v3/v4: a leitura contínua (Entender → Futuros → Fundamentos numa só rolagem, sem tablist), o método
- * prospectivo, a exploração do cenário e a conversa à direita (desktop) ou em aba (celular).
+ * prospectivo, a exploração do cenário e a conversa à esquerda (desktop) ou em aba (celular).
  */
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";

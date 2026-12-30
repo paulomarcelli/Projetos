@@ -45,6 +45,9 @@ services:
         sync: false
       - key: GOOGLE_CLIENT_SECRET
         sync: false
+      # Administrador (cabeçalho X-Iris-Admin): sem isto, ninguém aprova documento em revisão
+      - key: OPTIMIZER_ADMIN_TOKEN
+        generateValue: true
       # Provedor de IA
       # Catalysts (revenda compatível com a OpenAI; usage zerado, tokens estimados). Para voltar
       # à DeepSeek: LLM_PROVIDER=deepseek e DEEPSEEK_API_KEY.

@@ -162,7 +162,7 @@ com 16000, 3 de 7 respostas vieram cortadas na avaliação de 06/12/2026. O limi
 `LLM_MAX_OUTPUT_TOKENS`. O prompt também limita listas e textos. Se a resposta vem cortada, a segunda
 tentativa pede textos mais curtos.
 
-**A primeira análise de verdade** (30/12/2026, China e Filipinas no mar do Sul da China até 2035, 12
+**A primeira análise de verdade do motor `prospectiva-4`** (30/12/2026, China e Filipinas no mar do Sul da China até 2035, 12
 trechos de uma fonte e notícias da semana): duas chamadas, US$ 0,0661.
 
 | Etapa | Modelo | Entrada | Saída | Tempo |
@@ -247,8 +247,9 @@ ele. Campo opcional só aparece quando há o que dizer: análise antiga sai sem 
   `ResultadoDeInvestigacao`; vem no envelope da rota. Com `evidencia_insuficiente`, o resultado
   traz `cenarios: []`, a síntese e as limitações.
 
-**O que ainda falta medir.** As contas e a conferência estão testadas com respostas prontas. A
-qualidade do que o modelo real escreve nos campos novos (influências, posições, opções, curinga) só
-se sabe rodando `avaliar` nos casos, o que gasta crédito.
+**O que ainda falta medir.** Na análise de 30/12/2026, influências, posições, opções e curinga vieram
+preenchidos. Um caso só mostra que funciona; a qualidade se mede rodando `avaliar` nos casos, o que
+gasta crédito. O que mudou nos prompts depois dela (gatilhos de A, um ator por item, traduções) ainda
+não passou pelo modelo real.
 
 Avaliação com casos reais: `agentes/relatorios/karol/2026-12-06-motor-prospectivo.md`.

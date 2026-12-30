@@ -6,7 +6,7 @@
   "nome_pt": "Aruba",
   "nome_en": "Aruba",
   "nome_es": "Aruba",
-  "regiao": null,
+  "regiao": "america-norte",
   "nomes": [
    "Aruba"
   ]
@@ -46,10 +46,9 @@
   "nome_pt": "Anguila",
   "nome_en": "Anguilla",
   "nome_es": "Anguila",
-  "regiao": null,
+  "regiao": "america-norte",
   "nomes": [
-   "Anguilla",
-   "Anguila"
+   "Anguilla"
   ]
  },
  {
@@ -59,7 +58,7 @@
   "nome_pt": "Ilhas Aland",
   "nome_en": "Åland Islands",
   "nome_es": "Islas Aland",
-  "regiao": null,
+  "regiao": "europa",
   "nomes": [
    "Åland Islands",
    "Ilhas Aland",
@@ -87,7 +86,7 @@
   "nome_pt": "Andorra",
   "nome_en": "Andorra",
   "nome_es": "Andorra",
-  "regiao": null,
+  "regiao": "europa",
   "nomes": [
    "Andorra",
    "Principality of Andorra"
@@ -104,7 +103,11 @@
   "nomes": [
    "United Arab Emirates",
    "Emirados Árabes Unidos",
-   "Emiratos Árabes Unidos"
+   "Emiratos Árabes Unidos",
+   "Emirados Árabes",
+   "Emiratos Árabes",
+   "Emirados",
+   "Emiratos"
   ]
  },
  {
@@ -141,7 +144,7 @@
   "nome_pt": "Samoa Americana",
   "nome_en": "American Samoa",
   "nome_es": "Samoa Americana",
-  "regiao": null,
+  "regiao": "asia-pacifico",
   "nomes": [
    "American Samoa",
    "Samoa Americana"
@@ -181,7 +184,7 @@
   "nome_pt": "Antígua e Barbuda",
   "nome_en": "Antigua & Barbuda",
   "nome_es": "Antigua y Barbuda",
-  "regiao": null,
+  "regiao": "america-norte",
   "nomes": [
    "Antigua and Barbuda",
    "Antígua e Barbuda",
@@ -269,7 +272,8 @@
   "nomes": [
    "Benin",
    "Republic of Benin",
-   "Benín"
+   "Benín",
+   "Benim"
   ]
  },
  {
@@ -279,7 +283,7 @@
   "nome_pt": "Países Baixos Caribenhos",
   "nome_en": "Caribbean Netherlands",
   "nome_es": "Caribe neerlandés",
-  "regiao": null,
+  "regiao": "america-norte",
   "nomes": [
    "Bonaire, Sint Eustatius and Saba",
    "Países Baixos Caribenhos",
@@ -335,12 +339,13 @@
   "nome_pt": "Barein",
   "nome_en": "Bahrain",
   "nome_es": "Baréin",
-  "regiao": null,
+  "regiao": "mena",
   "nomes": [
    "Bahrain",
    "Kingdom of Bahrain",
    "Barein",
-   "Baréin"
+   "Baréin",
+   "Bahrein"
   ]
  },
  {
@@ -369,7 +374,9 @@
    "Republic of Bosnia and Herzegovina",
    "Bósnia e Herzegovina",
    "Bosnia & Herzegovina",
-   "Bosnia y Herzegovina"
+   "Bosnia y Herzegovina",
+   "Bósnia",
+   "Bosnia"
   ]
  },
  {
@@ -379,12 +386,10 @@
   "nome_pt": "São Bartolomeu",
   "nome_en": "St. Barthélemy",
   "nome_es": "San Bartolomé",
-  "regiao": null,
+  "regiao": "america-norte",
   "nomes": [
    "Saint Barthélemy",
-   "São Bartolomeu",
-   "St. Barthélemy",
-   "San Bartolomé"
+   "St. Barthélemy"
   ]
  },
  {
@@ -422,7 +427,7 @@
   "nome_pt": "Bermudas",
   "nome_en": "Bermuda",
   "nome_es": "Bermudas",
-  "regiao": null,
+  "regiao": "america-norte",
   "nomes": [
    "Bermuda",
    "Bermudas"
@@ -464,7 +469,7 @@
   "nome_pt": "Barbados",
   "nome_en": "Barbados",
   "nome_es": "Barbados",
-  "regiao": null,
+  "regiao": "america-norte",
   "nomes": [
    "Barbados"
   ]
@@ -560,7 +565,7 @@
   "nome_pt": "Ilhas Cocos (Keeling)",
   "nome_en": "Cocos (Keeling) Islands",
   "nome_es": "Islas Cocos",
-  "regiao": null,
+  "regiao": "asia-pacifico",
   "nomes": [
    "Cocos (Keeling) Islands",
    "Ilhas Cocos (Keeling)",
@@ -615,8 +620,8 @@
   "iso2": "CI",
   "numerico": "384",
   "nome_pt": "Costa do Marfim",
-  "nome_en": "Côte d’Ivoire",
-  "nome_es": "Côte d’Ivoire",
+  "nome_en": "Ivory Coast",
+  "nome_es": "Costa de Marfil",
   "regiao": "africa",
   "nomes": [
    "Côte d'Ivoire",
@@ -646,18 +651,19 @@
   "iso3": "COD",
   "iso2": "CD",
   "numerico": "180",
-  "nome_pt": "Congo - Kinshasa",
-  "nome_en": "Congo - Kinshasa",
+  "nome_pt": "República Democrática do Congo",
+  "nome_en": "Democratic Republic of the Congo",
   "nome_es": "República Democrática del Congo",
   "regiao": "africa",
   "nomes": [
    "Congo, The Democratic Republic of the",
    "Congo - Kinshasa",
-   "República Democrática del Congo",
    "República Democrática do Congo",
+   "Democratic Republic of the Congo",
+   "República Democrática del Congo",
+   "Congo",
    "RDC",
    "DR Congo",
-   "Democratic Republic of the Congo",
    "RD Congo"
   ]
  },
@@ -666,14 +672,15 @@
   "iso2": "CG",
   "numerico": "178",
   "nome_pt": "República do Congo",
-  "nome_en": "Congo - Brazzaville",
-  "nome_es": "Congo",
+  "nome_en": "Republic of the Congo",
+  "nome_es": "República del Congo",
   "regiao": "africa",
   "nomes": [
-   "Congo",
    "Republic of the Congo",
    "República do Congo",
-   "Congo - Brazzaville"
+   "Congo - Brazzaville",
+   "República del Congo",
+   "Congo-Brazzaville"
   ]
  },
  {
@@ -683,7 +690,7 @@
   "nome_pt": "Ilhas Cook",
   "nome_en": "Cook Islands",
   "nome_es": "Islas Cook",
-  "regiao": null,
+  "regiao": "asia-pacifico",
   "nomes": [
    "Cook Islands",
    "Ilhas Cook",
@@ -711,7 +718,7 @@
   "nome_pt": "Comores",
   "nome_en": "Comoros",
   "nome_es": "Comoras",
-  "regiao": null,
+  "regiao": "africa",
   "nomes": [
    "Comoros",
    "Union of the Comoros",
@@ -726,7 +733,7 @@
   "nome_pt": "Cabo Verde",
   "nome_en": "Cape Verde",
   "nome_es": "Cabo Verde",
-  "regiao": null,
+  "regiao": "africa",
   "nomes": [
    "Cabo Verde",
    "Republic of Cabo Verde",
@@ -766,7 +773,7 @@
   "nome_pt": "Curaçao",
   "nome_en": "Curaçao",
   "nome_es": "Curazao",
-  "regiao": null,
+  "regiao": "america-norte",
   "nomes": [
    "Curaçao",
    "Curazao"
@@ -779,7 +786,7 @@
   "nome_pt": "Ilha Christmas",
   "nome_en": "Christmas Island",
   "nome_es": "Isla de Navidad",
-  "regiao": null,
+  "regiao": "asia-pacifico",
   "nomes": [
    "Christmas Island",
    "Ilha Christmas",
@@ -793,7 +800,7 @@
   "nome_pt": "Ilhas Cayman",
   "nome_en": "Cayman Islands",
   "nome_es": "Islas Caimán",
-  "regiao": null,
+  "regiao": "america-norte",
   "nomes": [
    "Cayman Islands",
    "Ilhas Cayman",
@@ -859,7 +866,8 @@
    "Djibouti",
    "Republic of Djibouti",
    "Djibuti",
-   "Yibuti"
+   "Yibuti",
+   "Jibuti"
   ]
  },
  {
@@ -869,10 +877,10 @@
   "nome_pt": "Dominica",
   "nome_en": "Dominica",
   "nome_es": "Dominica",
-  "regiao": null,
+  "regiao": "america-norte",
   "nomes": [
-   "Dominica",
-   "Commonwealth of Dominica"
+   "Commonwealth of Dominica",
+   "Ilha de Dominica"
   ]
  },
  {
@@ -971,7 +979,8 @@
   "nomes": [
    "Western Sahara",
    "Saara Ocidental",
-   "Sáhara Occidental"
+   "Sáhara Occidental",
+   "Sahara Ocidental"
   ]
  },
  {
@@ -1059,7 +1068,9 @@
    "Falkland Islands (Malvinas)",
    "Ilhas Malvinas",
    "Falkland Islands",
-   "Islas Malvinas"
+   "Islas Malvinas",
+   "Malvinas",
+   "Falklands"
   ]
  },
  {
@@ -1084,7 +1095,7 @@
   "nome_pt": "Ilhas Faroé",
   "nome_en": "Faroe Islands",
   "nome_es": "Islas Feroe",
-  "regiao": null,
+  "regiao": "europa",
   "nomes": [
    "Faroe Islands",
    "Ilhas Faroé",
@@ -1098,7 +1109,7 @@
   "nome_pt": "Micronésia",
   "nome_en": "Micronesia",
   "nome_es": "Micronesia",
-  "regiao": null,
+  "regiao": "asia-pacifico",
   "nomes": [
    "Micronesia, Federated States of",
    "Federated States of Micronesia",
@@ -1138,7 +1149,12 @@
    "Britain",
    "Great Britain",
    "Gran Bretaña",
-   "Reino Unido da Grã-Bretanha"
+   "Reino Unido da Grã-Bretanha",
+   "England",
+   "Irlanda do Norte",
+   "Northern Ireland",
+   "Irlanda del Norte",
+   "U.K."
   ]
  },
  {
@@ -1161,10 +1177,10 @@
   "nome_pt": "Guernsey",
   "nome_en": "Guernsey",
   "nome_es": "Guernesey",
-  "regiao": null,
+  "regiao": "europa",
   "nomes": [
-   "Guernsey",
-   "Guernesey"
+   "Ilha de Guernsey",
+   "Bailiwick of Guernsey"
   ]
  },
  {
@@ -1188,7 +1204,7 @@
   "nome_pt": "Gibraltar",
   "nome_en": "Gibraltar",
   "nome_es": "Gibraltar",
-  "regiao": null,
+  "regiao": "europa",
   "nomes": [
    "Gibraltar"
   ]
@@ -1214,10 +1230,9 @@
   "nome_pt": "Guadalupe",
   "nome_en": "Guadeloupe",
   "nome_es": "Guadalupe",
-  "regiao": null,
+  "regiao": "america-norte",
   "nomes": [
-   "Guadeloupe",
-   "Guadalupe"
+   "Guadeloupe"
   ]
  },
  {
@@ -1286,10 +1301,11 @@
   "nome_pt": "Granada",
   "nome_en": "Grenada",
   "nome_es": "Granada",
-  "regiao": null,
+  "regiao": "america-norte",
   "nomes": [
    "Grenada",
-   "Granada"
+   "Ilha de Granada",
+   "Isla de Granada"
   ]
  },
  {
@@ -1303,7 +1319,8 @@
   "nomes": [
    "Greenland",
    "Groenlândia",
-   "Groenlandia"
+   "Groenlandia",
+   "Gronelândia"
   ]
  },
  {
@@ -1326,7 +1343,7 @@
   "nome_pt": "Guiana Francesa",
   "nome_en": "French Guiana",
   "nome_es": "Guayana Francesa",
-  "regiao": null,
+  "regiao": "america-sul",
   "nomes": [
    "French Guiana",
    "Guiana Francesa",
@@ -1340,7 +1357,7 @@
   "nome_pt": "Guam",
   "nome_en": "Guam",
   "nome_es": "Guam",
-  "regiao": null,
+  "regiao": "asia-pacifico",
   "nomes": [
    "Guam"
   ]
@@ -1363,10 +1380,10 @@
   "iso3": "HKG",
   "iso2": "HK",
   "numerico": "344",
-  "nome_pt": "Hong Kong, RAE da China",
-  "nome_en": "Hong Kong SAR China",
-  "nome_es": "RAE de Hong Kong (China)",
-  "regiao": null,
+  "nome_pt": "Hong Kong",
+  "nome_en": "Hong Kong",
+  "nome_es": "Hong Kong",
+  "regiao": "asia-pacifico",
   "nomes": [
    "Hong Kong",
    "Hong Kong Special Administrative Region of China",
@@ -1467,7 +1484,7 @@
   "nome_pt": "Ilha de Man",
   "nome_en": "Isle of Man",
   "nome_es": "Isla de Man",
-  "regiao": null,
+  "regiao": "europa",
   "nomes": [
    "Isle of Man",
    "Ilha de Man",
@@ -1609,9 +1626,10 @@
   "nome_pt": "Jersey",
   "nome_en": "Jersey",
   "nome_es": "Jersey",
-  "regiao": null,
+  "regiao": "europa",
   "nomes": [
-   "Jersey"
+   "Ilha de Jersey",
+   "Bailiwick of Jersey"
   ]
  },
  {
@@ -1655,7 +1673,8 @@
    "Kazakhstan",
    "Republic of Kazakhstan",
    "Cazaquistão",
-   "Kazajistán"
+   "Kazajistán",
+   "Kazajstán"
   ]
  },
  {
@@ -1685,7 +1704,9 @@
    "Kyrgyzstan",
    "Kyrgyz Republic",
    "Quirguistão",
-   "Kirguistán"
+   "Kirguistán",
+   "Quirguízia",
+   "Quirguizistão"
   ]
  },
  {
@@ -1710,7 +1731,7 @@
   "nome_pt": "Quiribati",
   "nome_en": "Kiribati",
   "nome_es": "Kiribati",
-  "regiao": null,
+  "regiao": "asia-pacifico",
   "nomes": [
    "Kiribati",
    "Republic of Kiribati",
@@ -1724,7 +1745,7 @@
   "nome_pt": "São Cristóvão e Névis",
   "nome_en": "St. Kitts & Nevis",
   "nome_es": "San Cristóbal y Nieves",
-  "regiao": null,
+  "regiao": "america-norte",
   "nomes": [
    "Saint Kitts and Nevis",
    "São Cristóvão e Névis",
@@ -1744,7 +1765,10 @@
    "Korea, Republic of",
    "South Korea",
    "Coreia do Sul",
-   "Corea del Sur"
+   "Corea del Sur",
+   "Republic of Korea",
+   "República da Coreia",
+   "República de Corea"
   ]
  },
  {
@@ -1822,7 +1846,7 @@
   "nome_pt": "Santa Lúcia",
   "nome_en": "St. Lucia",
   "nome_es": "Santa Lucía",
-  "regiao": null,
+  "regiao": "america-norte",
   "nomes": [
    "Saint Lucia",
    "Santa Lúcia",
@@ -1837,7 +1861,7 @@
   "nome_pt": "Liechtenstein",
   "nome_en": "Liechtenstein",
   "nome_es": "Liechtenstein",
-  "regiao": null,
+  "regiao": "europa",
   "nomes": [
    "Liechtenstein",
    "Principality of Liechtenstein"
@@ -1918,14 +1942,15 @@
   "iso3": "MAC",
   "iso2": "MO",
   "numerico": "446",
-  "nome_pt": "Macau, RAE da China",
-  "nome_en": "Macao SAR China",
-  "nome_es": "RAE de Macao (China)",
-  "regiao": null,
+  "nome_pt": "Macau",
+  "nome_en": "Macao",
+  "nome_es": "Macao",
+  "regiao": "asia-pacifico",
   "nomes": [
    "Macao",
    "Macao Special Administrative Region of China",
    "Macau, RAE da China",
+   "Macau",
    "Macao SAR China",
    "RAE de Macao (China)"
   ]
@@ -1937,12 +1962,9 @@
   "nome_pt": "São Martinho",
   "nome_en": "St. Martin",
   "nome_es": "San Martín",
-  "regiao": null,
+  "regiao": "america-norte",
   "nomes": [
-   "Saint Martin (French part)",
-   "São Martinho",
-   "St. Martin",
-   "San Martín"
+   "Saint Martin (French part)"
   ]
  },
  {
@@ -1967,7 +1989,7 @@
   "nome_pt": "Mônaco",
   "nome_en": "Monaco",
   "nome_es": "Mónaco",
-  "regiao": null,
+  "regiao": "europa",
   "nomes": [
    "Monaco",
    "Principality of Monaco",
@@ -2011,7 +2033,7 @@
   "nome_pt": "Maldivas",
   "nome_en": "Maldives",
   "nome_es": "Maldivas",
-  "regiao": null,
+  "regiao": "asia-sul",
   "nomes": [
    "Maldives",
    "Republic of Maldives",
@@ -2029,7 +2051,8 @@
   "nomes": [
    "Mexico",
    "United Mexican States",
-   "México"
+   "México",
+   "Estados Unidos Mexicanos"
   ]
  },
  {
@@ -2039,7 +2062,7 @@
   "nome_pt": "Ilhas Marshall",
   "nome_en": "Marshall Islands",
   "nome_es": "Islas Marshall",
-  "regiao": null,
+  "regiao": "asia-pacifico",
   "nomes": [
    "Marshall Islands",
    "Republic of the Marshall Islands",
@@ -2082,7 +2105,7 @@
   "nome_pt": "Malta",
   "nome_en": "Malta",
   "nome_es": "Malta",
-  "regiao": null,
+  "regiao": "europa",
   "nomes": [
    "Malta",
    "Republic of Malta"
@@ -2092,17 +2115,17 @@
   "iso3": "MMR",
   "iso2": "MM",
   "numerico": "104",
-  "nome_pt": "Mianmar (Birmânia)",
-  "nome_en": "Myanmar (Burma)",
-  "nome_es": "Myanmar (Birmania)",
+  "nome_pt": "Mianmar",
+  "nome_en": "Myanmar",
+  "nome_es": "Myanmar",
   "regiao": "asia-pacifico",
   "nomes": [
    "Myanmar",
    "Republic of Myanmar",
    "Mianmar (Birmânia)",
+   "Mianmar",
    "Myanmar (Burma)",
    "Myanmar (Birmania)",
-   "Mianmar",
    "Birmânia",
    "Burma",
    "Birmania"
@@ -2140,7 +2163,7 @@
   "nome_pt": "Ilhas Marianas do Norte",
   "nome_en": "Northern Mariana Islands",
   "nome_es": "Islas Marianas del Norte",
-  "regiao": null,
+  "regiao": "asia-pacifico",
   "nomes": [
    "Northern Mariana Islands",
    "Commonwealth of the Northern Mariana Islands",
@@ -2183,7 +2206,7 @@
   "nome_pt": "Montserrat",
   "nome_en": "Montserrat",
   "nome_es": "Montserrat",
-  "regiao": null,
+  "regiao": "america-norte",
   "nomes": [
    "Montserrat"
   ]
@@ -2195,7 +2218,7 @@
   "nome_pt": "Martinica",
   "nome_en": "Martinique",
   "nome_es": "Martinica",
-  "regiao": null,
+  "regiao": "america-norte",
   "nomes": [
    "Martinique",
    "Martinica"
@@ -2208,12 +2231,14 @@
   "nome_pt": "Maurício",
   "nome_en": "Mauritius",
   "nome_es": "Mauricio",
-  "regiao": null,
+  "regiao": "africa",
   "nomes": [
    "Mauritius",
    "Republic of Mauritius",
-   "Maurício",
-   "Mauricio"
+   "Ilhas Maurício",
+   "Ilha Maurício",
+   "Maurícias",
+   "Isla Mauricio"
   ]
  },
  {
@@ -2251,7 +2276,7 @@
   "nome_pt": "Mayotte",
   "nome_en": "Mayotte",
   "nome_es": "Mayotte",
-  "regiao": null,
+  "regiao": "africa",
   "nomes": [
    "Mayotte"
   ]
@@ -2305,7 +2330,7 @@
   "nome_pt": "Ilha Norfolk",
   "nome_en": "Norfolk Island",
   "nome_es": "Isla Norfolk",
-  "regiao": null,
+  "regiao": "asia-pacifico",
   "nomes": [
    "Norfolk Island",
    "Ilha Norfolk",
@@ -2323,7 +2348,10 @@
   "nomes": [
    "Nigeria",
    "Federal Republic of Nigeria",
-   "Nigéria"
+   "Nigéria",
+   "Delta do Níger",
+   "Niger Delta",
+   "Delta del Níger"
   ]
  },
  {
@@ -2347,7 +2375,7 @@
   "nome_pt": "Niue",
   "nome_en": "Niue",
   "nome_es": "Niue",
-  "regiao": null,
+  "regiao": "asia-pacifico",
   "nomes": [
    "Niue"
   ]
@@ -2403,7 +2431,7 @@
   "nome_pt": "Nauru",
   "nome_en": "Nauru",
   "nome_es": "Nauru",
-  "regiao": null,
+  "regiao": "asia-pacifico",
   "nomes": [
    "Nauru",
    "Republic of Nauru"
@@ -2420,7 +2448,8 @@
   "nomes": [
    "New Zealand",
    "Nova Zelândia",
-   "Nueva Zelanda"
+   "Nueva Zelanda",
+   "Nueva Zelandia"
   ]
  },
  {
@@ -2474,7 +2503,7 @@
   "nome_pt": "Ilhas Pitcairn",
   "nome_en": "Pitcairn Islands",
   "nome_es": "Islas Pitcairn",
-  "regiao": null,
+  "regiao": "asia-pacifico",
   "nomes": [
    "Pitcairn",
    "Ilhas Pitcairn",
@@ -2517,7 +2546,7 @@
   "nome_pt": "Palau",
   "nome_en": "Palau",
   "nome_es": "Palaos",
-  "regiao": null,
+  "regiao": "asia-pacifico",
   "nomes": [
    "Palau",
    "Republic of Palau",
@@ -2580,7 +2609,9 @@
    "North Korea",
    "Democratic People's Republic of Korea",
    "Coreia do Norte",
-   "Corea del Norte"
+   "Corea del Norte",
+   "República Popular Democrática da Coreia",
+   "República Popular Democrática de Corea"
   ]
  },
  {
@@ -2614,18 +2645,18 @@
   "iso3": "PSE",
   "iso2": "PS",
   "numerico": "275",
-  "nome_pt": "Territórios palestinos",
-  "nome_en": "Palestinian Territories",
-  "nome_es": "Territorios Palestinos",
+  "nome_pt": "Palestina",
+  "nome_en": "Palestine",
+  "nome_es": "Palestina",
   "regiao": "mena",
   "nomes": [
    "Palestine, State of",
    "the State of Palestine",
    "Territórios palestinos",
-   "Palestinian Territories",
-   "Territorios Palestinos",
    "Palestina",
+   "Palestinian Territories",
    "Palestine",
+   "Territorios Palestinos",
    "Faixa de Gaza",
    "Gaza",
    "Cisjordânia",
@@ -2640,7 +2671,7 @@
   "nome_pt": "Polinésia Francesa",
   "nome_en": "French Polynesia",
   "nome_es": "Polinesia Francesa",
-  "regiao": null,
+  "regiao": "asia-pacifico",
   "nomes": [
    "French Polynesia",
    "Polinésia Francesa",
@@ -2668,11 +2699,13 @@
   "nome_pt": "Reunião",
   "nome_en": "Réunion",
   "nome_es": "Reunión",
-  "regiao": null,
+  "regiao": "africa",
   "nomes": [
-   "Réunion",
-   "Reunião",
-   "Reunión"
+   "Ilha da Reunião",
+   "Ilha Reunião",
+   "Isla de la Reunión",
+   "Isla Reunión",
+   "Reunion Island"
   ]
  },
  {
@@ -2770,12 +2803,13 @@
   "nome_pt": "Singapura",
   "nome_en": "Singapore",
   "nome_es": "Singapur",
-  "regiao": null,
+  "regiao": "asia-pacifico",
   "nomes": [
    "Singapore",
    "Republic of Singapore",
    "Singapura",
-   "Singapur"
+   "Singapur",
+   "Cingapura"
   ]
  },
  {
@@ -2800,12 +2834,10 @@
   "nome_pt": "Santa Helena",
   "nome_en": "St. Helena",
   "nome_es": "Santa Elena",
-  "regiao": null,
+  "regiao": "africa",
   "nomes": [
    "Saint Helena, Ascension and Tristan da Cunha",
-   "Santa Helena",
-   "St. Helena",
-   "Santa Elena"
+   "Ilha de Santa Helena"
   ]
  },
  {
@@ -2815,7 +2847,7 @@
   "nome_pt": "Svalbard e Jan Mayen",
   "nome_en": "Svalbard & Jan Mayen",
   "nome_es": "Svalbard y Jan Mayen",
-  "regiao": null,
+  "regiao": "europa",
   "nomes": [
    "Svalbard and Jan Mayen",
    "Svalbard e Jan Mayen",
@@ -2872,7 +2904,7 @@
   "nome_pt": "San Marino",
   "nome_en": "San Marino",
   "nome_es": "San Marino",
-  "regiao": null,
+  "regiao": "europa",
   "nomes": [
    "San Marino",
    "Republic of San Marino"
@@ -2899,7 +2931,7 @@
   "nome_pt": "São Pedro e Miquelão",
   "nome_en": "St. Pierre & Miquelon",
   "nome_es": "San Pedro y Miquelón",
-  "regiao": null,
+  "regiao": "america-norte",
   "nomes": [
    "Saint Pierre and Miquelon",
    "São Pedro e Miquelão",
@@ -2943,7 +2975,7 @@
   "nome_pt": "São Tomé e Príncipe",
   "nome_en": "São Tomé & Príncipe",
   "nome_es": "Santo Tomé y Príncipe",
-  "regiao": null,
+  "regiao": "africa",
   "nomes": [
    "Sao Tome and Principe",
    "Democratic Republic of Sao Tome and Principe",
@@ -3023,7 +3055,9 @@
    "Eswatini",
    "Kingdom of Eswatini",
    "Essuatíni",
-   "Esuatini"
+   "Esuatini",
+   "Suazilândia",
+   "Swaziland"
   ]
  },
  {
@@ -3033,7 +3067,7 @@
   "nome_pt": "Sint Maarten",
   "nome_en": "Sint Maarten",
   "nome_es": "Sint Maarten",
-  "regiao": null,
+  "regiao": "america-norte",
   "nomes": [
    "Sint Maarten (Dutch part)",
    "Sint Maarten"
@@ -3046,7 +3080,7 @@
   "nome_pt": "Seicheles",
   "nome_en": "Seychelles",
   "nome_es": "Seychelles",
-  "regiao": null,
+  "regiao": "africa",
   "nomes": [
    "Seychelles",
    "Republic of Seychelles",
@@ -3075,7 +3109,7 @@
   "nome_pt": "Ilhas Turcas e Caicos",
   "nome_en": "Turks & Caicos Islands",
   "nome_es": "Islas Turcas y Caicos",
-  "regiao": null,
+  "regiao": "america-norte",
   "nomes": [
    "Turks and Caicos Islands",
    "Ilhas Turcas e Caicos",
@@ -3137,7 +3171,8 @@
    "Tajikistan",
    "Republic of Tajikistan",
    "Tadjiquistão",
-   "Tayikistán"
+   "Tayikistán",
+   "Tajiquistão"
   ]
  },
  {
@@ -3147,7 +3182,7 @@
   "nome_pt": "Tokelau",
   "nome_en": "Tokelau",
   "nome_es": "Tokelau",
-  "regiao": null,
+  "regiao": "asia-pacifico",
   "nomes": [
    "Tokelau"
   ]
@@ -3163,7 +3198,9 @@
   "nomes": [
    "Turkmenistan",
    "Turcomenistão",
-   "Turkmenistán"
+   "Turkmenistán",
+   "Turcomanistão",
+   "Turquemenistão"
   ]
  },
  {
@@ -3176,7 +3213,9 @@
   "regiao": "asia-pacifico",
   "nomes": [
    "Timor-Leste",
-   "Democratic Republic of Timor-Leste"
+   "Democratic Republic of Timor-Leste",
+   "Timor Oriental",
+   "East Timor"
   ]
  },
  {
@@ -3186,7 +3225,7 @@
   "nome_pt": "Tonga",
   "nome_en": "Tonga",
   "nome_es": "Tonga",
-  "regiao": null,
+  "regiao": "asia-pacifico",
   "nomes": [
    "Tonga",
    "Kingdom of Tonga"
@@ -3205,7 +3244,9 @@
    "Republic of Trinidad and Tobago",
    "Trinidad e Tobago",
    "Trinidad & Tobago",
-   "Trinidad y Tobago"
+   "Trinidad y Tobago",
+   "Trinidade e Tobago",
+   "Trindade e Tobago"
   ]
  },
  {
@@ -3246,7 +3287,7 @@
   "nome_pt": "Tuvalu",
   "nome_en": "Tuvalu",
   "nome_es": "Tuvalu",
-  "regiao": null,
+  "regiao": "asia-pacifico",
   "nomes": [
    "Tuvalu"
   ]
@@ -3263,7 +3304,8 @@
    "Taiwan, Province of China",
    "Taiwan",
    "Taiwán",
-   "Formosa"
+   "Estreito de Formosa",
+   "Estrecho de Formosa"
   ]
  },
  {
@@ -3368,7 +3410,8 @@
    "Uzbekistan",
    "Republic of Uzbekistan",
    "Uzbequistão",
-   "Uzbekistán"
+   "Uzbekistán",
+   "Usbequistão"
   ]
  },
  {
@@ -3378,7 +3421,7 @@
   "nome_pt": "Cidade do Vaticano",
   "nome_en": "Vatican City",
   "nome_es": "Ciudad del Vaticano",
-  "regiao": null,
+  "regiao": "europa",
   "nomes": [
    "Holy See (Vatican City State)",
    "Cidade do Vaticano",
@@ -3398,7 +3441,7 @@
   "nome_pt": "São Vicente e Granadinas",
   "nome_en": "St. Vincent & Grenadines",
   "nome_es": "San Vicente y las Granadinas",
-  "regiao": null,
+  "regiao": "america-norte",
   "nomes": [
    "Saint Vincent and the Grenadines",
    "São Vicente e Granadinas",
@@ -3427,7 +3470,7 @@
   "nome_pt": "Ilhas Virgens Britânicas",
   "nome_en": "British Virgin Islands",
   "nome_es": "Islas Vírgenes Británicas",
-  "regiao": null,
+  "regiao": "america-norte",
   "nomes": [
    "Virgin Islands, British",
    "British Virgin Islands",
@@ -3442,7 +3485,7 @@
   "nome_pt": "Ilhas Virgens Americanas",
   "nome_en": "U.S. Virgin Islands",
   "nome_es": "Islas Vírgenes de EE. UU.",
-  "regiao": null,
+  "regiao": "america-norte",
   "nomes": [
    "Virgin Islands, U.S.",
    "Virgin Islands of the United States",
@@ -3463,7 +3506,8 @@
    "Viet Nam",
    "Vietnam",
    "Socialist Republic of Viet Nam",
-   "Vietnã"
+   "Vietnã",
+   "Vietname"
   ]
  },
  {
@@ -3486,7 +3530,7 @@
   "nome_pt": "Wallis e Futuna",
   "nome_en": "Wallis & Futuna",
   "nome_es": "Wallis y Futuna",
-  "regiao": null,
+  "regiao": "asia-pacifico",
   "nomes": [
    "Wallis and Futuna",
    "Wallis e Futuna",
@@ -3501,10 +3545,22 @@
   "nome_pt": "Samoa",
   "nome_en": "Samoa",
   "nome_es": "Samoa",
-  "regiao": null,
+  "regiao": "asia-pacifico",
   "nomes": [
    "Samoa",
    "Independent State of Samoa"
+  ]
+ },
+ {
+  "iso3": "XKX",
+  "iso2": "XK",
+  "numerico": "",
+  "nome_pt": "Kosovo",
+  "nome_en": "Kosovo",
+  "nome_es": "Kosovo",
+  "regiao": "europa",
+  "nomes": [
+   "Kosovo"
   ]
  },
  {

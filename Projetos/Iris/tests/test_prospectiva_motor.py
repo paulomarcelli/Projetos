@@ -275,8 +275,10 @@ def test_a_nova_tentativa_diz_por_que_a_anterior_foi_recusada(make_settings):
     assert "A resposta anterior foi recusada: cenários com a mesma posição" in segunda
 
 
-def test_nova_tentativa_dos_cenarios_tambem_respeita_o_teto(make_settings):
+def test_nova_tentativa_dos_cenarios_tambem_respeita_o_teto(make_settings, monkeypatch):
     """Uma resposta cara e inválida não abre caminho para outra que passaria do teto da análise."""
+    # fora do pico o preço cai pela metade, e a segunda caberia: o teste não pode depender da hora
+    monkeypatch.setattr("optimizer.precos.em_horario_de_pico", lambda momento: True)
 
     def create(**pedido):
         chamadas.append(pedido["model"])

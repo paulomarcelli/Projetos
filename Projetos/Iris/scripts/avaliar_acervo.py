@@ -61,6 +61,7 @@ def main() -> None:
     from sqlalchemy.orm import sessionmaker
 
     from database.models import Source, SourceChunk
+    from prospective_engine.dossie import MAX_TRECHOS
     from rag import busca
     from rag.modelos_locais import EmbeddingsLocais, ReranqueadorLocal
 
@@ -82,9 +83,11 @@ def main() -> None:
         busca.buscar(s, "aquecimento", embeddings=emb, reranqueador=rr, k=4)  # carrega modelos
 
         def pela_analise(texto: str):
-            return busca.recuperar(
-                s, texto, embeddings=emb, reranqueador=rr, k_inicial=6, k_maximo=16
-            )
+            # como em prospective_engine.dossie.montar
+            k = busca.JANELA_RERANK
+            r = busca.recuperar(s, texto, embeddings=emb, reranqueador=rr, k_inicial=k, k_maximo=k)
+            r.resultados = r.resultados[:MAX_TRECHOS]
+            return r
 
         saida: dict = {"trechos_na_base": len(onde)}
         for conjunto, arquivo in CONJUNTOS.items():

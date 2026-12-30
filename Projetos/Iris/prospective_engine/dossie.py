@@ -23,6 +23,7 @@ from datetime import UTC, datetime, timedelta
 
 from sqlalchemy.orm import Session
 
+from daily_intelligence.relevancia import ORGANIZACOES, REGIOES, atores_em
 from database.models import Document, Source
 from graphrag import temporal
 from graphrag.normalizacao import APELIDOS, nomeia, normalizar
@@ -34,6 +35,7 @@ from shared.geografia import detectar_paises
 
 MAX_CARACTERES = 1500
 MAX_TRECHOS = 16
+MAX_POR_FONTE = 2  # uma fonte só se repete mais que isso depois que as outras falaram
 MAX_RELACOES = 24
 MAX_SINAIS = 8
 DIAS_DE_SINAIS = 120
@@ -200,11 +202,15 @@ def _variantes(ator: str) -> set[str]:
 
 def cobre(ator: str, texto: str) -> bool:
     """O texto menciona o ator: se é um país, por qualquer nome ou gentílico dele (pt, en, es); se
-    não, pelo nome ou apelido, como palavra inteira."""
+    não, pelo nome ou apelido, como palavra inteira. Organização e região valem também no nome que
+    as outras línguas usam ("Mercosur", "IMF", "Middle East")."""
     paises = detectar_paises(ator)
     if paises:
         return not set(paises).isdisjoint(detectar_paises(texto))
-    return any(nomeia(v, texto) for v in _variantes(ator))
+    if any(nomeia(v, texto) for v in _variantes(ator)):
+        return True
+    conhecidos = set(atores_em(ator, governantes=False)) & {*ORGANIZACOES, *REGIOES}
+    return bool(conhecidos) and not conhecidos.isdisjoint(atores_em(texto, governantes=False))
 
 
 def _cobre_entidade(ator: str, e: temporal.EntidadeDoGrafo) -> bool:
@@ -324,9 +330,6 @@ def montar(
     embeddings,
     reranqueador,
     hoje: datetime | None = None,
-    k_inicial: int = 6,
-    k_maximo: int = MAX_TRECHOS,
-    max_por_fonte: int = 2,
 ) -> Dossie:
     consulta = " ".join([nucleo(delimitacao.pergunta), *delimitacao.atores])[:300]
     rec = busca.recuperar(
@@ -334,9 +337,10 @@ def montar(
         consulta,
         embeddings=embeddings,
         reranqueador=reranqueador,
-        k_inicial=k_inicial,
-        k_maximo=k_maximo,
-        max_por_fonte=max_por_fonte,
+        # tudo o que o rerank lê: abaixo saem os reprovados, os sem ator e as cópias
+        k_inicial=busca.JANELA_RERANK,
+        k_maximo=busca.JANELA_RERANK,
+        max_por_fonte=MAX_POR_FONTE,
     )
     anexados, anexos_fora = _dos_anexos(
         sessao,

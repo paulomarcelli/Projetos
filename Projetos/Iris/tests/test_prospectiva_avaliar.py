@@ -71,13 +71,12 @@ def test_configuracao_da_rodada_vai_para_a_avaliacao_sem_credenciais(make_settin
         database_url="postgresql+psycopg://iris:segredo123@127.0.0.1:5545/iris_karol_f3b",
         deepseek_api_key="proxy-injected",
         embeddings_backend="desligado",
-        rag_k_inicial=6,
     )
     c = configuracao_da_rodada(settings)
     assert c["banco"] == "iris_karol_f3b"
     assert c["embeddings"] == {"backend": "desligado", "modelo": settings.embedding_model}
     assert c["rerank"]["backend"] == settings.rerank_backend
-    assert c["rag"] == {"k_inicial": 6, "k_maximo": settings.rag_k_maximo, "max_por_fonte": 2}
+    assert c["rag"] == {"trechos": 16, "por_fonte": 2, "lidos": 24}
     assert c["modelos"]["raciocinio"] == "deepseek-v4-pro" and c["provedor"] == "deepseek"
     assert c["versao_do_motor"] and c["data"]
     texto = json.dumps(c)

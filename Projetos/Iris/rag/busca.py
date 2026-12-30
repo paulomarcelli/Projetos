@@ -477,6 +477,15 @@ def _limitar_por_fonte(itens: list[Resultado], maximo: int | None) -> list[Resul
     return saida
 
 
+def _escolher(itens: list[Resultado], k: int, max_por_fonte: int | None) -> list[Resultado]:
+    """Variedade primeiro: até `max_por_fonte` trechos bons de cada fonte. Depois, os outros bons
+    das mesmas fontes e, por último, o que o rerank reprovou: se um documento só fala do assunto,
+    os trechos dele valem mais que os de quem não fala. Sem rerank, vale a ordem da fusão."""
+    bons = [r for r in itens if r.nota_rerank is None or r.relevante]
+    resto = [r for r in itens if r.nota_rerank is not None and not r.relevante]
+    return (diversificar(bons, k, max_por_fonte) + diversificar(resto, k, max_por_fonte))[:k]
+
+
 def evidencia_suficiente(resultados: list[Resultado]) -> bool:
     relevantes = [r for r in resultados if r.relevante]
     return len(relevantes) >= MIN_EVIDENCIAS and len({r.fonte_id for r in relevantes}) >= 2
@@ -510,7 +519,7 @@ def recuperar(
     )
     ordenador = _Ordenador(pergunta, itens, reranqueador)
     # 1) Rerank de uma janela fixa da fusão; outra janela só se a relevância chega ao fim dela.
-    janela, teto = JANELA_RERANK, max(JANELA_RERANK, 2 * k_maximo)
+    janela, teto = max(JANELA_RERANK, k_inicial), max(JANELA_RERANK, 2 * k_maximo)
     ordem = ordenador.ordem(janela)
     while janela < teto and ordenador.reranqueados < len(itens):
         fim_da_janela = ordenador.itens[janela - JANELA_RERANK // 4 : janela]
@@ -518,12 +527,14 @@ def recuperar(
             break
         janela = min(janela + JANELA_RERANK, teto)
         ordem = ordenador.ordem(janela)
+    # Só volta trecho que o rerank leu: sem nota, qualquer um achado por palavras parece servir.
+    if reranqueador is not None:
+        ordem = ordem[: ordenador.reranqueados]
     # 2) k começa pequeno e dobra só enquanto há evidência (dentro do limite por fonte) fora dele.
-    avaliados = ordem[: ordenador.reranqueados] if reranqueador is not None else ordem
-    evidencias = _limitar_por_fonte([r for r in avaliados if r.relevante], max_por_fonte)
+    evidencias = _limitar_por_fonte([r for r in ordem if r.relevante], max_por_fonte)
     k, expansoes = k_inicial, 0
     while True:
-        resultados = diversificar(ordem, k, max_por_fonte)
+        resultados = _escolher(ordem, k, max_por_fonte)
         dentro = {r.chunk_id for r in resultados}
         falta = [r for r in evidencias if r.chunk_id not in dentro]
         if not falta or k >= k_maximo or len(resultados) < k:

@@ -62,8 +62,8 @@ referências. Na amostra acima:
 | Todos | 658 | US$ 0,646 |
 | `--so-com-atores` | 72 (11%) | US$ 0,072 |
 
-Com as 7 páginas da Wikipédia da avaliação, tirar as listas de referências baixou de 615 para 415
-trechos (de US$ 0,62 para US$ 0,42).
+Nos 14 documentos da avaliação da busca, tirar as listas de referências baixou de 615 para 398
+trechos (de US$ 0,62 para US$ 0,40).
 
 Amostra real com o filtro: 20 trechos, US$ 0,0035, 33 s (22 mil dos 26 mil tokens de entrada vieram
 do cache). Isso dá cerca de US$ 0,17 por 1.000 trechos extraídos, ou cerca de US$ 0,02 por 1.000
@@ -112,7 +112,14 @@ lá. Três causas:
 2. O vetor prefere textos no idioma da pergunta. Agora há uma lista geral e uma por idioma, e os 3
    primeiros de cada idioma sempre chegam ao rerank.
 3. Listas de referências, enfeites e títulos soltos tomavam vagas. Agora ficam guardados, fora da
-   busca (268 dos 1.470 trechos).
+   busca (287 dos 1.470 trechos). Uma página com texto e notas no pé continua: só sai o trecho em que
+   a bibliografia ocupa dois terços ou mais.
+
+**Quantos trechos chegam à análise.** Um documento só podia dar 2 trechos. Quando só ele falava do
+assunto, a análise parava em 2, mesmo com 5 a 16 trechos bons na base. Agora cada fonte fala
+primeiro, com até 2, e os outros trechos bons das mesmas fontes completam até 16. Em cinco perguntas
+sobre o futuro, de 2 trechos cada, a análise passou a receber 12, 9, 4, 14 e 2. Uma fonte só continua
+sendo evidência fina, e a análise avisa.
 
 **O que ainda falha.** As 7 perguntas que não acham o trecho entre os 4 primeiros (q26, q28, s1, g1,
 g4, c1, c2) são em português sobre um texto em inglês. A pergunta traduzida é o próximo passo a

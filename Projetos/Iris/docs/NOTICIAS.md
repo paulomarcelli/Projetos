@@ -35,6 +35,9 @@ pergunta da análise ─► entender (código, sem LLM)      ─► GDELT ──
   primeiros 300 caracteres do resumo. Citar os países de passagem não basta: numa pergunta sobre a
   soja, uma matéria sobre Cuba que cita o Brasil e a China fica de fora. **Se nada serve, nada entra.**
   Com dois ou mais atores na pergunta, a notícia cita pelo menos dois (o governo que publica conta).
+  Exceção: quando o assunto é um lugar (`LUGARES`: mar do Sul da China, Ormuz, Essequibo, Ártico…) e o
+  título diz esse lugar, bastam um dos atores e algum outro assunto. "China conclui pista militar no
+  mar do Sul da China" serve a quem pergunta da China e das Filipinas; a nevasca na Caxemira, não.
   Quando a pergunta é sobre a relação ("relações sino-brasileiras", "guerra entre…"), basta o título
   ser sobre o par. O título manda: se ele é de outro país, ou se traz um terceiro país com outro
   assunto ("Brasil e China condenam o ataque a Cuba" numa pergunta de comércio), a matéria não entra.

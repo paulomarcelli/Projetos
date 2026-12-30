@@ -592,6 +592,34 @@ def test_com_assunto_na_pergunta_so_entra_quem_fala_dele(settings):
             ["US to withdraw troops from Europe, NATO says"],
             ["US military attack on Cuba divides Europe"],
         ),
+        (  # 30/12/2026: das três do dia, só a primeira entrava. O lugar no título já diz o tema
+            "Como pode evoluir a disputa entre China e Filipinas no mar do Sul da China até 2035?",
+            [
+                "China realiza novas patrulhas junto a atol disputado com Filipinas",
+                "China nearing completion of new military runway in disputed South China Sea",
+                "China holds naval, air patrols around disputed Scarborough Shoal",
+            ],
+            [
+                "Manila extends pork import ban in fresh blow to European producers",
+                "Iran war exposes the fragility of America's encirclement of China",
+                "Vietnam opens new port on the South China Sea",  # nem a China nem as Filipinas
+            ],
+        ),
+        (
+            "O que muda entre Irã e Estados Unidos no estreito de Ormuz até 2030?",
+            ["Iran reopens Hormuz to oil tankers"],
+            ["Iran opens talks on a new constitution"],
+        ),
+        (  # o lugar e um ator, sem outro assunto: é o tempo, não a disputa
+            "Como a disputa entre Índia e Paquistão pela Caxemira pode evoluir?",
+            ["Pakistan condemns attack in Kashmir"],
+            ["Índia: nevada mais intensa em década paralisa viagens na Caxemira"],
+        ),
+        (
+            "O que pode mudar na disputa entre Venezuela e Guiana pelo Essequibo?",
+            ["Venezuela convoca referendo sobre o Essequibo"],
+            ["Venezuela convoca eleições"],
+        ),
     ],
 )
 def test_o_filtro_do_assunto_por_pergunta(settings, pergunta, entra, fica_de_fora):

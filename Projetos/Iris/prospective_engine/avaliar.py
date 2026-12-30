@@ -209,7 +209,9 @@ def configuracao_da_rodada(settings) -> dict:
     from sqlalchemy.engine import make_url
 
     from prospective_engine.complemento import VERSAO_DO_COMPLEMENTO
+    from prospective_engine.dossie import MAX_POR_FONTE, MAX_TRECHOS
     from prospective_engine.esquema import VERSAO_DO_MOTOR
+    from rag.busca import JANELA_RERANK
     from shared.llm.provedores import modelo_da_tarefa
 
     banco = None
@@ -226,11 +228,7 @@ def configuracao_da_rodada(settings) -> dict:
         },
         "embeddings": {"backend": settings.embeddings_backend, "modelo": settings.embedding_model},
         "rerank": {"backend": settings.rerank_backend, "modelo": settings.rerank_model},
-        "rag": {
-            "k_inicial": settings.rag_k_inicial,
-            "k_maximo": settings.rag_k_maximo,
-            "max_por_fonte": settings.rag_max_por_fonte,
-        },
+        "rag": {"trechos": MAX_TRECHOS, "por_fonte": MAX_POR_FONTE, "lidos": JANELA_RERANK},
         "teto_por_analise_usd": settings.prospective_max_usd,
         "banco": banco,
     }

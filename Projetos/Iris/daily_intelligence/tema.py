@@ -9,6 +9,7 @@ países de passagem não basta, e se nada servir, nada entra.
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from functools import lru_cache
 from os.path import commonprefix
@@ -37,7 +38,8 @@ ASSUNTOS: dict[str, dict[str, str]] = {
         "annexation",
         "tropas": "tropas, troops; soldado, soldier",
         "defesa": "defesa, defense, defence; defensa, militar, militares, military, exercito, "
-        "army, forcas armadas, armed forces",
+        "army, forcas armadas, armed forces, marinha, naval, navales, navy, patrulha, patrulla, "
+        "patrol, warship",
         "armas": "armas, weapons; armamento, missil, misseis, missile, misil, misiles",
         "drones": "drones, drones; drone",
         "terrorismo": "terrorismo, terrorism; terrorista, terrorist",
@@ -129,16 +131,26 @@ ASSUNTOS: dict[str, dict[str, str]] = {
         "narcotrafico": 'narcotráfico, "drug trafficking"; cartel, carteis, trafico de drogas, '
         "crime organizado, crimen organizado, organized crime",
     },
-    "artico": {"artico": "Ártico, Arctic; artica"},
-    "amazonia": {"amazonia": 'Amazônia, "Amazon rainforest"; amazonico, amazonica, amazon forest'},
-    "caxemira": {"caxemira": "Caxemira, Kashmir; cachemira"},
-    "crimeia": {"crimeia": "Crimeia, Crimea"},
-    "mar do sul": {
-        "mar do sul da china": '"mar do Sul da China", "South China Sea"; '
-        "mar de china meridional, mar del sur de china",
-    },
-    "ormuz": {"ormuz": "Ormuz, Hormuz"},
 }
+# Lugar que é o próprio assunto (cada um é uma família). Dito no título, basta um dos atores e algum
+# outro assunto: a notícia da pista militar chinesa no mar do Sul da China não cita as Filipinas, e
+# a da nevasca na Caxemira não é da disputa.
+LUGARES: dict[str, str] = {
+    "artico": "Ártico, Arctic; artica",
+    "amazonia": 'Amazônia, "Amazon rainforest"; amazonico, amazonica, amazon forest',
+    "canal do panama": '"canal do Panamá", "Panama Canal"; canal de panama',
+    "caxemira": "Caxemira, Kashmir; cachemira",
+    "crimeia": "Crimeia, Crimea",
+    "essequibo": "Essequibo, Essequibo; esequibo",
+    "malvinas": "Malvinas, Falklands; falkland",
+    "mar do sul da china": '"mar do Sul da China", "South China Sea"; '
+    "mar de china meridional, mar del sur de china, west philippine sea, scarborough, huangyan, "
+    "spratly, paracel, second thomas, sabina shoal",
+    "mar vermelho": '"mar Vermelho", "Red Sea"; mar rojo',
+    "ormuz": "Ormuz, Hormuz",
+    "saara ocidental": '"Saara Ocidental", "Western Sahara"; sahara occidental',
+}
+ASSUNTOS |= {lugar: {lugar: formas} for lugar, formas in LUGARES.items()}
 CENARIO = {"onu", *REGIOES}
 FAMILIA = {assunto: f for f, assuntos in ASSUNTOS.items() for assunto in assuntos}
 # O que dois países fazem entre si: aqui, um título sobre os dois já é do assunto.
@@ -183,16 +195,26 @@ def _para_pedir(formas: str) -> list[str]:
     return [f.strip().strip('"') for f in formas.partition(";")[0].split(",")]
 
 
+def _separadas(formas: str) -> list[str]:
+    return [f.strip() for f in formas.replace(";", ",").replace('"', "").split(",")]
+
+
 @lru_cache
 def _assuntos() -> Nomes:
     valores: dict[str, str] = {}
     for assuntos in ASSUNTOS.values():
         for assunto, formas in assuntos.items():
-            for forma in formas.replace(";", ",").replace('"', "").split(","):
+            for forma in _separadas(formas):
                 termo = " ".join(sem_acento(forma).replace("-", " ").split())
                 plural = f"{termo[:-2]}oes" if termo.endswith("ao") else f"{termo}s"
                 valores[termo] = valores[plural] = assunto
     return Nomes(valores)
+
+
+@lru_cache
+def _nomes_de_lugares() -> re.Pattern[str]:
+    formas = {re.escape(f) for lugar in LUGARES.values() for f in _separadas(lugar)}
+    return re.compile("|".join(sorted(formas, key=len, reverse=True)), re.IGNORECASE)
 
 
 def assuntos_em(texto: str) -> list[str]:
@@ -322,7 +344,11 @@ def serve(
     if no_titulo and not atores & {*no_titulo, *CENARIO}:
         return False
     if not da_gdelt and (not citados or len(citados | publica) < min(2, len(atores))):
-        return False
+        do_lugar = no_titulo_ditos & set(tema.palavras) & set(LUGARES)
+        # "South China Sea" não cita a China: o ator tem de estar fora do nome do lugar
+        fora_do_nome = atores_em(_nomes_de_lugares().sub(" ", cabeca)) if do_lugar else []
+        if atores.isdisjoint(fora_do_nome) or ditos <= set(LUGARES):
+            return False
     familias = {FAMILIA[p] for p in tema.palavras}
     # há um terceiro país no título, e o assunto dele é outro: "Brasil e China condenam o ataque a
     # Cuba" não é do comércio entre Brasil e China

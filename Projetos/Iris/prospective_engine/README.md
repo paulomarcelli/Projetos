@@ -46,12 +46,16 @@ notícia, compara com o ritmo da base inteira e corrige para o acaso).
 
 Com atores na delimitação, só entram:
 - trechos que mencionam algum ator, pelo nome, pelo apelido (OTAN/NATO, ONU/UN) ou por nome e
-  gentílico do país, em pt, en ou es;
+  gentílico do país, em pt, en ou es; organização e região valem no nome das outras línguas
+  ("Mercosur", "IMF", "Middle East");
 - relações em que uma das pontas é um ator.
 
 O documento que a pessoa anexou à pergunta não passa por esse filtro: a busca é feita dentro dele, os
 trechos entram primeiro e saem marcados com `anexado="sim"`. O anexo que não entrou fica em
 `anexos_fora` e vira a primeira limitação da análise.
+
+São até 16 trechos: primeiro até 2 de cada fonte, para todas falarem; sobrando lugar, os outros
+trechos bons das mesmas fontes.
 
 A busca lexical casa palavras comuns ("futuro", "relação"). Sem esse filtro, qualquer pergunta
 trazia a base inteira; na avaliação, Taiwan saía com "evidência suficiente" sem uma linha sobre

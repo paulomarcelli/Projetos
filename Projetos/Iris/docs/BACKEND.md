@@ -186,15 +186,17 @@ Pydantic, `extra="forbid"`: `Fonte`, `Trecho`, `Evidencia`, `Entidade`, `Relacao
 pergunta → núcleo (sem "para onde vai…" e sem "até 2032")
          ─┬─ BM25 (lemas spaCy pt/es/en, índice invertido em memória) ─┐
           └─ vetores e5-base (pgvector): lista geral e uma por idioma ──┴─ RRF (k=60)
-          → filtros (SQL) → rerank mmarco (janela de 24) → diversidade (≤ 2 por fonte)
-          → adaptativa: 4 trechos; dobra (até 16) só se há evidência que não coube
+          → filtros (SQL) → rerank mmarco (janela de 24) → diversidade (≤ 2 por fonte;
+            sobrando lugar, os outros trechos bons das mesmas fontes)
+          → adaptativa: 4 trechos; dobra (até 16) só se há evidência de outra fonte que não coube
+            (a análise pede logo tudo o que o rerank leu e fica com até 16)
 ```
 
 - **Núcleo da pergunta** (`rag/pergunta.py`): a Iris recebe perguntas sobre o futuro, e nenhum documento de hoje diz "para onde vai" nem fala de 2032. Com essas palavras, o rerank dava nota negativa a trechos exatamente do assunto e a análise saía com aviso de evidência fina. A busca usa só o assunto ("venda de soja brasileira à China"), em pt, es e en. Pergunta sobre um fato ("Por que o Brasil suspendeu…?") não muda. O dossiê junta os atores no fim.
 - **Documento anexado à pergunta** (`delimitacao.documentos`, até 8 ids de `GET /documents`): entra primeiro no dossiê, com `anexado="sim"`, mesmo que a busca geral não o escolha. A busca é feita dentro de cada anexo e eles ficam com até metade dos 16 trechos. Anexo sem nada sobre a pergunta, ainda não lido, apagado ou em revisão não entra, e a análise diz isso na primeira limitação.
 - **Título na frente do trecho** (`rag/segmentacao.py`): as palavras, o vetor e o rerank leem o título da fonte com o trecho, porque o trecho nem sempre diz de que documento é. O texto guardado e citado continua literal. Título novo refaz os vetores e mantém os ids.
 - **Vaga por idioma**: o vetor prefere textos no idioma da pergunta. Além da lista geral há uma para pt, en, es e outros, e os 3 primeiros de cada uma sempre chegam ao rerank. Base ou filtro de um idioma só usa a lista geral. Com 30 mil trechos, a consulta leva o mesmo tempo de antes (~0,25 s).
-- **Fora da busca**: listas de referências, enfeites e títulos soltos ficam guardados para leitura, sem tokens e sem vetor. O único trecho de uma fonte sempre entra. O grafo com `--so-com-atores` também não paga por listas de referências.
+- **Fora da busca**: listas de referências (dois terços do trecho ou mais), enfeites e títulos soltos ficam guardados para leitura, sem tokens e sem vetor. O único trecho de uma fonte sempre entra. O grafo com `--so-com-atores` também não paga por listas de referências.
 - **Documentos de verdade**: 58 de 64 perguntas acham o trecho certo na análise, medidas em 14 documentos em três idiomas. Números, causa e o que ainda falha: `docs/ACERVO.md`, seção "Avaliação da busca".
 - **BM25 de verdade**: fórmula do Okapi (k1 = 1,5; b = 0,75) com o IDF do Lucene, sempre positivo. Com o IDF clássico, uma base de 1 ou 2 trechos (o primeiro PDF) não achava nada. As notas são conferidas contra o `rank-bm25`. Tokens: lemas do spaCy sem acento e sem stopwords. A lista do spaCy tirou palavras de conteúdo como "acuerdo", "estado" e "conselho", que voltaram. O índice é refeito quando a base muda. Os pesos ficam prontos em vetores do numpy: com 30 mil trechos sorteados, a consulta caiu de 65 ms para 0,7 ms (25/12/2026). Um módulo em C++ não traria ganho que se note.
 - **Filtros**: período (`desde`, `ate`), país (ISO alfa-3 ou nome inequívoco), região, tema, idioma, tipo (`pdf`, `noticia`) e credibilidade mínima. Valor inválido → 422 `invalid_filter` com o que é aceito.

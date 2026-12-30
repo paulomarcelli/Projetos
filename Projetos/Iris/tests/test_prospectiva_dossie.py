@@ -105,6 +105,13 @@ def test_fontes_do_dossie_sem_repetir():
         ("Organização Mundial da Saúde", "the minister who resigned", False),
         ("Organização Mundial da Saúde", "the WHO said on Monday", True),
         ("Maurício", "Maurício é o ministro da Fazenda", True),  # o ator é o que a pessoa escreveu
+        # organização e região, no nome que a outra língua usa
+        ("Mercosul", "El MERCOSUR firmó el acuerdo", True),
+        ("FMI", "the IMF approved the loan", True),
+        ("ONU", "O Conselho de Segurança votou", True),
+        ("Oriente Médio", "tension in the Middle East", True),
+        ("Mercosul", "o comércio entre os vizinhos", False),
+        ("Hamas", "Palestine asked for a vote", False),  # o governo não é o grupo
     ],
 )
 def test_cobre_reconhece_ator_por_nome_apelido_ou_pais(ator, texto, esperado):
@@ -355,6 +362,39 @@ def test_documento_sem_veiculo_nao_deixa_parenteses_vazios():
 
 
 # --- documento anexado à pergunta: entra no dossiê mesmo que a busca geral não o traga
+
+
+@pytest.mark.integration
+@com_banco
+def test_documento_unico_sobre_o_assunto_enche_o_dossie(banco, fabrica, make_settings, tmp_path):
+    """Uma pessoa com um documento só sobre o tema: a análise recebia 2 trechos dele e parava."""
+    from fastapi.testclient import TestClient
+    from pdfs import gerar_pdf
+
+    from backend.main import create_app
+
+    paginas = [[f"O Brasil e a China assinaram o acordo de soja número {n}."] for n in range(1, 21)]
+    app = create_app(make_settings(database_url=URL, storage_dir=tmp_path / "pdfs"))
+    with TestClient(app) as c:
+        c.post(
+            "/documents/upload",
+            files={"file": ("soja.pdf", gerar_pdf(paginas), "application/pdf")},
+            data={
+                "origin": "https://exemplo.org/teste",
+                "license": "dominio_publico",
+                "title": "Acordos de soja",
+                "language": "pt",
+            },
+        )
+    pergunta = Delimitacao(
+        pergunta="Para onde vai o acordo de soja entre Brasil e China?",
+        horizonte={"inicio": 2027, "fim": 2030},
+        atores=["Brasil", "China"],
+    )
+    with fabrica() as s:
+        d = montar(s, pergunta, embeddings=None, reranqueador=None, hoje=HOJE)
+    assert len(d.trechos) == 16 and len({t.chunk_id for t in d.trechos}) == 16
+    assert not d.evidencia_suficiente  # uma fonte só continua sendo evidência fina
 
 
 def _com_anexos(*ids) -> Delimitacao:

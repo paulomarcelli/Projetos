@@ -258,6 +258,7 @@ NO_LUGAR_DO_PAIS = {
     "IRN": "Teerã Tehran Teherán",
     "ISR": "Jerusalém Jerusalem",
     "LBN": "Hezbollah",
+    "PHL": "Manila",
     "PRK": "Pyongyang",
     "PSE": "Hamas",
     "RUS": "Kremlin Moscou Moscow Moscú",

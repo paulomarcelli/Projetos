@@ -217,3 +217,37 @@ def test_vaga_garantida_nao_perde_nem_repete_ninguem():
     vagas = busca.garantir_vagas(ordem, [ordem, [25, 28, 29], [27]], janela=24, vagas=3)
     assert sorted(vagas) == ordem and {25, 27, 28, 29} <= set(vagas[:24])
     assert vagas[:20] == ordem[:20]
+
+
+def _com_notas(monkeypatch, *itens: tuple[int, uuid.UUID, float]) -> RerankFalso:
+    lista = [res(n, fonte) for n, fonte, _ in itens]
+    monkeypatch.setattr(busca, "_fundidos", lambda *a, **k: list(lista))
+    return RerankFalso({f"texto {n}": nota for n, _, nota in itens})
+
+
+def test_documento_unico_sobre_o_assunto_da_mais_de_dois_trechos(monkeypatch):
+    """Só um documento da base fala dos BRICS: os outros trechos dele valem mais que o lugar dado a
+    quem não fala do assunto."""
+    unico = uuid.uuid4()
+    dele = [(n, unico, 9.0 - n) for n in range(6)]
+    alheios = [(n, uuid.uuid4(), -3.0) for n in range(6, 20)]
+    r = rec(_com_notas(monkeypatch, *alheios, *dele), k_inicial=8, max_por_fonte=2)
+    assert [x.chunk_id for x in r.resultados[:6]] == [0, 1, 2, 3, 4, 5]
+    assert not r.suficiente  # muitos trechos, uma voz só
+
+
+def test_cada_fonte_fala_antes_de_alguma_repetir(monkeypatch):
+    a, b = uuid.uuid4(), uuid.uuid4()
+    rr = _com_notas(monkeypatch, *[(n, a, 9.0 - n) for n in range(4)], (7, b, 1.0))
+    r = rec(rr, k_inicial=5, max_por_fonte=2)
+    assert [x.chunk_id for x in r.resultados] == [0, 1, 7, 2, 3]
+
+
+def test_so_volta_trecho_que_o_rerank_leu(monkeypatch):
+    """Sem nota, um trecho achado por palavras parecia relevante e tomava o lugar de um lido."""
+    a = uuid.uuid4()
+    itens = [(n, a, -1.0) for n in range(busca.JANELA_RERANK)]
+    itens += [(n, uuid.uuid4(), 5.0) for n in range(50, 60)]
+    r = rec(_com_notas(monkeypatch, *itens), max_por_fonte=2)
+    assert all(x.nota_rerank is not None for x in r.resultados)
+    assert not any(x.relevante for x in r.resultados)

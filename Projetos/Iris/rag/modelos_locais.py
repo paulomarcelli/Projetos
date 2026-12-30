@@ -8,8 +8,7 @@ difíceis; ver docs/BACKEND.md):
 - rerank `cross-encoder/mmarco-mMiniLMv2-L12-H384-v1` (Apache-2.0, 118 M parâmetros), treinado no
   mMARCO (MS MARCO traduzido, inclui pt e es); ~20 ms por par na CPU.
 
-`EmbeddingsLocais` cumpre a interface `Embeddings` da LangChain, então o resto do código (e o
-`RecuperadorHibrido`) não muda.
+`EmbeddingsLocais` cumpre a interface `Embeddings` da LangChain.
 """
 
 from __future__ import annotations

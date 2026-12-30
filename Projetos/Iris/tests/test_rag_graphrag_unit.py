@@ -8,8 +8,6 @@ from langchain_core.language_models.fake_chat_models import FakeListChatModel
 
 from graphrag import comunidades
 from graphrag.consulta import ContextoDoGrafo, RelacaoComFonte
-from graphrag.esquema import Entidade, Extracao, Relacao
-from graphrag.extracao import ExtratorDeGrafo, validar
 from graphrag.normalizacao import evidencia_no_texto, normalizar
 from rag.busca import Resultado, fundir_rrf, termos
 from rag.resposta import SEM_BASE, limpar_citacoes, montar_fontes, responder
@@ -112,72 +110,6 @@ def test_evidencia_precisa_estar_no_texto():
     assert evidencia_no_texto("“novas sanções contra a Rússia”", TRECHO)
     assert not evidencia_no_texto("ataque nuclear", TRECHO)
     assert not evidencia_no_texto("EUA", TRECHO)  # curta demais para provar algo
-
-
-def extracao_do_modelo() -> Extracao:
-    return Extracao(
-        entidades=[
-            Entidade(nome="EUA", tipo="pais"),
-            Entidade(nome="Rússia", tipo="pais"),
-            Entidade(nome="União Europeia", tipo="organizacao"),
-            Entidade(nome="Estados Unidos", tipo="pais"),  # mesma entidade, outra grafia
-        ],
-        relacoes=[
-            Relacao(
-                origem="EUA",
-                destino="Rússia",
-                tipo="sanciona",
-                evidencia="novas sanções contra a Rússia",
-            ),
-            Relacao(
-                origem="União Europeia",
-                destino="EUA",
-                tipo="apoia",
-                evidencia="disse que apoia a medida",
-            ),
-            Relacao(
-                origem="EUA",
-                destino="China",
-                tipo="critica",
-                evidencia="novas sanções contra a Rússia",
-            ),
-            Relacao(
-                origem="EUA",
-                destino="Rússia",
-                tipo="ataca",
-                evidencia="bombardeou Moscou ontem à noite",
-            ),
-            Relacao(
-                origem="EUA",
-                destino="Estados Unidos",
-                tipo="apoia",
-                evidencia="novas sanções contra a Rússia",
-            ),
-        ],
-    )
-
-
-def test_validacao_descarta_o_que_o_texto_nao_sustenta():
-    limpa, descartes = validar(extracao_do_modelo(), TRECHO)
-    assert len(limpa.entidades) == 3
-    assert [(r.origem, r.tipo) for r in limpa.relacoes] == [
-        ("EUA", "sanciona"),
-        ("União Europeia", "apoia"),
-    ]
-    assert (descartes.sem_entidade, descartes.sem_evidencia, descartes.reflexiva) == (1, 1, 1)
-
-
-def test_extrator_passa_os_tipos_permitidos_ao_prompt():
-    vistos = {}
-
-    def falso(variaveis):
-        vistos.update(variaveis)
-        return extracao_do_modelo()
-
-    extrator = ExtratorDeGrafo(falso, nome="modelo-x")
-    limpa, _ = extrator.extrair(titulo="Sanções", trecho=TRECHO)
-    assert "sanciona" in vistos["tipos_relacao"] and "pais" in vistos["tipos_entidade"]
-    assert extrator.nome == "modelo-x/grafo-1" and len(limpa.relacoes) == 2
 
 
 # ---------------------------------------------------------------- comunidades

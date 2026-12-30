@@ -103,10 +103,9 @@ cada afirmação com [n] → citações inexistentes removidas.
 | `rag/segmentacao.py` | `RecursiveCharacterTextSplitter` (800/120) com a posição de cada trecho conferida. |
 | `rag/base.py` | Base única (desde 04/12): a matéria vira fonte; trechos, tokens BM25 e vetores locais (e5-base, 768) incrementais. Ver `BACKEND.md`, "Inteligência". |
 | `rag/busca.py` | BM25 + cosseno (pgvector) fundidos por RRF (k = 60), rerank local e recuperação adaptativa; nas rotas `/news/*`, só notícias. |
-| `rag/recuperador.py` | `BaseRetriever` da LangChain: o RAG da Iris em qualquer cadeia ou agente. |
 | `rag/resposta.py` | Cadeia LCEL com fontes numeradas; sem contexto, não chama o modelo. |
-| `graphrag/esquema.py` | 8 tipos de entidade e 12 de relação (Pydantic). |
-| `graphrag/extracao.py` | `with_structured_output` + validação (entidade existe, evidência literal, sem laço). |
+| `graphrag/predicados.py` | Os tipos de relação, com simetria e polaridade numa tabela. |
+| `graphrag/extracao_temporal.py` | Extração de entidades e relações com data, pelo `ClienteLLM`, conferida depois do modelo (entidade existe, evidência literal, datas). |
 | `graphrag/normalizacao.py` | Resolução conservadora de nomes (acentos, caixa, apelidos como EUA/USA). |
 | `graphrag/comunidades.py` | Louvain com peso = nº de trechos; resumo só quando a comunidade muda. |
 | `graphrag/consulta.py` | Busca local (vizinhança com evidência) e global (resumos das comunidades). |

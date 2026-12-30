@@ -32,7 +32,6 @@ from database.models import (
     Source,
     SourceChunk,
 )
-from graphrag.armazenamento import retrato_da_fonte
 from graphrag.extracao_temporal import SAIDA_MAXIMA, EntidadeExtraida, ExtracaoTemporal
 from optimizer.monitor import MonitorEmMemoria
 from optimizer.precos import custo_para_orcamento
@@ -145,6 +144,18 @@ def estimar(
 
 
 # ------------------------------------------------------------------ gravação
+
+
+def retrato_da_fonte(fonte: Source) -> dict:
+    """Cópia dos dados da fonte que a relação guarda: ela continua legível se a fonte sair."""
+    return {
+        "doc_kind": fonte.kind,
+        "doc_title": fonte.title,
+        "doc_url": fonte.url,
+        "doc_publisher": fonte.publisher,
+        "doc_date": fonte.published_at,
+        "doc_date_precision": fonte.date_precision,
+    }
 
 
 def _entidade(sessao: Session, e: EntidadeExtraida) -> int:

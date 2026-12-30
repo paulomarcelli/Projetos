@@ -22,7 +22,6 @@ não gera mudança.
 
 from __future__ import annotations
 
-from collections import defaultdict
 from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
@@ -166,10 +165,3 @@ def recalcular(sessao: Session, pares: Iterable[tuple[int, int]]) -> int:
             total += 1
     sessao.flush()
     return total
-
-
-def todos_os_pares(sessao: Session) -> set[tuple[int, int]]:
-    pares: defaultdict = defaultdict(int)
-    for o, d in sessao.execute(select(GraphRelation.source_id, GraphRelation.target_id)):
-        pares[(min(o, d), max(o, d))] += 1
-    return set(pares)

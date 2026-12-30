@@ -260,18 +260,6 @@ def test_news_search_so_traz_noticias(corpus, make_settings, tmp_path):
         assert str(ids["pdf"]) not in {i["article_id"] for i in r.json()["itens"]}
 
 
-def test_recuperador_da_langchain(corpus, fabrica):
-    from rag.recuperador import RecuperadorHibrido
-
-    ids, emb = corpus
-    rec = RecuperadorHibrido(
-        fabrica_de_sessoes=fabrica, embeddings=emb, filtros=Filtros(tipos=["pdf"]), k=4
-    )
-    docs = rec.invoke("cessar-fogo no Sudão")
-    assert docs and {d.metadata["fonte_id"] for d in docs} == {str(ids["pdf"])}
-    assert docs[0].metadata["tipo"] == "pdf" and docs[0].metadata["pagina"] in (1, 2)
-
-
 def test_cli_indexar(fabrica, monkeypatch, capsys):
     from rag import indexar
 

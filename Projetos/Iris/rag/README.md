@@ -12,7 +12,6 @@ PDFs e notícias são fontes do mesmo índice. Detalhes, números da avaliação
 | `temas.py` | Temas por radicais em pt/en/es (sinal para filtros, não classificação fina). |
 | `modelos_locais.py` | Embeddings `intfloat/multilingual-e5-base` (768) e rerank `cross-encoder/mmarco-mMiniLMv2-L12-H384-v1`, locais, em CPU. |
 | `busca.py` | BM25 + vetores + RRF, filtros (período, país, região, tema, idioma, tipo, credibilidade), rerank, diversidade e recuperação adaptativa. |
-| `recuperador.py` | `BaseRetriever` da LangChain sobre a busca. |
 | `resposta.py` | Resposta citada às perguntas sobre notícias (sem contexto, não chama o modelo). |
 | `indexar.py` | `uv run python -m rag.indexar`: indexa o que estiver pendente ou for de outra versão do pipeline. |
 

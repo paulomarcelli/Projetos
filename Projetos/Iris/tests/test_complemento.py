@@ -8,12 +8,13 @@ import json
 import analise_v4
 import pytest
 from test_prospectiva_motor import CENARIOS, ESTRUTURA, motor, sdk_em_sequencia
-from test_prospectiva_validacao import dossie
+from test_prospectiva_validacao import cenarios_brutos, dossie, rel_bruta
 
 from optimizer.cache import CacheEmMemoria
 from optimizer.cache_semantico import CacheSemanticoEmMemoria
 from optimizer.monitor import MonitorEmMemoria
 from prospective_engine.complemento import interpretar, mensagens, responder
+from prospective_engine.esquema import AnaliseProspectiva
 from prospective_engine.frontend import para_resultado
 from prospective_engine.validacao import ErroDeAnalise
 from shared.llm.erros import LLMError
@@ -62,6 +63,74 @@ def test_prompt_traz_opcoes_atores_e_influencias_em_nomes(analise):
     assert dados["curinga"]["evento"]
     _, antigo = mensagens(analise, "O que o Brasil pode fazer?", "brasil")
     assert not any(c in antigo for c in ('"opcoes"', '"curinga"', '"influencias"', "null"))
+
+
+def test_prompt_traz_o_que_a_tela_mostra_com_as_evidencias_de_cada_afirmacao(make_settings):
+    """Quem pergunta pelo mapa, pela premissa-chave ou pelo prazo de um sinal está olhando para
+    eles. O modelo precisa vê-los, e com os ids já conferidos, para citar sem adivinhar."""
+    sdk = sdk_em_sequencia(ESTRUTURA, json.dumps(cenarios_brutos(relacoes=[rel_bruta()])))
+    bruto = motor(sdk, make_settings).gerar(dossie()).analise.model_dump(mode="json")
+    bruto["cenarios"][0]["premissa_chave"] = {"texto": "Pequim compra.", "se_cair": "Cai o A."}
+    bruto["leituras_teoricas"] = [
+        {"teoria": "realismo", "leitura": "Poder.", "deixa_de_fora": "Normas.", "cenario": "C"}
+    ]
+    bruto["precedentes"] = [
+        {
+            "caso": "Sanção anterior",
+            "ano": 2019,
+            "o_que_houve": bruto["conjuntura"][0],
+            "semelhancas": "Mesmo instrumento.",
+            "diferencas": "Outro parceiro.",
+        }
+    ]
+    analise = AnaliseProspectiva.model_validate(bruto)
+    ids = {e["id"] for e in para_resultado(analise)["evidencias"]}
+    _, usuario = mensagens(analise, "Por que a relação com a China muda no C?", "cenario")
+    dados = json.loads(usuario.split("<analise>\n")[1].split("\n</analise>")[0])
+
+    (rel,) = dados["relacoes"]
+    assert rel["entre"] == "Brasil e China" and rel["tipo"] == "conflito" and rel["mecanismo"]
+    assert rel["cenarios"]["C"] == "transformada em competicao: Vira disputa."
+    a = dados["cenarios"][0]
+    assert a["premissa_chave"] == {"texto": "Pequim compra.", "se_cair": "Cai o A."}
+    assert a["linha_do_tempo"][0].startswith("20") and a["forcas"]
+    citadas = [rel["hoje"], dados["conjuntura"][0], a["a_favor"][0], a["contra"][0]]
+    citadas.append(dados["precedentes"][0]["o_que_houve"])
+    for afirmacao in citadas:
+        assert afirmacao["texto"] and set(afirmacao["evidencias"]) <= ids
+    assert dados["leituras_teoricas"][0]["deixa_de_fora"] == "Normas."
+    sinal = dados["sinais"][0]
+    assert (
+        sinal["quando"] and sinal["onde_acompanhar"] and (sinal["favorece"] or sinal["enfraquece"])
+    )
+    assert dados["confianca"]["nivel"] and dados["confianca"]["justificativa"]
+
+
+def test_tipo_com_acento_ou_maiuscula_vale(ids):
+    saida, descartes = interpretar(
+        _resposta(
+            {"texto": "O comércio encolhe.", "tipo": "Inferência"},
+            {"texto": "Pode haver retaliação.", "tipo": "hipótese"},
+            {"texto": "A análise não cobre a carne.", "tipo": "limitação"},
+        ),
+        ids,
+    )
+    assert [a["tipo"] for a in saida] == ["inferencia", "hipotese", "limitacao"] and not descartes
+
+
+@pytest.mark.parametrize(
+    ("escrito", "lido"),
+    [
+        ("O G4 pede cadeiras (e-t3-1).", "O G4 pede cadeiras."),
+        ("A Índia apoia [e-t3-1, e-g4-12] a proposta.", "A Índia apoia a proposta."),
+        ("Segundo a evidência e-t3-1, o veto fica.", "Segundo a evidência, o veto fica."),
+        ("Conforme e-t3-1 e e-t4-2, o veto fica.", "Conforme a fonte, o veto fica."),
+        ("O tratado e-commerce segue parado.", "O tratado e-commerce segue parado."),
+    ],
+)
+def test_codigo_da_evidencia_nao_chega_a_quem_le(ids, escrito, lido):
+    (afirmacao,), _ = interpretar(_resposta({"texto": escrito, "tipo": "inferencia"}), ids)
+    assert afirmacao["texto"] == lido
 
 
 def test_interpretar_aceita_ids_validos_e_descarta_o_resto(ids):

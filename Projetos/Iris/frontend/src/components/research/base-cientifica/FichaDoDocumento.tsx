@@ -24,12 +24,9 @@ const CAMPOS: [keyof DocumentoDetalhe, string][] = [
   ["doi", "DOI"],
   ["source_url", "endereço"],
 ];
-/** De onde um dado pode ter vindo, na ordem em que aparece. `xmp`, `pdf_info` e `pdf_catalog` são o próprio arquivo. */
-const ORIGENS: [string[], string][] = [
-  [["user"], "Informado no envio"],
-  [["xmp", "pdf_info", "pdf_catalog"], "Lido no arquivo"],
-  [["heuristic"], "Deduzido do texto"],
-];
+/** De onde um dado pode ter vindo, na ordem em que aparece. Os outros códigos (`xmp`, `pdf_info`, `epub`, `html`…) são o próprio arquivo. */
+const ORIGENS = ["Informado no envio", "Lido no arquivo", "Deduzido do texto"] as const;
+const origem = (codigo: string | undefined) => codigo && (codigo === "user" ? ORIGENS[0] : codigo === "heuristic" ? ORIGENS[2] : ORIGENS[1]);
 
 /** O que o próprio PDF traz escrito dentro dele ("/Title", "/Author"…). */
 const DENTRO_DO_PDF: Record<string, string> = {
@@ -51,7 +48,7 @@ export function origemDosDados(d: DocumentoDetalhe): string[] {
   const fontes = d.metadata_sources ?? {};
   const com = (f: (c: keyof DocumentoDetalhe) => boolean) => CAMPOS.filter(([c]) => f(c)).map(([, nome]) => nome);
   return [
-    ...ORIGENS.map(([codigos, texto]) => [texto, com((c) => !vazio(d[c]) && codigos.includes(fontes[c]))] as const),
+    ...ORIGENS.map((texto) => [texto, com((c) => !vazio(d[c]) && origem(fontes[c]) === texto)] as const),
     ["Não identificado", com((c) => vazio(d[c]))] as const,
   ]
     .filter(([, nomes]) => nomes.length)

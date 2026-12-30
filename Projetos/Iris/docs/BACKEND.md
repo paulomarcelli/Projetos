@@ -688,7 +688,17 @@ Conservadora: **não resume, não traduz, não corrige e não interpreta**. Faz 
 | `institution`, `source_url` | só usuário |
 | `language` | usuário → XMP `dc:language` → catálogo `/Lang` → contagem de palavras funcionais pt/en/es, com mínimo de 40 palavras e vantagem de 3× sobre o segundo idioma; senão `null` |
 
-`metadata_sources` registra a fonte de cada campo preenchido (`user`, `xmp`, `pdf_info`, `pdf_catalog`, `heuristic`).
+A tabela acima vale para PDF. Os outros formatos usam o que trazem escrito (`acervo/metadados.py`), sempre depois do que a pessoa informou:
+
+| Formato | De onde saem os dados |
+|---|---|
+| EPUB | OPF: `dc:title`, `dc:creator`, `dc:language`, `dc:publisher` e DOI em `dc:identifier`. `dc:date` **não** é usada: costuma ser a data do arquivo digital. |
+| HTML | `citation_*` → `og:title` / `article:*` → `dc.*` → `<title>` → primeiro `<h1>`; idioma do `<html lang>`. Endereço no lugar do nome do autor é ignorado. |
+| MD | cabeçalho `---` (`title`, `author`, `lang`) → `# Título` na primeira linha |
+| TXT | cabeçalho do Project Gutenberg (`Title`, `Author`) → primeira linha, só quando tem cara de título (curta, sem ponto no fim, com linha em branco e texto depois); a origem é `heuristic` |
+| SRT, VTT | só o que a pessoa informar |
+
+`metadata_sources` registra a fonte de cada campo preenchido (`user`, `xmp`, `pdf_info`, `pdf_catalog`, `epub`, `html`, `md`, `txt`, `heuristic`).
 
 ## Testes e qualidade
 

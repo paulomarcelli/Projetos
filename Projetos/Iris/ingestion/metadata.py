@@ -87,7 +87,7 @@ PRISM = (
 # ---------------------------------------------------------------- normalização de campos
 
 
-def _texto(valor: Any, limite: int = MAX_VALOR_PDF) -> str | None:
+def texto_util(valor: Any, limite: int = MAX_VALOR_PDF) -> str | None:
     if valor is None:
         return None
     try:
@@ -116,7 +116,7 @@ def normalizar_idioma(valor: str | None) -> str | None:
 
 
 def titulo_util(valor: str | None) -> str | None:
-    titulo = _texto(valor)
+    titulo = texto_util(valor)
     if not titulo or len(titulo) < 3 or titulo.lower() in _TITULOS_GENERICOS:
         return None
     if any(p.search(titulo) for p in _TITULO_LIXO):
@@ -124,16 +124,16 @@ def titulo_util(valor: str | None) -> str | None:
     return titulo
 
 
-def _autores(nomes: Iterable[Any]) -> list[str] | None:
+def autores_uteis(nomes: Iterable[Any]) -> list[str] | None:
     vistos: list[str] = []
     for nome in nomes:
-        limpo = _texto(nome, 300)
+        limpo = texto_util(nome, 300)
         if limpo and limpo.lower() not in _AUTORES_GENERICOS and limpo not in vistos:
             vistos.append(limpo)
     return vistos or None
 
 
-def _ano(valor: Any) -> int | None:
+def ano_util(valor: Any) -> int | None:
     achado = re.match(r"^\s*(\d{4})", str(valor)) if valor is not None else None
     if not achado:
         return None
@@ -160,8 +160,8 @@ def _info(leitor: PdfReader) -> dict[str, str]:
             continue
         if isinstance(valor, bytes):
             continue
-        texto = _texto(valor)
-        nome = _texto(chave, 100)
+        texto = texto_util(valor)
+        nome = texto_util(chave, 100)
         if texto and nome:
             saida[nome] = texto
     return saida
@@ -212,15 +212,17 @@ def ler_embutidos(leitor: PdfReader) -> tuple[dict[str, tuple[Any, str]], dict[s
     if xmp is not None:
         try:
             guardar("title", titulo_util(_primeiro(xmp.dc_title)), "xmp")
-            guardar("authors", _autores(xmp.dc_creator or []), "xmp")
-            guardar("publisher", _texto(_primeiro(xmp.dc_publisher)), "xmp")
-            guardar("language", normalizar_idioma(_texto(_primeiro(xmp.dc_language), 35)), "xmp")
+            guardar("authors", autores_uteis(xmp.dc_creator or []), "xmp")
+            guardar("publisher", texto_util(_primeiro(xmp.dc_publisher)), "xmp")
+            guardar(
+                "language", normalizar_idioma(texto_util(_primeiro(xmp.dc_language), 35)), "xmp"
+            )
             guardar("doi", normalizar_doi(_prism(xmp, "doi")), "xmp")
-            guardar("doi", normalizar_doi(_texto(_primeiro(xmp.dc_identifier))), "xmp")
-            guardar("journal", _texto(_prism(xmp, "publicationName")), "xmp")
+            guardar("doi", normalizar_doi(texto_util(_primeiro(xmp.dc_identifier))), "xmp")
+            guardar("journal", texto_util(_prism(xmp, "publicationName")), "xmp")
             guardar(
                 "publication_year",
-                _ano(_prism(xmp, "publicationDate") or _prism(xmp, "coverDate")),
+                ano_util(_prism(xmp, "publicationDate") or _prism(xmp, "coverDate")),
                 "xmp",
             )
         except Exception as erro:  # XMP malformado não deve derrubar o processamento
@@ -228,14 +230,14 @@ def ler_embutidos(leitor: PdfReader) -> tuple[dict[str, tuple[Any, str]], dict[s
 
     guardar("title", titulo_util(info.get("/Title")), "pdf_info")
     if "/Author" in info:
-        guardar("authors", _autores(info["/Author"].split(";")), "pdf_info")
+        guardar("authors", autores_uteis(info["/Author"].split(";")), "pdf_info")
     guardar("doi", normalizar_doi(info.get("/doi") or info.get("/DOI")), "pdf_info")
 
     try:
         idioma_catalogo = leitor.trailer["/Root"].get("/Lang")
     except Exception:
         idioma_catalogo = None
-    guardar("language", normalizar_idioma(_texto(idioma_catalogo, 35)), "pdf_catalog")
+    guardar("language", normalizar_idioma(texto_util(idioma_catalogo, 35)), "pdf_catalog")
     return achados, info
 
 

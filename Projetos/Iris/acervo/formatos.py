@@ -98,12 +98,12 @@ def _em_partes(texto: str) -> list[str]:
     return partes
 
 
-_INICIO_GUTENBERG = re.compile(r"^\*{3} ?START OF (THE|THIS) PROJECT GUTENBERG.*$", re.M | re.I)
+INICIO_GUTENBERG = re.compile(r"^\*{3} ?START OF (THE|THIS) PROJECT GUTENBERG.*$", re.M | re.I)
 _FIM_GUTENBERG = re.compile(r"^\*{3} ?END OF (THE|THIS) PROJECT GUTENBERG.*$", re.M | re.I)
 
 
 def _sem_gutenberg(texto: str) -> str:
-    inicio = _INICIO_GUTENBERG.search(texto)
+    inicio = INICIO_GUTENBERG.search(texto)
     if inicio:
         texto = texto[inicio.end() :]
     fim = _FIM_GUTENBERG.search(texto)
@@ -187,13 +187,18 @@ def _ler_limitado(z: zipfile.ZipFile, nome: str, limite: int) -> bytes:
     return dados
 
 
+def opf_do_epub(z: zipfile.ZipFile) -> tuple[ElementTree.Element, str]:
+    """O OPF (dados e ordem dos capítulos) e a pasta dele dentro do zip."""
+    container = ElementTree.fromstring(_ler_limitado(z, "META-INF/container.xml", 1024 * 1024))
+    raiz = next(e for e in container.iter() if e.tag.endswith("rootfile"))
+    caminho = raiz.attrib["full-path"]
+    opf = ElementTree.fromstring(_ler_limitado(z, caminho, 5 * 1024 * 1024))
+    return opf, posixpath.dirname(caminho)
+
+
 def _epub(caminho: Path) -> Partes:
     with zipfile.ZipFile(caminho) as z:
-        container = ElementTree.fromstring(_ler_limitado(z, "META-INF/container.xml", 1024 * 1024))
-        raiz = next(e for e in container.iter() if e.tag.endswith("rootfile"))
-        opf_caminho = raiz.attrib["full-path"]
-        opf = ElementTree.fromstring(_ler_limitado(z, opf_caminho, 5 * 1024 * 1024))
-        base = posixpath.dirname(opf_caminho)
+        opf, base = opf_do_epub(z)
         itens = {
             e.attrib["id"]: e.attrib["href"]
             for e in opf.iter()

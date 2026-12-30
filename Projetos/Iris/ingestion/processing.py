@@ -78,6 +78,7 @@ def _ler_outro_formato(caminho, mime: str) -> tuple[list[PaginaExtraida], dict, 
     """EPUB, HTML, TXT, MD, SRT, VTT (acervo.formatos): o texto vira "páginas" de até ~20 mil
     caracteres, numeradas a partir de 1 (posição estável para os trechos da busca)."""
     from acervo.formatos import ler
+    from acervo.metadados import embutidos
 
     formato = FORMATO_DO_MIME.get(mime)
     if formato is None:
@@ -94,7 +95,7 @@ def _ler_outro_formato(caminho, mime: str) -> tuple[list[PaginaExtraida], dict, 
         PaginaExtraida(numero=i, texto=t, texto_bruto=t, status=PageStatus.OK)
         for i, t in enumerate(partes, start=1)
     ]
-    return paginas, {}, None, f"acervo.formatos {formato}"
+    return paginas, embutidos(caminho, formato), None, f"acervo.formatos {formato}"
 
 
 def _extrair_e_gravar(sessao: Session, documento: Document, armazenamento: Armazenamento) -> None:

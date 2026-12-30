@@ -11,6 +11,7 @@ from pdfs import gerar_pdf
 from acervo import formatos
 from acervo.formatos import ArquivoGrandeDemais, FormatoNaoSuportado, ler
 from acervo.manifesto import ItemDoManifesto, ler_manifesto
+from acervo.metadados import embutidos
 
 
 def test_txt_e_md_com_cabecalho_do_gutenberg_removido(tmp_path):
@@ -127,6 +128,130 @@ def test_epub_capitulo_repetido_na_espinha_entra_uma_vez(tmp_path):
     p = tmp_path / "rep.epub"
     _epub_com(p, {"a": b"<p>Um.</p>"}, ["a"] * 4000)
     assert [t for _, t in ler(p)] == ["Um."]
+
+
+def _dados(tmp_path, nome: str, conteudo: str):
+    p = tmp_path / nome
+    p.write_text(conteudo, "utf-8")
+    return embutidos(p)
+
+
+def test_dados_do_epub_saem_do_opf(tmp_path):
+    p = tmp_path / "livro.epub"
+    with zipfile.ZipFile(p, "w") as z:
+        z.writestr(
+            "META-INF/container.xml",
+            '<container><rootfiles><rootfile full-path="c.opf"/></rootfiles></container>',
+        )
+        z.writestr(
+            "c.opf",
+            '<package xmlns="http://www.idpf.org/2007/opf" '
+            'xmlns:dc="http://purl.org/dc/elements/1.1/"><metadata>'
+            "<dc:title>À paz perpétua</dc:title><dc:creator>Immanuel Kant</dc:creator>"
+            "<dc:creator>Outra Pessoa</dc:creator><dc:language>pt_BR</dc:language>"
+            "<dc:publisher>Editora Exemplo</dc:publisher><dc:date>2006-05-01</dc:date>"
+            "<dc:identifier>urn:isbn:123</dc:identifier></metadata><manifest/><spine/></package>",
+        )
+    # a data do EPUB costuma ser a do arquivo digital, e não a da obra: fica de fora
+    assert embutidos(p) == {
+        "title": ("À paz perpétua", "epub"),
+        "authors": (["Immanuel Kant", "Outra Pessoa"], "epub"),
+        "language": ("pt-BR", "epub"),
+        "publisher": ("Editora Exemplo", "epub"),
+    }
+
+
+def test_epub_sem_dados_nao_inventa(tmp_path):
+    p = tmp_path / "vazio.epub"
+    _epub_com(p, {"a": b"<p>Um.</p>"}, ["a"])
+    assert embutidos(p) == {}
+
+
+def test_dados_do_html_saem_das_marcas_da_pagina(tmp_path):
+    artigo = _dados(
+        tmp_path,
+        "artigo.html",
+        '<html lang="en"><head><title>Trade wars | Journal Site</title>'
+        '<meta name="citation_title" content="Trade wars &amp; tariffs">'
+        '<meta name="citation_author" content="Ana Silva">'
+        '<meta name="citation_author" content="B. Lee">'
+        '<meta name="citation_publication_date" content="2019/03/01">'
+        '<meta name="citation_journal_title" content="Journal of Trade">'
+        '<meta name="citation_doi" content="10.1234/abc.5"></head><body><p>x</p></body></html>',
+    )
+    assert artigo == {
+        "title": ("Trade wars & tariffs", "html"),
+        "authors": (["Ana Silva", "B. Lee"], "html"),
+        "publication_year": (2019, "html"),
+        "journal": ("Journal of Trade", "html"),
+        "doi": ("10.1234/abc.5", "html"),
+        "language": ("en", "html"),
+    }
+    # página comum: o título de compartilhamento vem sem o nome do site; endereço não é autor
+    pagina = _dados(
+        tmp_path,
+        "pagina.html",
+        '<html lang="pt-BR"><head><meta property="og:title" content="Discurso na ONU">'
+        "<title>Discurso na ONU - Portal</title>"
+        '<meta property="article:author" content="https://exemplo.org/ana">'
+        '<meta property="article:published_time" content="2025-09-23T10:00:00Z"></head></html>',
+    )
+    assert pagina == {
+        "title": ("Discurso na ONU", "html"),
+        "publication_year": (2025, "html"),
+        "language": ("pt-BR", "html"),
+    }
+    # sem título útil na cabeça, vale o título do texto
+    so_h1 = "<title>x</title><body><h1>Carta <b>aberta</b></h1><p>a</p><h1>Outro</h1></body>"
+    assert _dados(tmp_path, "h1.html", so_h1) == {"title": ("Carta aberta", "html")}
+
+
+def test_titulo_do_markdown_e_do_texto(tmp_path):
+    assert _dados(tmp_path, "a.md", "# Nota sobre o clima\n\nTexto.") == {
+        "title": ("Nota sobre o clima", "md")
+    }
+    cabeca = (
+        '---\ntitle: "Plano 2030"\nauthor: Ministério\nlang: pt\n---\n\n# Outro título\n\nTexto.'
+    )
+    assert _dados(tmp_path, "b.md", cabeca) == {
+        "title": ("Plano 2030", "md"),
+        "authors": (["Ministério"], "md"),
+        "language": ("pt", "md"),
+    }
+    # TXT não tem campo de título: a primeira linha com cara de título vale, e a origem diz isso
+    assert _dados(tmp_path, "c.txt", "\ufeffPequim mantém a meta\r\n\r\nO governo manteve.") == {
+        "title": ("Pequim mantém a meta", "heuristic")
+    }
+    gutenberg = (
+        "Title: Perpetual Peace\nAuthor: Immanuel Kant\n\n"
+        "*** START OF THE PROJECT GUTENBERG EBOOK PERPETUAL PEACE ***\n\nPREFACE\n\nTexto.\n"
+    )
+    assert _dados(tmp_path, "d.txt", gutenberg) == {
+        "title": ("Perpetual Peace", "txt"),
+        "authors": (["Immanuel Kant"], "txt"),
+    }
+
+
+@pytest.mark.parametrize(
+    "texto",
+    [
+        "O governo manteve a meta.\n\nOutro parágrafo.",  # frase, e não título
+        "Prezados senhores,\n\nEscrevo para pedir.",
+        "Primeira linha de um parágrafo\nque continua aqui.\n\nFim.",
+        "só uma linha",
+        "* * *\n\nTexto.",
+        "x" * 200 + "\n\nTexto.",
+    ],
+)
+def test_primeira_linha_que_nao_e_titulo_fica_de_fora(tmp_path, texto):
+    assert _dados(tmp_path, "x.txt", texto) == {}
+
+
+def test_transcricao_e_arquivo_quebrado_nao_tem_dados(tmp_path):
+    assert _dados(tmp_path, "a.vtt", "WEBVTT\n\n00:00.000 --> 00:02.000\nOlá.") == {}
+    quebrado = tmp_path / "ruim.epub"
+    quebrado.write_bytes(b"PK\x03\x04 quebrado")
+    assert embutidos(quebrado) == {}  # quem recusa o arquivo é a leitura do texto
 
 
 def test_pdf_por_pagina(tmp_path):

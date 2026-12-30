@@ -259,6 +259,8 @@ describe("a ficha e a remoção", () => {
       "Deduzido do texto: idioma.",
       "Não identificado: periódico, editora, instituição, DOI e endereço.",
     ]);
+    // EPUB, HTML, MD e TXT: a origem é o formato, e o dado também saiu do arquivo
+    expect(origemDosDados(detalhe({ metadata_sources: { title: "epub", authors: "html", language: "md" } }))).toContain("Lido no arquivo: título, autoria e idioma.");
   });
 
   it("avisos da extração em palavras", () => {

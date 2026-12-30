@@ -90,22 +90,29 @@ def enviar(c, nome, dados, tipo, headers=ANA, **campos):
 
 
 @pytest.mark.parametrize(
-    ("nome", "dados", "tipo", "mime"),
+    ("nome", "dados", "tipo", "mime", "titulo"),
     [
-        ("discurso.txt", TEXTO.encode(), "text/plain", "text/plain"),
-        ("discurso.md", ("# Discurso\n\n" + TEXTO).encode(), "text/markdown", "text/markdown"),
-        ("discurso.html", HTML.encode(), "text/html", "text/html"),
+        ("discurso.txt", TEXTO.encode(), "text/plain", "text/plain", None),
+        (
+            "discurso.md",
+            ("# Discurso de Wilson\n\n" + TEXTO).encode(),
+            "text/markdown",
+            "text/markdown",
+            ("Discurso de Wilson", "md"),
+        ),
+        ("discurso.html", HTML.encode(), "text/html", "text/html", ("Discurso", "html")),
         # navegadores mandam tipos variados para legendas: o formato vem da extensão
         (
             "fala.srt",
             f"1\n00:00:01,000 --> 00:00:04,000\n{TEXTO}\n".encode(),
             "application/octet-stream",
             "application/x-subrip",
+            None,
         ),
     ],
 )
 def test_envio_de_outros_formatos_vira_documento_com_paginas(
-    cliente, fabrica, nome, dados, tipo, mime
+    cliente, fabrica, nome, dados, tipo, mime, titulo
 ):
     r = enviar(cliente, nome, dados, tipo, item_type="discurso", event_date="1918-01-08")
     assert r.status_code == 201, r.text
@@ -119,7 +126,16 @@ def test_envio_de_outros_formatos_vira_documento_com_paginas(
         texto = "\n".join(p.text for p in doc.pages)
         assert "Liga das Nações" in texto
         assert "alert(1)" not in texto and "00:00:01" not in texto
-        assert s.get(Source, doc.id) is not None  # entrou na base (busca)
+        # o título escrito no arquivo é o que a análise cita; sem ele, o nome do arquivo
+        assert (doc.title, doc.metadata_sources.get("title")) == (titulo or (None, None))
+        assert s.get(Source, doc.id).title == (doc.title or nome)
+
+
+def test_titulo_informado_no_envio_vale_mais_que_o_do_arquivo(cliente):
+    corpo = enviar(
+        cliente, "a.md", f"# Do arquivo\n\n{TEXTO}".encode(), "text/markdown", title="Do envio"
+    ).json()
+    assert corpo["title"] == "Do envio" and corpo["metadata_sources"]["title"] == "user"
 
 
 def test_texto_binario_com_extensao_txt_e_recusado(cliente):

@@ -79,6 +79,8 @@ describe("atores escritos na pergunta", () => {
     expect(deduzirAtores("A reunião de cúpula irá discutir a granada, segundo Maurício")).toEqual([]);
     expect(deduzirAtores("Os países de língua portuguesa e o texto em inglês sobre a zona franca")).toEqual([]);
     expect(deduzirAtores("O indianismo e o perueiro")).toEqual([]);
+    expect(deduzirAtores("Tocar o sino, ser franco")).toEqual([]);
+    expect(deduzirAtores("A Organização dos Estados Americanos")).toEqual(["OEA"]);
   });
 });
 

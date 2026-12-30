@@ -53,11 +53,14 @@ async function chamar(caminho: string, corpo?: unknown): Promise<ResultadoAuth> 
   }
 }
 
+/** Quem abre a plataforma espera por esta resposta (app/PortaDeEntrada.tsx): passado o limite, vale como sem resposta. */
+const ESPERA_MAXIMA = 8_000;
+
 /** A situação do login no servidor (`GET /auth/eu`); `null` se o servidor não respondeu. */
 export async function situacao(): Promise<Situacao | null> {
   if (PREVIA) return null; // a prévia não tem servidor: sem pedido, sem 404 no console
   try {
-    const r = await fetch(`${API_BASE}/auth/eu`, { credentials: "same-origin", headers: { Accept: "application/json" } });
+    const r = await fetch(`${API_BASE}/auth/eu`, { credentials: "same-origin", headers: { Accept: "application/json" }, signal: AbortSignal.timeout(ESPERA_MAXIMA) });
     if (!r.ok) return null;
     const d = (await r.json()) as { usuario: Conta | null; login_exigido: boolean; google: boolean; email_envio: boolean };
     return { usuario: d.usuario, loginExigido: d.login_exigido, google: d.google, emailEnvio: d.email_envio };

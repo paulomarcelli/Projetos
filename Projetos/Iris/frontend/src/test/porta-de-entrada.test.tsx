@@ -108,6 +108,18 @@ describe("porta da plataforma", () => {
     expect(await screen.findByText("A plataforma")).toBeInTheDocument();
   });
 
+  it("servidor que aceita o pedido e nunca responde: a espera tem limite", async () => {
+    vi.spyOn(AbortSignal, "timeout").mockImplementation(() => {
+      const c = new AbortController();
+      setTimeout(() => c.abort(), 5);
+      return c.signal;
+    });
+    vi.stubGlobal("fetch", vi.fn((_: string, init: RequestInit) => new Promise((_, falhar) => init.signal?.addEventListener("abort", () => falhar(new DOMException("", "TimeoutError"))))));
+    abrir("/app");
+    expect(await screen.findByText("A plataforma")).toBeInTheDocument();
+    vi.restoreAllMocks();
+  });
+
   it("com sessão, abre na hora, sem esperar a conferência", async () => {
     document.cookie = "iris_csrf=abc";
     sessao = ANA;

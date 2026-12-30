@@ -2,13 +2,14 @@
 
 Plataforma de inteligência artificial para **prospectiva geopolítica e Relações Internacionais**: investigar questões internacionais, consultar evidências científicas, analisar atores e relações causais e construir cenários futuros fundamentados em fontes.
 
-> **Fase 3 (04/12/2026): notícias em tempo real com RAG híbrido e GraphRAG.** Ver [`NOTICIAS.md`](NOTICIAS.md).
-
-> **Inteligência, Fases 1 e 2 (04/12/2026): base documental única (PDFs e notícias), DeepSeek como provedor, IRIS Optimizer e busca híbrida com BM25, vetores locais e rerank.** Ver [Inteligência](#inteligência-base-única-provedores-e-rag-híbrido-04122026).
-
-> **Histórico: Fase 2 (ingestão de documentos científicos) + interface.** A API recebe PDFs, valida, guarda, extrai o texto página por página e registra os metadados bibliográficos com a origem de cada um. Desde então entraram busca, RAG e grafo (acima). Ainda **não** há agentes nem geração de cenários.
-
-> **Login (Fase 6).** Há contas (e-mail e senha, Google) e sessão por cookie; com `IRIS_EXIGIR_LOGIN=true`, só `/health`, `/auth`, `/docs` e o frontend respondem sem sessão. Sem essa variável (desenvolvimento), a API segue aberta para quem a alcança. Veja [Login](#login-fase-6-07122026) e [Hospedagem](HOSPEDAGEM.md).
+> **O que está pronto (30/12/2026):** ingestão de documentos, base única com busca híbrida, grafo temporal, motor
+> prospectivo (três cenários com fontes), conversa, orçamento de IA e login. As seções abaixo seguem a ordem em que
+> cada parte foi feita. Notícias: [`NOTICIAS.md`](NOTICIAS.md). Fontes oficiais: [`FONTES.md`](FONTES.md). O método:
+> [`PROSPECTIVA.md`](PROSPECTIVA.md).
+>
+> **Sem `IRIS_EXIGIR_LOGIN=true` a API fica aberta** para quem a alcança: é o modo de desenvolvimento. Com ela, só
+> `/health`, `/auth` e o frontend respondem sem sessão. Veja [Login](#login-fase-6-07122026) e
+> [Hospedagem](HOSPEDAGEM.md).
 
 ## Escopo
 
@@ -41,53 +42,58 @@ Implementado:
 ## Arquitetura
 
 ```text
-IRIS/
-├── frontend/                    → interface completa (React 19, Vite, TypeScript, Tailwind 4); ver frontend/README.md
+Iris/
+├── frontend/                    → interface (React 19, Vite, TypeScript, Tailwind 4); ver frontend/README.md
 │   └── src/
-│       ├── components/          → layout, analysis, relations, timeline, news, common (+ research, landing, autenticacao)
-│       ├── pages/               → Research, Analysis, DailyIntelligence, Relations, Scenarios (+ Landing, Autenticacao…)
-│       ├── services/ hooks/ types/ utils/ styles/
-│       └── app/ config/ store/ previa/ dev/ test/
+│       ├── pages/ components/   → telas e componentes
+│       ├── services/ store/ hooks/ types/ → conversa com a API, estado e contratos
+│       └── app/ config/ lib/ styles/ utils/ assets/ previa/ dev/ test/
 ├── backend/                     → API e coordenação dos módulos (FastAPI)
-│   ├── main.py                  → create_app(): rotas, limite de upload, tratadores de erro
+│   ├── main.py                  → create_app(): rotas, middlewares, tratadores de erro
+│   ├── seguranca.py             → cabeçalhos de segurança e IP atrás do proxy
+│   ├── titular.py retencao.py   → direitos do titular (LGPD) e prazo dos IPs
+│   ├── frontend_estatico.py     → serve o build do frontend no mesmo domínio
+│   ├── auth/                    → sessões, CSRF, conferência de origem, limite de tentativas, Google
 │   └── api/
 │       ├── routes_health.py     → /health e /health/ready
-│       ├── routes_documents.py  → /documents (upload, listagem, detalhe, páginas, remoção; indexa em 2º plano)
+│       ├── routes_auth.py       → /auth: conta, sessão, Google, meus dados, apagar conta
+│       ├── routes_documents.py  → /documents (upload, lista, detalhe, páginas, aprovação, remoção)
 │       ├── routes_busca.py      → /search: busca híbrida na base única, com filtros
-│       └── upload_limit.py      → middleware ASGI: 413 antes de ler corpos grandes demais
-├── ingestion/                   → coleta e preparação de dados (PDFs científicos)
-│   ├── validation.py            → nome, tipo, assinatura, tamanho, estrutura do PDF
+│       ├── routes_prospectiva.py → /prospective/analyses: as análises
+│       ├── routes_conversa.py   → /conversation/ask e /optimizer (Monitor e orçamento do dia)
+│       ├── routes_grafo.py      → /graph: relações entre países, linha do tempo, mudanças, entidades
+│       ├── routes_news.py       → /news: busca sob demanda e a coleta opcional
+│       ├── routes_fontes.py     → /fontes: chancelarias, organismos, dados e centros de análise
+│       └── upload_limit.py      → middleware: 413 antes de ler corpos grandes demais, em toda rota
+├── ingestion/                   → documentos (PDF, EPUB, HTML, TXT, MD, SRT, VTT)
+│   ├── validation.py            → nome, tipo, assinatura, tamanho, estrutura
 │   ├── storage.py               → disco: temporário → definitivo, lixeira reversível
-│   ├── extraction.py            → texto por página (pypdf, sem OCR)
+│   ├── extraction.py            → texto por página ou parte (PDF pelo pypdf, sem OCR)
 │   ├── normalization.py         → normalização conservadora (versão "1")
 │   ├── metadata.py              → metadados embutidos, idioma, combinação com o usuário
 │   ├── processing.py            → pending → processing → completed | failed (só recebe o ID)
-│   ├── service.py               → casos de uso (upload, listar, obter, páginas, remover)
+│   ├── service.py               → casos de uso (enviar, listar, obter, páginas, aprovar, remover)
 │   ├── schemas.py               → entrada e saída da API (sem caminhos internos)
 │   └── errors.py                → códigos de erro e mensagens públicas fixas
-├── database/                    → persistência e armazenamento
-│   ├── base.py                  → Base do SQLAlchemy + convenção de nomes
-│   ├── models.py                → Document, DocumentPage, estados e transições
-│   ├── session.py               → engine, sessão por requisição, checagens do banco
-│   └── migrations/versions/     → 0001 pgvector, 0002 documentos, 0003 notícias/grafo, 0004 base única
+├── acervo/                      → importação em lote, com retomada e teto de custo; ver ACERVO.md
+├── database/                    → modelos, sessão e migrações (0001 a 0011)
 ├── shared/                      → componentes e estruturas compartilhadas
 │   ├── config.py                → Settings (pydantic-settings) e validação
-│   ├── llm/                     → provedores (DeepSeek, OpenAI), erros, estimativa de tokens, LangChain
+│   ├── llm/                     → provedores, erros, estimativa de tokens, LangChain
 │   ├── esquemas/                → Fonte, Trecho, Evidência, Entidade, RelacaoTemporal, Cenario, RelacaoEntrePaises
 │   └── geografia/               → países ISO alfa-3, nomes pt/en/es, regiões do mapa
-├── optimizer/                   → IRIS Optimizer: cache versionado, TokenGuard, Monitor, preços
-├── rag/                         → base única (PDF + notícia), BM25, vetores locais, rerank, busca e resposta
-├── graphrag/                    → grafo de entidades e relações com evidência, comunidades (Fase 3)
-├── prospective_engine/          → motor de inteligência prospectiva (próximas fases; contratos em shared/esquemas)
-├── daily_intelligence/          → notícias em tempo real: GDELT + RSS, deduplicação, worker (Fase 3)
+├── optimizer/                   → cache versionado, TokenGuard, orçamento diário, Monitor, preços
+├── rag/                         → base única, assunto da pergunta, BM25, vetores locais, rerank e resposta
+├── graphrag/                    → grafo temporal de atores e relações com evidência, ritmo e comunidades
+├── prospective_engine/          → dossiê, cenários, conferência, conversa e avaliação
+├── fontes_oficiais/             → catálogo e leitores das fontes de RI; ver FONTES.md
+├── daily_intelligence/          → notícias: busca sob demanda, e coletor opcional (GDELT e RSS)
+├── scripts/                     → avaliações da busca, dos vetores e do acervo; gerador da tabela de países
 ├── tests/                       → unitários, API sem banco e integração com PostgreSQL real
 ├── docs/                        → documentação técnica e metodológica
-├── infra/                       → Docker, deploy e infraestrutura (hoje só o README)
-└── .env.example · .gitignore · pyproject.toml · docker-compose.yml · alembic.ini · uv.lock · README.md
+├── infra/                       → iniciar.sh (migrações + API); ver HOSPEDAGEM.md
+└── Dockerfile · docker-compose.yml · render.yaml · .env.example · pyproject.toml · uv.lock · alembic.ini · README.md
 ```
-
-As pastas marcadas como "ainda não implementado" têm só um `README.md` (e um `__init__.py` vazio): reservam o lugar
-do módulo, sem código simulado.
 
 ### Fluxo do upload
 
@@ -576,8 +582,8 @@ As pastas são criadas com permissão só do dono (`0700`). Faça backup de `STO
 
 ```bash
 docker compose up -d --wait       # sobe o PostgreSQL + pgvector
-uv run alembic upgrade head       # 0001 (pgvector) e 0002 (documentos)
-uv run alembic current            # deve mostrar: 0002 (head)
+uv run alembic upgrade head       # aplica todas as migrações
+uv run alembic current            # deve mostrar: 0011 (head)
 ```
 
 A `0002` é **incremental**: só cria `documents` e `document_pages` (e seus índices). Não recria o banco, não remove o pgvector e não altera dados existentes. Um banco já na `0001` só ganha as tabelas novas.
@@ -604,8 +610,8 @@ Documentação interativa em <http://127.0.0.1:8000/docs>.
 | `POST /documents/upload` | Envia um PDF (campo `file`) e metadados opcionais | 201 novo · 200 já existia · 400 · 413 · 415 · 422 · 503 |
 | `GET /documents?limit=20&offset=0&status=completed` | Lista (mais recentes primeiro; `limit` 1–100) | 200 · 422 |
 | `GET /documents/{id}` | Detalhes e metadados | 200 · 404 |
-| `GET /documents/{id}/pages?limit=20&offset=0&include_raw=false` | Texto por página | 200 · 404 |
-| `DELETE /documents/{id}` | Remove registro, páginas e arquivo | 204 · 404 · 409 (em processamento) · 503 |
+| `GET /documents/{id}/pages?limit=20&offset=0&include_raw=false` | Texto por página (só quem enviou ou o administrador) | 200 · 403 · 404 |
+| `DELETE /documents/{id}` | Remove registro, páginas e arquivo (só quem enviou ou o administrador) | 204 · 403 · 404 · 409 (em processamento há menos de 1 hora) · 503 |
 
 Campos opcionais do upload: `title`, `authors` (separados por `;`), `publication_year`, `journal`, `publisher`, `institution`, `doi`, `source_url` (`http`/`https`), `language` (`pt`, `en`, `es`, `pt-BR`...). O que for informado tem prioridade sobre o que vem do PDF.
 
@@ -678,13 +684,16 @@ curl "http://127.0.0.1:8000/documents/1295fd37-b0d6-4377-9510-851dc6d697f9/pages
 | HTTP | `code` |
 |---|---|
 | 400 | `empty_file` |
+| 403 | `forbidden` |
 | 404 | `not_found` |
 | 409 | `document_processing` |
-| 413 | `file_too_large` |
+| 413 | `file_too_large`; nas outras rotas, corpo acima de 1 MB: `request_too_large` |
 | 415 | `unsupported_extension`, `unsupported_media_type`, `invalid_signature` |
-| 422 | `corrupted_pdf`, `encrypted_pdf`, `too_many_pages`, `invalid_metadata` |
+| 422 | `corrupted_pdf`, `encrypted_pdf`, `too_many_pages`, `invalid_metadata`; caractere ou número que o banco não guarda: `invalid_value` |
 | 500 | `internal_error` |
 | 503 | `database_not_configured`, `database_unavailable`, `storage_unavailable` |
+
+Campo fora do contrato, em qualquer rota, dá 422 com `detail` em lista (`type`, `loc`, `msg`), sem repetir o valor recebido.
 
 Um documento que falha no processamento é criado com `status: "failed"` e `error.code` entre `file_missing`, `pdf_unreadable`, `extraction_failed` e `processing_error`.
 
@@ -739,6 +748,7 @@ Os testes geram os próprios PDFs (`tests/pdfs.py`), não baixam nada, não usam
 
 ### Verificações realizadas
 
+- **Assunto das notícias, busca e segurança (30/12/2026):** 1.318 testes passando com PostgreSQL 16 + pgvector, num ambiente montado do zero pelo `uv.lock`. Cerca de 45 pedidos hostis à API (caractere nulo, Unicode quebrado, números e datas fora da faixa, corpos de 3 MB, cookies adulterados): 14 davam erro 500, hoje nenhum. `pip-audit`: restam quatro falhas do `orjson`, sem versão corrigida, que chegam pela LangChain num caminho que a Iris não usa. Nenhuma chamada ao modelo real.
 - **Motor `prospectiva-4` e servidor (25/12/2026):** 1.091 testes passando com PostgreSQL 16 + pgvector (967 antes). O índice BM25 em vetores deu o mesmo resultado que o anterior em 1.200 casos sorteados. Nenhuma chamada ao modelo real: a qualidade do que ele escreve nos campos novos falta medir com `prospective_engine.avaliar`, que gasta crédito.
 - **Inteligência, Fases 1 e 2 (04/12/2026):** 414 testes passando com PostgreSQL 16 + pgvector 0.6 (321 sem banco, 93 ignorados). Ruff sem apontamentos nos módulos do backend. Migração 0004 conferida contra os modelos (autogenerate sem diferenças) e com ida e volta numa cópia dos dados reais. Testes de mutação manuais nas partes críticas (ids mantidos ao reindexar, filtros, diversidade): todos detectados. Uma única chamada real à DeepSeek (teste de fumaça; ver o fim deste documento).
 - **Fase 2:** 189 testes passando com PostgreSQL 16 + pgvector real; 145 passando e 44 ignorados (integração) sem banco. Ruff sem apontamentos. A API foi iniciada com `uvicorn` e os cinco endpoints exercitados com `curl` (exemplos acima). Teste de mutação manual: 13 defeitos introduzidos de propósito; 11 detectados de imediato, 1 lacuna corrigida com um teste novo e 1 equivalente (não muda o comportamento).
@@ -753,16 +763,18 @@ Os testes geram os próprios PDFs (`tests/pdfs.py`), não baixam nada, não usam
 - **Metadados embutidos** costumam faltar ou estar errados em PDFs reais; o sistema prefere `null` a adivinhar. Não há consulta a Crossref/OpenAlex (seria online).
 - **Idioma** só é detectado para pt, en e es.
 - **Sem limite de tempo por PDF:** um PDF malicioso pode deixar a extração lenta (o pypdf limita descompressão, e `MAX_PDF_PAGES` limita o tamanho, mas não há timeout).
-- **Sem reprocessamento** pela API. Um documento que ficou em `processing` porque o processo morreu não é recuperado automaticamente (e não pode ser removido enquanto estiver nesse estado; corrija no banco).
+- **Sem reprocessamento** pela API. Um documento que ficou em `processing` porque o processo morreu não é recuperado automaticamente: depois de 1 hora ele pode ser apagado e enviado de novo.
 - Se o processo morrer entre gravar o arquivo e confirmar o registro, pode sobrar um arquivo órfão em `STORAGE_DIR` (nunca um registro sem arquivo).
 - PDFs protegidos por senha são recusados (só os sem senha de abertura são lidos).
 
 ## Limites de segurança antes de qualquer exposição pública
 
-Esta fase é para **desenvolvimento local**. Antes de expor a API:
+Já existe: login, com sessão e proteção contra pedido forjado (ligue `IRIS_EXIGIR_LOGIN`); limite de tentativas de entrar; orçamento diário de IA por pessoa, por IP e global; teto de tamanho em toda rota; endereço da rede interna recusado quando o servidor busca feeds, fontes e páginas. Ler o texto inteiro e apagar um documento cabem só a quem enviou ou ao administrador; aprovar documento em revisão e disparar a coleta, só ao administrador (`X-Iris-Admin` igual a `OPTIMIZER_ADMIN_TOKEN`).
 
-1. **Autenticação e autorização**: login feito (Fase 6, ligue `IRIS_EXIGIR_LOGIN`); falta separar quem pode enviar e apagar documentos (hoje, qualquer conta).
-2. **Limite de requisições** e de uploads por usuário; cota de disco.
+Falta, antes de abrir a API ao público:
+
+1. **Decidir quem alimenta a base comum**: qualquer conta envia documento, e o que ela declara como de domínio público, oficial ou com licença aberta entra direto na busca de todos. Só "não sei" espera um administrador.
+2. **Limite de requisições** por pessoa nas rotas sem custo de IA (`/search`, `/fontes`, `/news/context`), de uploads e de espaço em disco.
 3. **Varredura de malware** dos arquivos recebidos (ex.: ClamAV) e isolamento do processo de extração (container sem rede, limites de CPU, memória e tempo).
 4. **Timeout** por documento e processamento fora da requisição (fila/worker).
 5. **TLS** e proxy reverso com limite de corpo também na borda.
@@ -774,8 +786,8 @@ Esta fase é para **desenvolvimento local**. Antes de expor a API:
 Feito: segmentação com posição exata, embeddings locais com modelo e dimensão por vetor, busca híbrida com rerank e base única de PDFs e notícias (ver [Inteligência](#inteligência-base-única-provedores-e-rag-híbrido-04122026)).
 
 1. ~~Fase 3: grafo temporal~~ (feito); ~~Fase 4: motor de cenários~~ (feito); ~~Fase 5: conversa e Optimizer completo~~ (feito, 06/12/2026).
-2. Frontend: ligar `perguntar` ao `POST /conversation/ask` e mostrar `afirmacoes` no complemento (com a Sofia).
-3. ~~Autenticação de verdade no lugar do cabeçalho `X-Iris-Usuario`~~ (feito: login da Fase 6). Falta envio de e-mail (recuperar a senha, confirmar o e-mail) e papel de administrador para a base de documentos.
+2. ~~Frontend: ligar `perguntar` ao `POST /conversation/ask`~~ (feito).
+3. ~~Autenticação de verdade no lugar do cabeçalho `X-Iris-Usuario`~~ (feito: login da Fase 6). Falta envio de e-mail (recuperar a senha, confirmar o e-mail). O administrador hoje é um token no servidor, não um papel da conta.
 4. OCR para PDFs escaneados e extrator com reconstrução de layout para artigos em duas colunas.
 5. Fila/worker para o processamento, com reprocessamento de documentos presos em `processing`.
 

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 import pytest
@@ -134,3 +135,13 @@ def test_producao_exige_endereco_publico(make_settings):
         make_settings(app_env="production")
     s = make_settings(app_env="production", iris_url_publica="https://iris.example")
     assert s.iris_url_publica == "https://iris.example"
+
+
+def test_env_example_traz_todas_as_opcoes_e_so_as_que_existem():
+    """Quem copia o arquivo vê tudo o que dá para ajustar, com o valor padrão de verdade."""
+    texto = (RAIZ / ".env.example").read_text(encoding="utf-8")
+    no_arquivo = set(re.findall(r"^#? ?([A-Z][A-Z0-9_]+)=", texto, re.M))
+    do_compose = {"POSTGRES_USER", "POSTGRES_PASSWORD", "POSTGRES_DB", "POSTGRES_PORT"}
+    opcoes = {nome.upper() for nome in Settings.model_fields}
+    assert opcoes - no_arquivo == set()
+    assert no_arquivo - opcoes - do_compose == set()

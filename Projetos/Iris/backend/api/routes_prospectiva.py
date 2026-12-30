@@ -5,11 +5,10 @@
     GET  /prospective/analyses          lista as mais recentes (sem o resultado)
     DELETE /prospective/analyses/{id}   apaga uma análise da própria conta
 
-SEGURANÇA: sem autenticação, como as demais. O POST gasta crédito do provedor de IA: há um teto
-por análise (`PROSPECTIVE_MAX_USD`), um limite de análises ao mesmo tempo
-(`PROSPECTIVE_MAX_SIMULTANEOUS`) e, desde a Fase 5, o orçamento diário por usuário (cabeçalho
-`X-Iris-Usuario`) e global; mesmo assim, não exponha a API sem autenticação e limite de
-requisições.
+O POST gasta crédito do provedor de IA. Protegem o gasto: o teto por análise
+(`PROSPECTIVE_MAX_USD`), o limite de análises ao mesmo tempo (`PROSPECTIVE_MAX_SIMULTANEOUS`) e o
+orçamento diário por pessoa, por IP e global. Cada um vê e apaga só as próprias análises. Sem
+`IRIS_EXIGIR_LOGIN` não há sessão, e a pessoa é o IP: só para desenvolvimento.
 """
 
 from __future__ import annotations

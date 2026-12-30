@@ -271,8 +271,8 @@ def _gdelt_lenta(settings, segundos: float, **kw):
     return BuscadorDeNoticias(settings, httpx.Client(transport=httpx.MockTransport(responder)))
 
 
-def test_os_feeds_nao_esperam_a_gdelt(settings, monkeypatch):
-    monkeypatch.setattr(sob_demanda, "PRAZO_DA_GDELT", 5.0)
+def test_os_feeds_nao_esperam_a_gdelt(settings):
+    settings = settings.model_copy(update={"gdelt_deadline_seconds": 5.0})
     b = _gdelt_lenta(settings, 0.4)
     quando = {}
     original = b._rss
@@ -290,8 +290,8 @@ def test_os_feeds_nao_esperam_a_gdelt(settings, monkeypatch):
     assert contexto.falhas_de_fonte == ()
 
 
-def test_gdelt_que_passa_do_prazo_vira_falha_e_a_busca_segue(settings, monkeypatch):
-    monkeypatch.setattr(sob_demanda, "PRAZO_DA_GDELT", 0.2)
+def test_gdelt_que_passa_do_prazo_vira_falha_e_a_busca_segue(settings):
+    settings = settings.model_copy(update={"gdelt_deadline_seconds": 0.2})
     b = _gdelt_lenta(settings, 0.8)
     inicio = time.monotonic()
     contexto = b.buscar("Rússia e Ucrânia")
@@ -300,9 +300,9 @@ def test_gdelt_que_passa_do_prazo_vira_falha_e_a_busca_segue(settings, monkeypat
     assert contexto.noticias and all(n.origem == "rss" for n in contexto.noticias)
 
 
-def test_pedido_atrasado_nao_segura_o_proximo(settings, monkeypatch):
+def test_pedido_atrasado_nao_segura_o_proximo(settings):
     """A trava guarda só a vez; o pedido em si corre fora dela."""
-    monkeypatch.setattr(sob_demanda, "PRAZO_DA_GDELT", 0.2)
+    settings = settings.model_copy(update={"gdelt_deadline_seconds": 0.2})
     b = _gdelt_lenta(settings, 0.8)
     b.buscar("Rússia e Ucrânia")
     assert b._trava_da_gdelt.acquire(timeout=0.05)
@@ -328,7 +328,7 @@ def test_pedidos_a_gdelt_saem_um_a_cada_intervalo(settings, monkeypatch):
 
 
 def test_depois_do_prazo_nao_ha_segunda_tentativa(settings, monkeypatch):
-    monkeypatch.setattr(sob_demanda, "PRAZO_DA_GDELT", 0.2)
+    settings = settings.model_copy(update={"gdelt_deadline_seconds": 0.2})
     monkeypatch.setattr(sob_demanda, "INTERVALO_DA_GDELT", 0.4)
     pedidos: list[str] = []
     contexto = buscador(settings, pedidos, gdelt_status=[429, 429]).buscar("Rússia e Ucrânia")
@@ -507,6 +507,16 @@ def test_o_filtro_do_assunto_por_pergunta(settings, pergunta, entra, fica_de_for
                 "Why the U.S. had to strike Cuba",
                 "India expands global trade footprint in calendar year 2026",
             ],
+        ),
+        (  # a mesma palavra num título sobre outro país
+            "Como pode evoluir a fome no Sudão?",
+            ["Sudan: famine spreads in Darfur", "Aid cuts leave millions hungry: famine warning"],
+            ["Nigeria Challenger Obi Vows to Tackle Hunger"],
+        ),
+        (  # só a região no título é vago demais
+            "Qual o futuro da imigração de africanos para a Europa?",
+            ["Over 5,700 migrants died trying to reach Spain in 2026"],
+            ["2026, el año en que Europa supo que estaba sola"],
         ),
         (  # "fertilizantes" não vai para a consulta: aí o corpo não garante o assunto
             "Como a exportação de fertilizantes da Rússia para o Brasil pode mudar?",

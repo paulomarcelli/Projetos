@@ -46,9 +46,9 @@ pergunta da análise ─► entender (código, sem LLM)      ─► GDELT ──
   [`FONTES.md`](FONTES.md)), que têm até um terço dos lugares guardado. Uma fonte fora do ar vira uma
   linha em `falhas_de_fonte` e não derruba a busca.
 - **Limite e prazo da GDELT:** ela aceita um pedido a cada 5 s por IP. Os pedidos marcam a vez, e no 429
-  a busca tenta só mais uma. O que ela não trouxer em 10 s (`PRAZO_DA_GDELT`, contando a espera da vez e a
-  segunda tentativa) vira falha registrada, e a análise segue com o resto. O pedido atrasado termina
-  sozinho, sem segurar o próximo.
+  a busca tenta só mais uma. O que ela não trouxer em 10 s (`GDELT_DEADLINE_SECONDS`, contando a espera da
+  vez e a segunda tentativa) vira falha registrada, e a análise segue com o resto. O pedido atrasado
+  termina sozinho, sem segurar o próximo.
 - **Cache por tema** (`NEWS_CONTEXT_CACHE_MINUTES`, padrão 180): "Rússia e Ucrânia" e "Ucrânia e
   Rússia" são o mesmo tema. Resultado vazio não fica guardado.
 - **Pedido:** `{"tema": "...", "limite": 8, "horas": 72}` → entidades (atores), palavras (assuntos),

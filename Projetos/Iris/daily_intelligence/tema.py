@@ -312,21 +312,22 @@ def serve(
     no_titulo = [a for a in atores_em(titulo) if a in atores or a not in CENARIO]
     publica = set(atores_em(quem)) & atores
     citados = set(atores_em(cabeca)) & atores
-    if not da_gdelt and (not citados or len(citados | publica) < min(2, len(atores))):
+    if da_gdelt:
+        # o título é de outro país (com uma região no tema não dá para saber: a Espanha é Europa)
+        if no_titulo and not citados and not atores & CENARIO:
+            return False
+    elif not citados or len(citados | publica) < min(2, len(atores)):
         return False
     # o título é sobre os atores do tema: são os dois primeiros que ele cita
     primeiros = set(no_titulo[:2])
     do_par = primeiros <= atores and len(primeiros | (publica if primeiros else set())) >= 2
     ditas = {FAMILIA[d] for d in ditos}
     familias = {FAMILIA[p] for p in tema.palavras}
-    entre_eles = {FAMILIA[p] for p in tema.palavras if p in ENTRE_PAISES}
-    de_outros = bool(no_titulo) and not citados
-    da_relacao = not de_outros and not ditas.isdisjoint(entre_eles)
+    da_relacao = not ditas.isdisjoint(FAMILIA[p] for p in tema.palavras if p in ENTRE_PAISES)
     if tema.especificas or tema.livres:
         # "fome" aceita "ajuda humanitária"; da guerra, só a própria palavra (tropa não é ataque)
         proximas = {FAMILIA[p] for p in tema.especificas} - {"guerra"}
-        preciso = bool(ditos & set(tema.especificas))
-        preciso = preciso or (not de_outros and not ditas.isdisjoint(proximas))
+        preciso = bool(ditos & set(tema.especificas)) or not ditas.isdisjoint(proximas)
         no_assunto = preciso or livres > 0 or (do_par and da_relacao)
     elif tema.palavras:
         no_assunto = da_relacao or do_par
@@ -338,4 +339,5 @@ def serve(
     # coisa ("Trump não veta a lei dos chips da China" cita a soja no meio do texto)
     foi_na_consulta = bool(tema.especificas or (tema.palavras and not tema.livres))
     outra_coisa = {FAMILIA[d] for d in ditos if d not in ENTRE_PAISES} - familias
-    return foi_na_consulta and bool(no_titulo) and set(no_titulo) <= atores and not outra_coisa
+    do_tema = set(no_titulo) <= atores and bool(set(no_titulo) - CENARIO)
+    return foi_na_consulta and do_tema and not outra_coisa

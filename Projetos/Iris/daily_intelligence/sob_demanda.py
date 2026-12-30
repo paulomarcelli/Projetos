@@ -12,7 +12,7 @@ análises sobre o mesmo tema não buscam de novo.
 
 A GDELT, os feeds e as fontes oficiais são lidos ao mesmo tempo. A GDELT aceita um pedido a cada
 ~5 s por IP (os pedidos marcam a vez) e às vezes demora ou recusa: o que ela não trouxer em
-`PRAZO_DA_GDELT` vira falha registrada, e a busca segue com o resto.
+`gdelt_deadline_seconds` vira falha registrada, e a busca segue com o resto.
 """
 
 from __future__ import annotations
@@ -49,7 +49,6 @@ TipoDeNoticia = Literal["imprensa", "oficial", "analise"]
 TIPOS_DAS_FONTES: tuple[TipoDeNoticia, ...] = ("oficial", "analise")
 
 INTERVALO_DA_GDELT = 5.0  # segundos entre pedidos (limite da própria GDELT)
-PRAZO_DA_GDELT = 10.0  # segundos que a busca espera por ela, com a vez e a segunda tentativa
 
 
 @dataclass(frozen=True)
@@ -251,7 +250,7 @@ class BuscadorDeNoticias:
         limite_de_idade = agora - timedelta(hours=horas)
         candidatas: list[NoticiaColetada] = []
         falhas: list[str] = []
-        ate = time.monotonic() + PRAZO_DA_GDELT
+        ate = time.monotonic() + self.settings.gdelt_deadline_seconds
         ao_lado = ThreadPoolExecutor(max_workers=3)
         das_fontes = ao_lado.submit(self._das_fontes, tema)
         dos_feeds = ao_lado.submit(self._rss, tema) if self.settings.news_context_use_rss else None

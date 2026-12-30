@@ -133,6 +133,13 @@ class Settings(BaseSettings):
         ),
         description="Consulta da GDELT DOC 2.0 (operadores da própria GDELT).",
     )
+    gdelt_deadline_seconds: float = Field(
+        default=10.0,
+        gt=0,
+        le=60,
+        description="Quanto a busca de notícias de uma análise espera pela GDELT. Os feeds e as "
+        "fontes oficiais correm ao lado; o que a GDELT não trouxer a tempo fica de fora.",
+    )
     gdelt_max_records: int = Field(default=75, ge=1, le=250)
     rss_feeds: list[str] = Field(
         default_factory=lambda: [

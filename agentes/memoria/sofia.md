@@ -398,6 +398,11 @@ aqui.
   "Menos cara de IA" = tirar degradê, vidro, brilho, selo, rótulo acima de título e cartão com ícone; pôr serifa,
   cor chapada, degrau de tom, foto real com legenda.
 
+- **30/12/2026 · Figma e 21st.dev.** A sombra só respeita o recuo quando o quadro corta o conteúdo. A opacidade de tinta
+  ligada a variável volta a 100%: use a opacidade da camada. Print enviado a um retângulo precisa ter a mesma proporção,
+  senão entra ampliado. Antes de gastar uma abertura do 21st.dev, compare no Figma: muitas vezes basta a ideia. Grave o
+  relatório desde o começo, porque a máquina pode reiniciar no meio.
+
 ## Registro de tarefas
 
 Uma linha por tarefa. Resultado: **perfeito** (sem retrabalho), **com ajustes** (o Paulo pediu mudança) ou **falhou**.
@@ -491,3 +496,4 @@ Uma linha por tarefa. Resultado: **perfeito** (sem retrabalho), **com ajustes** 
   (HashRouter, dados de exemplo) e `page.route('**/auth/eu')` para ligar o Google. `whileInView` com 30% deixava cartão
   vazio no pé da tela: use 15% + margem, e a moldura entra junto (BLOCO).
 | 09/12/2026 | Iris rev7 para a apresentação: Monitoramento, login só com Google, landing e passada visual; 9 commits locais em iris/rev7-correcoes | com ajustes (Apple pedida e depois retirada) | cerca de 2 h | sem créditos | Confirmar provedores com o Paulo antes de codar. |
+| 30/12/2026 | Iris, revisão visual e candidatos do 21st.dev comparados no Figma | com ajustes (a máquina reiniciou no meio) | — | nenhuma abertura gasta | Gravar o relatório desde o começo. |

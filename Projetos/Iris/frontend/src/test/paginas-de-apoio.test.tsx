@@ -93,6 +93,20 @@ describe("Monitoramento", () => {
     expect(marcados()["real-1"]).toBeUndefined();
   });
 
+  it("sinal que o motor não ligou a uma força não mostra um rótulo vazio", () => {
+    const [primeiro, segundo] = r.sinais;
+    render(
+      <MemoryRouter>
+        <ProvedorDoResultado r={r}>
+          <Sinais sinais={[{ ...primeiro, variavel: "" }, segundo]} rotulo="Sinais" />
+        </ProvedorDoResultado>
+      </MemoryRouter>,
+    );
+    const de = (id: string) => document.querySelector<HTMLElement>(`li[data-sinal="${id}"]`)!;
+    expect(de(primeiro.id)).not.toHaveTextContent("Ligado a");
+    expect(de(segundo.id)).toHaveTextContent(/Ligado a: \S/);
+  });
+
   it("prazo vencido sem marca: a linha pergunta; marcada, não pergunta mais", async () => {
     vi.useFakeTimers({ now: new Date(2040, 0, 1), toFake: ["Date"] });
     try {

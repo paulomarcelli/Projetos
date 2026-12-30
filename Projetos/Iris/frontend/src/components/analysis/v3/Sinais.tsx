@@ -78,7 +78,7 @@ function Detalhe({ r, s, prazo = true, children }: { r: ResultadoDeInvestigacao;
         {prazo && s.quando ? ` · ${s.quando}` : ""}
       </p>
       {s.naoOcorreu && <p className="m-0">Não ocorreu se: {s.naoOcorreu}</p>}
-      <p className="m-0">Ligado a: {forca}</p>
+      {forca && <p className="m-0">Ligado a: {forca}</p>}
       {children}
     </div>
   );

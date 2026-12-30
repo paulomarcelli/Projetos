@@ -314,6 +314,7 @@
 }
 .tempo[data-arranjo="anda"][data-so] .tempo-hoje-rotulo {
   align-items: flex-start;
+  padding-bottom: 15px; /* o anel do ponto sobe 13 px acima da linha: a data fica livre dele */
 }
 .tempo[data-arranjo="anda"][data-so] .tempo-hoje-ponto {
   grid-row: 2;

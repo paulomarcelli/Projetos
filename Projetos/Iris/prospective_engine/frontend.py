@@ -66,6 +66,13 @@ CAMPOS_OBRIGATORIOS = frozenset(
 )
 
 PAPEIS = ("A", "B", "C")
+# As etapas do motor que usam um modelo, na ordem em que rodam, com o nome para quem lê.
+ETAPAS = {
+    "estrutura": "estrutura",
+    "cenarios": "cenários",
+    "rival": "segunda leitura",
+    "comparacao": "comparação",
+}
 ORDEM_DA_CONFIANCA = {"baixa": 0, "moderada": 1, "alta": 2}
 SEM_IMPLICACAO = "Sem implicação específica descrita neste cenário."
 SEM_DIRECAO = "Não descrita neste cenário."
@@ -669,7 +676,9 @@ class _Conversor:
         a, d = self.a, self.a.delimitacao
         regiao = d.recorte or "; ".join(REGIOES[r] for r in d.regiao)
         atores = f"atores: {', '.join(d.atores)}" if d.atores else ""
-        modelos = ", ".join(f"{etapa}: {m}" for etapa, m in a.modelos.items()) or "nenhum"
+        modelos = ", ".join(
+            f"{a.modelos[e]} ({nome})" for e, nome in ETAPAS.items() if e in a.modelos
+        )
 
         # A ordem importa: as evidências são registradas ao converter as afirmações.
         saida: dict[str, Any] = {
@@ -682,7 +691,8 @@ class _Conversor:
             "dimensoes": [],
             "profundidade": "Padrão",
             "origem": (
-                f"Gerada pelo motor prospectivo da Iris ({a.versao_do_motor}; modelos: {modelos}) "
+                f"Gerada pelo motor prospectivo da Iris ({a.versao_do_motor}; modelos: "
+                f"{modelos or 'nenhum'}) "
                 "a partir da base de documentos e notícias. As citações foram conferidas no texto "
                 "da fonte."
             ),

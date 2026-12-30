@@ -64,6 +64,20 @@ def test_tem_todos_os_campos_obrigatorios_e_e_json(resultado):
     assert json.loads(json.dumps(resultado)) == resultado
 
 
+def test_a_origem_diz_o_modelo_de_cada_etapa_em_portugues(analise):
+    # do banco (JSONB), a ordem das chaves volta trocada
+    trocada = analise.model_copy(update={"modelos": dict(reversed(analise.modelos.items()))})
+    esperado = "modelos: deepseek-flash (estrutura), deepseek-v4-pro (cenários))"
+    assert (
+        esperado in para_resultado(analise)["origem"]
+        and esperado in (para_resultado(trocada)["origem"])
+    )
+    com_rival = analise.model_copy(
+        update={"modelos": {**analise.modelos, "comparacao": "m", "rival": "n"}}
+    )
+    assert "(cenários), n (segunda leitura), m (comparação))" in para_resultado(com_rival)["origem"]
+
+
 def test_cenarios_com_papel_arquetipo_e_plausibilidade_em_palavras(resultado):
     cs = resultado["cenarios"]
     assert [c["id"] for c in cs] == ["A", "B", "C"]

@@ -7,28 +7,29 @@
  *   - ok: só então leva à plataforma (nunca antes de o servidor confirmar);
  *   - erro: a mensagem do servidor, no campo ou abaixo do botão;
  *   - indisponível (servidor sem as rotas de login): diz que nenhuma senha foi verificada, sem fingir login.
+ * Quem veio de um endereço da plataforma (`?volta=`) volta para ele; quem já entrou passa direto.
  * "Continuar com o Google" (rev7) fica no alto, antes do divisor "ou" e do formulário, e só aparece quando o servidor
  * diz que está configurado (`GET /auth/eu`); é uma navegação de página inteira para `/auth/google/inicio`. Se o Google
  * falhar, o servidor volta com `?erro=google`.
  */
 import { Lock, Mail } from "lucide-react";
 import { useId, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router";
+import { Navigate, useNavigate, useSearchParams } from "react-router";
 import {
   BotaoEnviar,
   EntrarComGoogle,
   Campo,
   CampoSenha,
   LinkDeConta,
-  NotaAcessoAberto,
   ResultadoErro,
   ResultadoIndisponivel,
   ResumoDeErros,
   TituloAuth,
-  useGoogle,
+  useSituacao,
+  useVolta,
 } from "../../components/autenticacao/pecas";
 import { ROTAS } from "../../config/rotas";
-import { AUTENTICACAO_DISPONIVEL, autenticacao, type ResultadoAuth } from "../../services/autenticacao";
+import { autenticacao, type ResultadoAuth } from "../../services/autenticacao";
 import { validarEmail } from "../../utils/validadores";
 
 type Erros = { email?: string; senha?: string };
@@ -42,7 +43,8 @@ export function PaginaEntrar() {
   const [vez, setVez] = useState(0);
   const [carregando, setCarregando] = useState(false);
   const [resultado, setResultado] = useState<ResultadoAuth | null>(null);
-  const google = useGoogle();
+  const situacao = useSituacao();
+  const volta = useVolta();
   const [parametros] = useSearchParams();
   const erroDoGoogle = parametros.get("erro") === "google";
 
@@ -58,19 +60,19 @@ export function PaginaEntrar() {
     setCarregando(true);
     const r = await autenticacao.entrar({ email: email.trim(), senha });
     setCarregando(false);
-    if (r.tipo === "ok") return navegar(ROTAS.inicio);
+    if (r.tipo === "ok") return navegar(volta.destino);
     if (r.tipo === "erro" && (r.campo === "email" || r.campo === "senha")) setErros({ [r.campo]: r.mensagem });
     setResultado(r);
   };
 
   const quantos = Object.values(erros).filter(Boolean).length;
+  if (situacao?.usuario) return <Navigate to={volta.destino} replace />;
 
   return (
     <div className="flex flex-col gap-6">
       <TituloAuth titulo="Entrar">Entre para continuar as suas investigações.</TituloAuth>
-      {!AUTENTICACAO_DISPONIVEL && !resultado && <NotaAcessoAberto />}
       {erroDoGoogle && !resultado && <ResultadoErro>Não foi possível entrar com o Google. Tente de novo.</ResultadoErro>}
-      <EntrarComGoogle visivel={google} />
+      <EntrarComGoogle visivel={Boolean(situacao?.google)} />
 
       <form onSubmit={enviar} noValidate className="flex flex-col gap-5">
         <ResumoDeErros quantos={quantos} vez={vez} />
@@ -96,19 +98,19 @@ export function PaginaEntrar() {
           value={senha}
           erro={erros.senha}
           onChange={(e) => setSenha(e.target.value)}
-          abaixo={<LinkDeConta para={ROTAS.recuperarSenha}>Esqueci a senha</LinkDeConta>}
+          abaixo={<LinkDeConta para={volta.em(ROTAS.recuperarSenha)}>Esqueci a senha</LinkDeConta>}
         />
         <BotaoEnviar carregando={carregando} rotuloCarregando="Entrando…">
           Entrar
         </BotaoEnviar>
       </form>
 
-      {resultado?.tipo === "indisponivel" && <ResultadoIndisponivel tela="entrar" />}
+      {resultado?.tipo === "indisponivel" && <ResultadoIndisponivel tela="entrar" loginExigido={situacao?.loginExigido} />}
       {resultado?.tipo === "erro" && !resultado.campo && <ResultadoErro>{resultado.mensagem}</ResultadoErro>}
 
       <p className="m-0 flex flex-wrap items-center gap-x-1.5 v3-corpo text-v3-texto-2">
         Novo por aqui?
-        <LinkDeConta para={ROTAS.criarConta}>Criar conta</LinkDeConta>
+        <LinkDeConta para={volta.em(ROTAS.criarConta)}>Criar conta</LinkDeConta>
       </p>
     </div>
   );

@@ -1,7 +1,7 @@
 /**
- * Textos da landing num lugar só. Regra: nada de número de marketing nem promessa do que ainda não existe. O que a
- * Iris faz hoje: o motor existe no servidor de testes, ainda não hospedado (config/metodo.ts diz o estado de cada parte).
+ * Textos da landing num lugar só. Regra: nada de número de marketing nem promessa do que ainda não existe.
  */
+import { PREVIA } from "../../config/env";
 
 export const TEMAS = [
   "Geopolítica",
@@ -32,21 +32,37 @@ export const PROBLEMAS = [
   { icone: "certeza", titulo: "A previsão parece certeza", texto: "Chance em número e “vai acontecer”, sem método, sobre um assunto que ainda está em aberto." },
 ] as const;
 
+export const ROTULO_ESTADO = { pronto: "Pronto", desligado: "Desligado por enquanto", preparada: "Preparada", "a-fazer": "A fazer" } as const;
+
+interface ParteDoProjeto {
+  estado: keyof typeof ROTULO_ESTADO;
+  titulo: string;
+  texto: string;
+}
+
 /**
- * Estado real do projeto (README, "O que já existe"). Lista própria da landing: config/metodo.ts descreve as etapas
- * da investigação no app e não o estado da plataforma.
+ * Estado real do projeto (README, "O que já existe"). A prévia publicada não tem servidor, então a conta e a hospedagem
+ * ainda faltam nela; no site com servidor, as duas já existem.
  */
-export const ESTADO_PROJETO = [
-  { estado: "pronto", titulo: "Análise com marcas e fontes", texto: "O motor gera a análise, os três cenários e as relações no servidor de testes." },
+export const estadoDoProjeto = (previa = PREVIA): ParteDoProjeto[] => [
+  { estado: "pronto", titulo: "Análise com marcas e fontes", texto: `O motor gera a análise, os três cenários e as relações${previa ? " no servidor de testes" : ""}.` },
   { estado: "pronto", titulo: "Conversa em tempo real", texto: "As respostas chegam marcadas como fato, inferência, hipótese ou limitação." },
   { estado: "pronto", titulo: "Acervo com origem e licença", texto: "PDF, EPUB, HTML, TXT e legendas. Cada documento tem dono, origem e licença, e passa por quarentena." },
   { estado: "pronto", titulo: "Busca e linha do tempo", texto: "Busca nos documentos do acervo e um grafo que guarda quando cada coisa aconteceu." },
-  { estado: "desligado", titulo: "Entrar e criar conta", texto: "Pronto, mas desligado até a plataforma ter onde rodar." },
-  { estado: "preparada", titulo: "Hospedagem", texto: "Preparada e ainda não criada. Por isso esta prévia usa uma análise de exemplo." },
+  ...(previa
+    ? ([
+        { estado: "desligado", titulo: "Entrar e criar conta", texto: "Pronto, mas desligado até a plataforma ter onde rodar." },
+        { estado: "preparada", titulo: "Hospedagem", texto: "Preparada e ainda não criada. Por isso esta prévia usa uma análise de exemplo." },
+      ] as const)
+    : ([{ estado: "pronto", titulo: "Conta própria", texto: "As análises ficam na sua conta e abrem em qualquer aparelho." }] as const)),
   { estado: "a-fazer", titulo: "Privacidade e termos de uso", texto: "Os textos ainda serão escritos, antes da abertura ao público." },
-] as const;
+];
 
-export const ROTULO_ESTADO = { pronto: "Pronto", desligado: "Desligado por enquanto", preparada: "Preparada", "a-fazer": "A fazer" } as const;
+/** A linha no pé do herói. */
+export const notaDoProjeto = (previa = PREVIA) =>
+  previa
+    ? "Projeto em desenvolvimento: o motor já gera análises no servidor de testes; esta prévia mostra uma análise de exemplo."
+    : "Projeto em desenvolvimento. As análises são escritas por IA: confira as fontes.";
 
 export const CENARIOS = [
   { id: "A", tipo: "Continuidade", texto: "As tendências de hoje seguem o seu curso, com ajustes." },

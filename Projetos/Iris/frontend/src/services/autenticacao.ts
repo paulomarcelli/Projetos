@@ -83,6 +83,3 @@ export const autenticacao = {
   redefinirSenha: (dados: { token: string; senha: string }) => chamar("/auth/redefinir-senha", dados),
   sair: () => chamar("/auth/sair"),
 };
-
-/** A autenticação existe no servidor (Fase 6): a tela de entrada não mostra mais a nota de acesso aberto. */
-export const AUTENTICACAO_DISPONIVEL = true;

@@ -6,6 +6,7 @@
 import { API_BASE } from "../config/env";
 import type { ResultadoDeInvestigacao } from "../types/investigacao";
 import { ErroApi, pedir } from "./api";
+import { conferirSessao } from "./sessao";
 
 export type EnvelopeDaAnalise =
   | { estado: "pronta"; r: ResultadoDeInvestigacao }
@@ -70,6 +71,7 @@ export async function buscarAnalise(id: string, sinal?: AbortSignal): Promise<En
     if (e instanceof DOMException && e.name === "AbortError") throw e;
     throw new ErroApi(0, "offline", SEM_CONEXAO);
   }
+  conferirSessao(resposta.status);
   let corpo: unknown = null;
   try {
     corpo = await resposta.json();

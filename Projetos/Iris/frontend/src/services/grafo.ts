@@ -6,6 +6,7 @@
 import { API_BASE, PREVIA } from "../config/env";
 import type { Periodo, RelacaoEntrePaises } from "../types/grafo";
 import { ErroApi } from "./api";
+import { conferirSessao } from "./sessao";
 
 const SEM_CONEXAO =
   "Não foi possível falar com a API. Confira se o servidor está em execução e tente de novo.";
@@ -36,6 +37,7 @@ export async function buscarRelacoesEntrePaises(
     if (erro instanceof DOMException && erro.name === "AbortError") throw erro;
     throw new ErroApi(0, "offline", SEM_CONEXAO);
   }
+  conferirSessao(resposta.status);
   let corpo: unknown = null;
   try {
     corpo = await resposta.json();

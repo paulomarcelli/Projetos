@@ -6,6 +6,8 @@
 export const ROTAS = {
   landing: "/",
   entrar: "/entrar",
+  /** Entrar e voltar para a tela pedida; para a inicial, o endereço fica limpo. */
+  entrarPara: (destino: string) => comVolta("/entrar", destino),
   criarConta: "/criar-conta",
   recuperarSenha: "/recuperar-senha",
   redefinirSenha: "/redefinir-senha",
@@ -46,3 +48,13 @@ export const ROTAS = {
   acervoDocumento: (id: string) => `/app/configuracoes/acervo/${encodeURIComponent(id)}`,
   designSystem: "/app/design-system",
 } as const;
+
+/** Para onde ir depois de entrar: só um endereço da plataforma, nunca outro site. */
+export function voltaSegura(volta: string | null): string {
+  return volta && /^\/app(?:[/?]|$)/.test(volta) && !volta.includes("\\") ? volta : "/app";
+}
+
+/** O endereço de uma tela de conta levando junto a volta (`?volta=`). */
+export function comVolta(rota: string, destino: string): string {
+  return destino === "/app" ? rota : `${rota}?volta=${encodeURIComponent(destino)}`;
+}

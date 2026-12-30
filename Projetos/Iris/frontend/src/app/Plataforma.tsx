@@ -11,6 +11,7 @@ import { ROTAS } from "../config/rotas";
 import { PaginaNovaComParametros } from "../pages/Research/PaginaNovaComParametros";
 import { PaginaVisaoGeral } from "../pages/Research/PaginaVisaoGeral";
 import { AsOutrasTelas, type Carregar } from "./AsOutrasTelas";
+import { PortaDeEntrada } from "./PortaDeEntrada";
 
 /** O endereço, depois de /app/, e o arquivo da tela. Na ordem de uso, que é a ordem em que chegam. */
 const ARQUIVOS: Record<string, Carregar> = {
@@ -55,24 +56,26 @@ function NaoEncontrado() {
 
 export function Plataforma() {
   return (
-    <LayoutDoApp>
-      <Protecao>
-        <Suspense fallback={<EstadoV3 tipo="carregando" titulo="Abrindo" moldura={false} />}>
-          <Routes>
-            <Route index element={<PaginaVisaoGeral />} />
-            <Route path="nova" element={<PaginaNovaComParametros />} />
-            {TELAS.map(({ caminho, Tela }) => (
-              <Route key={caminho} path={caminho} element={<Tela />} />
-            ))}
-            {Object.entries(ANTIGOS).map(([caminho, destino]) => (
-              <Route key={caminho} path={caminho} element={<Navigate to={destino} replace />} />
-            ))}
-            <Route path="*" element={<NaoEncontrado />} />
-          </Routes>
-          <AsOutrasTelas telas={AS_OUTRAS} />
-        </Suspense>
-      </Protecao>
-    </LayoutDoApp>
+    <PortaDeEntrada>
+      <LayoutDoApp>
+        <Protecao>
+          <Suspense fallback={<EstadoV3 tipo="carregando" titulo="Abrindo" moldura={false} />}>
+            <Routes>
+              <Route index element={<PaginaVisaoGeral />} />
+              <Route path="nova" element={<PaginaNovaComParametros />} />
+              {TELAS.map(({ caminho, Tela }) => (
+                <Route key={caminho} path={caminho} element={<Tela />} />
+              ))}
+              {Object.entries(ANTIGOS).map(([caminho, destino]) => (
+                <Route key={caminho} path={caminho} element={<Navigate to={destino} replace />} />
+              ))}
+              <Route path="*" element={<NaoEncontrado />} />
+            </Routes>
+            <AsOutrasTelas telas={AS_OUTRAS} />
+          </Suspense>
+        </Protecao>
+      </LayoutDoApp>
+    </PortaDeEntrada>
   );
 }
 

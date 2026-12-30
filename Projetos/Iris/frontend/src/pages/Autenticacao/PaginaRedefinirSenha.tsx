@@ -17,6 +17,7 @@ import {
   ResultadoIndisponivel,
   ResumoDeErros,
   TituloAuth,
+  useSituacao,
   VoltarParaEntrada,
 } from "../../components/autenticacao/pecas";
 import { autenticacao, type ResultadoAuth } from "../../services/autenticacao";
@@ -33,6 +34,7 @@ export function PaginaRedefinirSenha() {
   const [vez, setVez] = useState(0);
   const [carregando, setCarregando] = useState(false);
   const [resultado, setResultado] = useState<ResultadoAuth | null>(null);
+  const situacao = useSituacao();
 
   if (!token || (resultado?.tipo === "erro" && resultado.campo === "token")) {
     return (
@@ -111,7 +113,7 @@ export function PaginaRedefinirSenha() {
           Salvar nova senha
         </BotaoEnviar>
       </form>
-      {resultado?.tipo === "indisponivel" && <ResultadoIndisponivel tela="redefinir" />}
+      {resultado?.tipo === "indisponivel" && <ResultadoIndisponivel tela="redefinir" loginExigido={situacao?.loginExigido} />}
       {resultado?.tipo === "erro" && !resultado.campo && <ResultadoErro>{resultado.mensagem}</ResultadoErro>}
       <VoltarParaEntrada />
     </div>

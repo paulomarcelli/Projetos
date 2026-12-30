@@ -21,6 +21,7 @@ import type {
   StatusDocumento,
 } from "../types/api";
 import { cabecalhoCsrf } from "./csrf";
+import { conferirSessao } from "./sessao";
 
 const previa = () => import("../previa/api");
 
@@ -47,6 +48,7 @@ function mensagemPadrao(status: number): string {
 }
 
 function erroDoCorpo(status: number, corpo: unknown): ErroApi {
+  conferirSessao(status);
   // A API sempre responde erros em JSON. Um 5xx sem JSON vem de um proxy ou gateway:
   // a API em si não está acessível.
   if (corpo === null && status >= 500) return new ErroApi(0, "offline", SEM_CONEXAO);

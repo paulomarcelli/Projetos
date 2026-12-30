@@ -7,7 +7,7 @@
  */
 import { Mail, MailCheck } from "lucide-react";
 import { useId, useState } from "react";
-import { BotaoEnviar, Campo, ResultadoErro, ResultadoIndisponivel, TituloAuth, VoltarParaEntrada } from "../../components/autenticacao/pecas";
+import { BotaoEnviar, Campo, ResultadoErro, ResultadoIndisponivel, TituloAuth, useSituacao, VoltarParaEntrada } from "../../components/autenticacao/pecas";
 import { autenticacao, type ResultadoAuth } from "../../services/autenticacao";
 import { validarEmail } from "../../utils/validadores";
 
@@ -17,6 +17,7 @@ export function PaginaRecuperarSenha() {
   const [erro, setErro] = useState<string>();
   const [carregando, setCarregando] = useState(false);
   const [resultado, setResultado] = useState<ResultadoAuth | null>(null);
+  const situacao = useSituacao();
 
   const enviar = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -67,7 +68,7 @@ export function PaginaRecuperarSenha() {
           Enviar link de recuperação
         </BotaoEnviar>
       </form>
-      {resultado?.tipo === "indisponivel" && <ResultadoIndisponivel tela="recuperar" />}
+      {resultado?.tipo === "indisponivel" && <ResultadoIndisponivel tela="recuperar" loginExigido={situacao?.loginExigido} />}
       {resultado?.tipo === "erro" && !resultado.campo && <ResultadoErro>{resultado.mensagem}</ResultadoErro>}
       {voltar}
     </div>

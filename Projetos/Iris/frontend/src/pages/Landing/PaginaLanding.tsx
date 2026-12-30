@@ -28,7 +28,7 @@ import { Camadas, EstadoDoProjeto } from "../../components/landing/Metodo";
 import { Navegacao } from "../../components/landing/Navegacao";
 import { Problema } from "../../components/landing/Problema";
 import { Solucao } from "../../components/landing/Solucao";
-import { TEMAS } from "../../components/landing/conteudo";
+import { notaDoProjeto, TEMAS } from "../../components/landing/conteudo";
 import { SEQ, SURGE, TITULO, useInicial, VISTA } from "../../components/landing/revela";
 import { MARCA } from "../../config/marca";
 import { ROTAS } from "../../config/rotas";
@@ -162,7 +162,7 @@ export function PaginaLanding() {
                 </LinkDeSalto>
               </m.div>
               <m.p variants={SURGE} className="m-0 mt-6 v3-legenda text-v3-texto-3">
-                Projeto em desenvolvimento: o motor já gera análises no servidor de testes; esta prévia mostra uma análise de exemplo.
+                {notaDoProjeto()}
               </m.p>
             </m.div>
           </section>

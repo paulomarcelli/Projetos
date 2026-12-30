@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "../app/App";
 import { armazenamentoLocal } from "../hooks/useArmazenamentoLocal";
 import { ProvedorDeNotificacoes } from "../app/provedores/ProvedorDeNotificacoes";
+import { estadoDoProjeto, notaDoProjeto } from "../components/landing/conteudo";
 import { PaginaLanding } from "../pages/Landing/PaginaLanding";
 
 function Local() {
@@ -43,13 +44,20 @@ describe("landing", () => {
 
   it("estado real do projeto e nenhum número de marketing nem link para página que não existe", () => {
     const { container } = landing();
-    expect(screen.getAllByText("Pronto")).toHaveLength(4);
-    expect(screen.getAllByText("Desligado por enquanto")).toHaveLength(1);
-    expect(screen.getAllByText("Preparada")).toHaveLength(1);
+    expect(screen.getAllByText("Pronto")).toHaveLength(5);
     expect(screen.getAllByText("A fazer")).toHaveLength(1);
-    expect(screen.getByText(/esta prévia mostra uma análise de exemplo/)).toBeInTheDocument();
+    expect(screen.getByText("Projeto em desenvolvimento. As análises são escritas por IA: confira as fontes.")).toBeInTheDocument();
     expect(container.textContent).not.toMatch(/\d+\s?%|\+\s?\d{2,}/);
     expect(screen.queryByRole("link", { name: /privacidade|termos|contato/i })).not.toBeInTheDocument();
+  });
+
+  it("só a prévia se chama de prévia: no site com servidor, a conta e a hospedagem já existem", () => {
+    const textos = (previa: boolean) => [notaDoProjeto(previa), ...estadoDoProjeto(previa).map((e) => `${e.estado} ${e.titulo} ${e.texto}`)].join(" | ");
+    expect(textos(true)).toMatch(/esta prévia mostra uma análise de exemplo/);
+    expect(textos(true)).toMatch(/desligado Entrar e criar conta/);
+    expect(textos(true)).toMatch(/preparada Hospedagem/);
+    expect(textos(false)).not.toMatch(/prévia|servidor de testes|Hospedagem|desligado|preparada/i);
+    expect(textos(false)).toMatch(/pronto Conta própria/);
   });
 
   it("a demonstração é ilustração: cenários A, B e C sem probabilidade e nenhum caso real", () => {
@@ -153,7 +161,7 @@ describe("sidebar v3", () => {
   it("Nova investigação em pílula, 5 destinos + Configurações (sem Visão geral), a página atual marcada, e o Mapa de relações na rota de sempre", async () => {
     const u = userEvent.setup();
     em("/app/relacoes");
-    const menu = screen.getByRole("navigation", { name: "Menu lateral" });
+    const menu = await screen.findByRole("navigation", { name: "Menu lateral" });
     const nomes = ["Nova investigação", "Minhas investigações", "Mapa de relações", "Monitoramento", "Linha do tempo", "Base de conhecimento", "Configurações"];
     for (const n of nomes) expect(within(menu).getByRole("link", { name: n })).toBeInTheDocument();
     expect(within(menu).queryByRole("link", { name: "Visão geral" })).not.toBeInTheDocument();
@@ -176,13 +184,13 @@ describe("sidebar v3", () => {
     vi.unstubAllGlobals();
   });
 
-  it("Recentes: até 8 itens das investigações deste navegador, com o tipo em palavra e Ver todas", () => {
+  it("Recentes: até 8 itens das investigações deste navegador, com o tipo em palavra e Ver todas", async () => {
     armazenamentoLocal.gravar(
       armazenamentoLocal.chaves.rascunhos,
       Array.from({ length: 10 }, (_, i) => ({ id: `r${i}`, pergunta: `Pergunta prospectiva número ${i}`, horizonte: 5, regioes: [], dimensoes: [], profundidade: "padrao", criadoEm: `2026-11-${10 + i}T10:00:00Z`, atualizadoEm: `2026-11-${10 + i}T10:00:00Z` })),
     );
     em("/app/monitoramento");
-    const recentes = screen.getByRole("region", { name: "Recentes" });
+    const recentes = await screen.findByRole("region", { name: "Recentes" });
     const itens = within(recentes).getAllByRole("link").filter((a) => a.textContent !== "Ver todas");
     expect(itens).toHaveLength(8);
     expect(itens[0]).toHaveTextContent("Pergunta prospectiva número 9");
@@ -197,7 +205,7 @@ describe("sidebar v3", () => {
     const u = userEvent.setup();
     armazenamentoLocal.gravar(armazenamentoLocal.chaves.rascunhos, [{ id: "r1", pergunta: "Uma pergunta sobre o futuro", horizonte: 5, regioes: [], dimensoes: [], profundidade: "padrao", criadoEm: "2026-11-10T10:00:00Z", atualizadoEm: "2026-11-10T10:00:00Z" }]);
     em("/app/favoritos");
-    expect(screen.getByRole("region", { name: "Recentes" })).toBeInTheDocument();
+    expect(await screen.findByRole("region", { name: "Recentes" })).toBeInTheDocument();
     await u.click(screen.getByRole("button", { name: "Recolher o menu lateral" }));
     expect(JSON.parse(window.localStorage.getItem("iris:menu")!)).toMatchObject({ recolhido: true });
     const menu = screen.getByRole("navigation", { name: "Menu lateral" });
@@ -209,9 +217,9 @@ describe("sidebar v3", () => {
     armazenamentoLocal.gravar(armazenamentoLocal.chaves.rascunhos, []);
   });
 
-  it("a marca da plataforma e a da landing são a estrela em gradiente com o nome em texto (Horizonte)", () => {
+  it("a marca da plataforma e a da landing são a estrela em gradiente com o nome em texto (Horizonte)", async () => {
     const { unmount } = em("/app/ajuda");
-    const menu = screen.getByRole("navigation", { name: "Menu lateral" });
+    const menu = await screen.findByRole("navigation", { name: "Menu lateral" });
     const marca = within(menu).getByRole("img", { name: "Iris" });
     expect(marca.querySelector("svg linearGradient")).not.toBeNull();
     expect(marca.textContent).toBe("Iris");

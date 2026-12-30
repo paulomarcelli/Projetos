@@ -8,7 +8,7 @@
 import { m } from "motion/react";
 import { ChipEpistemico } from "../v3/primitivos";
 import { ASSENTA, BLOCO, SEQ, SURGE, useInicial, VISTA } from "./revela";
-import { CAMADAS, ESTADO_PROJETO, ROTULO_ESTADO } from "./conteudo";
+import { CAMADAS, estadoDoProjeto, ROTULO_ESTADO } from "./conteudo";
 
 const TIPO = { Fato: "fato", Inferência: "inferencia", Hipótese: "hipotese", Limitação: "limitacao" } as const;
 
@@ -31,7 +31,7 @@ export function Camadas() {
 }
 
 export function EstadoDoProjeto() {
-  const itens = [...ESTADO_PROJETO].sort((a, b) => Number(b.estado === "pronto") - Number(a.estado === "pronto"));
+  const itens = estadoDoProjeto().sort((a, b) => Number(b.estado === "pronto") - Number(a.estado === "pronto"));
   return (
     <m.ul initial={useInicial()} whileInView="visivel" viewport={VISTA} variants={SEQ(0.08, 0)} className="m-0 grid list-none gap-3 p-0 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
       {itens.map((e) => {

@@ -27,7 +27,8 @@ import {
   ResultadoIndisponivel,
   ResumoDeErros,
   TituloAuth,
-  useGoogle,
+  useSituacao,
+  useVolta,
 } from "../../components/autenticacao/pecas";
 import { autenticacao, type CampoAuth, type ResultadoAuth } from "../../services/autenticacao";
 import { validarEmail, validarSenhaNova } from "../../utils/validadores";
@@ -46,7 +47,8 @@ export function PaginaCriarConta() {
   const [carregando, setCarregando] = useState(false);
   const [resultado, setResultado] = useState<ResultadoAuth | null>(null);
   const navegar = useNavigate();
-  const google = useGoogle();
+  const situacao = useSituacao();
+  const volta = useVolta();
 
   const enviar = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -68,7 +70,7 @@ export function PaginaCriarConta() {
     setCarregando(false);
     if (r.tipo === "erro" && r.campo) setErros({ [r.campo]: r.mensagem });
     // Conta criada e sessão aberta: vai direto para o app, como a entrada faz.
-    if (r.tipo === "ok" && !r.confirmarEmail) return navegar(ROTAS.inicio);
+    if (r.tipo === "ok" && !r.confirmarEmail) return navegar(volta.destino);
     setResultado(r);
   };
 
@@ -81,7 +83,7 @@ export function PaginaCriarConta() {
         <TituloAuth titulo="Confirme o seu e-mail">
           Enviamos um link de confirmação para <span className="text-v3-texto">{email.trim()}</span>. Abra-o para ativar a conta; depois, entre com o seu e-mail e senha.
         </TituloAuth>
-        <Link to={ROTAS.entrar} className="v3-botao v3-botao-secundario w-full">
+        <Link to={volta.em(ROTAS.entrar)} className="v3-botao v3-botao-secundario w-full">
           Ir para a entrada
         </Link>
       </div>
@@ -93,7 +95,7 @@ export function PaginaCriarConta() {
   return (
     <div className="flex flex-col gap-6">
       <TituloAuth titulo="Crie a sua conta">Só o necessário para começar: nome, e-mail e senha.</TituloAuth>
-      <EntrarComGoogle visivel={google} />
+      <EntrarComGoogle visivel={Boolean(situacao?.google)} />
 
       <form onSubmit={enviar} noValidate className="flex flex-col gap-5">
         <ResumoDeErros quantos={quantos} vez={vez} />
@@ -137,12 +139,12 @@ export function PaginaCriarConta() {
         </BotaoEnviar>
       </form>
 
-      {resultado?.tipo === "indisponivel" && <ResultadoIndisponivel tela="criar" />}
+      {resultado?.tipo === "indisponivel" && <ResultadoIndisponivel tela="criar" loginExigido={situacao?.loginExigido} />}
       {resultado?.tipo === "erro" && !resultado.campo && <ResultadoErro>{resultado.mensagem}</ResultadoErro>}
 
       <p className="m-0 flex flex-wrap items-center gap-x-1.5 v3-corpo text-v3-texto-2">
         Já tem conta?
-        <LinkDeConta para={ROTAS.entrar}>Entrar</LinkDeConta>
+        <LinkDeConta para={volta.em(ROTAS.entrar)}>Entrar</LinkDeConta>
       </p>
     </div>
   );

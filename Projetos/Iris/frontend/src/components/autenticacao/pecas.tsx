@@ -7,11 +7,11 @@
  *   ("2 campos precisam de ajuste.") é anunciado e o foco vai ao primeiro campo inválido, que lê o próprio erro (B6);
  * - foco: o anel único do DS (§16.8), 2 px `foco` afastado 2 px; a borda não muda.
  */
-import { AlertTriangle, Check, Eye, EyeOff, Info, Loader2, type LucideIcon } from "lucide-react";
+import { AlertTriangle, Check, Eye, EyeOff, Loader2, type LucideIcon } from "lucide-react";
 import { useEffect, useState, type InputHTMLAttributes, type ReactNode } from "react";
-import { Link, useNavigate } from "react-router";
-import { ROTAS } from "../../config/rotas";
-import { ENTRAR_COM_GOOGLE, situacao } from "../../services/autenticacao";
+import { Link, useNavigate, useSearchParams } from "react-router";
+import { comVolta, ROTAS, voltaSegura } from "../../config/rotas";
+import { ENTRAR_COM_GOOGLE, situacao, type Situacao } from "../../services/autenticacao";
 import { REGRAS_SENHA } from "../../utils/validadores";
 
 interface PropsCampo extends Omit<InputHTMLAttributes<HTMLInputElement>, "id"> {
@@ -131,27 +131,9 @@ export function TituloAuth({ titulo, children }: { titulo: string; children?: Re
   );
 }
 
-/**
- * Nota de acesso aberto (Figma 45:52): aparece ANTES do envio enquanto a autenticação não existe. Depois do envio, o
- * resultado abaixo do botão a substitui (para não repetir).
- */
-export function NotaAcessoAberto() {
-  return (
-    <div role="note" className="flex gap-3 rounded-[12px] border border-v3-linha bg-v3-recuo px-4 py-3">
-      <Info size={18} aria-hidden="true" className="mt-0.5 shrink-0 text-v3-acao" />
-      <div className="flex flex-col items-start gap-1.5 v3-legenda text-v3-texto-2">
-        <p className="m-0">Contas ainda não existem nesta versão: nenhuma senha é verificada e o acesso à plataforma é aberto.</p>
-        <Link to={ROTAS.inicio} className="v3-link inline-flex min-h-6 items-center py-0.5 max-md:min-h-11">
-          Ir para a plataforma <span aria-hidden="true">→</span>
-        </Link>
-      </div>
-    </div>
-  );
-}
-
 const INDISPONIVEL = {
-  entrar: { titulo: "Login ainda não disponível", oQue: "nenhuma senha foi verificada" },
-  criar: { titulo: "Cadastro ainda não disponível", oQue: "nenhuma conta foi criada e nenhum dado foi enviado" },
+  entrar: { titulo: "Login ainda não disponível", foraDoAr: "Login fora do ar", oQue: "nenhuma senha foi verificada" },
+  criar: { titulo: "Cadastro ainda não disponível", foraDoAr: "Cadastro fora do ar", oQue: "nenhuma conta foi criada e nenhum dado foi enviado" },
   recuperar: { titulo: "Recuperação ainda não disponível", oQue: "nenhuma mensagem foi enviada", email: true },
   redefinir: { titulo: "Redefinição ainda não disponível", oQue: "a senha não foi alterada", email: true },
 } as const;
@@ -160,9 +142,10 @@ export type TelaDeConta = keyof typeof INDISPONIVEL;
 
 /**
  * Resultado indisponível (Figma 45:96): o Aviso alerta logo abaixo do botão, na coluna, com o que NÃO aconteceu e a
- * saída honesta. `role="alert"`, só depois do envio.
+ * saída honesta. `role="alert"`, só depois do envio. Quando o servidor exige conta, a plataforma não é saída: o login
+ * existe e está fora do ar.
  */
-export function ResultadoIndisponivel({ tela }: { tela: TelaDeConta }) {
+export function ResultadoIndisponivel({ tela, loginExigido = false }: { tela: TelaDeConta; loginExigido?: boolean }) {
   const navegar = useNavigate();
   const t = INDISPONIVEL[tela];
   return (
@@ -170,16 +153,20 @@ export function ResultadoIndisponivel({ tela }: { tela: TelaDeConta }) {
       <AlertTriangle size={18} aria-hidden="true" className="mt-0.5 shrink-0 text-v3-atencao" />
       <div className="flex min-w-0 flex-col items-start gap-3">
         <div className="flex flex-col gap-1">
-          <p className="m-0 font-semibold v3-corpo text-v3-texto">{t.titulo}</p>
+          <p className="m-0 font-semibold v3-corpo text-v3-texto">{loginExigido && "foraDoAr" in t ? t.foraDoAr : t.titulo}</p>
           <p className="m-0 v3-legenda text-v3-texto-2">
             {"email" in t
               ? `O envio de e-mail ainda não está configurado no servidor, então ${t.oQue}.`
-              : `A autenticação ainda não existe no servidor, então ${t.oQue}. Nesta versão, o acesso à plataforma é aberto.`}
+              : loginExigido
+                ? `O servidor não conseguiu responder agora, então ${t.oQue}. Tente de novo em alguns minutos.`
+                : `A autenticação ainda não existe no servidor, então ${t.oQue}. Nesta versão, o acesso à plataforma é aberto.`}
           </p>
         </div>
-        <button type="button" className="v3-botao v3-botao-secundario" onClick={() => navegar(ROTAS.inicio)}>
-          Continuar para a plataforma
-        </button>
+        {!loginExigido && (
+          <button type="button" className="v3-botao v3-botao-secundario" onClick={() => navegar(ROTAS.inicio)}>
+            Continuar para a plataforma
+          </button>
+        )}
       </div>
     </div>
   );
@@ -218,27 +205,35 @@ export function LinkDeConta({ para, children, className = "" }: { para: string; 
 }
 
 export function VoltarParaEntrada() {
+  const volta = useVolta();
   return (
-    <LinkDeConta para={ROTAS.entrar} className="w-fit">
+    <LinkDeConta para={volta.em(ROTAS.entrar)} className="w-fit">
       <span aria-hidden="true">←</span> Voltar para a entrada
     </LinkDeConta>
   );
 }
 
-// ------------------------------------------------------------------ provedor (Google)
+/** Para onde ir depois de entrar (`?volta=`); `em` leva a volta junto nos links entre as telas de conta. */
+export function useVolta() {
+  const [parametros] = useSearchParams();
+  const destino = voltaSegura(parametros.get("volta"));
+  return { destino, em: (rota: string) => comVolta(rota, destino) };
+}
 
-/** Se o servidor diz que o login com o Google está configurado (`GET /auth/eu`). Sem resposta, o botão não aparece. */
-export function useGoogle() {
-  const [google, setGoogle] = useState(false);
+/** O que o servidor diz do login (`GET /auth/eu`): quem entrou, se a conta é exigida e se há Google. `null` até saber. */
+export function useSituacao(): Situacao | null {
+  const [s, setS] = useState<Situacao | null>(null);
   useEffect(() => {
     let vivo = true;
-    void situacao().then((s) => vivo && setGoogle(Boolean(s?.google)));
+    void situacao().then((x) => vivo && setS(x));
     return () => {
       vivo = false;
     };
   }, []);
-  return google;
+  return s;
 }
+
+// ------------------------------------------------------------------ provedor (Google)
 
 /** O "G" oficial do Google, nas quatro cores da marca (diretrizes de marca do Sign in with Google: o G nunca muda de cor). */
 function LogoGoogle() {

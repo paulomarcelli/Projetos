@@ -12,6 +12,7 @@
 import { API_BASE } from "../config/env";
 import type { AfirmacaoDaResposta, ContextoDaPergunta, Etapa, EventoDaPergunta, Intencao, Resposta } from "../types/conversa";
 import { cabecalhoCsrf } from "./csrf";
+import { conferirSessao } from "./sessao";
 
 // Condição escrita aqui (e não via PREVIA) para o build normal descartar a demonstração inteira.
 const carregarDemonstracao = import.meta.env.MODE === "previa" ? () => import("../previa/conversaDemo") : null;
@@ -84,6 +85,7 @@ export async function* perguntarAoServidor(
       yield erro(esgotou ? MENSAGENS.semResposta : MENSAGENS.semConexao);
       return;
     }
+    conferirSessao(resposta.status);
 
     const emFluxo = (resposta.headers.get("Content-Type") ?? "").includes("text/event-stream");
     if (!emFluxo) {

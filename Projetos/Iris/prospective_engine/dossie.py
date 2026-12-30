@@ -101,6 +101,8 @@ class Dossie:
     anexos_fora: tuple[tuple[str, str], ...] = ()
     # Contexto da semana (prospective_engine/noticias_recentes.py): marcado e NÃO citável.
     noticias: list[NoticiaRecente] = field(default_factory=list)
+    # Por que não há notícia: "" (há, ou a busca está desligada) | "nada" | "sem_resposta".
+    sem_noticias: str = ""
 
     @property
     def relevantes(self) -> int:

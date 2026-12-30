@@ -124,6 +124,14 @@ def _anexo_fora(titulo: str, motivo: str) -> str:
     )
 
 
+SEM_NOTICIAS = {
+    "nada": "A busca não achou notícias da última semana sobre o tema: a análise não considera "
+    "fatos recentes que não estejam na base.",
+    "sem_resposta": "Nenhuma notícia da última semana entrou, e nem todas as fontes de notícias "
+    "responderam: pode haver fatos recentes que a análise não considera.",
+}
+
+
 def _limitacoes_da_base(dossie: Dossie) -> list[str]:
     saida = [_anexo_fora(*anexo) for anexo in dossie.anexos_fora]
     if not dossie.evidencia_suficiente:
@@ -156,6 +164,8 @@ def _limitacoes_da_base(dossie: Dossie) -> list[str]:
         f"{_conta(fontes, 'fonte', 'fontes')}{periodo}.{copias} O que não está na "
         "base não entrou."
     )
+    if dossie.sem_noticias:
+        saida.append(SEM_NOTICIAS[dossie.sem_noticias])
     return saida
 
 

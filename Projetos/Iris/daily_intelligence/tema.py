@@ -309,7 +309,10 @@ def serve(
         return len(conhecidos) + livres >= (1 if da_gdelt else min(2, partes))
 
     # a região e a ONU, no título, dizem onde ou com quem, não que a matéria é de outro país
-    no_titulo = [a for a in atores_em(titulo) if a in atores or a not in CENARIO]
+    # e quem governa diz que a matéria é do tema, mas não que ela é de outro país: "Trump prorroga a
+    # trégua com a China" interessa a quem pergunta do Brasil e da China
+    outros = set(atores_em(titulo, governantes=False)) - CENARIO
+    no_titulo = [a for a in atores_em(titulo) if a in atores or a in outros]
     publica = set(atores_em(quem)) & atores
     citados = set(atores_em(cabeca)) & atores
     if da_gdelt:

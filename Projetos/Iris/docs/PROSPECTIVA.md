@@ -19,7 +19,7 @@ Iris faz com cada pedido, o que ficou de fora e por quê. As fontes estão no fi
 | Passo do método | O que a literatura pede | Na Iris |
 |---|---|---|
 | Delimitar | pergunta, horizonte, região e atores antes de qualquer cenário | `Delimitacao`: pergunta, horizonte, região (inclusive a que a pessoa escreveu), atores e o objetivo de quem pergunta; a pergunta com porcentagem é recusada |
-| Varrer o horizonte | tendências, sinais e constantes, com fonte [1, 2] | dossiê: busca, grafo, relações novas, mudanças e pares de que se passou a falar mais. Notícias da semana, da imprensa, de órgãos oficiais e de centros de análise, entram como contexto e não valem como citação |
+| Varrer o horizonte | tendências, sinais e constantes, com fonte [1, 2] | dossiê: busca, grafo, relações novas, mudanças e pares de que se passou a falar mais. Notícias da semana, da imprensa, de órgãos oficiais e de centros de análise, entram como contexto e não valem como citação; se nenhuma chega, os limites da análise dizem por quê |
 | Situar no tempo | fatos com data separados do que se espera | acontecimentos com data conferida na fonte (`datas.py`) |
 | Mapear as forças | importância e certeza de cada uma [1] | impacto e incerteza em palavras |
 | Ver como as forças se mexem | quem move quem, direta e indiretamente [3] | influências entre forças e papel de cada uma |

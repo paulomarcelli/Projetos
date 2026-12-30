@@ -25,8 +25,8 @@ pergunta da análise ─► entender (código, sem LLM)      ─► GDELT ──
 - **Sem banco e sem LLM:** custo zero de tokens na busca. A análise paga só pelos trechos que usa.
 - **Entender a pergunta** (`daily_intelligence/tema.py`):
   - *atores*: países e gentílicos em pt, es e en (`shared/geografia`, a mesma lista do resto da Iris),
-    mais regiões, organizações e o governo no lugar do país ("Kremlin", "Casa Branca")
-    (`relevancia.py`). Siglas que também são palavras (UN, EU, WHO, US) só em maiúsculas, e "irá" não é o Irã;
+    mais regiões, organizações e o governo no lugar do país ("Kremlin", "Casa Branca", "Putin")
+    (`relevancia.py`). O nome de quem governa ajuda a achar a notícia, mas não a descarta. Siglas que também são palavras (UN, EU, WHO, US) só em maiúsculas, e "irá" não é o Irã;
   - *assunto conhecido*: `ASSUNTOS`, um vocabulário por família (guerra, comércio, eleições, energia,
     clima, soja…), cada um com as formas em pt, en e es;
   - *assunto livre*: o que sobra de substantivo na pergunta ("fertilizantes"), sem as palavras que toda
@@ -49,6 +49,8 @@ pergunta da análise ─► entender (código, sem LLM)      ─► GDELT ──
   a busca tenta só mais uma. O que ela não trouxer em 10 s (`GDELT_DEADLINE_SECONDS`, contando a espera da
   vez e a segunda tentativa) vira falha registrada, e a análise segue com o resto. O pedido atrasado
   termina sozinho, sem segurar o próximo.
+- **Sem notícia, a análise avisa.** Nos limites, ela diz se a busca não achou nada ou se alguma fonte não
+  respondeu (`Dossie.sem_noticias`). Com a busca desligada (`NEWS_ANALYSIS_MAX=0`), não diz nada.
 - **Cache por tema** (`NEWS_CONTEXT_CACHE_MINUTES`, padrão 180): "Rússia e Ucrânia" e "Ucrânia e
   Rússia" são o mesmo tema. Resultado vazio não fica guardado.
 - **Pedido:** `{"tema": "...", "limite": 8, "horas": 72}` → entidades (atores), palavras (assuntos),

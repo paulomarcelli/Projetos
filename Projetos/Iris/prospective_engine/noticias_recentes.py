@@ -9,7 +9,7 @@ matéria.
 São contexto marcado ("notícia recente"), não evidência: as afirmações da análise continuam citando
 só a base conferível (T e G). Posições oficiais e análises (`fontes_oficiais`) têm lugar guardado e
 vão com o tipo. Se nada for relevante, nada entra. Se a busca falhar, a análise segue sem notícias
-(falha é caso normal).
+(falha é caso normal). Nos dois casos, os limites da análise dizem o que houve.
 
 Orçamento: a busca não chama LLM (US$ 0); no prompt, cinco notícias somam no máximo ~2 mil
 caracteres (~600 tokens de entrada por etapa).
@@ -71,16 +71,20 @@ def buscar_para(
     delimitacao: Delimitacao,
     buscar: Callable | None,
     maximo: int = MAX_NOTICIAS,
-) -> list[NoticiaRecente]:
-    """Busca e seleciona. Nunca levanta: sem buscador ou com falha, devolve lista vazia."""
+) -> tuple[list[NoticiaRecente], str]:
+    """Busca e seleciona: as notícias e, se não houver nenhuma, o motivo (`Dossie.sem_noticias`).
+    Nunca levanta."""
     if buscar is None or maximo <= 0:
-        return []
+        return [], ""
     tema = " ".join([delimitacao.pergunta, *delimitacao.atores])[:300]
     try:
         contexto = buscar(tema, limite=maximo * 2, horas=HORAS)
-        return selecionar(contexto, delimitacao, maximo)
+        escolhidas = selecionar(contexto, delimitacao, maximo)
     except Exception as erro:
         logger.warning(
             "Notícias recentes indisponíveis (%s); a análise segue sem", type(erro).__name__
         )
-        return []
+        return [], "sem_resposta"
+    if escolhidas:
+        return escolhidas, ""
+    return [], "sem_resposta" if contexto.falhas_de_fonte else "nada"

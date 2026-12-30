@@ -8,8 +8,8 @@ Pontuação (título vale o dobro do resumo):
 - organização internacional (ONU, OTAN, Mercosul, FMI…): 2 pontos cada;
 - país ou região (distintos): 1 ponto cada.
 Os países vêm de `shared/geografia` (nomes e gentílicos em pt, es e en); aqui ficam só as regiões,
-as organizações e os nomes que dizem um país sem ser o dele ("Kremlin"). As siglas que também são
-palavras (UN, EU, WHO, US…) só contam em maiúsculas.
+as organizações e os nomes que dizem um país sem ser o dele ("Kremlin", "Putin"). As siglas que
+também são palavras (UN, EU, WHO, US…) só contam em maiúsculas.
 Passa quem chega a `NEWS_RELEVANCE_MIN` (padrão 4): por exemplo um termo de RI no título, ou um
 país no título e outro no resumo.
 Calibrado com 201 matérias reais de 6 feeds (ver docs/NOTICIAS.md).
@@ -267,6 +267,28 @@ NO_LUGAR_DO_PAIS = {
     "VEN": "Caracas",
     "YEM": "houthi",
 }
+# Quem governa no lugar do país, como a imprensa escreve (só com maiúscula). Nome que saiu do cargo
+# pode ficar: a notícia continua sendo daquele país.
+GOVERNANTES = {
+    "Trump": "USA",
+    "Putin": "RUS",
+    "Zelensky": "UKR",
+    "Zelenskyy": "UKR",
+    "Zelenskiy": "UKR",
+    "Zelenski": "UKR",
+    "Xi Jinping": "CHN",
+    "Netanyahu": "ISR",
+    "Khamenei": "IRN",
+    "Kim Jong-un": "PRK",
+    "Kim Jong Un": "PRK",
+    "Lula": "BRA",
+    "Milei": "ARG",
+    "Maduro": "VEN",
+    "Modi": "IND",
+    "Macron": "FRA",
+    "Erdogan": "TUR",
+    "Erdoğan": "TUR",
+}
 FRASES_DOS_ESTADOS_UNIDOS = ("casa branca", "white house", "casa blanca")
 
 PESO_TERMO, PESO_ORGANIZACAO, PESO_PAIS = 2, 2, 1
@@ -287,7 +309,7 @@ def nome_do_ator(iso3: str) -> str:
 
 
 @lru_cache
-def _atores() -> Nomes:
+def _atores(governantes: bool = True) -> Nomes:
     valores = {t: nome_do_ator(iso3) if iso3 else "" for t, iso3 in nomes_de_paises().items()}
     for iso3, nomes in NO_LUGAR_DO_PAIS.items():
         for nome in nomes.split():
@@ -295,12 +317,16 @@ def _atores() -> Nomes:
     valores |= dict.fromkeys(FRASES_DOS_ESTADOS_UNIDOS, nome_do_ator("USA"))
     for canonico, nomes in (*REGIOES.items(), *ORGANIZACOES.items()):
         valores |= {forma: canonico for nome in nomes for forma in _formas(nome)}
-    return Nomes(valores, escritas_de_paises() | SO_EM_MAIUSCULAS)
+    escritas = escritas_de_paises() | SO_EM_MAIUSCULAS
+    if governantes:
+        escritas |= {nome: nome_do_ator(iso3) for nome, iso3 in GOVERNANTES.items()}
+    return Nomes(valores, escritas)
 
 
-def atores_em(texto: str) -> list[str]:
-    """Países, regiões e organizações citados, na forma canônica e na ordem da primeira menção."""
-    return _atores().em(texto)
+def atores_em(texto: str, *, governantes: bool = True) -> list[str]:
+    """Países, regiões e organizações citados, na forma canônica e na ordem da primeira menção.
+    `governantes`: "Trump" vale como os Estados Unidos."""
+    return _atores(governantes).em(texto)
 
 
 def fora_dos_atores(texto: str) -> set[str]:

@@ -95,7 +95,9 @@ def executar(
                 reranqueador=reranqueador_ou_nada(settings),
                 hoje=hoje,
             )
-        dossie.noticias = buscar_para(delimitacao, buscar_noticias, settings.news_analysis_max)
+        dossie.noticias, dossie.sem_noticias = buscar_para(
+            delimitacao, buscar_noticias, settings.news_analysis_max
+        )
         motor = MotorProspectivo(
             cliente, teto_usd=settings.prospective_max_usd, rival=settings.prospective_rival
         )

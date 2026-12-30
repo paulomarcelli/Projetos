@@ -9,8 +9,10 @@ from datetime import UTC, datetime
 from test_prospectiva_motor import CENARIOS, ESTRUTURA, motor, sdk_em_sequencia
 from test_prospectiva_validacao import dossie
 
+from daily_intelligence.relevancia import atores_em
 from daily_intelligence.sob_demanda import ContextoDeNoticias, NoticiaDoTema, entender
 from prospective_engine.esquema import NoticiaRecente
+from prospective_engine.motor import _limitacoes_da_base
 from prospective_engine.noticias_recentes import (
     MAX_LIDE,
     MAX_NOTICIAS,
@@ -68,12 +70,38 @@ def test_a_capital_ou_o_governo_no_titulo_vale_como_o_pais():
     assert [n.titulo for n in selecionar(_contexto(noticia), DELIM)] == [noticia.titulo]
 
 
+def test_o_governante_no_titulo_vale_como_o_pais():
+    """A manchete troca o país pelo nome de quem governa. Vale só com maiúscula: lula e maduro são
+    palavras."""
+    assert atores_em("Trump sugere que Irã forneceu armas à ilha") == ["estados unidos", "ira"]
+    assert atores_em("Putin e Zelensky recusam a trégua") == ["russia", "ucrania"]
+    assert atores_em("Lula recebe Xi Jinping") == ["brasil", "china"]
+    assert atores_em("Receita de lula com tomate maduro") == []
+
+
 def test_busca_que_falha_nao_derruba_a_analise():
     def quebra(tema, **_):
         raise TimeoutError("gdelt caiu")
 
-    assert buscar_para(DELIM, quebra) == []
-    assert buscar_para(DELIM, None) == []
+    assert buscar_para(DELIM, quebra) == ([], "sem_resposta")
+    assert buscar_para(DELIM, None) == ([], "")  # desligada por quem cuida do servidor
+
+
+def test_sem_noticia_a_analise_diz_por_que():
+    """Não achar nada e a fonte não responder são coisas diferentes, e quem lê precisa saber."""
+    caiu = replace(_contexto(), falhas_de_fonte=("gdelt: sem resposta no prazo da busca",))
+    uma = _n("Brasil e China assinam acordo")
+    assert buscar_para(DELIM, lambda *_, **__: _contexto()) == ([], "nada")
+    assert buscar_para(DELIM, lambda *_, **__: caiu) == ([], "sem_resposta")
+    com, motivo = buscar_para(DELIM, lambda *_, **__: replace(caiu, noticias=(uma,)))
+    assert [n.titulo for n in com] == [uma.titulo] and motivo == ""
+
+    def limites(motivo):
+        return " ".join(_limitacoes_da_base(replace(dossie(), sem_noticias=motivo)))
+
+    assert "notícia" not in limites("")
+    assert "não achou notícias da última semana" in limites("nada")
+    assert "nem todas as fontes de notícias responderam" in limites("sem_resposta")
 
 
 def test_dossie_marca_a_noticia_como_contexto_nao_citavel():

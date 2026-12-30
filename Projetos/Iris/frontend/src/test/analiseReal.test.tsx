@@ -62,6 +62,16 @@ describe("serviço", () => {
     expect(lerEnvelope(envelope("falhou", { erro: { codigo: "tempo_esgotado", mensagem: "A geração demorou demais." } }))).toEqual({ estado: "falhou", mensagem: "A geração demorou demais." });
   });
 
+  it("cada recusa diz o que aconteceu: sessão terminada, pedidos demais, servidor fora do ar", async () => {
+    const responder = (status: number, corpo: unknown = { detail: "x" }) => vi.stubGlobal("fetch", vi.fn(async () => ok(corpo, status)));
+    responder(401);
+    await expect(buscarAnalise(ID)).rejects.toMatchObject({ codigo: "http_401", message: "Sua sessão terminou. Entre de novo para abrir a análise." });
+    responder(429);
+    await expect(buscarAnalise(ID)).rejects.toMatchObject({ codigo: "http_429", message: "O servidor recebeu pedidos demais agora. Tente de novo em alguns minutos." });
+    responder(503);
+    await expect(buscarAnalise(ID)).rejects.toMatchObject({ codigo: "fora_do_ar", message: "O servidor da Iris está fora do ar agora. Tente de novo em alguns minutos." });
+  });
+
   it("o intervalo cresce até 1 min", () => {
     expect([0, 1, 2, 3, 4, 5, 6, 9].map(intervaloDaConsulta)).toEqual([3000, 5000, 8000, 13000, 21000, 34000, 60000, 60000]);
   });
@@ -72,6 +82,13 @@ describe("página da análise", () => {
     servidor(() => ok(envelope("pronta", { analise: r })));
     pagina();
     expect(await screen.findByRole("heading", { level: 1, name: r.pergunta })).toBeInTheDocument();
+  });
+
+  it("sem região nem atores escolhidos, a linha do cabeçalho não mostra um recorte vazio", async () => {
+    servidor(() => ok(envelope("pronta", { analise: { ...r, escopo: "" } })));
+    pagina();
+    const linha = await screen.findByText(/^Investigação /);
+    expect(linha.textContent!.replace(/\s+/g, " ")).toMatch(/^Investigação \S+ de \d{4} a \d{4} · \d+ fontes · atualizada em /);
   });
 
   it("404: análise não encontrada, dizendo que pode ser de outra pessoa", async () => {

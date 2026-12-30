@@ -58,6 +58,11 @@ export function definirResposta(conversaId: string, turnoId: string, resposta: R
 
 export const lerConversas = todas;
 
+/** Até que ano a conversa olha: o escolhido ou, nas antigas, o prazo contado do ano em que ela foi feita. */
+export function anoDoHorizonte(c: Pick<Conversa, "criadaEm" | "horizonte" | "delimitacao">): number | undefined {
+  return c.delimitacao?.ano ?? (c.horizonte ? new Date(c.criadaEm).getFullYear() + c.horizonte : undefined);
+}
+
 /** Tudo o que é de uma análise: a conversa que a gerou e o chat lateral dela. */
 export function removerConversasDaInvestigacao(investigacaoId: string) {
   salvar(todas().filter((c) => c.investigacaoId !== investigacaoId));

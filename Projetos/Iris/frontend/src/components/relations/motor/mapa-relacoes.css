@@ -164,6 +164,8 @@
 }
 /* o foco no mapa: um fio por dentro (o anel de fora cortaria no canto) */
 .mapa-rel-caixa:focus-visible {
+  outline: 2px solid transparent; /* no alto contraste do sistema a sombra some: aparece este contorno */
+  outline-offset: -2px;
   box-shadow: inset 0 0 0 2px var(--color-v3-foco);
 }
 .mapa-rel-lado {

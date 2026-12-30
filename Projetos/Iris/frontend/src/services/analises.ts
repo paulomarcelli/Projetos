@@ -51,6 +51,10 @@ export async function excluirAnalise(id: string): Promise<void> {
 
 const SEM_CONEXAO = "Não foi possível falar com o servidor da Iris. Confira a conexão e tente de novo.";
 const FORA_DO_AR = "O servidor da Iris está fora do ar agora. Tente de novo em alguns minutos.";
+const RECUSAS: Record<number, string> = {
+  401: "Sua sessão terminou. Entre de novo para abrir a análise.",
+  429: "O servidor recebeu pedidos demais agora. Tente de novo em alguns minutos.",
+};
 const FORA_DO_CONTRATO = "O servidor mandou a análise num formato que a interface não reconhece. Nada foi mostrado, para não exibir dado errado.";
 const FALHOU_SEM_MOTIVO = "O servidor não informou o motivo.";
 
@@ -84,7 +88,7 @@ export async function buscarAnalise(id: string, sinal?: AbortSignal): Promise<En
     throw new ErroApi(404, "sem_motor", "O servidor não tem o motor de análises.");
   }
   if (resposta.status === 405 || resposta.status === 501) throw new ErroApi(resposta.status, "sem_motor", "O servidor não tem o motor de análises.");
-  if (!resposta.ok) throw new ErroApi(resposta.status, resposta.status >= 500 ? "fora_do_ar" : `http_${resposta.status}`, FORA_DO_AR);
+  if (!resposta.ok) throw new ErroApi(resposta.status, resposta.status >= 500 ? "fora_do_ar" : `http_${resposta.status}`, RECUSAS[resposta.status] ?? FORA_DO_AR);
   const envelope = lerEnvelope(corpo);
   if (!envelope) throw new ErroApi(resposta.status, "resposta_invalida", FORA_DO_CONTRATO);
   return envelope;

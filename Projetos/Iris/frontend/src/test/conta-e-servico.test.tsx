@@ -103,6 +103,26 @@ describe("análises guardadas na conta", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Não foi possível ler as análises da sua conta agora.");
   });
 
+  it("o horizonte da linha é o ano que a pessoa escolheu; sem escolha, a linha não inventa um", () => {
+    servidor({ usuario: null });
+    const daqui = new Date().getFullYear();
+    guardar([
+      conversa("exato", { horizonte: 5, delimitacao: { ano: daqui + 6 } }),
+      conversa("so-o-prazo", { horizonte: 5, criadaEm: "2024-03-01T10:00:00Z" }),
+      conversa("sem", {}),
+    ]);
+    const rascunho = (id: string, extra: object) => ({ id, pergunta: `Rascunho ${id}`, horizonte: 5, regioes: [], dimensoes: [], profundidade: "padrao", criadoEm: "2026-12-01T10:00:00Z", atualizadoEm: "2026-12-01T10:00:00Z", ...extra });
+    armazenamentoLocal.gravar(armazenamentoLocal.chaves.rascunhos, [rascunho("r1", { ano: 2047, horizonteDefinido: true }), rascunho("r2", { horizonteDefinido: false })]);
+    pagina();
+    const linha = (nome: string) => screen.getByRole("link", { name: new RegExp(nome) }).closest("li")!;
+    expect(linha("Conversa exato")).toHaveTextContent(`Horizonte ${daqui + 6}`);
+    // a conversa antiga conta o prazo do ano em que foi feita, e não do ano de hoje
+    expect(linha("Conversa so-o-prazo")).toHaveTextContent("Horizonte 2029");
+    expect(linha("Conversa sem")).not.toHaveTextContent("Horizonte");
+    expect(linha("Rascunho r1")).toHaveTextContent("Horizonte 2047");
+    expect(linha("Rascunho r2")).not.toHaveTextContent("Horizonte");
+  });
+
   it("não repete a que já tem conversa aqui, nem a que uma conversa daqui está gerando, nem mostra a que falhou", () => {
     const processando = conversa("c2", { titulo: "Gerando aqui", turnos: [{ id: "t", pergunta: "Gerando aqui", criadoEm: "", resposta: { tipo: "processando" } }] });
     const lista = [analise("a1", "x"), analise("a2", "Gerando aqui", "gerando"), analise("a3", "Gerando noutro aparelho", "gerando"), analise("a4", "y", "falhou"), analise("a5", "z")];

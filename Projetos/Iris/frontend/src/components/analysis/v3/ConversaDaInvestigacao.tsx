@@ -15,9 +15,9 @@ import { useNavigate } from "react-router";
 import { PREVIA } from "../../../config/env";
 import { METODO } from "../../../config/metodo";
 import { ROTAS } from "../../../config/rotas";
-import { useRascunhos } from "../../../hooks/useArmazenamentoLocal";
+import { useRascunhos, type Rascunho } from "../../../hooks/useArmazenamentoLocal";
 import type { CenarioId } from "../../../types/cenario";
-import type { AfirmacaoDaResposta, ContextoDoTurno, Conversa, Etapa, Turno } from "../../../types/conversa";
+import type { AfirmacaoDaResposta, ContextoDoTurno, Conversa, Delimitacao, Etapa, Turno } from "../../../types/conversa";
 import type { ResultadoDeInvestigacao } from "../../../types/investigacao";
 import { MarcaDaPlataforma } from "../../common/Marca";
 import { BotaoTema } from "../../common/BotaoTema";
@@ -26,7 +26,8 @@ import { ChipEpistemico, COR_CENARIO, LetraCenario } from "../../v3/primitivos";
 import { VerEvidencia } from "./pecas";
 import { EstadoDaAnalise } from "./EstadoDaAnalise";
 import type { EstadoDaInvestigacao } from "../investigacao/hooks/useInvestigacao";
-import { ANO_ATUAL, textoDoHorizonte } from "../../research/consulta/delimitacao";
+import { textoDoHorizonte } from "../../research/consulta/delimitacao";
+import { anoDoHorizonte } from "../conversa/historico";
 import { continuarConversa, iniciarChatDaInvestigacao, interromper, tentarDeNovo, useEtapas } from "../conversa/motor";
 import { ROTULO_FOCO, useChatDaAnalise } from "./chatContexto";
 import { cenarioDeReferencia, cenariosAlternativos, PARADAS } from "./prospectiva";
@@ -39,6 +40,29 @@ import { TEXTO_AVISO_DE_IA } from "./avisoDeIA";
 
 export type ModoDaConversa = "pagina" | "coluna" | "aba";
 const HORA = new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit" });
+
+/** A delimitação da conversa como rascunho: tudo o que a pessoa já respondeu vai junto. */
+function paraRascunho({ titulo, horizonte, delimitacao: d }: Conversa): Omit<Rascunho, "id" | "criadoEm" | "atualizadoEm"> {
+  return {
+    pergunta: titulo,
+    horizonte: horizonte ?? 5,
+    horizonteDefinido: !!horizonte,
+    ano: d?.ano,
+    inicio: d?.inicio,
+    regioes: [],
+    dimensoes: [],
+    profundidade: "padrao",
+    recorte: d?.recorte,
+    atores: d?.atores,
+    objetivo: d?.objetivo,
+    documentos: d?.documentos,
+    respondidas: ["recorte", "atores", "horizonte", "objetivo"],
+    etapa: 5,
+  };
+}
+
+/** O que a pessoa delimitou, num texto só: serve para saber se duas delimitações são a mesma. */
+const assinatura = (d: Partial<Delimitacao> | undefined) => JSON.stringify([d?.recorte || "", d?.atores ?? [], d?.inicio ?? null, d?.ano ?? null, d?.objetivo || "", d?.documentos ?? []]);
 
 // ------------------------------------------------------------------ peças
 
@@ -97,26 +121,12 @@ function Progresso({ turno, r }: { turno: Turno; r: ResultadoDeInvestigacao | nu
 function MotorIndisponivel({ conversa, aoVerExemplo }: { conversa: Conversa; aoVerExemplo: () => void }) {
   const { salvar } = useRascunhos();
   const [salvo, setSalvo] = useState<"" | "ok" | "falhou">("");
-  const d = conversa.delimitacao;
   const itens = [
     { titulo: "Pergunta prospectiva", achado: "Feita agora, com horizonte, recorte e atores.", estado: "feita" as EstadoEtapa },
     ...METODO.slice(1).map((m) => ({ titulo: m.titulo, achado: m.texto, estado: "aguardando" as EstadoEtapa })),
   ];
   const guardar = () => {
-    const { gravado } = salvar({
-      pergunta: conversa.titulo,
-      horizonte: conversa.horizonte ?? 5,
-      horizonteDefinido: !!conversa.horizonte,
-      ano: d?.ano,
-      regioes: [],
-      dimensoes: [],
-      profundidade: "padrao",
-      recorte: d?.recorte,
-      atores: d?.atores,
-      objetivo: d?.objetivo,
-      respondidas: ["recorte", "atores", "horizonte", "objetivo"],
-      etapa: 5,
-    });
+    const { gravado } = salvar(paraRascunho(conversa));
     setSalvo(gravado ? "ok" : "falhou");
   };
   return (
@@ -425,20 +435,15 @@ export function ConversaDaInvestigacao({
   const local = useState("");
   const [texto, setTexto] = textoGuardado ?? local;
   // estado não desenhado (anotar para a Sofia): a delimitação mudou num rascunho da mesma pergunta depois desta análise
-  const d0 = conversa?.delimitacao;
   const rascunhoMaisNovo =
     conversa && conversa.canal !== "analise"
-      ? rascunhos.find(
-          (x) =>
-            x.pergunta === conversa.titulo &&
-            x.atualizadoEm > conversa.criadaEm &&
-            ((x.recorte ?? "") !== (d0?.recorte ?? "") || (x.ano ?? null) !== (d0?.ano ?? null) || (x.atores ?? []).join("|") !== (d0?.atores ?? []).join("|") || (x.objetivo ?? "") !== (d0?.objetivo ?? "")),
-        )
+      ? rascunhos.find((x) => x.pergunta === conversa.titulo && x.atualizadoEm > conversa.criadaEm && assinatura(x) !== assinatura(conversa.delimitacao))
       : undefined;
   const [verDelimitacao, setVerDelimitacao] = useState(false);
   const proprio = useRef<HTMLTextAreaElement>(null);
   const campo = campoRef ?? proprio;
   const lista = useRef<HTMLOListElement>(null);
+  const horizonteDaConversa = conversa && textoDoHorizonte({ inicio: conversa.delimitacao?.inicio, ano: anoDoHorizonte(conversa) });
   const daAnalise = conversa?.canal === "analise";
   const primeiro = conversa && !daAnalise ? conversa.turnos[0] : undefined;
   const seguintes = conversa ? (daAnalise ? conversa.turnos : conversa.turnos.slice(1)) : [];
@@ -485,21 +490,7 @@ export function ConversaDaInvestigacao({
 
   const ajustarDeNovo = () => {
     if (!conversa) return;
-    const d = conversa.delimitacao;
-    const { rascunho } = salvar({
-      pergunta: conversa.titulo,
-      horizonte: conversa.horizonte ?? 5,
-      horizonteDefinido: !!conversa.horizonte,
-      ano: d?.ano,
-      regioes: [],
-      dimensoes: [],
-      profundidade: "padrao",
-      recorte: d?.recorte,
-      atores: d?.atores,
-      objetivo: d?.objetivo,
-      respondidas: ["recorte", "atores", "horizonte", "objetivo"],
-      etapa: 5,
-    });
+    const { rascunho } = salvar(paraRascunho(conversa));
     navegar(ROTAS.rascunho(rascunho.id));
   };
 
@@ -541,17 +532,15 @@ export function ConversaDaInvestigacao({
     </div>
   );
 
-  const conteudo = (
-    <ol ref={lista} role="log" aria-label="Conversa com a Iris" aria-live="polite" className="m-0 flex list-none flex-col gap-7 p-0">
+  const mensagens = (
+    <ol ref={lista} className="m-0 flex list-none flex-col gap-7 p-0">
       {primeiro && <MensagemPessoa>{primeiro.pergunta}</MensagemPessoa>}
       {conversa && !daAnalise && (conversa.delimitacao || conversa.horizonte) && (
         <li className="flex flex-col gap-2 rounded-[10px] border border-v3-linha bg-v3-superficie px-3 py-2">
           <p className="m-0 flex items-center gap-3">
             <span className="shrink-0 v3-rotulo text-v3-texto-3">Delimitação</span>
             <span className="min-w-0 flex-1 truncate v3-legenda text-v3-texto">
-              {[conversa.delimitacao?.recorte, conversa.delimitacao?.ano ? textoDoHorizonte(conversa.delimitacao) : conversa.horizonte ? `${ANO_ATUAL + 1}–${ANO_ATUAL + conversa.horizonte}` : null, conversa.delimitacao?.atores?.join(", ")]
-                .filter(Boolean)
-                .join(" · ")}
+              {[conversa.delimitacao?.recorte, horizonteDaConversa, conversa.delimitacao?.atores?.join(", ")].filter(Boolean).join(" · ") || "Nada delimitado"}
             </span>
             <button type="button" onClick={() => setVerDelimitacao((v) => !v)} aria-expanded={verDelimitacao} className="shrink-0 v3-link v3-legenda">
               {verDelimitacao ? "Fechar" : "Ver"}
@@ -561,8 +550,9 @@ export function ConversaDaInvestigacao({
             <div className="flex flex-col gap-1 v3-legenda text-v3-texto-2">
               <span>Região: {conversa.delimitacao?.recorte ?? "—"}</span>
               <span>Atores: {conversa.delimitacao?.atores?.join(", ") || "—"}</span>
-              <span>Horizonte: {(conversa.delimitacao?.ano ? textoDoHorizonte(conversa.delimitacao) : null) ?? (conversa.horizonte ? ANO_ATUAL + conversa.horizonte : "—")}</span>
+              <span>Horizonte: {horizonteDaConversa || "—"}</span>
               <span>Objetivo: {conversa.delimitacao?.objetivo || "—"}</span>
+              {!!conversa.delimitacao?.documentos?.length && <span>Documentos: {conversa.delimitacao.documentos.length} da base</span>}
               <button type="button" onClick={ajustarDeNovo} className="w-fit v3-link">
                 Ajustar e gerar de novo
               </button>
@@ -606,7 +596,7 @@ export function ConversaDaInvestigacao({
       {(daAnalise || !conversa) && r && <Resultado r={r} prontos demonstracao={PREVIA} lado={modo === "pagina"} resumo />}
       {exemplo && r && (
         <MensagemIris>
-          <p className="m-0">Abri ao lado a análise de exemplo da prévia, para você ver como fica. Ela não responde à sua pergunta.</p>
+          <p className="m-0">Abri ao lado uma análise de exemplo, para você ver como fica. Ela não responde à sua pergunta.</p>
         </MensagemIris>
       )}
 
@@ -619,6 +609,12 @@ export function ConversaDaInvestigacao({
         </li>
       ))}
     </ol>
+  );
+  // a região viva por fora e a lista por dentro: assim o leitor de tela ainda conta as mensagens
+  const conteudo = (
+    <div role="log" aria-label="Conversa com a Iris" aria-live="polite">
+      {mensagens}
+    </div>
   );
 
   const rodape = (

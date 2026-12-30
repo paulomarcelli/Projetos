@@ -291,6 +291,15 @@ describe("conversa de delimitação (D2–D4)", () => {
     expect(resumo).not.toHaveTextContent("Ásia-Pacífico");
   });
 
+  it("a conversa é um registro com uma lista dentro (o leitor de tela conta as mensagens)", async () => {
+    const u = userEvent.setup();
+    montar("/app");
+    await u.type(await screen.findByRole("textbox", { name: "Sua pergunta sobre o futuro" }), "Como a OTAN pode mudar até 2035?{Enter}");
+    const log = screen.getByRole("log", { name: "Conversa com a Iris" });
+    expect(log.tagName).toBe("DIV");
+    expect([...log.children].map((x) => x.tagName)).toEqual(["OL"]);
+  });
+
   it("o rascunho entra nos Recentes do menu (marcado como rascunho e ativo); o endereço antigo retoma a conversa", async () => {
     const u = userEvent.setup();
     const { unmount } = montar("/app/nova");

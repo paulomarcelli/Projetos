@@ -27,6 +27,9 @@ export function dataDeAcessoAbnt(d: Date): string {
   return `${d.getDate()} ${MESES[d.getMonth()]} ${d.getFullYear()}`;
 }
 
+/** A data de um instante (com hora) no fuso de quem lê; uma data sem hora fica como veio. */
+export const dataDoInstanteAbnt = (iso: string) => (iso.includes("T") && !Number.isNaN(Date.parse(iso)) ? dataDeAcessoAbnt(new Date(iso)) : dataAbnt(iso));
+
 /** Palavras que indicam autor institucional (entidade): o nome vai inteiro em maiúsculas. */
 const ENTIDADE =
   /\b(tribunal|minist[ée]rio|secretaria|ag[êe]ncia|instituto|universidade|conselho|banco|organiza[çc][ãa]o|funda[çc][ãa]o|governo|senado|c[âa]mara|supremo|comiss[ãa]o|assembleia|congresso|presid[êe]ncia|departamento|escrit[óo]rio|centro|associa[çc][ãa]o|federa[çc][ãa]o|confedera[çc][ãa]o|uni[ãa]o|naç[õo]es|fundo|programa|observat[óo]rio|faculdade|escola|grupo|rede|comit[êe]|parlamento|reda[çc][ãa]o)\b/i;

@@ -216,11 +216,11 @@ export function PainelDaAnalise({
                 </h1>
                 <div className="flex flex-col gap-1">
                   <p className="m-0 text-pretty v3-legenda text-v3-texto-2">
-                    Investigação {r.natureza.toLowerCase()} de {r.horizonte.inicio} a {r.horizonte.fim}&nbsp;· {r.escopo}&nbsp;· <span className="whitespace-nowrap">{contar(r.fontes.length, "fonte", "fontes")}&nbsp;·</span> <span className="whitespace-nowrap">atualizada em {dataCurtaDaAnalise(r.atualizadoEm)}</span>
+                    Investigação {r.natureza.toLowerCase()} de {r.horizonte.inicio} a {r.horizonte.fim}&nbsp;· {r.escopo && <>{r.escopo}&nbsp;· </>}<span className="whitespace-nowrap">{contar(r.fontes.length, "fonte", "fontes")}&nbsp;·</span> <span className="whitespace-nowrap">atualizada em {dataCurtaDaAnalise(r.atualizadoEm)}</span>
                   </p>
                   <AvisoDeIA />
                 </div>
-                {exemplo && <p className="m-0 w-fit rounded-[10px] bg-v3-atencao-suave px-3 py-2 v3-legenda text-v3-texto">Exemplo da prévia: esta análise não responde à sua pergunta.</p>}
+                {exemplo && <p className="m-0 w-fit rounded-[10px] bg-v3-atencao-suave px-3 py-2 v3-legenda text-v3-texto">Análise de exemplo: ela não responde à sua pergunta.</p>}
               </header>
               <Secao id="entender" numero={1}>
                 <ParadaEntender semConversa={estreito || expandido} />

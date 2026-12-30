@@ -10,9 +10,9 @@
  */
 import { useEffect, useMemo, useState } from "react";
 import { cenarioDeReferencia } from "../../../analysis/v3/prospectiva";
-import { useRascunhos } from "../../../../hooks/useArmazenamentoLocal";
+import { useRascunhos, type Rascunho } from "../../../../hooks/useArmazenamentoLocal";
 import { ROTAS } from "../../../../config/rotas";
-import { useConversas } from "../../../analysis/conversa/historico";
+import { anoDoHorizonte, useConversas } from "../../../analysis/conversa/historico";
 import { soNaConta, useAnalisesDaConta } from "../analisesDaConta";
 
 export interface ItemInvestigacao {
@@ -33,7 +33,8 @@ export interface ItemInvestigacao {
   analiseDaConta?: string;
 }
 
-const anoDoHorizonte = (anos?: number) => (anos ? new Date().getFullYear() + anos : undefined);
+/** O ano do rascunho; sem horizonte escolhido, o valor guardado é só o padrão e não aparece. */
+const anoDoRascunho = (x: Rascunho) => x.ano ?? (x.horizonteDefinido === false ? undefined : new Date(x.criadoEm).getFullYear() + x.horizonte);
 
 // Condição escrita aqui (e não via PREVIA) para o build normal descartar o exemplo.
 const carregarExemplo = import.meta.env.MODE === "previa" ? () => import("../../../../previa/investigacao-exemplo") : null;
@@ -88,12 +89,12 @@ export function useMinhasInvestigacoes(): ItemInvestigacao[] {
               data: c.atualizadaEm,
               tipo: "conversa",
               para: ROTAS.conversa(c.id),
-              horizonte: anoDoHorizonte(c.horizonte),
+              horizonte: anoDoHorizonte(c),
               emAndamento: c.turnos.at(-1)?.resposta.tipo === "processando",
               analiseDaConta: daConta.some((x) => x.id === c.investigacaoId && x.estado !== "gerando") ? c.investigacaoId : undefined,
             }),
           ),
-        ...rascunhos.map((x): ItemInvestigacao => ({ id: x.id, titulo: x.pergunta, data: x.atualizadoEm, tipo: "rascunho", para: ROTAS.rascunho(x.id), horizonte: anoDoHorizonte(x.horizonte) })),
+        ...rascunhos.map((x): ItemInvestigacao => ({ id: x.id, titulo: x.pergunta, data: x.atualizadoEm, tipo: "rascunho", para: ROTAS.rascunho(x.id), horizonte: anoDoRascunho(x) })),
       ].sort((a, b) => b.data.localeCompare(a.data)),
     [processadas, daConta, conversas, rascunhos],
   );

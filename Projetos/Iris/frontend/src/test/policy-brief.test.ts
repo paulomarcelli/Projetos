@@ -51,6 +51,18 @@ describe("gerarPolicyBrief · capa", () => {
     expect(b.capa.origem).toBe("Análise da Iris, versão 3, atualizada em 25 dez. 2026");
   });
 
+  it("a região da capa é só a região: os atores do escopo ficam na linha deles, e sem região o grupo preenche", () => {
+    const regiao = (escopo: string) => gerarPolicyBrief({ ...INVESTIGACAO_EXEMPLO, escopo }, { hoje: HOJE }).capa.regiao;
+    expect(regiao("América do Sul · atores: Brasil, China")).toBe("América do Sul");
+    for (const sem of ["atores: Brasil, China", "Não delimitado · atores: Brasil, China", "Não delimitado", ""]) expect(regiao(sem)).toMatchObject({ pendente: true, dica: expect.stringContaining("região") });
+  });
+
+  it("a data da análise é a do fuso de quem lê, e não a de Londres", () => {
+    const instante = "2026-12-29T22:55:26-03:00";
+    const d = new Date(instante);
+    expect(gerarPolicyBrief({ ...INVESTIGACAO_EXEMPLO, atualizadoEm: instante }, { hoje: HOJE }).capa.origem).toContain(`atualizada em ${d.getDate()} dez. 2026`);
+  });
+
   it("autoria fica vazia, para o grupo", () => {
     expect(ehPendente(b.capa.autoria)).toBe(true);
   });

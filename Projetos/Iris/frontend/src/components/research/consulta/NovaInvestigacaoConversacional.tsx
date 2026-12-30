@@ -513,95 +513,97 @@ export function NovaInvestigacaoConversacional({ rascunhoId, perguntaInicial = "
   return (
     <div className="mx-auto flex min-h-[calc(var(--tela)-var(--altura-topo,64px)-var(--respiro,6rem))] w-full max-w-[720px] flex-col">
       <h1 className="sr-only">Nova investigação prospectiva</h1>
-      <ol role="log" aria-label="Conversa com a Iris" aria-live="polite" className="m-0 flex list-none flex-col gap-7 p-0 pt-4 pb-8">
-        <MensagemPessoa>{e.questao}</MensagemPessoa>
+      <div role="log" aria-label="Conversa com a Iris" aria-live="polite">
+        <ol className="m-0 flex list-none flex-col gap-7 p-0 pt-4 pb-8">
+          <MensagemPessoa>{e.questao}</MensagemPessoa>
 
-        {reformulacoes ? (
-          <MensagemIris>
-            <p className="m-0">Essa pergunta é sobre o presente. A Iris investiga futuros: o que pode acontecer, para quem e até quando.</p>
-            <p className="m-0">Posso reformular assim?</p>
-            <Chips rotulo="Reformulações sugeridas">
-              <div className="flex flex-col items-start gap-2">
-                {reformulacoes.map((x) => (
-                  <Chip key={x} aoClicar={() => perguntar(x)}>
-                    {x}
-                  </Chip>
-                ))}
-              </div>
-            </Chips>
-            <p className="m-0 v3-legenda text-v3-texto-2">
-              Ou escreva do seu jeito. Para saber o que já aconteceu, a{" "}
-              <Link to={ROTAS.base} className="v3-link">
-                Base de conhecimento
-              </Link>{" "}
-              responde melhor.{" "}
-              <button type="button" className="v3-link" onClick={() => perguntar(e.questao, true)}>
-                Seguir com a minha pergunta
-              </button>
-            </p>
-          </MensagemIris>
-        ) : (
-          perguntadas.map((c, i) => {
-            const ultima = c === atual;
-            return (
-              <li key={c} className="flex flex-col gap-7">
-                <ol className="m-0 flex list-none flex-col gap-7 p-0">
-                  <MensagemIris>
-                    {i === 0 && (
-                      <p className="m-0">
-                        {temSugestao
-                          ? "Boa pergunta sobre o futuro. Separei sugestões tiradas da pergunta: confirme ou troque cada uma."
-                          : "Boa pergunta sobre o futuro."}
-                      </p>
-                    )}
-                    <p className="m-0">{textoDa(c, i === 0)}</p>
-                    {ultima && chipsDa(c)}
-                  </MensagemIris>
-                  {!ultima && <MensagemPessoa>{valorDe(e, c) || <span className="text-v3-texto-3">Pulado</span>}</MensagemPessoa>}
-                </ol>
-              </li>
-            );
-          })
-        )}
-
-        {!e.validar && !atual && (
-          <MensagemIris>
-            <p className="m-0">Pronto. Esta é a delimitação; confira antes de gerar.</p>
-            <section role="region" aria-label="Resumo da delimitação" className="flex flex-col rounded-[14px] border border-v3-linha-forte bg-v3-superficie p-5 sm:p-6">
-              <p className="m-0 flex items-center justify-between gap-3">
-                <span className="flex items-center gap-3 v3-rotulo text-v3-texto-2">
-                  Delimitação pronta
-                </span>
-                <span className="v3-legenda text-v3-texto-3">Revise e gere</span>
-              </p>
-              <h2 className="m-0 mt-4 mb-4 v3-secao text-v3-texto">{e.questao}</h2>
-              <dl className="m-0">
-                {ORDEM.map((c) => (
-                  <LinhaDoResumo key={c} campo={c} e={e} aoSalvar={salvarDoCartao} />
-                ))}
-              </dl>
-              <p className="m-0 mt-2 rounded-[10px] bg-v3-recuo px-3 py-2.5 v3-legenda text-v3-texto-2">
-                A Iris segue o método prospectivo: reúne evidências, mapeia atores e fatores de mudança e monta 3 futuros (um de referência e dois
-                alternativos), com os sinais para acompanhar.
-              </p>
-              {semIA && (
-                <div className="mt-4">
-                  <AvisoSemIA />
+          {reformulacoes ? (
+            <MensagemIris>
+              <p className="m-0">Essa pergunta é sobre o presente. A Iris investiga futuros: o que pode acontecer, para quem e até quando.</p>
+              <p className="m-0">Posso reformular assim?</p>
+              <Chips rotulo="Reformulações sugeridas">
+                <div className="flex flex-col items-start gap-2">
+                  {reformulacoes.map((x) => (
+                    <Chip key={x} aoClicar={() => perguntar(x)}>
+                      {x}
+                    </Chip>
+                  ))}
                 </div>
-              )}
-              <div className="mt-5 flex flex-wrap items-center gap-3">
-                <button ref={botaoGerar} type="button" className="v3-botao v3-botao-primario" aria-disabled={!pronta || semIA} onClick={() => void gerar()}>
-                  <CirclePlus size={18} aria-hidden="true" />
-                  Gerar análise prospectiva
+              </Chips>
+              <p className="m-0 v3-legenda text-v3-texto-2">
+                Ou escreva do seu jeito. Para saber o que já aconteceu, a{" "}
+                <Link to={ROTAS.base} className="v3-link">
+                  Base de conhecimento
+                </Link>{" "}
+                responde melhor.{" "}
+                <button type="button" className="v3-link" onClick={() => perguntar(e.questao, true)}>
+                  Seguir com a minha pergunta
                 </button>
-                <button type="button" className="v3-botao v3-botao-fantasma" onClick={() => campo.current?.focus()}>
-                  Continuar ajustando
-                </button>
-              </div>
-            </section>
-          </MensagemIris>
-        )}
-      </ol>
+              </p>
+            </MensagemIris>
+          ) : (
+            perguntadas.map((c, i) => {
+              const ultima = c === atual;
+              return (
+                <li key={c} className="flex flex-col gap-7">
+                  <ol className="m-0 flex list-none flex-col gap-7 p-0">
+                    <MensagemIris>
+                      {i === 0 && (
+                        <p className="m-0">
+                          {temSugestao
+                            ? "Boa pergunta sobre o futuro. Separei sugestões tiradas da pergunta: confirme ou troque cada uma."
+                            : "Boa pergunta sobre o futuro."}
+                        </p>
+                      )}
+                      <p className="m-0">{textoDa(c, i === 0)}</p>
+                      {ultima && chipsDa(c)}
+                    </MensagemIris>
+                    {!ultima && <MensagemPessoa>{valorDe(e, c) || <span className="text-v3-texto-3">Pulado</span>}</MensagemPessoa>}
+                  </ol>
+                </li>
+              );
+            })
+          )}
+
+          {!e.validar && !atual && (
+            <MensagemIris>
+              <p className="m-0">Pronto. Esta é a delimitação; confira antes de gerar.</p>
+              <section role="region" aria-label="Resumo da delimitação" className="flex flex-col rounded-[14px] border border-v3-linha-forte bg-v3-superficie p-5 sm:p-6">
+                <p className="m-0 flex items-center justify-between gap-3">
+                  <span className="flex items-center gap-3 v3-rotulo text-v3-texto-2">
+                    Delimitação pronta
+                  </span>
+                  <span className="v3-legenda text-v3-texto-3">Revise e gere</span>
+                </p>
+                <h2 className="m-0 mt-4 mb-4 v3-secao text-v3-texto">{e.questao}</h2>
+                <dl className="m-0">
+                  {ORDEM.map((c) => (
+                    <LinhaDoResumo key={c} campo={c} e={e} aoSalvar={salvarDoCartao} />
+                  ))}
+                </dl>
+                <p className="m-0 mt-2 rounded-[10px] bg-v3-recuo px-3 py-2.5 v3-legenda text-v3-texto-2">
+                  A Iris segue o método prospectivo: reúne evidências, mapeia atores e fatores de mudança e monta 3 futuros (um de referência e dois
+                  alternativos), com os sinais para acompanhar.
+                </p>
+                {semIA && (
+                  <div className="mt-4">
+                    <AvisoSemIA />
+                  </div>
+                )}
+                <div className="mt-5 flex flex-wrap items-center gap-3">
+                  <button ref={botaoGerar} type="button" className="v3-botao v3-botao-primario" aria-disabled={!pronta || semIA} onClick={() => void gerar()}>
+                    <CirclePlus size={18} aria-hidden="true" />
+                    Gerar análise prospectiva
+                  </button>
+                  <button type="button" className="v3-botao v3-botao-fantasma" onClick={() => campo.current?.focus()}>
+                    Continuar ajustando
+                  </button>
+                </div>
+              </section>
+            </MensagemIris>
+          )}
+        </ol>
+      </div>
       <div ref={fim} />
 
       <div className="sticky bottom-0 z-10 mt-auto bg-v3-fundo pt-2" style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))" }}>

@@ -9,7 +9,7 @@ import { Rotas } from "./roteador";
  * `--faixa`, e as telas que ocupam a janela inteira descontam (`--tela`, em globais.css): sem isso, sobrava rolagem.
  */
 function SeloDaPrevia() {
-  const ref = useRef<HTMLParagraphElement>(null);
+  const ref = useRef<HTMLElement>(null);
   useEffect(() => {
     const el = ref.current;
     if (!el || typeof ResizeObserver === "undefined") return;
@@ -22,10 +22,10 @@ function SeloDaPrevia() {
     };
   }, []);
   return (
-    <p ref={ref} role="note" className="m-0 print:hidden border-b border-v3-linha bg-v3-recuo px-4 py-1.5 text-center v3-dados text-v3-texto-2">
+    <aside ref={ref} aria-label="Aviso da prévia" className="print:hidden border-b border-v3-linha bg-v3-recuo px-4 py-1.5 text-center v3-dados text-v3-texto-2">
       <span className="sm:hidden">Prévia com dados de exemplo</span>
       <span className="max-sm:hidden">Prévia estática · dados de exemplo · envio e remoção desativados</span>
-    </p>
+    </aside>
   );
 }
 

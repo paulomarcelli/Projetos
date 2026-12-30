@@ -187,7 +187,7 @@ export type EstadoNaInvestigacao = "feito" | "planejado";
 export function etapasDaInvestigacao(r: ResultadoDeInvestigacao): { titulo: string; curto: string; feito: EstadoNaInvestigacao; oQue: string }[] {
   const curto = ["Pergunta", "Evidências", "Sistema", "Fatores de mudança", "Cenários", "Indicadores"];
   const oQue = [
-    `A questão, o recorte (${r.escopo}) e o horizonte (${r.horizonte.inicio}–${r.horizonte.fim}).`,
+    `A questão${r.escopo ? `, o recorte (${r.escopo})` : ""} e o horizonte (${r.horizonte.inicio}–${r.horizonte.fim}).`,
     `${r.evidencias.length} evidências ligadas a ${r.fontes.length} fontes, cada uma com o trecho e a interpretação.`,
     `${r.atores.length} atores e ${r.relacoes.length} relações; cada ligação diz a evidência que a sustenta.`,
     `${contar(r.variaveis.length, "força", "forças")} e ${contar(r.incertezas.length, "incerteza crítica", "incertezas críticas")}.`,

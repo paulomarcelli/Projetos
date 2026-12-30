@@ -17,7 +17,7 @@ import type { Afirmacao } from "../../types/fonte";
 import type { OpcaoTestada, ResultadoDeInvestigacao } from "../../types/investigacao";
 import type { Delimitacao } from "../../types/conversa";
 import { textoDoHorizonte } from "../../components/research/consulta/delimitacao";
-import { dataAbnt, referenciasAbnt } from "./abnt";
+import { dataDoInstanteAbnt, referenciasAbnt } from "./abnt";
 import { TEORIAS } from "../teorias";
 import type { Arquetipo, CenarioDoBrief, Item, ListaOuPendente, OpcaoDePolitica, Pendente, PolicyBrief } from "./tipos";
 
@@ -70,6 +70,9 @@ export function nomeDoArquivo(pergunta: string, hoje: Date): string {
   }
   return ["policy-brief", curto || "analise", dataIso(hoje)].join("-");
 }
+
+/** O escopo da análise é "região · atores: …": aqui só a região (os atores têm a linha deles). */
+const regiaoDoEscopo = (escopo: string) => limpo(escopo.replace(/(?:^|\s*·\s*)atores:.*$/s, "").replace(/^Não delimitado$/, ""));
 
 function horizonte(r: ResultadoDeInvestigacao): string | Pendente {
   const { inicio, fim } = r.horizonte ?? {};
@@ -315,7 +318,7 @@ function anexo(r: ResultadoDeInvestigacao, hoje: Date): PolicyBrief["anexo"] {
     declaracao: [
       "Esta análise foi apoiada pela Iris, plataforma de análise prospectiva com inteligência artificial. O grupo é responsável pelo texto final, pelas escolhas de recorte e pela conferência das fontes.",
       limpo(r.origem) ? `Origem declarada pela análise: ${frases(r.origem)}` : "",
-      `Versão ${r.versao} da análise, atualizada em ${dataAbnt(r.atualizadoEm)}. Este brief foi gerado em ${DATA_LONGA.format(hoje)}.`,
+      `Versão ${r.versao} da análise, atualizada em ${dataDoInstanteAbnt(r.atualizadoEm)}. Este brief foi gerado em ${DATA_LONGA.format(hoje)}.`,
       "A Iris não atribui probabilidade aos cenários. Quando a plausibilidade aparece, ela vem em palavras.",
     ].filter(Boolean),
     metodos: r.metodos.map((m) => ({ titulo: `${m.nome} (${APLICACAO[m.aplicacao] ?? m.aplicacao})`, texto: frases(m.como) })),
@@ -363,12 +366,12 @@ export function gerarPolicyBrief(r: ResultadoDeInvestigacao, opcoes: OpcoesDoBri
     capa: {
       titulo: limpo(r.pergunta),
       tema: dimensoes.length ? listaEmPortugues(dimensoes) : pendente("tema e dimensões do recorte"),
-      regiao: grupo.regiao || limpo(r.escopo) || pendente("região ou recorte espacial"),
+      regiao: grupo.regiao || regiaoDoEscopo(r.escopo) || pendente("região ou recorte espacial"),
       atores: grupo.atores || (atores.length ? atores.map((a) => limpo(a.nome)).join(", ") : pendente("atores principais, estatais e não estatais")),
       horizonte: grupo.horizonte || horizonte(r),
       natureza: limpo(r.natureza) || undefined,
       data: DATA_LONGA.format(hoje),
-      origem: `Análise da Iris, versão ${r.versao}, atualizada em ${dataAbnt(r.atualizadoEm)}`,
+      origem: `Análise da Iris, versão ${r.versao}, atualizada em ${dataDoInstanteAbnt(r.atualizadoEm)}`,
       autoria: pendente("nomes dos integrantes"),
       destinatario: pendente("o órgão ou a organização que pode decidir (ex.: um ministério, uma agência, um organismo internacional)"),
       ...(parceria ? { parceria } : {}),

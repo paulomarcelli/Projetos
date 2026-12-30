@@ -57,6 +57,7 @@ export function PaginaRecuperarSenha() {
           rotulo="E-mail"
           icone={Mail}
           type="email"
+          spellCheck={false}
           autoComplete="email"
           inputMode="email"
           placeholder="nome@instituicao.org"

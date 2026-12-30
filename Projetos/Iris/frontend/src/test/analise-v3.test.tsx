@@ -645,7 +645,7 @@ describe("área de trabalho no desktop: conversa à esquerda, análise à direit
       criadaEm: "2026-12-01T10:00:00Z",
       atualizadaEm: "2026-12-01T10:00:00Z",
       horizonte: 3,
-      delimitacao: { recorte: "Global", atores: ["China"], ano: 2030 },
+      delimitacao: { recorte: "Global", atores: ["China"], inicio: 2027, ano: 2030, documentos: ["d1"] },
       turnos: [{ id: "t2", pergunta: "Como a China pode mudar a ordem regional até 2030?", criadoEm: "2026-12-01T10:00:00Z", resposta: { tipo: "indisponivel" } }],
     };
     armazenamentoLocal.gravar(armazenamentoLocal.chaves.conversas, [conversa]);
@@ -670,10 +670,31 @@ describe("área de trabalho no desktop: conversa à esquerda, análise à direit
     expect(screen.getByText("Delimitação")).toBeInTheDocument();
     await u.click(screen.getByRole("button", { name: /Salvar como rascunho/ }));
     expect(screen.getByText(/Rascunho salvo: ele está nos Recentes/)).toBeInTheDocument();
-    expect(JSON.parse(window.localStorage.getItem("iris:rascunhos:v1") ?? "[]")[0]).toMatchObject({ recorte: "Global", ano: 2030 });
+    expect(JSON.parse(window.localStorage.getItem("iris:rascunhos:v1") ?? "[]")[0]).toMatchObject({ recorte: "Global", inicio: 2027, ano: 2030, documentos: ["d1"] });
     await u.click(screen.getByRole("button", { name: "Ver a análise de exemplo" }));
-    expect(await screen.findByText(/Exemplo da prévia: esta análise não responde à sua pergunta/)).toBeInTheDocument();
+    // também aparece no servidor de verdade com a IA desligada: não se chama de prévia
+    expect(await screen.findByText("Análise de exemplo: ela não responde à sua pergunta.")).toBeInTheDocument();
     expect(screen.getByText(/Ela não responde à sua pergunta/)).toBeInTheDocument();
+  });
+
+  it("Ajustar e gerar de novo leva a delimitação inteira: o começo do intervalo e os documentos também", async () => {
+    const u = userEvent.setup();
+    const delimitacao = { recorte: "Global", atores: ["China"], objetivo: "aula", inicio: 2027, ano: 2030, documentos: ["d1", "d2"] };
+    const conversa = { id: "c3", titulo: "Como a China pode mudar a ordem regional até 2030?", criadaEm: "2026-12-01T10:00:00Z", atualizadaEm: "2026-12-01T10:00:00Z", horizonte: 3, delimitacao, investigacaoId: r.id, turnos: [{ id: "t3", pergunta: "x", criadoEm: "2026-12-01T10:00:00Z", resposta: { tipo: "analise", investigacaoId: r.id, versao: 1, cenarios: "prontos", demonstracao: false } }] };
+    armazenamentoLocal.gravar(armazenamentoLocal.chaves.conversas, [conversa]);
+    analise({ parada: "entender" });
+    const log = screen.getByRole("log", { name: "Conversa com a Iris" });
+    await u.click(within(log).getByRole("button", { name: "Ver" }));
+    expect(log).toHaveTextContent("Documentos: 2 da base");
+    await u.click(within(log).getByRole("button", { name: "Ajustar e gerar de novo" }));
+    expect(JSON.parse(window.localStorage.getItem("iris:rascunhos:v1") ?? "[]")[0]).toMatchObject(delimitacao);
+  });
+
+  it("a conversa é um registro com uma lista dentro (o leitor de tela conta as mensagens)", () => {
+    analise({ parada: "entender" });
+    const log = screen.getByRole("log", { name: "Conversa com a Iris" });
+    expect(log.tagName).toBe("DIV");
+    expect([...log.children].map((x) => x.tagName)).toEqual(["OL"]);
   });
 
   it("rota antiga do cenário: abre a mesma visão com o painel já no cenário", () => {

@@ -411,7 +411,7 @@ describe("exploração do cenário (camadas 2 e 3)", () => {
     expect(linha).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByText("Ator · Cenário C")).toBeInTheDocument();
     expect(screen.getByText(`“${ator.nome}”`)).toBeInTheDocument();
-    expect(screen.getByRole("textbox", { name: "Pergunta para a Iris" })).toHaveAttribute("placeholder", "Pergunte sobre o cenário C…");
+    expect(screen.getByRole("textbox", { name: "Pergunta para a Iris" })).toHaveAttribute("placeholder", "Sobre o cenário C…");
   });
 });
 
@@ -737,7 +737,7 @@ describe("área de trabalho no desktop: conversa à esquerda, análise à direit
     );
     expect(screen.getByRole("heading", { level: 1, name: `Cenário B · ${r.cenarios.find((c) => c.id === "B")!.nome}` })).toHaveAttribute("data-titulo-cenario");
     expect(screen.getByRole("log", { name: "Conversa com a Iris" })).toBeInTheDocument();
-    expect(screen.getByRole("textbox", { name: "Pergunta para a Iris" })).toHaveAttribute("placeholder", "Pergunte sobre o cenário B…");
+    expect(screen.getByRole("textbox", { name: "Pergunta para a Iris" })).toHaveAttribute("placeholder", "Sobre o cenário B…");
   });
 });
 

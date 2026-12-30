@@ -76,7 +76,7 @@ export function MarcoDoTempo({ m, cenario, ancora, ano = "ouvinte" }: { m: Marco
     <li className="tempo-marco" data-especie={m.especie} data-virada={virada || undefined} data-ancora={ancora}>
       <span aria-hidden="true" className="tempo-marca" />
       <Popover.Root>
-        <Popover.Trigger className="tempo-corpo">
+        <Popover.Trigger className="tempo-corpo hz-alvo">
           {(curta || virada) && (
             <span className="tempo-data">
               {curta}

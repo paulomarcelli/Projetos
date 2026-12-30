@@ -157,13 +157,15 @@
   color: var(--color-v3-texto);
   font: 560 calc(1.0625rem * var(--escala-titulo, 1)) / 1.25 var(--font-interface);
   letter-spacing: -0.012em;
+  padding-right: 18px;
   text-wrap: balance;
 }
-/* no estreito a legenda não repete o convite: a seta do quadrante diz que ele abre */
+/* no estreito a legenda não repete o convite: a seta do quadrante diz que ele abre. No canto de baixo, ela não disputa
+   a linha com o papel do futuro */
 .mz-seta {
-  flex-shrink: 0;
-  align-self: flex-start;
-  margin: 4px -2px 0 auto;
+  position: absolute;
+  right: 10px;
+  bottom: 12px;
   color: var(--color-v3-texto-2);
 }
 .mz-abrir {
@@ -337,6 +339,7 @@
     background: none;
   }
   .mz-nome {
+    padding-right: 0;
     font-size: calc(1.375rem * var(--escala-titulo, 1));
     line-height: 1.2;
     letter-spacing: -0.02em;

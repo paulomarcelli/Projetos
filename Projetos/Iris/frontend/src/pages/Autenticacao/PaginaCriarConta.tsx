@@ -57,7 +57,7 @@ export function PaginaCriarConta() {
       nome: nome.trim().length >= 2 ? undefined : "Digite o seu nome.",
       email: validarEmail(email),
       senha: validarSenhaNova(senha),
-      confirmacao: confirmacao && confirmacao === senha ? undefined : "As duas senhas precisam ser iguais.",
+      confirmacao: !confirmacao ? "Repita a senha." : confirmacao === senha ? undefined : "As duas senhas precisam ser iguais.",
     };
     setErros(novos);
     setVez((v) => v + 1);

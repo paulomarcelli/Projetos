@@ -277,12 +277,12 @@ export function ModulosDoCenario({ id, nivel = 1 }: { id: CenarioId; nivel?: Niv
       <header className="flex flex-col gap-4">
         <nav aria-label="Trilha do cenário" className="v3-legenda print:hidden">
           {visao ? (
-            <button type="button" onClick={visao.voltarFuturos} className="-ml-1 inline-flex min-h-11 items-center gap-1 v3-link md:min-h-6">
+            <button type="button" onClick={visao.voltarFuturos} className="-ml-1 inline-flex hz-alvo min-h-11 items-center gap-1 v3-link md:min-h-6">
               <ChevronLeft size={16} aria-hidden="true" />
               Futuros
             </button>
           ) : (
-            <Link to={ROTAS.parada(r.id, "futuros")} className="-ml-1 inline-flex min-h-11 items-center gap-1 v3-link md:min-h-6">
+            <Link to={ROTAS.parada(r.id, "futuros")} className="-ml-1 inline-flex hz-alvo min-h-11 items-center gap-1 v3-link md:min-h-6">
               <ChevronLeft size={16} aria-hidden="true" />
               Futuros
             </Link>
@@ -360,10 +360,17 @@ export function ModulosDoCenario({ id, nivel = 1 }: { id: CenarioId; nivel?: Niv
               </ul>
             </Bloco>
           )}
-          {mudancas.length > 0 && <Mudancas c={c} />}
+          {mudancas.length > 0 &&
+            (tendencias.length ? (
+              <Bloco nivel={nivel} titulo="O que muda">
+                <Mudancas c={c} />
+              </Bloco>
+            ) : (
+              <Mudancas c={c} />
+            ))}
           {c.consequencias.length > 0 &&
             (mudancas.length ? (
-              <Expansivel className="an-linha" resumo={<span className="v3-corpo font-medium text-v3-texto">Por região</span>}>
+              <Expansivel className="an-linha" resumo={<span className="v3-corpo font-semibold text-v3-texto">Por região</span>}>
                 <div className="pb-2">
                   <PorRegiao c={c} />
                 </div>

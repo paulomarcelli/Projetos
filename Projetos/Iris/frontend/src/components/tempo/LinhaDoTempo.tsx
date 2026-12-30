@@ -151,7 +151,7 @@ function Futuro({ c, Titulo }: { c: Cenario; Titulo: "h2" | "h3" }) {
   const { r } = useResultado();
   return (
     <Titulo className="tempo-nome" data-cenario={c.id}>
-      <Link to={ROTAS.cenarioDaInvestigacao(r.id, c.id)}>
+      <Link to={ROTAS.cenarioDaInvestigacao(r.id, c.id)} className="hz-alvo inline-block">
         <span className="tempo-letra">{c.id}</span> {c.nome}
       </Link>
     </Titulo>

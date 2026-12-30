@@ -152,7 +152,7 @@ export function ListaDeEvidencias({ evidencias }: { evidencias?: string[] }) {
       )}
       {fontes.map(({ n, fonte, trecho, pagina }) => (
         <div key={fonte.id} className="flex flex-col gap-1">
-          {trecho && <blockquote className="m-0 font-serifa text-[1.0625rem] leading-[1.65] text-v3-texto italic">“{trecho}”</blockquote>}
+          {trecho && <blockquote className="m-0 v3-leitura font-serifa text-v3-texto italic">“{trecho}”</blockquote>}
           <p className="m-0 v3-legenda text-v3-texto-2">
             <span className="v3-dados text-v3-acao">[{n}]</span>{" "}
             <LinkDaFonte fonte={{ ...fonte, pagina }} trecho={trecho} className="v3-link" semLink="">

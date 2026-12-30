@@ -99,8 +99,8 @@ export function LetraCenario({ id, tamanho = 28 }: { id: CenarioId; tamanho?: nu
   return (
     <span
       aria-hidden="true"
-      className={`inline-grid shrink-0 place-items-center rounded-[10px] border v3-numeral ${COR_CENARIO[id].borda} ${COR_CENARIO[id].texto}`}
-      style={{ width: tamanho, height: tamanho }}
+      className={`inline-grid shrink-0 place-items-center border v3-numeral ${COR_CENARIO[id].borda} ${COR_CENARIO[id].texto}`}
+      style={{ width: tamanho, height: tamanho, borderRadius: Math.round(tamanho / 3) }}
     >
       {id}
     </span>

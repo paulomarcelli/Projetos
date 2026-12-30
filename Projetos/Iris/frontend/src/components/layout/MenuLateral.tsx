@@ -25,11 +25,11 @@ interface DestinoDoMenu {
 /** Os 5 destinos do menu (spec v3 §13.1, 30:322). "Visão geral" saiu: ela é a entrada, aberta pela marca e por
  *  "Nova investigação". */
 export const DESTINOS: DestinoDoMenu[] = [
-  { id: "investigacoes", rotulo: "Minhas investigações", para: ROTAS.investigacoes, icone: Folder, tambem: ["/app/conversas", ROTAS.favoritos] },
+  { id: "investigacoes", rotulo: "Minhas investigações", para: ROTAS.investigacoes, icone: Folder, tambem: ["/app/conversas"] },
   { id: "mapa", rotulo: "Mapa de relações", para: ROTAS.relacoes, icone: Waypoints },
   { id: "monitoramento", rotulo: "Monitoramento", para: ROTAS.monitoramento, icone: Activity },
   { id: "tempo", rotulo: "Linha do tempo", para: ROTAS.linhaDoTempo, icone: ListTree },
-  { id: "base", rotulo: "Base de conhecimento", para: ROTAS.base, icone: BookText },
+  { id: "base", rotulo: "Base de conhecimento", para: ROTAS.base, icone: BookText, tambem: [ROTAS.favoritos] },
 ];
 const CONFIGURACOES: DestinoDoMenu = {
   id: "configuracoes",
@@ -124,13 +124,13 @@ function Item({ d, ativo, recolhido, aoNavegar }: { d: DestinoDoMenu; ativo: boo
         aria-current={ativo ? "page" : undefined}
         aria-label={recolhido ? d.rotulo : undefined}
         title={recolhido ? d.rotulo : undefined}
-        className={`relative flex h-10 items-center gap-3 rounded-[10px] v3-corpo transition-colors duration-150 max-lg:h-11 ${recolhido ? "justify-center px-0" : "px-3"} ${
+        className={`relative flex min-h-10 items-center gap-3 rounded-[10px] py-1.5 v3-corpo transition-colors duration-150 max-lg:min-h-11 ${recolhido ? "justify-center px-0" : "px-3"} ${
           ativo ? "bg-v3-recuo font-semibold text-v3-texto" : "text-v3-texto-2 hover:bg-v3-recuo hover:text-v3-texto"
         }`}
       >
-        {ativo && <span aria-hidden="true" className="absolute top-2.5 left-0 h-5 w-[3px] rounded-[2px] bg-v3-texto" />}
+        {ativo && <span aria-hidden="true" className="absolute top-1/2 left-0 h-5 w-[3px] -translate-y-1/2 rounded-[2px] bg-v3-texto" />}
         <Icone size={20} strokeWidth={1.75} aria-hidden="true" className="shrink-0" />
-        {!recolhido && <span className="truncate">{d.rotulo}</span>}
+        {!recolhido && <span className="min-w-0 leading-snug">{d.rotulo}</span>}
       </Link>
     </li>
   );

@@ -39,7 +39,7 @@ export function Campo({ id, rotulo, erro, dica, sufixo, abaixo, icone: Icone, cl
         {Icone && <Icone size={18} aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3.5 z-[1] -translate-y-1/2 text-v3-texto-3" />}
         <input
           id={id}
-          className={`v3-campo ${Icone ? "v3-campo-com-icone" : ""} ${sufixo ? "pr-12" : ""} ${erro ? "border-v3-erro" : ""} ${className}`}
+          className={`v3-campo ${Icone ? "v3-campo-com-icone" : ""} ${sufixo ? "pr-12" : ""} ${erro ? "border-v3-erro focus-visible:border-v3-foco" : ""} ${className}`}
           aria-invalid={erro ? true : undefined}
           aria-describedby={descritores}
           {...resto}
@@ -149,7 +149,7 @@ export function ResultadoIndisponivel({ tela, loginExigido = false }: { tela: Te
   const navegar = useNavigate();
   const t = INDISPONIVEL[tela];
   return (
-    <div role="alert" className="v3-entra flex gap-3 rounded-[12px] border border-v3-atencao/40 border-l-[3px] border-l-v3-atencao bg-v3-atencao-suave px-4 py-4">
+    <div role="alert" className="v3-entra flex gap-3 rounded-[12px] border border-v3-atencao/40 bg-v3-atencao-suave px-4 py-4">
       <AlertTriangle size={18} aria-hidden="true" className="mt-0.5 shrink-0 text-v3-atencao" />
       <div className="flex min-w-0 flex-col items-start gap-3">
         <div className="flex flex-col gap-1">
@@ -175,7 +175,7 @@ export function ResultadoIndisponivel({ tela, loginExigido = false }: { tela: Te
 /** Erro que o servidor devolver sem campo (futuro): mesma posição do resultado. */
 export function ResultadoErro({ children }: { children: ReactNode }) {
   return (
-    <div role="alert" className="v3-entra flex gap-3 rounded-[12px] border border-v3-erro/40 border-l-[3px] border-l-v3-erro bg-v3-erro-suave px-4 py-3.5 v3-legenda text-v3-texto">
+    <div role="alert" className="v3-entra flex gap-3 rounded-[12px] border border-v3-erro/40 bg-v3-erro-suave px-4 py-3.5 v3-legenda text-v3-texto">
       <AlertTriangle size={18} aria-hidden="true" className="mt-0.5 shrink-0 text-v3-erro" />
       {children}
     </div>

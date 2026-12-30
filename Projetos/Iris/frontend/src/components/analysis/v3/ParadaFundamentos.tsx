@@ -96,7 +96,7 @@ function Referencias() {
                   {f.titulo}
                 </LinkDaFonte>
                 <span className="v3-legenda text-v3-texto-3">{[f.autor, f.veiculo, dataDaFonte(f.data), f.pagina && `página ${f.pagina}`, f.genero, NATUREZA[f.natureza]].filter(Boolean).join(" · ")}</span>
-                {f.trecho && <blockquote className="m-0 mt-1 font-serifa text-[1rem] leading-[1.6] text-v3-texto-2 italic">“{f.trecho}”</blockquote>}
+                {f.trecho && <blockquote className="m-0 mt-1 v3-corpo font-serifa text-v3-texto-2 italic">“{f.trecho}”</blockquote>}
                 {(f.conferencia !== "conferido" && conferidas > 0) || f.limitacoes || f.demonstrativa ? (
                   <span className="v3-legenda text-v3-texto-3">
                     {[f.conferencia !== "conferido" && conferidas > 0 ? "Trecho não conferido." : "", f.limitacoes ?? "", f.demonstrativa ? "Referência ilustrativa." : ""].filter(Boolean).join(" ")}
@@ -221,7 +221,7 @@ export function ParadaFundamentos({ inicial }: { inicial?: BlocoFundamento | nul
               aoAlternar={(a) => alternar(b.id, a)}
               resumo={
                 <div className="flex flex-col gap-0.5">
-                  <h3 className="m-0 v3-subtitulo text-v3-texto">{b.titulo}</h3>
+                  <h3 className="m-0 v3-secao text-v3-texto">{b.titulo}</h3>
                   <span className="v3-legenda text-v3-texto-2">{b.resumo}</span>
                 </div>
               }

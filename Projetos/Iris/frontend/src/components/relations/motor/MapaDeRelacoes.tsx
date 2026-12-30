@@ -165,7 +165,7 @@ export function MapaDeRelacoes({ nivel = 3 }: { nivel?: 2 | 3 } = {}) {
   if (!completa.ligacoes.length)
     return (
       <section aria-labelledby={idTitulo} className="flex flex-col gap-1">
-        <Titulo id={idTitulo} className={naPagina ? "sr-only" : "m-0 v3-subtitulo text-v3-texto"}>
+        <Titulo id={idTitulo} className={naPagina ? "sr-only" : "m-0 v3-secao text-v3-texto"}>
           Quem se relaciona com quem
         </Titulo>
         <p role="status" className="m-0 v3-corpo text-v3-texto-2">
@@ -326,7 +326,7 @@ export function MapaDeRelacoes({ nivel = 3 }: { nivel?: 2 | 3 } = {}) {
   return (
     <section aria-labelledby={idTitulo} className="mapa-rel" onKeyDown={fecharSelecaoComEsc}>
       <div className={naPagina ? "sr-only" : "flex min-w-0 flex-col gap-1"}>
-        <Titulo id={idTitulo} className="m-0 v3-subtitulo text-v3-texto">
+        <Titulo id={idTitulo} className="m-0 v3-secao text-v3-texto">
           Quem se relaciona com quem
         </Titulo>
         {!naPagina && <p className="m-0 v3-legenda text-v3-texto-2 print:hidden">Hoje e em cada cenário. Toque num país ou numa linha para ver o porquê e as fontes.</p>}

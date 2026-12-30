@@ -67,7 +67,7 @@ export function PaginaRedefinirSenha() {
     if (carregando) return;
     const novos = {
       senha: validarSenhaNova(senha),
-      confirmacao: confirmacao && confirmacao === senha ? undefined : "As duas senhas precisam ser iguais.",
+      confirmacao: !confirmacao ? "Repita a senha." : confirmacao === senha ? undefined : "As duas senhas precisam ser iguais.",
     };
     setErros(novos);
     setVez((v) => v + 1);

@@ -170,7 +170,7 @@ describe("criar conta", () => {
     expect(screen.getAllByRole("alert")).toHaveLength(1);
     expect(screen.getByRole("alert")).toHaveTextContent("4 campos precisam de ajuste.");
     expect(screen.getByLabelText("Nome")).toHaveFocus();
-    expect(screen.getByLabelText("Confirmar senha")).toHaveAccessibleDescription(/As duas senhas precisam ser iguais./);
+    expect(screen.getByLabelText("Confirmar senha")).toHaveAccessibleDescription(/Repita a senha\./);
 
     await u.type(screen.getByLabelText("Nome"), "Ana Pesquisadora");
     await u.type(screen.getByLabelText("E-mail"), "ana@instituicao.org");
@@ -182,7 +182,10 @@ describe("criar conta", () => {
     await u.type(senha, "relacoes2026");
     expect(screen.getByText(/Pelo menos 10 caracteres/).closest("li")).toHaveTextContent(/ok/);
     expect(senha).toHaveAccessibleDescription(/Pelo menos 10 caracteres/);
-    await u.type(screen.getByLabelText("Confirmar senha"), "relacoes2026");
+    await u.type(screen.getByLabelText("Confirmar senha"), "relacoes");
+    await u.click(screen.getByRole("button", { name: "Criar conta" }));
+    expect(screen.getByLabelText("Confirmar senha")).toHaveAccessibleDescription(/As duas senhas precisam ser iguais\./);
+    await u.type(screen.getByLabelText("Confirmar senha"), "2026");
     await u.click(screen.getByRole("button", { name: "Criar conta" }));
     const r = await screen.findByRole("alert");
     expect(r).toHaveTextContent("Cadastro ainda não disponível");

@@ -4,10 +4,9 @@
  * e as perguntas seguintes, cujas referências [n] levam o painel até o item citado (P4). Um trecho selecionado no
  * painel vira citação acima do campo (P5). Usa o motor real (conversa/motor.ts).
  *
- * Modos (direção v4, §18): "pagina" (sem análise na tela: coluna de 720 centrada), "coluna" (à DIREITA da análise, no
+ * Modos (direção v4, §18): "pagina" (sem análise na tela: coluna de 720 centrada), "coluna" (à ESQUERDA da análise, no
  * desktop) e "aba" (celular e tablet: a aba Conversa da área de trabalho, em tela cheia, com o campo preso embaixo).
- * Os chips de sugestão ENVIAM a pergunta direto (sem editor): a mensagem enviada e o "Consultando a análise…" aparecem na
- * conversa, e o campo continua livre.
+ * Não há perguntas sugeridas: a pessoa escreve a dela, e o campo continua livre enquanto a Iris responde.
  */
 import { CircleAlert, CirclePlus, Loader2, X } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
@@ -36,6 +35,7 @@ import { CriandoAnalise } from "./CriandoAnalise";
 import { papelCurto } from "./futuros";
 import { etapasDoProgresso, ListaDeEtapas, PilulaPensando, type EstadoEtapa } from "./progresso";
 import { alvosDaResposta, respostaCompacta } from "./respostaDoChat";
+import { rolarConversa } from "./rolagemDaConversa";
 import { CLASSE_CITADO, SeloCitado, useVisao, type Alvo } from "./visao";
 import { TEXTO_AVISO_DE_IA } from "./avisoDeIA";
 
@@ -87,7 +87,7 @@ function MensagemPessoa({ children, citacao }: { children: ReactNode; citacao?: 
   return (
     <li className="v3-entra ml-auto flex max-w-[min(480px,85%)] flex-col gap-2 rounded-[20px] rounded-br-[6px] bg-v3-recuo px-4 py-3 v3-corpo text-v3-texto [overflow-wrap:anywhere]">
       {citacao && (
-        <span className="border-l-2 border-v3-areia pl-2.5 v3-legenda text-v3-texto-2">
+        <span className="v3-legenda text-v3-texto-2">
           <span className="block v3-rotulo text-v3-texto-3">{ROTULO_FOCO[citacao.tipo]}</span>“{citacao.rotulo}”
         </span>
       )}
@@ -455,14 +455,9 @@ export function ConversaDaInvestigacao({
   const etapasDaFalha = useRef<Etapa[]>([]);
   if (processando && etapas.length) etapasDaFalha.current = etapas;
 
-  // pergunta nova: a conversa desce até o fim
   useEffect(() => {
-    const el = lista.current;
-    if (!el) return;
-    const alvo = modo === "pagina" ? null : el.closest("[data-rolagem]");
-    if (alvo) alvo.scrollTop = alvo.scrollHeight;
-    else el.lastElementChild?.scrollIntoView?.({ block: "end" });
-  }, [conversa?.turnos.length, ultimo?.resposta.tipo, modo]);
+    if (lista.current) rolarConversa(lista.current, ocupada, modo !== "pagina");
+  }, [conversa?.turnos.length, ultimo?.resposta.tipo, ocupada, modo]);
 
   // resposta nova com referências: o painel vai até a primeira (spec §14.4, 3)
   const vistos = useRef(new Set(conversa?.turnos.map((t) => `${t.id}:${t.resposta.tipo}`) ?? []));
@@ -500,16 +495,16 @@ export function ConversaDaInvestigacao({
     : !r
       ? "Escreva uma mensagem…"
       : visao?.cenario
-        ? `Pergunte sobre o cenário ${visao.cenario}…`
+        ? `Sobre o cenário ${visao.cenario}…`
         : visao?.parada === "futuros"
-          ? "Pergunte sobre os futuros…"
-          : "Pergunte sobre a análise…";
+          ? "Sobre os futuros…"
+          : "Sobre a análise…";
   const citacao = foco && foco.tipo !== "parada" && foco.tipo !== "cenario" ? foco : null;
 
   const caixa = (
     <div className="flex flex-col gap-2">
       {citacao && (
-        <div className="flex items-start gap-2 rounded-[10px] border-l-[3px] border-v3-texto-3 bg-v3-recuo py-2 pr-1 pl-3">
+        <div className="flex items-start gap-2 rounded-[10px] bg-v3-recuo py-2 pr-1 pl-3">
           <span className="flex min-w-0 flex-1 flex-col">
             <span className="v3-rotulo text-v3-texto-3">
               {ROTULO_FOCO[citacao.tipo]} · {nomeDaParada}
@@ -564,7 +559,7 @@ export function ConversaDaInvestigacao({
       )}
 
       {rascunhoMaisNovo && (
-        <li role="note" className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-[10px] border-l-[3px] border-v3-atencao bg-v3-atencao-suave px-3 py-2 v3-legenda text-v3-texto">
+        <li role="note" className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-[10px] bg-v3-atencao-suave px-3 py-2 v3-legenda text-v3-texto">
           <span>Análise desatualizada: a delimitação desta pergunta mudou depois dela.</span>
           <button type="button" onClick={() => navegar(ROTAS.rascunho(rascunhoMaisNovo.id))} className="v3-link">
             Ver a delimitação nova e gerar de novo
@@ -602,7 +597,7 @@ export function ConversaDaInvestigacao({
       )}
 
       {seguintes.map((t) => (
-        <li key={t.id} className="flex flex-col gap-7">
+        <li key={t.id} data-turno className="flex flex-col gap-7">
           <ol className="m-0 flex list-none flex-col gap-7 p-0">
             <MensagemPessoa citacao={t.contexto && t.contexto.tipo !== "parada" && t.contexto.tipo !== "cenario" ? t.contexto : undefined}>{t.pergunta}</MensagemPessoa>
             <Resposta turno={t} conversaId={conversa!.id} r={r} />

@@ -57,7 +57,7 @@ function Busca() {
         value={q}
         onChange={(e) => setQ(e.target.value)}
         placeholder="Buscar na base…"
-        className="h-9 w-full rounded-[10px] border border-v3-linha-forte bg-v3-elevada pr-7 pl-8 v3-legenda text-v3-texto placeholder:text-v3-texto-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-v3-foco"
+        className="h-9 w-full rounded-[14px] border border-v3-linha-campo bg-v3-elevada pr-7 pl-8 v3-legenda text-v3-texto placeholder:text-v3-texto-3 focus-visible:border-v3-foco focus-visible:outline-1 focus-visible:outline-offset-0 focus-visible:outline-v3-foco"
       />
       <kbd aria-hidden="true" className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 v3-dados text-v3-texto-3">
         /

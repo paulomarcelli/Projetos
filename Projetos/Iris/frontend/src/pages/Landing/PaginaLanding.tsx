@@ -172,14 +172,12 @@ export function PaginaLanding() {
             <Figura foto={FOTOS.assembleia} sizes="(min-width: 1344px) 1280px, 100vw" recorte="21 / 8" prioridade />
           </div>
 
-          {/* TEMAS: as pílulas do app, como as sugestões da tela de início */}
+          {/* TEMAS: uma linha de texto; pílula parece botão, e aqui nada clica */}
           <Entra className="lp7-moldura pt-8 pb-4">
             <h2 className="sr-only">Temas que a Iris investiga</h2>
-            <m.ul variants={SEQ(0.04, 0)} className="m-0 flex list-none flex-wrap gap-2 p-0">
+            <m.ul variants={SURGE} className="lp7-temas">
               {TEMAS.map((t) => (
-                <m.li key={t} variants={SURGE} className="v3-pilula">
-                  {t}
-                </m.li>
+                <li key={t}>{t}</li>
               ))}
             </m.ul>
           </Entra>
@@ -227,8 +225,7 @@ export function PaginaLanding() {
                     Da pergunta à análise, à vista.
                   </m.h2>
                   <m.p variants={SURGE} className="m-0 lp7-apoio">
-                    A análise fica de um lado e a conversa do outro. Os cenários vêm logo abaixo, cada um com as suas
-                    premissas.
+                    A conversa fica à esquerda e a análise, à direita, com três futuros e as premissas de cada um.
                   </m.p>
                 </Entra>
                 <Figura foto={FOTOS.porto} sizes="(min-width: 1024px) 42vw, 100vw" recorte="16 / 10" className="lg:col-span-5 lg:col-start-8" />

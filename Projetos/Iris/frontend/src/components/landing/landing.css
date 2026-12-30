@@ -171,20 +171,6 @@
     border-color: var(--color-v3-linha-forte);
   }
 }
-/* o número do cartão */
-.lp7-numero {
-  display: grid;
-  place-items: center;
-  width: 2rem;
-  height: 2rem;
-  border: 1px solid var(--color-v3-linha-forte);
-  border-radius: 999px;
-  background: var(--color-v3-recuo);
-  color: var(--color-v3-texto-2);
-  font-size: 0.8125rem;
-  font-weight: 600;
-  line-height: 1;
-}
 .lp7-palco {
   background: var(--color-v3-recuo);
   border-radius: var(--lp7-raio-palco);
@@ -225,16 +211,27 @@
   box-shadow: var(--shadow-v3-elevada);
   color: var(--color-v3-texto-3);
   text-align: left;
-  transition:
-    border-color var(--lp8-dur-curta) var(--lp8-curva),
-    box-shadow var(--lp8-dur-curta) var(--lp8-curva);
+  transition: border-color var(--lp8-dur-curta) var(--lp8-curva);
+}
+.lp7-temas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 0;
+  margin: 0;
+  padding: 0;
+  color: var(--color-v3-texto-2);
+  font-size: calc(1rem * var(--escala-texto));
+  line-height: 1.6;
+  list-style: none;
+}
+.lp7-temas > li:not(:last-child)::after {
+  content: "·";
+  margin: 0 0.6em;
+  color: var(--color-v3-texto-3);
 }
 .lp7-pergunta:hover,
 .lp7-pergunta:focus-visible {
   border-color: var(--color-v3-acao);
-  box-shadow:
-    var(--shadow-v3-elevada),
-    0 0 0 3px color-mix(in srgb, var(--color-v3-acao) 22%, transparent);
 }
 .lp7-pergunta-enviar {
   display: grid;

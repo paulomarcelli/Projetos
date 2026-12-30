@@ -73,7 +73,7 @@
     display: none;
   }
 }
-@container (max-width: 560px) {
+@container (max-width: 620px) {
   .mapa-rel-so-largo {
     display: none;
   }
@@ -88,7 +88,7 @@
     padding: 0 12px;
   }
 }
-@container (max-width: 560px) {
+@container (max-width: 620px) {
   .mapa-rel-vistas {
     display: grid;
     flex: 1 1 auto;
@@ -108,7 +108,7 @@
 .mapa-rel-periodo {
   min-height: 44px;
   border-color: var(--color-v3-linha-forte);
-  border-radius: 9px;
+  border-radius: 14px;
   font-size: calc(0.8125rem * var(--escala-texto, 1));
   padding-block: 0;
   padding-left: 12px;

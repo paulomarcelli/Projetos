@@ -74,7 +74,7 @@ function PalcoFrases() {
       <m.div variants={DEPOIS(1.6)} className="hidden w-[15rem] shrink-0 flex-col gap-2.5 rounded-[12px] border border-v3-linha-forte bg-v3-superficie p-4 sm:flex">
         <span className="v3-dados text-v3-acao">[1] Fonte</span>
         <span className="v3-legenda font-medium text-v3-texto">Veículo · data</span>
-        <span className="border-l-2 border-v3-acao pl-3 v3-legenda text-v3-texto-2">“o trecho exato do documento, como foi publicado”</span>
+        <span className="v3-legenda text-v3-texto-2 italic">“o trecho exato do documento, como foi publicado”</span>
       </m.div>
     </div>
   );

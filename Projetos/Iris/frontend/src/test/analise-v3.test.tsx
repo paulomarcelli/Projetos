@@ -637,6 +637,27 @@ describe("área de trabalho no desktop: conversa à esquerda, análise à direit
     expect(citado).toHaveTextContent("citado [1]");
   });
 
+  it("depois de uma citação, abrir outro futuro começa pelo topo dele, e voltar para em Futuros", async () => {
+    const u = userEvent.setup();
+    const turno = { id: "t1", pergunta: "Que sinal aparece primeiro?", criadoEm: "2026-12-01T10:00:00Z", contexto: { tipo: "parada", rotulo: "Futuros" }, resposta: { tipo: "complemento", investigacaoId: r.id, intencao: "indicadores", demonstracao: true } };
+    armazenamentoLocal.gravar(armazenamentoLocal.chaves.conversas, [{ id: "c1", titulo: turno.pergunta, canal: "analise", investigacaoId: r.id, criadaEm: turno.criadoEm, atualizadaEm: turno.criadoEm, turnos: [turno] }]);
+    const { container } = analise({ parada: "futuros" });
+    await u.click(within(screen.getByRole("log", { name: "Conversa com a Iris" })).getAllByRole("button", { name: /^Referência 1:/ })[0]);
+    const painel = container.querySelector<HTMLElement>("#painel-conteudo")!;
+    const rolar = (painel.scrollTo = vi.fn() as never) as ReturnType<typeof vi.fn>;
+    await u.click(within(painel).getAllByRole("button", { name: new RegExp(`${r.cenarios[1].nome}`) })[0]);
+    expect(rolar).toHaveBeenLastCalledWith({ top: 0 });
+    const medida = vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+      return { top: this.id === "secao-futuros" ? 900 : 0, height: 20 } as DOMRect;
+    });
+    try {
+      await u.click(within(painel).getByRole("button", { name: "Futuros" }));
+      await waitFor(() => expect(rolar).toHaveBeenLastCalledWith({ top: 884, behavior: "auto" }));
+    } finally {
+      medida.mockRestore();
+    }
+  });
+
   it("fora da prévia, o P2: sem motor, nada inventado; salvar como rascunho e ver a análise de exemplo, marcada como exemplo", async () => {
     const u = userEvent.setup();
     const conversa = {

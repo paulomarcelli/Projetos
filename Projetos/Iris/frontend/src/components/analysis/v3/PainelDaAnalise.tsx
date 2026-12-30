@@ -122,13 +122,16 @@ export function PainelDaAnalise({
     return () => cancelAnimationFrame(id);
   }, [visao.rolarPara, visao.cenario]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // abrir um cenário: topo da área; voltar dele: a seção Futuros
+  // abrir um cenário: topo da área; voltar dele: a seção Futuros. Se foi uma citação nova que trocou de lugar, quem rola é ela
   const cenarioAntes = useRef(visao.cenario);
+  const destaqueAntes = useRef(visao.destaque);
   useEffect(() => {
+    const citouAgora = !!visao.destaque && visao.destaque !== destaqueAntes.current;
+    destaqueAntes.current = visao.destaque;
     if (cenarioAntes.current === visao.cenario) return;
     const saiu = !!cenarioAntes.current && !visao.cenario;
     cenarioAntes.current = visao.cenario;
-    if (visao.destaque) return;
+    if (citouAgora) return;
     if (saiu) requestAnimationFrame(() => rolarAte(conteudo.current?.querySelector<HTMLElement>("#secao-futuros"), { suave: false }));
     else conteudo.current?.scrollTo?.({ top: 0 });
   }, [visao.cenario, visao.destaque]);
@@ -157,7 +160,7 @@ export function PainelDaAnalise({
       rolarAte(el, { bloco: estreito ? "start" : "center" });
     });
     return () => cancelAnimationFrame(id);
-  }, [visao.destaque, visao.cenario, estreito]);
+  }, [visao.destaque, estreito]);
 
   const secaoAtual = visao.cenario ? `Cenário ${visao.cenario}` : (PARADAS.find((p) => p.id === visao.parada)?.nome ?? "Entender");
 

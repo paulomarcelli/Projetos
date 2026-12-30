@@ -182,6 +182,22 @@ def test_gera_em_segundo_plano_e_consulta_nos_dois_formatos(make_settings, tmp_p
     assert len(sdk.chamadas) == 2
 
 
+def test_regiao_escrita_e_objetivo_chegam_ao_modelo_e_voltam(make_settings, tmp_path, limpo, grafo):
+    sdk = sdk_em_sequencia(*_respostas_para_o_grafo())
+    pedido = {**PEDIDO, "recorte": "Amazônia", "objetivo": "Preparar uma nota para o conselho."}
+    with TestClient(_app(make_settings, tmp_path, sdk)) as c:
+        ident = c.post("/prospective/analyses", json=pedido).json()["id"]
+        bruta = c.get(f"/prospective/analyses/{ident}").json()
+        tela = c.get(f"/prospective/analyses/{ident}", params={"formato": "frontend"}).json()
+    assert bruta["estado"] == "pronta", bruta
+    for chamada in sdk.chamadas:  # as duas etapas
+        texto = chamada["messages"][-1]["content"]
+        assert "Região: Amazônia\n" in texto and '"Preparar uma nota para o conselho."' in texto
+    assert bruta["delimitacao"]["recorte"] == "Amazônia"
+    assert tela["analise"]["escopo"] == "Amazônia · atores: Brasil, China"
+    assert tela["analise"]["objetivo"] == "Preparar uma nota para o conselho."
+
+
 def test_base_sem_evidencia_nao_chama_o_modelo(make_settings, tmp_path, limpo):
     sdk = sdk_em_sequencia()
     with TestClient(_app(make_settings, tmp_path, sdk)) as c:

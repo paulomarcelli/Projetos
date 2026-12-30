@@ -63,8 +63,8 @@ MAX_ANEXOS = 8
 
 
 class Delimitacao(_Modelo):
-    """O recorte pedido: a pergunta, o horizonte (anos), a região, os atores e os documentos da base
-    que a pessoa anexou."""
+    """O que a pessoa pediu: a pergunta, o horizonte (anos), a região, os atores, o objetivo e os
+    documentos da base que anexou."""
 
     pergunta: Annotated[TextoProspectivo, StringConstraints(min_length=10, max_length=500)]
     horizonte: Horizonte
@@ -72,6 +72,10 @@ class Delimitacao(_Modelo):
     atores: list[Annotated[TextoProspectivo, StringConstraints(max_length=200)]] = Field(
         default_factory=list, max_length=12
     )
+    # A região como a pessoa escreveu ("Amazônia"); `regiao` são os ids que deu para reconhecer.
+    recorte: Annotated[TextoProspectivo, StringConstraints(max_length=200)] | None = None
+    # Para que ela quer a análise: orienta a ênfase e as opções, nunca as regras das fontes.
+    objetivo: Annotated[TextoProspectivo, StringConstraints(max_length=500)] | None = None
     documentos: list[uuid.UUID] = Field(default_factory=list, max_length=MAX_ANEXOS)
 
     @model_validator(mode="after")

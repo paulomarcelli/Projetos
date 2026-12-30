@@ -84,6 +84,10 @@ def test_strings_vazias_viram_ausentes(make_settings):
     assert s.database_url is None
     assert s.openai_api_key is None
     assert s.openai_base_url is None
+    # "vazio = o mesmo do usuário": o valor em branco impedia a API de subir
+    s = make_settings(optimizer_ip_daily_usd="", optimizer_admin_token=" ", iris_hash_secret="")
+    assert s.optimizer_ip_daily_usd is None
+    assert s.optimizer_admin_token is None and s.iris_hash_secret is None
 
 
 def test_repr_nao_expoe_segredos(make_settings):

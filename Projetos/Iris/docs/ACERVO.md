@@ -54,12 +54,16 @@ uv run python -m graphrag.extrair --estimar --so-com-atores
 uv run python -m graphrag.extrair --limite 20 --so-com-atores
 ```
 
-`--so-com-atores` só manda ao LLM os trechos que citam dois atores ou mais. Na amostra acima:
+`--so-com-atores` só manda ao LLM os trechos que citam dois atores ou mais e não são lista de
+referências. Na amostra acima:
 
 | | Trechos enviados | Estimativa (pico, sem cache) |
 |---|---|---|
 | Todos | 658 | US$ 0,646 |
 | `--so-com-atores` | 72 (11%) | US$ 0,072 |
+
+Com as 7 páginas da Wikipédia da avaliação, tirar as listas de referências baixou de 615 para 415
+trechos (de US$ 0,62 para US$ 0,42).
 
 Amostra real com o filtro: 20 trechos, US$ 0,0035, 33 s (22 mil dos 26 mil tokens de entrada vieram
 do cache). Isso dá cerca de US$ 0,17 por 1.000 trechos extraídos, ou cerca de US$ 0,02 por 1.000
@@ -72,31 +76,50 @@ as que não têm data no próprio texto.
 
 ## Avaliação da busca
 
-Conjunto: `tests/fixtures/avaliacao_acervo.json`, com 30 perguntas (26 em português, 2 em inglês e
-2 em espanhol) sobre a amostra, e os trechos esperados marcados à mão. Como rodar (só lê o banco):
+Dois conjuntos de perguntas, com o trecho certo marcado à mão:
+
+- `tests/fixtures/avaliacao_acervo.json`: 30 perguntas (26 em português) sobre a amostra acima. Foi o
+  conjunto usado para escolher as mudanças.
+- `tests/fixtures/avaliacao_atual.json`: 34 perguntas sobre temas de hoje, em 7 páginas da Wikipédia
+  (2 em português, 3 em inglês, 2 em espanhol), e 8 perguntas sem resposta na base. 25 das 34 cruzam
+  idiomas. Serve só para conferir: não calibre por ele. O arquivo traz o endereço e a versão de cada
+  página, sem o texto.
+
+Importe os 14 documentos na mesma base e rode (só lê o banco, US$ 0):
 
 ```bash
 IRIS_AVAL_URL=postgresql+psycopg://... uv run python scripts/avaliar_acervo.py
 ```
 
-Resultado (12/2026, 658 trechos, e5-base e rerank mmarco, sem LLM):
+Resultado (30/12/2026, 1.470 trechos, e5-base e rerank mmarco, sem LLM):
 
-| Configuração | recall@1 | recall@4 | recall@10 | MRR | ms por pergunta |
-|---|---|---|---|---|---|
-| Antes: só BM25 | 0,07 | 0,13 | 0,13 | 0,09 | 12 |
-| Híbrida (BM25 + e5, RRF) | 0,17 | 0,53 | 0,73 | 0,34 | 74 |
-| Depois: híbrida + rerank | 0,73 | 0,83 | 0,83 | 0,78 | 1.031 |
+| Busca com rerank | Certo em 1º | Certo entre os 4 primeiros | MRR | Certo na análise |
+|---|---|---|---|---|
+| Históricas, antes | 0,33 | 0,33 | 0,33 | 10 de 30 |
+| **Históricas, agora** | **0,93** | **0,93** | **0,93** | **28 de 30** |
+| Atuais, antes | 0,59 | 0,68 | 0,63 | não medido |
+| **Atuais, agora** | **0,82** | **0,85** | **0,84** | **30 de 34** |
 
-Na recuperação adaptativa (k de 4 a 16, no máximo 2 trechos por fonte), o trecho esperado veio em
-24 das 30 perguntas. O BM25 sozinho quase não acha nada porque as perguntas são em português e os
-textos em inglês.
+Nas 8 perguntas sem resposta, nenhum trecho virou evidência. O tempo com rerank foi de cerca de 1,2
+para 1,4 s por pergunta, porque são lidos 24 candidatos em vez de 16.
 
-As 5 perguntas que falharam (q15, q16, q17, q26, q28) têm a mesma causa: o trecho não traz o nome do
-documento. As três perguntas sobre a "Carta do Atlântico" não acham os trechos dela porque o texto
-não diz "Atlantic Charter" e o título está em português. A mesma pergunta escrita em inglês põe o
-trecho certo em 1º lugar. Próximo passo sugerido, ainda não feito: indexar cada trecho com o título
-do documento na frente (embedding e BM25). Isso pede reindexar o acervo (US$ 0, alguns minutos) e
-medir de novo com este mesmo conjunto.
+**O que estava errado.** Só com os 7 textos em inglês na base, a busca parecia boa (24 de 30). Com
+textos em português junto, o trecho certo sumia, e a nota dele no rerank era alta: ele nem chegava
+lá. Três causas:
+
+1. O trecho não diz de que documento é ("VII. Belgium must be evacuated…"). Agora a busca lê o título
+   na frente do trecho, nas palavras, no vetor e no rerank. O texto guardado continua literal.
+2. O vetor prefere textos no idioma da pergunta. Agora há uma lista geral e uma por idioma, e os 3
+   primeiros de cada idioma sempre chegam ao rerank.
+3. Listas de referências, enfeites e títulos soltos tomavam vagas. Agora ficam guardados, fora da
+   busca (268 dos 1.470 trechos).
+
+**O que ainda falha.** As 7 perguntas que não acham o trecho entre os 4 primeiros (q26, q28, s1, g1,
+g4, c1, c2) são em português sobre um texto em inglês. A pergunta traduzida é o próximo passo a
+testar.
+
+**Base criada antes desta versão:** rode `uv run python -m rag.indexar` uma vez. Ele refaz os vetores
+(US$ 0; 2 min 15 s para 1.470 trechos) e mantém os trechos e o grafo.
 
 ## Licenças de modelos usados na busca e na extração (riscos registrados, nada mudado)
 

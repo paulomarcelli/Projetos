@@ -213,6 +213,52 @@ def test_diversidade_e_adaptativa_no_banco(corpus, fabrica):
         assert rec.modo == "hibrida"
 
 
+def _noticia(s, n: int, idioma: str, titulo: str, trecho: str) -> uuid.UUID:
+    a = NewsArticle(
+        url=f"https://{idioma}.example/{n}",
+        canonical_url=f"https://{idioma}.example/{n}",
+        title=titulo,
+        outlet=f"{idioma}.example",
+        origin="rss",
+        excerpt=trecho,
+        language=idioma,
+    )
+    s.add(a)
+    s.flush()
+    emb = EmbeddingsFalsos()
+    base.indexar_fonte(s, base.registrar_noticia(s, a), emb, modelo=emb.nome, dimensao=768)
+    return a.id
+
+
+def test_outro_idioma_tem_vaga_entre_os_candidatos(fabrica):
+    """Pergunta em português: os textos em português tomavam todas as vagas da busca por significado
+    e o documento em inglês que respondia nem chegava ao reranqueador."""
+    emb = EmbeddingsFalsos()
+    with fabrica() as s:
+        for n in range(45):
+            _noticia(s, n, "pt", f"Acordo de pesca {n}", "Acordo de pesca na costa, dizem todos.")
+        ingles = _noticia(s, 99, "en", "Norway fishing deal", "The pesca agreement was renewed.")
+        itens = busca._fundidos(
+            s, "acordo de pesca", embeddings=emb, filtros=Filtros(), candidatos=40
+        )
+        assert ingles in [r.fonte_id for r in itens[: busca.JANELA_RERANK]]
+        assert len({r.chunk_id for r in itens}) == len(itens) <= 80
+        assert {o for r in itens for o in r.origens} <= {"lexical", "vetorial"}
+
+
+def test_base_de_um_idioma_so_nao_conta_a_mesma_lista_duas_vezes(fabrica, monkeypatch):
+    vistas = []
+    original = busca.fundir_rrf
+    monkeypatch.setattr(
+        busca, "fundir_rrf", lambda listas: vistas.append(list(listas)) or original(listas)
+    )
+    with fabrica() as s:
+        for n in range(3):
+            _noticia(s, n, "pt", f"Acordo de pesca {n}", "Acordo de pesca na costa.")
+        busca.buscar(s, "acordo de pesca", embeddings=EmbeddingsFalsos())
+    assert vistas == [["lexical", "vetorial"]]
+
+
 def test_indice_bm25_acompanha_a_base(corpus, fabrica):
     ids, emb = corpus
     with fabrica() as s:

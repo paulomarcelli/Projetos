@@ -1,0 +1,297 @@
+{
+  "descricao": "34 perguntas sobre temas atuais e 8 sem resposta na base, sobre 7 páginas da Wikipédia (versões de 30/12/2026, CC BY-SA 4.0; o texto das páginas não está aqui). Escritas e marcadas antes de ver o que a busca devolvia, para conferir mudanças sem calibrar por elas. `marca`: expressão regular que só o trecho certo contém. 25 das 34 cruzam idiomas (pergunta em português, texto em inglês ou espanhol).",
+  "documentos": [
+    {
+      "titulo": "BRICS",
+      "idioma": "pt",
+      "url": "https://pt.wikipedia.org/wiki/BRICS",
+      "versao": 73838054
+    },
+    {
+      "titulo": "Conselho de Segurança das Nações Unidas",
+      "idioma": "pt",
+      "url": "https://pt.wikipedia.org/wiki/Conselho_de_Seguran%C3%A7a_das_Na%C3%A7%C3%B5es_Unidas",
+      "versao": 73853334
+    },
+    {
+      "titulo": "Territorial disputes in the South China Sea",
+      "idioma": "en",
+      "url": "https://en.wikipedia.org/wiki/Territorial_disputes_in_the_South_China_Sea",
+      "versao": 1393063300
+    },
+    {
+      "titulo": "Grand Ethiopian Renaissance Dam",
+      "idioma": "en",
+      "url": "https://en.wikipedia.org/wiki/Grand_Ethiopian_Renaissance_Dam",
+      "versao": 1393852661
+    },
+    {
+      "titulo": "EU Carbon Border Adjustment Mechanism",
+      "idioma": "en",
+      "url": "https://en.wikipedia.org/wiki/EU_Carbon_Border_Adjustment_Mechanism",
+      "versao": 1390100843
+    },
+    {
+      "titulo": "Triángulo del litio",
+      "idioma": "es",
+      "url": "https://es.wikipedia.org/wiki/Tri%C3%A1ngulo_del_litio",
+      "versao": 174262982
+    },
+    {
+      "titulo": "Tapón del Darién",
+      "idioma": "es",
+      "url": "https://es.wikipedia.org/wiki/Tap%C3%B3n_del_Dari%C3%A9n",
+      "versao": 175773761
+    }
+  ],
+  "perguntas": [
+    {
+      "id": "s1",
+      "idioma": "pt",
+      "texto": "O que a China e as Filipinas combinaram em janeiro de 2024 para reduzir a tensão no mar?",
+      "doc": "Territorial disputes in the South China Sea",
+      "marca": "Nong Rong met"
+    },
+    {
+      "id": "s2",
+      "idioma": "pt",
+      "texto": "Quantas ilhas o Vietnã controla nas Spratly?",
+      "doc": "Territorial disputes in the South China Sea",
+      "marca": "Vietnam controls the most islands"
+    },
+    {
+      "id": "s3",
+      "idioma": "pt",
+      "texto": "Por que o Vietnã do Norte deixou de reconhecer a soberania chinesa sobre as ilhas Paracel?",
+      "doc": "Territorial disputes in the South China Sea",
+      "marca": "retracted its recognition"
+    },
+    {
+      "id": "s4",
+      "idioma": "pt",
+      "texto": "A China construiu ilhas artificiais no Mar do Sul da China?",
+      "doc": "Territorial disputes in the South China Sea",
+      "marca": "carried out land reclamation|most active in building artificial"
+    },
+    {
+      "id": "s5",
+      "idioma": "en",
+      "texto": "What does the Philippine Transparency Initiative try to expose?",
+      "doc": "Territorial disputes in the South China Sea",
+      "marca": "launched its Transparency Initiative"
+    },
+    {
+      "id": "s6",
+      "idioma": "es",
+      "texto": "¿Cuándo tomó China por la fuerza las islas Paracelso a Vietnam del Sur?",
+      "doc": "Territorial disputes in the South China Sea",
+      "marca": "took Yagong Island|Battle of the Paracel Islands.{0,80}1974|1974.{0,80}Battle of the Paracel"
+    },
+    {
+      "id": "g1",
+      "idioma": "pt",
+      "texto": "Como a Etiópia pagou a construção da Grande Barragem do Renascimento?",
+      "doc": "Grand Ethiopian Renaissance Dam",
+      "marca": "forced to finance the GERD"
+    },
+    {
+      "id": "g2",
+      "idioma": "pt",
+      "texto": "Quanta água cabe no reservatório da barragem da Etiópia no Nilo Azul?",
+      "doc": "Grand Ethiopian Renaissance Dam",
+      "marca": "storage volume at full supply level|storage capacity of 74|74 km3|74 billion"
+    },
+    {
+      "id": "g3",
+      "idioma": "pt",
+      "texto": "Que benefício a barragem etíope traz ao Sudão no controle das cheias?",
+      "doc": "Grand Ethiopian Renaissance Dam",
+      "marca": "dam will retain silt|dam would reduce flooding downstream|reduce seasonal flooding"
+    },
+    {
+      "id": "g4",
+      "idioma": "pt",
+      "texto": "O que o painel internacional de especialistas concluiu sobre os efeitos da barragem no Egito e no Sudão?",
+      "doc": "Grand Ethiopian Renaissance Dam",
+      "marca": "recommended changing and amending|according to the report|panel of experts.{0,200}(?:report|study|studies)"
+    },
+    {
+      "id": "g5",
+      "idioma": "en",
+      "texto": "Why was there no international financing for dams on the Blue Nile?",
+      "doc": "Grand Ethiopian Renaissance Dam",
+      "marca": "lack of international financing"
+    },
+    {
+      "id": "c1",
+      "idioma": "pt",
+      "texto": "Que setores entram na tarifa de carbono da União Europeia sobre importações?",
+      "doc": "EU Carbon Border Adjustment Mechanism",
+      "marca": "six carbon intensive sectors|including cement, electricity, fertilisers"
+    },
+    {
+      "id": "c2",
+      "idioma": "pt",
+      "texto": "Quais países fora da União Europeia ficam isentos do imposto de carbono na fronteira?",
+      "doc": "EU Carbon Border Adjustment Mechanism",
+      "marca": "does not apply to the four non-EU"
+    },
+    {
+      "id": "c3",
+      "idioma": "pt",
+      "texto": "Como a tarifa europeia de carbono afeta o preço do aço chinês?",
+      "doc": "EU Carbon Border Adjustment Mechanism",
+      "marca": "Chinese steel will lose"
+    },
+    {
+      "id": "c4",
+      "idioma": "es",
+      "texto": "¿Cuándo se eliminan los derechos de emisión gratuitos en la Unión Europea?",
+      "doc": "EU Carbon Border Adjustment Mechanism",
+      "marca": "free allowances"
+    },
+    {
+      "id": "c5",
+      "idioma": "pt",
+      "texto": "Para onde vai a taxa de carbono da Europa sobre produtos importados até 2034?",
+      "doc": "EU Carbon Border Adjustment Mechanism",
+      "marca": "By 2030 all sectors covered|Chinese steel will lose"
+    },
+    {
+      "id": "c6",
+      "idioma": "en",
+      "texto": "Asian Development Bank assessment of the carbon border tax",
+      "doc": "EU Carbon Border Adjustment Mechanism",
+      "marca": "report of the Asian Development Bank"
+    },
+    {
+      "id": "l1",
+      "idioma": "pt",
+      "texto": "Quais salares formam o triângulo do lítio?",
+      "doc": "Triángulo del litio",
+      "marca": "vértices forman e incluyen"
+    },
+    {
+      "id": "l2",
+      "idioma": "pt",
+      "texto": "Por que comunidades indígenas do Chile criticam o acordo entre SQM e Codelco?",
+      "doc": "Triángulo del litio",
+      "marca": "Consejo de Pueblos Atacameños"
+    },
+    {
+      "id": "l3",
+      "idioma": "pt",
+      "texto": "O que os povos indígenas dos Andes exigem antes de as empresas explorarem o lítio?",
+      "doc": "Triángulo del litio",
+      "marca": "consulta previa, libre"
+    },
+    {
+      "id": "l4",
+      "idioma": "pt",
+      "texto": "Quanto a Livent vai investir em lítio na Argentina?",
+      "doc": "Triángulo del litio",
+      "marca": "estadounidense Livent"
+    },
+    {
+      "id": "l5",
+      "idioma": "es",
+      "texto": "¿Qué política siguió Bolivia para el litio con Evo Morales?",
+      "doc": "Triángulo del litio",
+      "marca": "administraciones de Evo Morales"
+    },
+    {
+      "id": "l6",
+      "idioma": "pt",
+      "texto": "Como o método da empresa francesa Eramet acelera a extração de lítio?",
+      "doc": "Triángulo del litio",
+      "marca": "firma francesa ERAMET"
+    },
+    {
+      "id": "d1",
+      "idioma": "pt",
+      "texto": "Por que a rodovia Pan-Americana é interrompida entre o Panamá e a Colômbia?",
+      "doc": "Tapón del Darién",
+      "marca": "se interrumpe la carretera|ausencia de infraestructura vial"
+    },
+    {
+      "id": "d2",
+      "idioma": "pt",
+      "texto": "Que perigos os migrantes enfrentam na selva de Darién?",
+      "doc": "Tapón del Darién",
+      "marca": "alta peligrosidad"
+    },
+    {
+      "id": "b1",
+      "idioma": "pt",
+      "texto": "Por que Putin não foi à cúpula de Joanesburgo?",
+      "doc": "BRICS",
+      "marca": "não compareceria pessoalmente"
+    },
+    {
+      "id": "b2",
+      "idioma": "pt",
+      "texto": "Quando a África do Sul foi admitida no grupo dos BRICS?",
+      "doc": "BRICS",
+      "marca": "admitida oficialmente"
+    },
+    {
+      "id": "b3",
+      "idioma": "en",
+      "texto": "Why did the BRICS countries want their own development bank?",
+      "doc": "BRICS",
+      "marca": "motivadores para a criação do banco"
+    },
+    {
+      "id": "b4",
+      "idioma": "es",
+      "texto": "¿Qué países entraron en el banco de los BRICS en 2021?",
+      "doc": "BRICS",
+      "marca": "Dilma Rousseff, o novo banco"
+    },
+    {
+      "id": "u1",
+      "idioma": "pt",
+      "texto": "Quem paga as operações de paz da ONU e quais países pagam mais?",
+      "doc": "Conselho de Segurança das Nações Unidas",
+      "marca": "financiam as operações de paz"
+    },
+    {
+      "id": "u2",
+      "idioma": "en",
+      "texto": "Can a country outside the Security Council take part in its debates?",
+      "doc": "Conselho de Segurança das Nações Unidas",
+      "marca": "participar de uma discussão sem votar"
+    },
+    {
+      "id": "u3",
+      "idioma": "pt",
+      "texto": "Um país de fora do Conselho de Segurança pode participar de uma discussão?",
+      "doc": "Conselho de Segurança das Nações Unidas",
+      "marca": "participar de uma discussão sem votar"
+    },
+    {
+      "id": "u4",
+      "idioma": "es",
+      "texto": "¿Qué países pagan más por las misiones de paz de la ONU?",
+      "doc": "Conselho de Segurança das Nações Unidas",
+      "marca": "financiam as operações de paz"
+    },
+    {
+      "id": "u5",
+      "idioma": "pt",
+      "texto": "O que a União Africana pede na reforma do Conselho de Segurança?",
+      "doc": "Conselho de Segurança das Nações Unidas",
+      "marca": "União Africana reivindica"
+    }
+  ],
+  "sem_resposta": [
+    "Para onde vai a política do Japão para a inteligência artificial até 2035?",
+    "Quais os cenários para a eleição no Quênia em 2027?",
+    "¿Cómo puede cambiar la ley de inmigración de Canadá?",
+    "What are the prospects for a settlement in Cyprus by 2030?",
+    "Como pode evoluir o acordo de pesca entre Reino Unido e Noruega?",
+    "Quais os cenários para a exploração de petróleo na Namíbia até 2030?",
+    "Que futuro tem o cessar-fogo entre Armênia e Azerbaijão?",
+    "Como funciona o voto obrigatório na Austrália?"
+  ]
+}

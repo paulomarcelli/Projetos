@@ -22,3 +22,14 @@ def test_palavras_comuns_nao_viram_sigla():
 def test_custo_estimado_cresce_com_os_trechos():
     assert custo_estimado_do_grafo(0) == 0.0
     assert 0 < custo_estimado_do_grafo(10) < custo_estimado_do_grafo(100)
+
+
+def test_lista_de_referencias_nao_e_paga():
+    """Na página do BRICS, a lista de fontes cita países em toda linha e não afirma nada."""
+    referencias = (
+        "- ↑ «Brasil e China assinam acordo». Reuters. Consultado em 30 de julho de 2023. "
+        "Cópia arquivada em 12 de setembro de 2025 - ↑ «Índia recebe a cúpula». Reuters. "
+        "Consultado em 30 de julho de 2023."
+    )
+    assert len(atores_do_trecho(referencias)) >= 2
+    assert not vale_extrair(referencias)

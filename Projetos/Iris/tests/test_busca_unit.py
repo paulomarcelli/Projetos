@@ -79,13 +79,13 @@ class RerankFalso:
 
     def pontuar(self, pergunta, textos):
         self.pontuados += textos
-        return [self.notas.get(t, -5.0) for t in textos]
+        return [self.notas.get(t.split("\n\n")[-1], -5.0) for t in textos]
 
 
 @pytest.fixture
 def candidatos(monkeypatch):
-    fontes = [uuid.uuid4() for _ in range(20)]
-    itens = [res(n, fontes[n]) for n in range(20)]
+    fontes = [uuid.uuid4() for _ in range(40)]
+    itens = [res(n, fontes[n]) for n in range(40)]
 
     def falso(sessao, pergunta, **_):
         return [Resultado(**{**r.__dict__, "origens": list(r.origens)}) for r in itens]
@@ -104,7 +104,7 @@ def test_adaptativa_para_cedo_quando_a_evidencia_cabe(candidatos):
     r = rec(rr)
     assert r.suficiente and r.expansoes == 0 and r.k_usado == 4
     assert [x.chunk_id for x in r.resultados[:2]] == [3, 11]
-    assert r.reranqueados == busca.JANELA_RERANK == 16 and len(rr.pontuados) == 16
+    assert r.reranqueados == busca.JANELA_RERANK == 24 and len(rr.pontuados) == 24
     assert r.modo == "lexical+rerank"
 
 
@@ -116,10 +116,10 @@ def test_adaptativa_expande_quando_ha_mais_evidencia_do_que_cabe(candidatos):
 
 
 def test_adaptativa_reranqueia_mais_quando_a_relevancia_chega_ao_fim_da_janela(candidatos):
-    relevantes = list(range(9, 20))  # do meio da janela até depois dela
+    relevantes = list(range(17, 28))  # do fim da janela até depois dela
     rr = RerankFalso({f"texto {n}": 1.0 for n in relevantes})
     r = rec(rr)
-    assert r.reranqueados == 20 and len(set(rr.pontuados)) == 20  # cada texto uma vez só
+    assert r.reranqueados == 32 and len(rr.pontuados) == len(set(rr.pontuados)) == 32
     assert r.k_usado == 16 and r.expansoes == 2
     assert set(relevantes) <= {x.chunk_id for x in r.resultados}
 
@@ -185,3 +185,35 @@ def test_a_busca_procura_o_assunto_e_nao_a_forma_da_pergunta(monkeypatch):
     busca.recuperar(None, pergunta, embeddings=None, reranqueador=Rerank())
     busca.buscar(None, pergunta, embeddings=None, reranqueador=Rerank())
     assert vistas == ["venda de soja brasileira à China"] * 4
+
+
+def test_o_reranqueador_le_o_titulo_junto_do_trecho(monkeypatch):
+    """O trecho nem sempre diz de que documento é ("VII. Belgium must be evacuated…")."""
+    item = res(1, uuid.uuid4())
+    item.titulo = "Os Quatorze Pontos"
+    monkeypatch.setattr(busca, "_fundidos", lambda *a, **k: [item])
+    rr = RerankFalso({})
+    busca.buscar(None, "Bélgica nos Quatorze Pontos", embeddings=None, reranqueador=rr)
+    assert rr.pontuados == ["Os Quatorze Pontos\n\ntexto 1"]
+
+
+def test_busca_simples_reranqueia_pelo_menos_a_janela(candidatos):
+    """O trecho certo pode estar fundo na fusão, mesmo quando se pedem poucos resultados."""
+    rr = RerankFalso({"texto 20": 3.0})
+    achados = busca.buscar(None, "p", embeddings=None, reranqueador=rr, k=2)
+    assert achados[0].chunk_id == 20 and len(rr.pontuados) == busca.JANELA_RERANK
+
+
+def test_vaga_garantida_troca_so_o_fim_da_janela():
+    ordem = [1, 2, 3, 4, 5, 6, 7, 8]
+    vagas = busca.garantir_vagas(ordem, [[1, 2, 3], [7, 8]], janela=4, vagas=1)
+    assert vagas == [1, 2, 3, 7, 4, 5, 6, 8]  # o 7 entra no lugar do 4, que vem logo depois
+    assert busca.garantir_vagas(ordem, [], janela=4, vagas=3) == ordem
+    assert busca.garantir_vagas(ordem, [[1], [2]], janela=4, vagas=3) == ordem
+
+
+def test_vaga_garantida_nao_perde_nem_repete_ninguem():
+    ordem = list(range(30))
+    vagas = busca.garantir_vagas(ordem, [ordem, [25, 28, 29], [27]], janela=24, vagas=3)
+    assert sorted(vagas) == ordem and {25, 27, 28, 29} <= set(vagas[:24])
+    assert vagas[:20] == ordem[:20]

@@ -13,14 +13,14 @@ from alembic import command
 from alembic.config import Config
 from fastapi.testclient import TestClient
 from pdfs import gerar_pdf
-from sqlalchemy import create_engine, select, text
+from sqlalchemy import create_engine, func, select, text
 from sqlalchemy.exc import DBAPIError, IntegrityError
 from sqlalchemy.orm import sessionmaker
 from test_news_db import EmbeddingsFalsos
 
 import rag.base as base
 from backend.main import create_app
-from database.models import Document, Source, SourceChunk
+from database.models import ChunkEmbedding, Document, Source, SourceChunk
 from optimizer.cache import CacheNoBanco, ChaveDeCache, hash_do_conteudo
 
 URL = os.environ.get("IRIS_TEST_DATABASE_URL")
@@ -138,6 +138,84 @@ def test_pipeline_novo_mantem_ids_e_vetores(documento_id, fabrica, monkeypatch):
         assert s.get(Source, documento_id).pipeline_version == "base-teste"
 
 
+def test_titulo_entra_na_busca_e_nao_no_texto_do_trecho(documento_id, fabrica):
+    emb = EmbeddingsFalsos()
+    with fabrica() as s:
+        fonte = s.get(Source, documento_id)
+        fonte.title = "Tratado de Assunção"
+        r = base.indexar_fonte(s, fonte, emb, modelo=emb.nome, dimensao=768)
+        s.commit()
+        assert all("Assunção" not in t.text for t in r.trechos)
+        assert all({"tratado", "assuncao"} <= set(t.bm25_tokens) for t in r.trechos)
+        assert r.trechos[0].bm25_tokens != r.trechos[1].bm25_tokens
+        vetores = s.scalars(select(ChunkEmbedding)).all()
+        for t in r.trechos:
+            v = next(v for v in vetores if v.chunk_id == t.id)
+            assert list(v.embedding) == pytest.approx(
+                emb.embed_query(f"Tratado de Assunção\n\n{t.text}"), abs=1e-6
+            )
+
+
+def test_titulo_novo_refaz_os_vetores_sem_trocar_os_ids(documento_id, fabrica):
+    emb = EmbeddingsFalsos()
+    with fabrica() as s:
+        fonte = s.get(Source, documento_id)
+        antes = base.indexar_fonte(s, fonte, emb, modelo=emb.nome, dimensao=768)
+        ids = [t.id for t in antes.trechos]
+        s.commit()
+        fonte.title = "Outro título"
+        depois = base.indexar_fonte(s, fonte, emb, modelo=emb.nome, dimensao=768)
+        s.commit()
+        assert [t.id for t in depois.trechos] == ids and depois.vetores_calculados == 2
+        assert s.scalar(select(func.count()).select_from(ChunkEmbedding)) == 2
+
+
+def test_vetor_de_versao_antiga_e_refeito(documento_id, fabrica, monkeypatch):
+    emb = EmbeddingsFalsos()
+    with fabrica() as s:
+        fonte = s.get(Source, documento_id)
+        monkeypatch.setattr(base, "VERSAO_DOS_VETORES", "vetores-antigos")
+        base.indexar_fonte(s, fonte, emb, modelo=emb.nome, dimensao=768)
+        s.commit()
+        monkeypatch.setattr(base, "VERSAO_DOS_VETORES", "vetores-novos")
+        r = base.indexar_fonte(s, fonte, emb, modelo=emb.nome, dimensao=768)
+        s.commit()
+        assert r.vetores_calculados == 2
+        assert set(s.scalars(select(ChunkEmbedding.pipeline_version))) == {"vetores-novos"}
+
+
+def test_lista_de_referencias_fica_guardada_mas_fora_da_busca(fabrica, make_settings, tmp_path):
+    referencias = (
+        "SILVA, A. Lítio. Disponível em: x.example/1. Acesso em: 3 mar. 2024. "
+        "SOUZA, B. Andes. Disponível em: x.example/2. Acesso em: 4 mar. 2024."
+    )
+    app = create_app(make_settings(database_url=URL, storage_dir=tmp_path / "pdfs3"))
+    with TestClient(app) as c:
+        r = c.post(
+            "/documents/upload",
+            files={
+                "file": (
+                    "r.pdf",
+                    gerar_pdf([["O Chile negocia um acordo de lítio."], [referencias]]),
+                    "application/pdf",
+                )
+            },
+            data={
+                "origin": "https://exemplo.org/teste",
+                "license": "dominio_publico",
+                "title": "Relatório",
+            },
+        )
+    emb = EmbeddingsFalsos()
+    with fabrica() as s:
+        fonte = s.get(Source, uuid.UUID(r.json()["id"]))
+        res = base.indexar_fonte(s, fonte, emb, modelo=emb.nome, dimensao=768)
+        s.commit()
+        texto, lista = res.trechos
+        assert texto.bm25_tokens and lista.bm25_tokens == [] and "SOUZA" in lista.text
+        assert list(s.scalars(select(ChunkEmbedding.chunk_id))) == [texto.id]
+
+
 def test_trecho_apagado_na_reindexacao_volta_o_grafo_para_pendente(fabrica, monkeypatch):
     """Revisão da Sabrina (I-2): reindexar com segmentador novo apaga trechos (e, em cascata, as
     menções do grafo); a notícia não pode continuar com o grafo `done`."""
@@ -186,6 +264,8 @@ def test_mesmo_texto_em_outra_fonte_usa_o_vetor_do_cache(
     with fabrica() as s:
         base.indexar_fonte(s, s.get(Source, documento_id), emb, modelo=emb.nome, dimensao=768)
         s.commit()
+    with fabrica() as s:
+        titulo = s.get(Source, documento_id).title  # o vetor é do título com o trecho
     outro = [PAGINAS[0], ["Uma página que só este relatório tem, sobre o Paraguai."]]
     app = create_app(make_settings(database_url=URL, storage_dir=tmp_path / "pdfs2"))
     with TestClient(app) as c:
@@ -195,7 +275,7 @@ def test_mesmo_texto_em_outra_fonte_usa_o_vetor_do_cache(
             data={
                 "origin": "https://exemplo.org/teste",
                 "license": "dominio_publico",
-                "title": "Outro relatório",
+                "title": titulo,
             },
         )
     with fabrica() as s:

@@ -185,13 +185,17 @@ Pydantic, `extra="forbid"`: `Fonte`, `Trecho`, `Evidencia`, `Entidade`, `Relacao
 ```text
 pergunta → núcleo (sem "para onde vai…" e sem "até 2032")
          ─┬─ BM25 (lemas spaCy pt/es/en, índice invertido em memória) ─┐
-          └─ vetores e5-base (pgvector, cosseno) ───────────────────────┴─ RRF (k=60)
-          → filtros (SQL) → rerank mmarco (janela de 16) → diversidade (≤ 2 por fonte)
+          └─ vetores e5-base (pgvector): lista geral e uma por idioma ──┴─ RRF (k=60)
+          → filtros (SQL) → rerank mmarco (janela de 24) → diversidade (≤ 2 por fonte)
           → adaptativa: 4 trechos; dobra (até 16) só se há evidência que não coube
 ```
 
 - **Núcleo da pergunta** (`rag/pergunta.py`): a Iris recebe perguntas sobre o futuro, e nenhum documento de hoje diz "para onde vai" nem fala de 2032. Com essas palavras, o rerank dava nota negativa a trechos exatamente do assunto e a análise saía com aviso de evidência fina. A busca usa só o assunto ("venda de soja brasileira à China"), em pt, es e en. Pergunta sobre um fato ("Por que o Brasil suspendeu…?") não muda. O dossiê junta os atores no fim.
 - **Documento anexado à pergunta** (`delimitacao.documentos`, até 8 ids de `GET /documents`): entra primeiro no dossiê, com `anexado="sim"`, mesmo que a busca geral não o escolha. A busca é feita dentro de cada anexo e eles ficam com até metade dos 16 trechos. Anexo sem nada sobre a pergunta, ainda não lido, apagado ou em revisão não entra, e a análise diz isso na primeira limitação.
+- **Título na frente do trecho** (`rag/segmentacao.py`): as palavras, o vetor e o rerank leem o título da fonte com o trecho, porque o trecho nem sempre diz de que documento é. O texto guardado e citado continua literal. Título novo refaz os vetores e mantém os ids.
+- **Vaga por idioma**: o vetor prefere textos no idioma da pergunta. Além da lista geral há uma para pt, en, es e outros, e os 3 primeiros de cada uma sempre chegam ao rerank. Base ou filtro de um idioma só usa a lista geral. Com 30 mil trechos, a consulta leva o mesmo tempo de antes (~0,25 s).
+- **Fora da busca**: listas de referências, enfeites e títulos soltos ficam guardados para leitura, sem tokens e sem vetor. O único trecho de uma fonte sempre entra. O grafo com `--so-com-atores` também não paga por listas de referências.
+- **Documentos de verdade**: 58 de 64 perguntas acham o trecho certo na análise, medidas em 14 documentos em três idiomas. Números, causa e o que ainda falha: `docs/ACERVO.md`, seção "Avaliação da busca".
 - **BM25 de verdade**: fórmula do Okapi (k1 = 1,5; b = 0,75) com o IDF do Lucene, sempre positivo. Com o IDF clássico, uma base de 1 ou 2 trechos (o primeiro PDF) não achava nada. As notas são conferidas contra o `rank-bm25`. Tokens: lemas do spaCy sem acento e sem stopwords. A lista do spaCy tirou palavras de conteúdo como "acuerdo", "estado" e "conselho", que voltaram. O índice é refeito quando a base muda. Os pesos ficam prontos em vetores do numpy: com 30 mil trechos sorteados, a consulta caiu de 65 ms para 0,7 ms (25/12/2026). Um módulo em C++ não traria ganho que se note.
 - **Filtros**: período (`desde`, `ate`), país (ISO alfa-3 ou nome inequívoco), região, tema, idioma, tipo (`pdf`, `noticia`) e credibilidade mínima. Valor inválido → 422 `invalid_filter` com o que é aceito.
 - **Adaptativa**: devolve `evidencia_suficiente` (2 trechos relevantes de fontes distintas). Quando é falso, a resposta deve dizer que a base é fina, em vez de completar.
@@ -210,16 +214,16 @@ Conjunto `tests/fixtures/recuperacao_pt_en_es.json`: 36 trechos (12 distratores 
 
 **e5-base** (MIT, 278M parâmetros, 768 dimensões, até 512 tokens): com o rerank, empata com o bge-m3 nos trechos longos, com metade do disco e um terço do tempo. **Rerank `cross-encoder/mmarco-mMiniLMv2-L12-H384-v1`** (Apache-2.0, 118M parâmetros, ~0,5 GB, multilíngue): ~20 ms por par.
 
-**Busca completa no banco** (`scripts/avaliar_busca.py`):
+**Busca completa no banco** (`scripts/avaliar_busca.py`, 30/12/2026):
 
 | Configuração | MRR curto | MRR longo | recall@4 longo | Tempo por pergunta |
 |---|---|---|---|---|
 | BM25 | 0,647 | 0,647 | 0,737 | ~8 ms |
-| BM25 + e5 (RRF) | 0,855 | 0,796 | 0,868 | ~40 ms |
-| **BM25 + e5 + rerank** | **0,974** | **1,000** | **1,000** | 160–300 ms |
-| Adaptativa (rerank) | relevante presente em 38/38, k = 4 em todas | 38/38, k = 4 | – | 130–260 ms |
+| BM25 + e5 (RRF) | 0,863 | 0,800 | 0,868 | ~40 ms |
+| **BM25 + e5 + rerank** | **0,961** | **1,000** | **1,000** | 230–400 ms |
+| Adaptativa (rerank) | relevante presente em 38/38, k = 4 em todas | 38/38, k = 4 | – | 230–400 ms |
 
-Por idioma (rerank, curto): pt 0,933, en 1,0, es 1,0. Limiar de relevância do rerank (logit 0) calibrado no mesmo conjunto: passam 31 de 38 trechos relevantes e 7 de 1330 distratores. 
+Por idioma (rerank, curto): pt 0,933, en 1,0, es 0,95. Com a janela de 16, o MRR curto era 0,974: uma pergunta em espanhol passou do 1º para o 2º lugar. A troca vale pelos documentos de verdade (`docs/ACERVO.md`). Limiar de relevância do rerank (logit 0) calibrado no mesmo conjunto: passam 31 de 38 trechos relevantes e 7 de 1330 distratores. 
 
 **Perguntas sobre o futuro** (`tests/fixtures/perguntas_prospectivas.json`, 30/12/2026): 25 perguntas em pt, en e es, com um ou mais trechos relevantes cada, sobre os mesmos 36 trechos e mais 8 (soja, com distratores do mesmo assunto e dos mesmos atores). O script mede os dois conjuntos.
 

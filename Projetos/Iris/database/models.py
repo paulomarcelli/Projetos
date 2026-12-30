@@ -416,8 +416,8 @@ class SourceChunk(Base):
 
 
 class ChunkEmbedding(Base):
-    """Vetor de um trecho para um modelo. `text_sha256` permite reaproveitar o vetor de um texto
-    idêntico (cache) e saber se o trecho mudou depois de vetorizado."""
+    """Vetor de um trecho para um modelo. `text_sha256` é do texto vetorizado (o título da fonte com
+    o trecho): permite reaproveitar o vetor de um texto idêntico (cache) e saber se ele mudou."""
 
     __tablename__ = "chunk_embeddings"
     __table_args__ = (

@@ -10,17 +10,21 @@ Níveis da base (ver shared/esquemas.NivelDaBase):
 - semantico: vetores em `chunk_embeddings` (e, depois, entidades e relações do grafo).
 
 Incremental (nada é refeito à toa):
-1. `content_sha256` (hash do texto original inteiro) + `pipeline_version` iguais aos gravados e
-   trechos presentes → os trechos ficam como estão.
-2. Vetor existe para (trecho, modelo) → não é recalculado.
-3. Outro trecho com o MESMO texto (mesmo `text_sha256`) já tem vetor desse modelo → o vetor é
-   copiado (cache), sem passar pelo modelo.
+1. `content_sha256` (hash do título e do texto original inteiro) + `pipeline_version` iguais aos
+   gravados e trechos presentes → os trechos ficam como estão.
+2. Vetor existe para (trecho, modelo), do mesmo texto e da versão atual → não é recalculado.
+3. Outro trecho com o MESMO título e texto já tem vetor desse modelo → o vetor é copiado (cache),
+   sem passar pelo modelo.
+
+A busca lê o trecho com o título da fonte na frente e não lê listas de referências
+(rag/segmentacao.py). O trecho guardado é sempre o texto literal.
 
 Texto de fonte externa é dado, nunca instrução: aqui ele só é cortado, medido e vetorizado.
 """
 
 from __future__ import annotations
 
+import hashlib
 import logging
 import uuid
 from collections import Counter
@@ -44,7 +48,7 @@ from database.models import (
 )
 from optimizer.cache import hash_do_conteudo
 from rag.segmentacao import VERSAO as VERSAO_DO_SEGMENTADOR
-from rag.segmentacao import segmentar, texto_da_materia
+from rag.segmentacao import segmentar, serve_para_busca, texto_da_materia, texto_para_busca
 from rag.temas import detectar_temas
 from rag.tokenizacao import VERSAO as VERSAO_DO_TOKENIZADOR
 from rag.tokenizacao import tokenizar_documentos
@@ -53,8 +57,8 @@ from shared.geografia import detectar_paises, regioes_de
 logger = logging.getLogger(__name__)
 
 # Muda quando segmentação, tokenização ou extração de metadados mudam (força reindexar trechos).
-VERSAO_DO_PIPELINE = f"base-2/{VERSAO_DO_SEGMENTADOR}/{VERSAO_DO_TOKENIZADOR}"
-VERSAO_DOS_VETORES = "vetores-1"  # muda se o texto enviado ao modelo de embedding mudar
+VERSAO_DO_PIPELINE = f"base-3/{VERSAO_DO_SEGMENTADOR}/{VERSAO_DO_TOKENIZADOR}"
+VERSAO_DOS_VETORES = "vetores-2"  # muda se o texto enviado ao modelo de embedding mudar
 
 
 class DimensaoIncompativel(ValueError):
@@ -221,13 +225,21 @@ def _recriar_trechos(sessao: Session, fonte: Source, partes) -> tuple[list[Sourc
         linha.language = fonte.language
         linha.countries = detectar_paises(t.texto)
         linhas.append(linha)
-    for linha, tokens in zip(
-        linhas, tokenizar_documentos([(c.text, c.language) for c in linhas]), strict=True
-    ):
-        linha.bm25_tokens = tokens
+    for linha in linhas:
+        linha.bm25_tokens = []
         linha.tokenizer_version = VERSAO_DO_TOKENIZADOR
+    achaveis = _achaveis(linhas)
+    textos = [(texto_para_busca(fonte.title, c.text), c.language) for c in achaveis]
+    for linha, tokens in zip(achaveis, tokenizar_documentos(textos), strict=True):
+        linha.bm25_tokens = tokens
     sessao.flush()
     return linhas, len(sobras)
+
+
+def _achaveis(trechos: list[SourceChunk]) -> list[SourceChunk]:
+    """Os trechos que entram na busca. Os outros (referências, enfeites) ficam guardados, sem tokens
+    e sem vetor. O único trecho de uma fonte sempre entra."""
+    return [t for t in trechos if len(trechos) == 1 or serve_para_busca(t.text)]
 
 
 def _metadados_da_fonte(fonte: Source, trechos: list[SourceChunk]) -> None:
@@ -244,6 +256,7 @@ def _metadados_da_fonte(fonte: Source, trechos: list[SourceChunk]) -> None:
 
 def _vetorizar(
     sessao: Session,
+    titulo: str,
     trechos: list[SourceChunk],
     embeddings: Embeddings,
     *,
@@ -258,21 +271,29 @@ def _vetorizar(
         raise DimensaoIncompativel(
             f"EMBEDDING_DIM={dimensao}, mas a coluna do banco tem {DIMENSAO_DOS_VETORES}."
         )
+    textos = {t.id: texto_para_busca(titulo, t.text) for t in _achaveis(trechos)}
+    sha_de = {i: hashlib.sha256(x.encode("utf-8")).hexdigest() for i, x in textos.items()}
     ids = [t.id for t in trechos]
-    ja_tem = set(
-        sessao.scalars(
-            select(ChunkEmbedding.chunk_id).where(
-                ChunkEmbedding.chunk_id.in_(ids), ChunkEmbedding.model == modelo
+    guardados = sessao.execute(
+        select(
+            ChunkEmbedding.chunk_id, ChunkEmbedding.text_sha256, ChunkEmbedding.pipeline_version
+        ).where(ChunkEmbedding.chunk_id.in_(ids), ChunkEmbedding.model == modelo)
+    ).all()
+    ja_tem = {i for i, sha, v in guardados if v == VERSAO_DOS_VETORES and sha == sha_de.get(i)}
+    # Vetor de outro título, de versão antiga ou de trecho que saiu da busca.
+    if velhos := [i for i, _, _ in guardados if i not in ja_tem]:
+        sessao.execute(
+            delete(ChunkEmbedding).where(
+                ChunkEmbedding.chunk_id.in_(velhos), ChunkEmbedding.model == modelo
             )
         )
-    )
-    faltam = [t for t in trechos if t.id not in ja_tem]
-    resultado.vetores_existentes += len(trechos) - len(faltam)
+    faltam = [i for i in textos if i not in ja_tem]
+    resultado.vetores_existentes += len(ja_tem)
     if not faltam:
         return
 
     # Cache: o mesmo texto já vetorizado por este modelo (em qualquer fonte) é reaproveitado.
-    hashes = {t.text_sha256 for t in faltam}
+    hashes = {sha_de[i] for i in faltam}
     do_cache: dict[str, list[float]] = {h: v for h, v in (anteriores or {}).items() if h in hashes}
     for sha, vetor in sessao.execute(
         select(ChunkEmbedding.text_sha256, ChunkEmbedding.embedding).where(
@@ -283,26 +304,25 @@ def _vetorizar(
     ):
         do_cache.setdefault(sha, list(vetor))
 
-    calcular = [t for t in faltam if t.text_sha256 not in do_cache]
-    textos_unicos = list(dict.fromkeys(t.text for t in calcular))
+    textos_unicos = list(dict.fromkeys(textos[i] for i in faltam if sha_de[i] not in do_cache))
     novos = dict(zip(textos_unicos, embeddings.embed_documents(textos_unicos), strict=True))
     if any(len(v) != dimensao for v in novos.values()):
         raise DimensaoIncompativel("O modelo devolveu vetores de outra dimensão.")
 
-    for t in faltam:
-        if t.text_sha256 in do_cache:
-            vetor = do_cache[t.text_sha256]
+    for i in faltam:
+        if sha_de[i] in do_cache:
+            vetor = do_cache[sha_de[i]]
             resultado.vetores_do_cache += 1
         else:
-            vetor = novos[t.text]
+            vetor = novos[textos[i]]
             resultado.vetores_calculados += 1
         sessao.add(
             ChunkEmbedding(
-                chunk_id=t.id,
+                chunk_id=i,
                 model=modelo,
                 dim=dimensao,
                 embedding=vetor,
-                text_sha256=t.text_sha256,
+                text_sha256=sha_de[i],
                 pipeline_version=VERSAO_DOS_VETORES,
             )
         )
@@ -327,7 +347,7 @@ def indexar_fonte(
     """
     resultado = ResultadoDaIndexacao(fonte_id=fonte.id)
     partes = _partes_originais(sessao, fonte)
-    sha = hash_do_conteudo([[p, t] for p, t in partes])
+    sha = hash_do_conteudo([fonte.title, *([p, t] for p, t in partes)])
     trechos = list(
         sessao.scalars(
             select(SourceChunk)
@@ -371,6 +391,7 @@ def indexar_fonte(
     if embeddings is not None and trechos:
         _vetorizar(
             sessao,
+            fonte.title,
             trechos,
             embeddings,
             modelo=modelo,

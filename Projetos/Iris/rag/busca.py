@@ -24,11 +24,14 @@ Como funciona
 1. Lexical: BM25 Okapi (rag/bm25.py) sobre `source_chunks.bm25_tokens` (lemas do spaCy). O índice
    fica em memória, por processo, e é refeito quando a assinatura da base muda (contagem, maior id
    e última indexação). A pergunta é tokenizada em pt, es e en (rag/tokenizacao.py).
-2. Vetorial: `chunk_embeddings` do modelo em uso (e5-base, 768), distância de cosseno.
+2. Vetorial: `chunk_embeddings` do modelo em uso (e5-base, 768), distância de cosseno: uma lista
+   geral e, quando a base tem mais de um idioma, uma por idioma, com vaga garantida no rerank. Sem
+   elas, os textos no idioma da pergunta tomavam todas as vagas, e o documento em inglês que
+   respondia não era nem lido.
 3. RRF (Cormack et al., 2009): soma de 1 / (60 + posição) em cada lista; não depende de as notas
    estarem na mesma escala.
 4. Rerank: cross-encoder mmarco (multilíngue) nos primeiros candidatos fundidos, em lotes, só até
-   onde a recuperação adaptativa precisar.
+   onde a recuperação adaptativa precisar. Ele lê o título da fonte junto do trecho.
 5. Diversidade: no máximo `max_por_fonte` trechos de uma mesma fonte, enquanto houver outras.
 
 O texto das fontes é dado, nunca instrução: aqui ele só é comparado e devolvido.
@@ -44,12 +47,13 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 
 from langchain_core.embeddings import Embeddings
-from sqlalchemy import func, select
+from sqlalchemy import case, func, or_, select
 from sqlalchemy.orm import Session
 
 from database.models import ChunkEmbedding, Source, SourceChunk, SourceKind
 from rag.bm25 import IndiceBM25
 from rag.pergunta import nucleo
+from rag.segmentacao import texto_para_busca
 from rag.temas import TEMAS
 from rag.tokenizacao import VERSAO as VERSAO_DO_TOKENIZADOR
 from rag.tokenizacao import tokenizar, tokens_da_pergunta
@@ -62,7 +66,9 @@ K_RRF = 60
 LIMIAR_RERANK = 0.0
 MIN_EVIDENCIAS = 2  # trechos relevantes, de pelo menos 2 fontes, para a evidência bastar
 # Candidatos da fusão reranqueados de uma vez (~20 ms por par em CPU; ~0,3 s com textos longos).
-JANELA_RERANK = 16
+JANELA_RERANK = 24
+IDIOMAS_COM_VAGA = ("pt", "en", "es")  # os da interface e dos jornais; o resto divide uma lista
+VAGAS_POR_IDIOMA = 3  # candidatos de cada idioma que sempre chegam ao rerank
 ORDEM_DA_CREDIBILIDADE = {"baixa": 1, "media": 2, "alta": 3}
 TIPOS = tuple(k.value for k in SourceKind)
 
@@ -234,6 +240,23 @@ def fundir_rrf(
     return [(i, pontos[i], vindas[i]) for i in ordem]
 
 
+def garantir_vagas(ordem: list, grupos: Sequence[Sequence], *, janela: int, vagas: int) -> list:
+    """A mesma ordem, com os `vagas` primeiros de cada grupo dentro da janela: quem falta entra no
+    fim dela, no lugar dos últimos que não têm vaga garantida."""
+    dentro, fora = list(ordem[:janela]), list(ordem[janela:])
+    garantidos = {i for grupo in grupos for i in grupo[:vagas]}
+    faltam = [i for i in fora if i in garantidos]
+    sobram = [i for i in reversed(dentro) if i not in garantidos][: len(faltam)]
+    if not faltam or len(sobram) < len(faltam):
+        return list(ordem)
+    return (
+        [i for i in dentro if i not in sobram]
+        + faltam
+        + sobram[::-1]
+        + [i for i in fora if i not in garantidos]
+    )
+
+
 _TERMO = re.compile(r"\w+", re.UNICODE)
 
 
@@ -368,26 +391,50 @@ def _fundidos(
     listas["lexical"] = [i for i, _ in achados]
     if embeddings is not None:
         vetor = embeddings.embed_query(pergunta)
+        distancia = ChunkEmbedding.embedding.cosine_distance(vetor)
+        ordem = (distancia, SourceChunk.id)
+        do_trecho = func.coalesce(SourceChunk.language, Source.language)
+        idioma = case((do_trecho.in_(IDIOMAS_COM_VAGA), do_trecho), else_="outros")
         comando = (
-            select(SourceChunk.id)
+            select(
+                SourceChunk.id,
+                idioma.label("idioma"),
+                func.row_number().over(order_by=ordem).label("geral"),
+                func.row_number().over(partition_by=idioma, order_by=ordem).label("no_idioma"),
+            )
             .join(ChunkEmbedding, ChunkEmbedding.chunk_id == SourceChunk.id)
             .join(Source, Source.id == SourceChunk.source_id)
             .where(SourceChunk.level == "original", *filtros.condicoes())
         )
         if nome := getattr(embeddings, "nome", None):
             comando = comando.where(ChunkEmbedding.model == nome)
-        comando = comando.order_by(
-            ChunkEmbedding.embedding.cosine_distance(vetor), SourceChunk.id
-        ).limit(candidatos)
-        listas["vetorial"] = list(sessao.scalars(comando))
-    fundidos = fundir_rrf(listas)
+        t = comando.subquery()
+        linhas_v = sessao.execute(
+            select(t.c.id, t.c.idioma, t.c.geral, t.c.no_idioma)
+            .where(or_(t.c.geral <= candidatos, t.c.no_idioma <= candidatos))
+            .order_by(t.c.geral)
+        ).all()
+        listas["vetorial"] = [i for i, _, geral, _ in linhas_v if geral <= candidatos]
+        idiomas = sorted({x.idioma for x in linhas_v})
+        if len(idiomas) > 1:
+            for nome in idiomas:
+                listas[f"vetorial:{nome}"] = [
+                    i for i, este, _, n in linhas_v if este == nome and n <= candidatos
+                ]
+    fundidos = {i: (pontos, origens) for i, pontos, origens in fundir_rrf(listas)}
     if not fundidos:
         return []
-    linhas = _carregar(sessao, [i for i, _, _ in fundidos])
+    por_idioma = [ids for nome, ids in listas.items() if nome.startswith("vetorial:")]
+    ids = garantir_vagas(list(fundidos), por_idioma, janela=JANELA_RERANK, vagas=VAGAS_POR_IDIOMA)[
+        : 2 * candidatos
+    ]
+    linhas = _carregar(sessao, ids)
     itens = []
-    for ident, pontos, origens in fundidos:
+    for ident in ids:
+        pontos, origens = fundidos[ident]
         r = linhas[ident]
-        r.pontuacao, r.origens = pontos, origens
+        r.pontuacao = pontos
+        r.origens = list(dict.fromkeys(o.partition(":")[0] for o in origens))
         itens.append(r)
     return itens
 
@@ -405,7 +452,9 @@ class _Ordenador:
         alvo = min(len(self.itens), ate)
         if alvo > self.reranqueados:
             novos = self.itens[self.reranqueados : alvo]
-            notas = self.reranqueador.pontuar(self.pergunta, [r.texto for r in novos])
+            notas = self.reranqueador.pontuar(
+                self.pergunta, [texto_para_busca(r.titulo, r.texto) for r in novos]
+            )
             for r, n in zip(novos, notas, strict=True):
                 r.nota_rerank = float(n)
             self.reranqueados = alvo
@@ -464,10 +513,10 @@ def recuperar(
     janela, teto = JANELA_RERANK, max(JANELA_RERANK, 2 * k_maximo)
     ordem = ordenador.ordem(janela)
     while janela < teto and ordenador.reranqueados < len(itens):
-        fim_da_janela = ordenador.itens[ordenador.reranqueados - JANELA_RERANK // 4 : janela]
+        fim_da_janela = ordenador.itens[janela - JANELA_RERANK // 4 : janela]
         if not any(r.relevante for r in fim_da_janela):
             break
-        janela += JANELA_RERANK
+        janela = min(janela + JANELA_RERANK, teto)
         ordem = ordenador.ordem(janela)
     # 2) k começa pequeno e dobra só enquanto há evidência (dentro do limite por fonte) fora dele.
     avaliados = ordem[: ordenador.reranqueados] if reranqueador is not None else ordem
@@ -511,5 +560,5 @@ def buscar(
     itens = _fundidos(
         sessao, pergunta, embeddings=embeddings, filtros=filtros, candidatos=max(candidatos, k)
     )
-    ordem = _Ordenador(pergunta, itens, reranqueador).ordem(2 * k)
+    ordem = _Ordenador(pergunta, itens, reranqueador).ordem(max(JANELA_RERANK, 2 * k))
     return diversificar(ordem, k, max_por_fonte)

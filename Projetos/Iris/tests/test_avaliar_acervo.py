@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -12,6 +13,7 @@ sys.path.insert(0, str(RAIZ / "scripts"))
 from avaliar_acervo import medir, posicao  # noqa: E402
 
 DADOS = json.loads((RAIZ / "tests/fixtures/avaliacao_acervo.json").read_text("utf-8"))
+ATUAIS = json.loads((RAIZ / "tests/fixtures/avaliacao_atual.json").read_text("utf-8"))
 
 
 def test_conjunto_tem_20_a_30_perguntas_com_gabarito():
@@ -21,6 +23,22 @@ def test_conjunto_tem_20_a_30_perguntas_com_gabarito():
     for p in ps:
         assert p["texto"].strip() and p["doc"] and p["ordinais"]
         assert p["idioma"] in ("pt", "en", "es")
+
+
+def test_conjunto_atual_tem_marca_valida_e_documento_conhecido():
+    titulos = {d["titulo"] for d in ATUAIS["documentos"]}
+    ps = ATUAIS["perguntas"]
+    assert len(ps) == len({p["id"] for p in ps}) == 34 and len(ATUAIS["sem_resposta"]) == 8
+    for p in ps:
+        assert p["doc"] in titulos and p["idioma"] in ("pt", "en", "es")
+        assert re.compile(p["marca"])
+
+
+def test_posicao_pela_marca_ignora_a_lista_de_referencias():
+    p = {"doc": "BRICS", "marca": "não compareceria pessoalmente"}
+    texto = "O presidente\nnão compareceria pessoalmente à cúpula."
+    achados = [("BRICS", 80, f"- ↑ «{texto}»"), ("Outro", 1, texto), ("BRICS", 69, texto)]
+    assert posicao(p, achados) == 3
 
 
 def test_posicao_e_o_primeiro_trecho_esperado_da_lista():

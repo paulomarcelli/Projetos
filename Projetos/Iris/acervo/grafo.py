@@ -17,6 +17,7 @@ from datetime import UTC, datetime
 from graphrag.extracao_temporal import SISTEMA
 from graphrag.normalizacao import APELIDOS, nomeia
 from optimizer.precos import custo_para_orcamento
+from rag.segmentacao import lista_de_referencias
 from shared.geografia import detectar_paises
 from shared.llm.tokens import estimar_mensagens
 
@@ -39,8 +40,9 @@ def atores_do_trecho(texto: str) -> set[str]:
 
 
 def vale_extrair(texto: str) -> bool:
-    """O trecho cita ao menos dois atores distintos (países ou organizações)."""
-    return len(atores_do_trecho(texto)) >= 2
+    """O trecho cita ao menos dois atores distintos (países ou organizações) e não é uma lista de
+    referências, que cita países em toda linha sem dizer nada deles."""
+    return not lista_de_referencias(texto) and len(atores_do_trecho(texto)) >= 2
 
 
 def _tokens_por_trecho(caracteres: int = 800) -> int:

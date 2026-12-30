@@ -55,7 +55,6 @@
   border: 1px solid var(--color-v3-linha);
   border-radius: 14px;
   background: var(--color-v3-superficie);
-  scroll-margin-top: calc(var(--altura-topo, 64px) + 8px);
 }
 .bc-barra {
   position: sticky;

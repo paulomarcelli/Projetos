@@ -185,7 +185,7 @@ export function PaginaLanding() {
           </Entra>
 
           {/* PROBLEMA: as bandeiras de um lado, as quatro dores do outro */}
-          <section id="problema" aria-labelledby="t-problema" className="lp7-secao scroll-mt-16">
+          <section id="problema" aria-labelledby="t-problema" className="lp7-secao">
             <div className="lp7-moldura grid gap-12 lg:grid-cols-12 lg:gap-8">
               <Figura foto={FOTOS.bandeiras} sizes="(min-width: 1024px) 40vw, 100vw" recorte="4 / 5" className="lg:col-span-5 max-lg:order-2" />
               <div className="flex flex-col gap-10 lg:col-span-6 lg:col-start-7">
@@ -205,7 +205,7 @@ export function PaginaLanding() {
           </section>
 
           {/* SOLUÇÃO: recortes da interface */}
-          <section id="solucao" aria-labelledby="t-solucao" className="lp7-secao lp7-campo scroll-mt-16">
+          <section id="solucao" aria-labelledby="t-solucao" className="lp7-secao lp7-campo">
             <div className="lp7-moldura flex flex-col gap-12">
               <Cabecalho
                 id="solucao"
@@ -218,7 +218,7 @@ export function PaginaLanding() {
           </section>
 
           {/* COMO FUNCIONA: o porto ao lado do título (a pergunta do exemplo é sobre comércio), depois a janela */}
-          <section id="demonstracao" aria-labelledby="t-demonstracao" className="lp7-secao scroll-mt-16">
+          <section id="demonstracao" aria-labelledby="t-demonstracao" className="lp7-secao">
             <div className="lp7-moldura flex flex-col gap-12">
               <div className="grid gap-10 lg:grid-cols-12 lg:items-end lg:gap-8">
                 <Entra className="flex flex-col items-start gap-5 lg:col-span-6">
@@ -238,7 +238,7 @@ export function PaginaLanding() {
           </section>
 
           {/* MÉTODO: o mapa antigo ao lado das quatro marcas */}
-          <section id="metodo" aria-labelledby="t-metodo" className="lp7-secao lp7-campo scroll-mt-16">
+          <section id="metodo" aria-labelledby="t-metodo" className="lp7-secao lp7-campo">
             <div className="lp7-moldura grid gap-12 lg:grid-cols-12 lg:gap-8">
               <div className="flex flex-col gap-10 lg:col-span-6">
                 <Entra className="flex flex-col items-start gap-5">
@@ -263,7 +263,7 @@ export function PaginaLanding() {
           </div>
 
           {/* ESTADO DO PROJETO */}
-          <section id="projeto" aria-labelledby="t-projeto" className="lp7-secao scroll-mt-16">
+          <section id="projeto" aria-labelledby="t-projeto" className="lp7-secao">
             <div className="lp7-moldura flex flex-col gap-12">
               <Cabecalho id="projeto" rotulo="Projeto" titulo="O que já existe e o que vem a seguir." texto="Cada parte da plataforma com o seu estado real, sem data prometida." />
               <EstadoDoProjeto />

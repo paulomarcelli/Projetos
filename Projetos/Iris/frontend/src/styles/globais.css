@@ -39,6 +39,11 @@
       scroll-behavior: smooth;
     }
   }
+  /* A barra de cima e a caixa presa embaixo (CaixaPresa) cobrem a página: a rolagem e o foco do teclado param antes. */
+  html {
+    scroll-padding-top: calc(var(--altura-topo, 64px) + 12px);
+    scroll-padding-bottom: calc(var(--altura-base, 0px) + 12px);
+  }
   body {
     margin: 0;
     min-height: var(--tela);

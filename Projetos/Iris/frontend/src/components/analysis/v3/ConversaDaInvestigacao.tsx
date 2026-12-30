@@ -19,6 +19,7 @@ import { useRascunhos, type Rascunho } from "../../../hooks/useArmazenamentoLoca
 import type { CenarioId } from "../../../types/cenario";
 import type { AfirmacaoDaResposta, ContextoDoTurno, Conversa, Delimitacao, Etapa, Turno } from "../../../types/conversa";
 import type { ResultadoDeInvestigacao } from "../../../types/investigacao";
+import { CaixaPresa } from "../../common/CaixaPresa";
 import { MarcaDaPlataforma } from "../../common/Marca";
 import { BotaoTema } from "../../common/BotaoTema";
 import { CaixaDePergunta } from "../../v3/CaixaDePergunta";
@@ -641,9 +642,7 @@ export function ConversaDaInvestigacao({
       <div className="mx-auto flex min-h-[calc(var(--tela)-var(--altura-topo,64px)-var(--respiro,6rem))] w-full max-w-[720px] flex-col">
         <h1 className="sr-only">{r?.pergunta ?? conversa?.titulo ?? "Conversa"}</h1>
         <div className="pt-4 pb-8">{conteudo}</div>
-        <div className="sticky bottom-0 z-10 mt-auto bg-v3-fundo pt-2" style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))" }}>
-          {rodape}
-        </div>
+        <CaixaPresa>{rodape}</CaixaPresa>
       </div>
     );
 

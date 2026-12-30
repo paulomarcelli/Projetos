@@ -25,6 +25,7 @@ import { useRascunhos, type Rascunho } from "../../../hooks/useArmazenamentoLoca
 import { useServico } from "../../../hooks/useServico";
 import { definirRascunhoAtivo, useBarraLimpa, useTrilha } from "../../../store/interface";
 import { iniciarConversa } from "../../analysis/conversa/motor";
+import { CaixaPresa } from "../../common/CaixaPresa";
 import { EstrelaIris, MarcaDaPlataforma } from "../../common/Marca";
 import { ParticleTitle } from "../../ui/particle-title";
 import { CaixaDePergunta, type DocumentoAnexado } from "../../v3/CaixaDePergunta";
@@ -606,7 +607,7 @@ export function NovaInvestigacaoConversacional({ rascunhoId, perguntaInicial = "
       </div>
       <div ref={fim} />
 
-      <div className="sticky bottom-0 z-10 mt-auto bg-v3-fundo pt-2" style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))" }}>
+      <CaixaPresa>
         {pronta && !botaoVisivel && (
           <button type="button" className="v3-botao v3-botao-primario mb-2 w-full md:hidden" aria-disabled={semIA} onClick={() => void gerar()}>
             <CirclePlus size={18} aria-hidden="true" />
@@ -623,7 +624,7 @@ export function NovaInvestigacaoConversacional({ rascunhoId, perguntaInicial = "
           e.validar ? "Reescreva a pergunta…" : atual === "horizonte" ? "Um ano ou intervalo…" : atual ? "Responda…" : "Ajuste algo…",
           salvo === "falhou" ? "Não foi possível salvar o rascunho neste navegador: a conversa segue, mas some ao recarregar." : "Rascunho salvo neste navegador a cada resposta.",
         )}
-      </div>
+      </CaixaPresa>
     </div>
   );
 }

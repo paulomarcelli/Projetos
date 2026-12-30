@@ -19,6 +19,8 @@ Contrato
 
 Como funciona
 -------------
+0. Uma pergunta sobre o futuro vira o seu assunto (rag/pergunta.py): "Para onde vai…" e "até 2032"
+   não estão em documento nenhum e só derrubam a nota.
 1. Lexical: BM25 Okapi (rag/bm25.py) sobre `source_chunks.bm25_tokens` (lemas do spaCy). O índice
    fica em memória, por processo, e é refeito quando a assinatura da base muda (contagem, maior id
    e última indexação). A pergunta é tokenizada em pt, es e en (rag/tokenizacao.py).
@@ -47,6 +49,7 @@ from sqlalchemy.orm import Session
 
 from database.models import ChunkEmbedding, Source, SourceChunk, SourceKind
 from rag.bm25 import IndiceBM25
+from rag.pergunta import nucleo
 from rag.temas import TEMAS
 from rag.tokenizacao import VERSAO as VERSAO_DO_TOKENIZADOR
 from rag.tokenizacao import tokenizar, tokens_da_pergunta
@@ -55,7 +58,7 @@ from shared.geografia import REGIOES, detectar_paises, normalizar_iso3
 K_RRF = 60
 # Nota do cross-encoder (logit) a partir da qual o trecho conta como evidência. Calibrada no
 # conjunto tests/fixtures/recuperacao_pt_en_es.json: com 0, passam 31 de 38 trechos relevantes e
-# 7 de 1330 distratores (ver docs/BACKEND.md).
+# 7 de 1330 distratores; nas perguntas sobre o futuro, 29 de 40 e 4 de 1053 (docs/BACKEND.md).
 LIMIAR_RERANK = 0.0
 MIN_EVIDENCIAS = 2  # trechos relevantes, de pelo menos 2 fontes, para a evidência bastar
 # Candidatos da fusão reranqueados de uma vez (~20 ms por par em CPU; ~0,3 s com textos longos).
@@ -442,6 +445,7 @@ def recuperar(
     """Recuperação adaptativa: poucos trechos primeiro; dobra só se faltar evidência."""
     if k_inicial < 1 or k_maximo < k_inicial:
         raise FiltroInvalido("k_inicial deve ser pelo menos 1 e k_maximo, pelo menos k_inicial.")
+    pergunta = nucleo(pergunta)
     itens = _fundidos(
         sessao,
         pergunta,
@@ -500,6 +504,7 @@ def buscar(
     """Os k melhores trechos, sem adaptação. `desde`/`veiculos` ficam por compatibilidade."""
     if filtros is None:
         filtros = Filtros(desde=desde, veiculos=tuple(veiculos or ()))
+    pergunta = nucleo(pergunta)
     itens = _fundidos(
         sessao, pergunta, embeddings=embeddings, filtros=filtros, candidatos=max(candidatos, k)
     )

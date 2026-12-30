@@ -92,6 +92,18 @@ def test_fontes_do_dossie_sem_repetir():
         ("Mercosul", "69ª Cúpula do Mercosul", True),
         ("Taiwan", "China e Coreia do Norte prometem laços", False),
         ("Índia", "A independência do Judiciário", False),  # palavra inteira, sem acento
+        # o nome de um que é palavra comum em outra língua, ou sem o acento
+        ("Irã", "O governo irá anunciar a decisão", False),
+        ("Irã", "Teerã disse que o governo iraniano responderá", True),
+        ("Estados Unidos", "Let us consider the options", False),
+        ("Estados Unidos", "The US said on Monday", True),
+        ("União Europeia", "Eu acho que a proposta passa", False),
+        ("União Europeia", "The EU said on Monday", True),
+        ("ONU", "un acuerdo entre los dos gobiernos", False),
+        ("ONU", "the UN said on Monday", True),
+        ("Organização Mundial da Saúde", "the minister who resigned", False),
+        ("Organização Mundial da Saúde", "the WHO said on Monday", True),
+        ("Maurício", "Maurício é o ministro da Fazenda", True),  # o ator é o que a pessoa escreveu
     ],
 )
 def test_cobre_reconhece_ator_por_nome_apelido_ou_pais(ator, texto, esperado):
@@ -176,6 +188,26 @@ def test_nenhum_ator_na_base_e_dossie_vazio_mesmo_com_palavras_comuns(grafo, fab
         d = montar(s, d_india, embeddings=None, reranqueador=None, hoje=HOJE)
     assert d.vazio and d.trechos == [] and d.relacoes == [] and d.sinais == []
     assert d.atores_sem_evidencia == ("Índia", "Paquistão")
+
+
+def test_o_dossie_busca_o_assunto_com_os_atores(monkeypatch):
+    from prospective_engine import dossie as modulo
+
+    vistas = []
+
+    def recuperar(sessao, consulta, **_):
+        vistas.append(consulta)
+        raise StopIteration
+
+    monkeypatch.setattr(modulo.busca, "recuperar", recuperar)
+    pergunta = Delimitacao(
+        pergunta="Para onde vai a venda de soja brasileira até 2032?",
+        horizonte={"inicio": 2027, "fim": 2032},
+        atores=["China"],
+    )
+    with pytest.raises(StopIteration):
+        montar(None, pergunta, embeddings=None, reranqueador=None, hoje=HOJE)
+    assert vistas == ["venda de soja brasileira China"]
 
 
 # --- revisão da Sabrina (Fases 4 e 5, M6): "suficiente" exige 2 veículos distintos

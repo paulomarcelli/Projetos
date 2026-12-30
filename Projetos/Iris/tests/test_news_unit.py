@@ -216,8 +216,8 @@ def test_relevancia_barra_noticias_fora_de_tema(titulo):
 
 
 def test_siglas_so_contam_em_maiusculas():
-    assert "who" not in avaliar("People who travel more").sinais
-    assert "who" in avaliar("WHO declares health emergency").sinais
+    assert "oms" not in avaliar("People who travel more").sinais
+    assert "oms" in avaliar("WHO declares health emergency").sinais
     assert "us" not in avaliar("Ele levou US$ 10 milhões").sinais  # moeda não é país
     assert "estados unidos" in avaliar("US imposes tariffs").sinais
 

@@ -17,7 +17,8 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, aliased
 
 from database.models import GraphCommunity, GraphEntity, GraphMention, GraphRelation
-from graphrag.normalizacao import normalizar
+from graphrag.normalizacao import APELIDOS, nomeia, normalizar
+from shared.geografia import detectar_paises
 
 
 @dataclass
@@ -45,17 +46,24 @@ class ContextoDoGrafo:
 
 
 def entidades_na_pergunta(sessao: Session, pergunta: str, *, limite: int = 10) -> list[GraphEntity]:
-    """Entidades cujo nome normalizado aparece na pergunta (palavra inteira), as mais citadas
-    primeiro. Simples e previsível; dispensa uma chamada de LLM só para achar entidades."""
+    """Entidades citadas na pergunta, as mais mencionadas primeiro: países por nome ou gentílico, as
+    outras pelo nome ou apelido (palavra inteira). Dispensa uma chamada de LLM só para isso."""
+    paises = set(detectar_paises(pergunta))
     # Pontuação vira espaço ("China?" tem de achar "china"); hífen e letras ficam.
-    alvo = f" {normalizar(re.sub(r'[^\w\s-]', ' ', pergunta))} "
+    frase = normalizar(re.sub(r"[^\w\s-]", " ", pergunta))
+    canonicos = (canonico for apelido, canonico in APELIDOS.items() if nomeia(apelido, pergunta))
+    alvo = f" {' | '.join([frase, *canonicos])} "
     candidatas = sessao.scalars(
         select(GraphEntity).order_by(GraphEntity.mention_count.desc()).limit(5000)
     ).all()
-    achadas = [
-        e for e in candidatas if len(e.normalized_name) > 2 and f" {e.normalized_name} " in alvo
-    ]
-    return achadas[:limite]
+
+    def citada(e: GraphEntity) -> bool:
+        codigos = [e.iso3] if e.iso3 else detectar_paises(e.name) if e.kind == "pais" else []
+        if codigos:
+            return not paises.isdisjoint(codigos)
+        return len(e.normalized_name) > 2 and f" {e.normalized_name} " in alvo
+
+    return [e for e in candidatas if citada(e)][:limite]
 
 
 def entidades_dos_trechos(

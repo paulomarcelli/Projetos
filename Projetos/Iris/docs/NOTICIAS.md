@@ -9,33 +9,54 @@
 ## Sob demanda (`POST /news/context`) — o modo principal
 
 ```
-tema da análise ─► entender (código, sem LLM) ─► consulta GDELT ──┐
-"Guerra entre a      entidades: russia, ucrania   (Rússia OR Russia) ├─► pontuar (aderência ao tema
- Rússia e a Ucrânia" palavras: guerra             (Ucrânia OR …)   │    + relevância RI + atualidade)
-                                                  feeds RSS filtrados┘  ─► deduplicar ─► as N melhores
-                                                  pelo tema                ─► trecho curto de cada uma
-                                                                           ─► cache (3 h por tema)
+pergunta da análise ─► entender (código, sem LLM)      ─► GDELT ───────────┐ ao mesmo tempo
+"Para onde vai a        atores:  brasil, china            feeds RSS ────────┤
+ venda de soja          assunto: comercio, soja           fontes oficiais ──┘
+ brasileira à China                                            │
+ até 2032?"                                                    ▼
+                        é do tema? (atores E assunto, no título ou no começo do resumo)
+                                                               ▼
+                        pontuar ─► deduplicar ─► as N melhores ─► trecho curto ─► cache (3 h)
 ```
 
-- **Sem banco e sem LLM:** custo zero de tokens na busca. A análise paga só pelos trechos que usa
-  (~8 notícias × ~400 tokens).
-- **Tema → consulta:** entidades (países, ONU, OTAN, UE, Mercosul…) viram grupos `(português OR inglês)`
-  em E; palavras do assunto com tradução conhecida (guerra, sanções, acordo…) entram com acento;
-  tema fora do vocabulário usa as próprias palavras. Siglas só em maiúsculas ("eu" e "un" são palavras),
-  e "irá" não é o Irã.
-- **Fontes:** GDELT (`sort=hybridrel`, só pt/en/es, janela `horas`) e os feeds RSS, dos quais só entra o
-  que cita **todas** as entidades do tema no título ou no resumo. Uma fonte fora do ar não derruba a busca.
-- **Limite da GDELT** (um pedido a cada 5 s por IP): trava global, e no 429 espera a vez e tenta mais uma.
+- **Quem chama:** a criação de cada análise (`prospective_engine/noticias_recentes.py`), com a pergunta
+  e os atores; entram até `NEWS_ANALYSIS_MAX` notícias no dossiê. A tela não chama esta busca. A rota
+  `POST /news/context` faz a mesma busca para um tema livre.
+- **Sem banco e sem LLM:** custo zero de tokens na busca. A análise paga só pelos trechos que usa.
+- **Entender a pergunta** (`daily_intelligence/tema.py`):
+  - *atores*: países e gentílicos em pt, es e en (`shared/geografia`, a mesma lista do resto da Iris),
+    mais regiões, organizações e o governo no lugar do país ("Kremlin", "Casa Branca")
+    (`relevancia.py`). Siglas que também são palavras (UN, EU, WHO, US) só em maiúsculas, e "irá" não é o Irã;
+  - *assunto conhecido*: `ASSUNTOS`, um vocabulário por família (guerra, comércio, eleições, energia,
+    clima, soja…), cada um com as formas em pt, en e es;
+  - *assunto livre*: o que sobra de substantivo na pergunta ("fertilizantes"), sem as palavras que toda
+    pergunta sobre o futuro tem. Casa com a palavra parecida das outras línguas ("fertilizer").
+- **A regra do filtro** (`tema.serve`): a notícia fala dos atores **e** do assunto, no título ou nos
+  primeiros 300 caracteres do resumo. Citar os países de passagem não basta: numa pergunta sobre a
+  soja, uma matéria sobre Cuba que cita o Brasil e a China fica de fora. **Se nada serve, nada entra.**
+  Com dois ou mais atores na pergunta, a notícia cita pelo menos dois (o governo que publica conta).
+  Quando a pergunta é sobre a relação ("relações sino-brasileiras", "guerra entre…"), basta o título
+  ser sobre o par.
+- **Consulta à GDELT:** os dois primeiros atores em E, cada um como `(português OR inglês)`, e o assunto
+  mais preciso. A GDELT busca na tradução inglesa de cada matéria: uma palavra só em português cortaria
+  tudo, então o assunto livre não vai na consulta quando há ator ou assunto conhecido. Do resultado só se
+  vê o título; ele não pode ser de outro país nem de outro assunto.
+- **Fontes ao mesmo tempo:** GDELT (`sort=hybridrel`, só pt/en/es, janela `horas`), os feeds RSS
+  (`NEWS_CONTEXT_USE_RSS`) e as fontes oficiais e de análise (`NEWS_CONTEXT_USE_FONTES`, ver
+  [`FONTES.md`](FONTES.md)), que têm até um terço dos lugares guardado. Uma fonte fora do ar vira uma
+  linha em `falhas_de_fonte` e não derruba a busca.
+- **Limite e prazo da GDELT:** ela aceita um pedido a cada 5 s por IP. Os pedidos marcam a vez, e no 429
+  a busca tenta só mais uma. O que ela não trouxer em 10 s (`GDELT_DEADLINE_SECONDS`, contando a espera da
+  vez e a segunda tentativa) vira falha registrada, e a análise segue com o resto. O pedido atrasado
+  termina sozinho, sem segurar o próximo.
 - **Cache por tema** (`NEWS_CONTEXT_CACHE_MINUTES`, padrão 180): "Rússia e Ucrânia" e "Ucrânia e
   Rússia" são o mesmo tema. Resultado vazio não fica guardado.
-- **Pedido:** `{"tema": "...", "limite": 8, "horas": 72}` → entidades, palavras, consulta, notícias (título,
-  veículo, link, data, idioma, trecho, aderência), falhas de fonte, `do_cache`.
-- **Front:** `buscarNoticiasDoTema()` em `frontend/src/services/noticias.ts`. A tela de análise chama
-  quando o motor de análise for ligado ao servidor (hoje a conversa é demonstração).
+- **Pedido:** `{"tema": "...", "limite": 8, "horas": 72}` → entidades (atores), palavras (assuntos),
+  consulta, notícias (título, veículo, link, data, idioma, trecho, aderência), falhas de fonte, `do_cache`.
 
-**Teste real (04/12):** "Guerra entre a Rússia e a Ucrânia" trouxe 3 notícias dos feeds (DW, BBC) em
-12 s; repetir com as palavras em outra ordem veio do cache em 0 s. A GDELT respondeu 429 neste
-ambiente (IP compartilhado, acima do limite dela) — num servidor próprio isso não deve acontecer.
+**Medida de 30/12/2026**, com 31 perguntas de verdade sobre 442 itens reais da semana (feeds e fontes
+oficiais): antes, a pergunta sobre a soja trazia cinco notícias, todas sobre um ataque a Cuba. Depois,
+nenhuma trouxe notícia de outro assunto, e as que não tinham matéria na semana ficaram sem nenhuma.
 
 ---
 
@@ -72,7 +93,9 @@ cada afirmação com [n] → citações inexistentes removidas.
 |---|---|
 | `daily_intelligence/fontes/` | GDELT (`artlist`, janela desde a última coleta) e RSS/Atom (feedparser). Nunca gravam no banco. |
 | `daily_intelligence/extracao.py` | Trecho da página com trafilatura quando o feed só traz o título. |
-| `daily_intelligence/relevancia.py` | Pontua a relevância para RI (termos, organizações, países) antes de guardar. |
+| `daily_intelligence/tema.py` | Do que a pergunta trata: atores, assunto, consulta à GDELT e o filtro "é do tema?". |
+| `daily_intelligence/sob_demanda.py` | A busca sob demanda: fontes ao mesmo tempo, prazo, deduplicação, cache. |
+| `daily_intelligence/relevancia.py` | Atores citados num texto e a relevância para RI (termos, organizações, países) antes de guardar. |
 | `daily_intelligence/retencao.py` | Retenção em camadas e estatísticas de espaço. |
 | `daily_intelligence/deduplicacao.py` | MinHash + LSH (datasketch) sobre trigramas do título; Jaccard ≥ 0,8 = mesma notícia. |
 | `daily_intelligence/pipeline.py` | Uma rodada: cada fonte e cada matéria falham sozinhas. |

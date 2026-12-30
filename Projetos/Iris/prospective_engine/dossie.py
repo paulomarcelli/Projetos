@@ -28,6 +28,7 @@ from graphrag.normalizacao import APELIDOS, nomeia, normalizar
 from prospective_engine.esquema import Delimitacao, FonteCitada, NoticiaRecente
 from prospective_engine.vozes import agrupar, quase_iguais, sequencias
 from rag import busca
+from rag.pergunta import nucleo
 from shared.geografia import detectar_paises
 
 MAX_CARACTERES = 1500
@@ -191,12 +192,12 @@ def _variantes(ator: str) -> set[str]:
 
 
 def cobre(ator: str, texto: str) -> bool:
-    """O texto menciona o ator: pelo nome ou apelido (palavra inteira) ou, se o ator é um país,
-    por qualquer nome ou gentílico dele (pt, en, es)."""
-    if any(nomeia(v, texto) for v in _variantes(ator)):
-        return True
-    paises = set(detectar_paises(ator))
-    return bool(paises) and bool(paises & set(detectar_paises(texto)))
+    """O texto menciona o ator: se é um país, por qualquer nome ou gentílico dele (pt, en, es); se
+    não, pelo nome ou apelido, como palavra inteira."""
+    paises = detectar_paises(ator)
+    if paises:
+        return not set(paises).isdisjoint(detectar_paises(texto))
+    return any(nomeia(v, texto) for v in _variantes(ator))
 
 
 def _cobre_entidade(ator: str, e: temporal.EntidadeDoGrafo) -> bool:
@@ -292,7 +293,7 @@ def montar(
     k_maximo: int = MAX_TRECHOS,
     max_por_fonte: int = 2,
 ) -> Dossie:
-    consulta = " ".join([delimitacao.pergunta, *delimitacao.atores])[:300]
+    consulta = " ".join([nucleo(delimitacao.pergunta), *delimitacao.atores])[:300]
     rec = busca.recuperar(
         sessao,
         consulta,

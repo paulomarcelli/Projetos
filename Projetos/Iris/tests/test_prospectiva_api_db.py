@@ -319,4 +319,5 @@ def test_analise_traz_noticias_recentes_do_buscador(make_settings, tmp_path, lim
     assert n["marca"] == "notícia recente" and n["url"] == "https://v.example/1"
     (f,) = resultado["analise"]["noticiasRecentes"]
     assert f["marca"] == "notícia recente" and f["lide"].startswith("O Itamaraty")
-    assert set(f) == {"titulo", "lide", "veiculo", "data", "url", "marca"}
+    assert f["tipo"] == "imprensa"  # a tela separa imprensa, posição oficial e centro de análise
+    assert set(f) == {"titulo", "lide", "veiculo", "data", "url", "marca", "tipo"}

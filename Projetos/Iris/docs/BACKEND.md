@@ -147,7 +147,7 @@ PDF e notícia são **fontes do mesmo índice**. Três níveis:
 - `optimizer_cache`: cache versionado do Optimizer (tarefa + modelo + versão do pipeline + hash do conteúdo).
 - **Reversível e sem perda:** `upgrade` e `downgrade` conferidos numa cópia dos dados reais de desenvolvimento (69 matérias, 132 trechos), com checksums iguais antes, depois da subida e depois da descida.
 
-**Ingestão incremental** (`rag/base.py`): fonte com o mesmo `content_sha256` e a mesma versão do pipeline não é reprocessada. Quando algo muda, os trechos são **conciliados**: o que tem o mesmo texto na mesma posição mantém o id (e o grafo e o vetor); só o resto é apagado ou inserido. Vetor de um texto já vetorizado (em qualquer fonte, mesmo modelo) é copiado pelo hash, sem passar pelo modelo. O upload de PDF indexa em segundo plano; `uv run python -m rag.indexar` registra e indexa o que estiver pendente.
+**Ingestão incremental** (`rag/base.py`): fonte com o mesmo `content_sha256` e a mesma versão do pipeline não é reprocessada. Quando algo muda, os trechos são **conciliados**: o que tem o mesmo texto na mesma posição mantém o id (e o grafo e o vetor); só o resto é apagado ou inserido. Vetor de um texto já vetorizado (em qualquer fonte, mesmo modelo) é copiado pelo hash, sem passar pelo modelo. O upload de PDF indexa em segundo plano; `uv run python -m rag.indexar` registra e indexa o que estiver pendente ou for de outra versão do pipeline: países, temas e idioma são lidos na indexação, então rode uma vez depois de uma atualização que mude essa leitura (não recalcula os vetores).
 
 ### Camada de provedores (`shared/llm/`)
 
@@ -172,17 +172,19 @@ Esqueleto com interfaces usadas pela camada de provedores: **cache** versionado 
 
 ### Modelos compartilhados (`shared/esquemas/`)
 
-Pydantic, `extra="forbid"`: `Fonte`, `Trecho`, `Evidencia`, `Entidade`, `RelacaoTemporal` (tipo de asserção: fato documentado, afirmação de fonte, interpretação, hipótese ou inferida pelo sistema; vigência; confiança; documento e data de origem), `Cenario` (papel A continuidade, B transformação, C ruptura; plausibilidade em palavras; confiança; qualidade da evidência; horizonte) e `RelacaoEntrePaises` (ISO alfa-3, tipo, intensidade, direção, confiança, evidências, cenário; intensidade não é plausibilidade). Os textos passam por `sem_probabilidade_numerica`, que recusa "70% de chance", "0,7", "1 em 4", "p = 0,3" e afins. Países e regiões: `shared/geografia/` (249 países ISO 3166, nomes em pt/en/es, as regiões do mapa da interface).
+Pydantic, `extra="forbid"`: `Fonte`, `Trecho`, `Evidencia`, `Entidade`, `RelacaoTemporal` (tipo de asserção: fato documentado, afirmação de fonte, interpretação, hipótese ou inferida pelo sistema; vigência; confiança; documento e data de origem), `Cenario` (papel A continuidade, B transformação, C ruptura; plausibilidade em palavras; confiança; qualidade da evidência; horizonte) e `RelacaoEntrePaises` (ISO alfa-3, tipo, intensidade, direção, confiança, evidências, cenário; intensidade não é plausibilidade). Os textos passam por `sem_probabilidade_numerica`, que recusa "70% de chance", "0,7", "1 em 4", "p = 0,3" e afins. Países e regiões: `shared/geografia/` (os 249 da ISO 3166-1 e o Kosovo, com o código de uso comum XKX; nomes e gentílicos em pt/en/es; as regiões do mapa). O detector lê "sino-brasileiras" e "norte-americana", separa "Irã" de "irá" pelo til e deixa de fora o que é também outra palavra ou nome de gente ("Reunião de cúpula", "Granada", "Maurício"): esses países só contam pelo nome por extenso ("ilha da Reunião").
 
 ### Busca híbrida (`rag/busca.py`, `GET /search`)
 
 ```text
-pergunta ─┬─ BM25 (lemas spaCy pt/es/en, índice invertido em memória) ─┐
+pergunta → núcleo (sem "para onde vai…" e sem "até 2032")
+         ─┬─ BM25 (lemas spaCy pt/es/en, índice invertido em memória) ─┐
           └─ vetores e5-base (pgvector, cosseno) ───────────────────────┴─ RRF (k=60)
           → filtros (SQL) → rerank mmarco (janela de 16) → diversidade (≤ 2 por fonte)
           → adaptativa: 4 trechos; dobra (até 16) só se há evidência que não coube
 ```
 
+- **Núcleo da pergunta** (`rag/pergunta.py`): a Iris recebe perguntas sobre o futuro, e nenhum documento de hoje diz "para onde vai" nem fala de 2032. Com essas palavras, o rerank dava nota negativa a trechos exatamente do assunto e a análise saía com aviso de evidência fina. A busca usa só o assunto ("venda de soja brasileira à China"), em pt, es e en. Pergunta sobre um fato ("Por que o Brasil suspendeu…?") não muda. O dossiê junta os atores no fim.
 - **BM25 de verdade**: fórmula do Okapi (k1 = 1,5; b = 0,75) com o IDF do Lucene, sempre positivo. Com o IDF clássico, uma base de 1 ou 2 trechos (o primeiro PDF) não achava nada. As notas são conferidas contra o `rank-bm25`. Tokens: lemas do spaCy sem acento e sem stopwords. A lista do spaCy tirou palavras de conteúdo como "acuerdo", "estado" e "conselho", que voltaram. O índice é refeito quando a base muda. Os pesos ficam prontos em vetores do numpy: com 30 mil trechos sorteados, a consulta caiu de 65 ms para 0,7 ms (25/12/2026). Um módulo em C++ não traria ganho que se note.
 - **Filtros**: período (`desde`, `ate`), país (ISO alfa-3 ou nome inequívoco), região, tema, idioma, tipo (`pdf`, `noticia`) e credibilidade mínima. Valor inválido → 422 `invalid_filter` com o que é aceito.
 - **Adaptativa**: devolve `evidencia_suficiente` (2 trechos relevantes de fontes distintas). Quando é falso, a resposta deve dizer que a base é fina, em vez de completar.
@@ -210,7 +212,21 @@ Conjunto `tests/fixtures/recuperacao_pt_en_es.json`: 36 trechos (12 distratores 
 | **BM25 + e5 + rerank** | **0,974** | **1,000** | **1,000** | 160–300 ms |
 | Adaptativa (rerank) | relevante presente em 38/38, k = 4 em todas | 38/38, k = 4 | – | 130–260 ms |
 
-Por idioma (rerank, curto): pt 0,933, en 1,0, es 1,0. Limiar de relevância do rerank (logit 0) calibrado no mesmo conjunto: passam 31 de 38 trechos relevantes e 7 de 1330 distratores. Limitação: o conjunto é pequeno e escrito para o teste. Ele tem um trecho relevante por pergunta, então a expansão da adaptativa só é exercitada nos testes unitários.
+Por idioma (rerank, curto): pt 0,933, en 1,0, es 1,0. Limiar de relevância do rerank (logit 0) calibrado no mesmo conjunto: passam 31 de 38 trechos relevantes e 7 de 1330 distratores. 
+
+**Perguntas sobre o futuro** (`tests/fixtures/perguntas_prospectivas.json`, 30/12/2026): 25 perguntas em pt, en e es, com um ou mais trechos relevantes cada, sobre os mesmos 36 trechos e mais 8 (soja, com distratores do mesmo assunto e dos mesmos atores). O script mede os dois conjuntos.
+
+| O que passa do limiar | Pergunta inteira | Só o núcleo |
+|---|---|---|
+| Relevantes, trecho curto | 7 de 40 | **29 de 40** |
+| Distratores, trecho curto | 0 de 1053 | 4 de 1053 |
+| Relevantes, trecho longo | 2 de 40 | **18 de 40** |
+| Distratores, trecho longo | 0 de 1053 | 2 de 1053 |
+| Perguntas de fato (31 de 38 e 7 de 1330) | – | iguais |
+
+O limiar ficou em 0. Baixar para −1 traria mais 3 relevantes nos trechos curtos e 8 nos longos, com 9 distratores em vez de 7 no conjunto de fatos.
+
+Limitação: os conjuntos são pequenos e escritos para o teste. O primeiro tem um trecho relevante por pergunta, então a expansão da adaptativa só é exercitada nos testes unitários.
 
 ## Grafo temporal (Fase 3, 05/12/2026)
 
@@ -232,7 +248,8 @@ Um grafo só (`graph_relations`, migração `0005`) sobre PDFs e notícias. Plan
   mesma citação achada num trecho novo (reindexação) é a mesma linha e volta a apontar para o
   trecho atual. A evidência gravada é o trecho literal do texto e precisa nomear uma das pontas.
 - **Países em ISO alfa-3** pelo detector de `shared/geografia` ("EUA", "Estados Unidos" e
-  "United States" são a mesma entidade).
+  "United States" são a mesma entidade). Um país já gravado é achado pelo código, e a leitura
+  mostra o nome atual da tabela: mudar um nome lá não cria outra entidade.
 - **Incremental.** `graph_extractions` (trecho, extrator e versão, hash do texto, status,
   descartes): só o trecho novo ou alterado vai ao modelo; o que falhou volta na rodada seguinte.
   A extração passa pelo `ClienteLLM` (TokenGuard → cache no banco → DeepSeek → Monitor), uma

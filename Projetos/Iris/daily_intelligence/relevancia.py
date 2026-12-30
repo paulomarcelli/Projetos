@@ -7,7 +7,9 @@ Pontuação (título vale o dobro do resumo):
 - termo de RI (diplomacia, sanções, cessar-fogo, refugiados, tarifas…): 2 pontos cada;
 - organização internacional (ONU, OTAN, Mercosul, FMI…): 2 pontos cada;
 - país ou região (distintos): 1 ponto cada.
-Siglas (ONU, UN, EU, WHO, US…) só contam em maiúsculas, porque também são palavras comuns.
+Os países vêm de `shared/geografia` (nomes e gentílicos em pt, es e en); aqui ficam só as regiões,
+as organizações e os nomes que dizem um país sem ser o dele ("Kremlin"). As siglas que também são
+palavras (UN, EU, WHO, US…) só contam em maiúsculas.
 Passa quem chega a `NEWS_RELEVANCE_MIN` (padrão 4): por exemplo um termo de RI no título, ou um
 país no título e outro no resumo.
 Calibrado com 201 matérias reais de 6 feeds (ver docs/NOTICIAS.md).
@@ -15,12 +17,16 @@ Calibrado com 201 matérias reais de 6 feeds (ver docs/NOTICIAS.md).
 
 from __future__ import annotations
 
-import re
-import unicodedata
 from dataclasses import dataclass
+from functools import lru_cache
+
+from shared.geografia import Nomes, escritas_de_paises, nomes_de_paises, paises, sem_acento
+from shared.geografia.gentilicos import flexoes
 
 TERMOS_RI = {
+    "sahel",
     # pt
+    "artico",
     "diplomacia",
     "diplomatico",
     "diplomatica",
@@ -78,6 +84,7 @@ TERMOS_RI = {
     "terrorismo",
     "eleicoes presidenciais",
     # en
+    "arctic",
     "diplomacy",
     "diplomatic",
     "foreign minister",
@@ -132,345 +139,175 @@ TERMOS_RI = {
     "aranceles",
 }
 
-ORGANIZACOES = {
-    "nacoes unidas",
-    "united nations",
-    "naciones unidas",
-    "conselho de seguranca",
-    "security council",
-    "consejo de seguridad",
-    "assembleia geral",
-    "general assembly",
-    "uniao europeia",
-    "european union",
-    "union europea",
-    "comissao europeia",
-    "european commission",
-    "mercosul",
-    "mercosur",
-    "banco mundial",
-    "world bank",
-    "unesco",
-    "unicef",
-    "uniao africana",
-    "african union",
-    "asean",
-    "tribunal penal internacional",
-    "corte internacional de justica",
-    "unrwa",
-    "unasul",
+# Nome curto → como a imprensa escreve, em pt, en e es (os dois primeiros vão para a GDELT).
+ORGANIZACOES: dict[str, tuple[str, ...]] = {
+    "onu": (
+        "ONU",
+        "United Nations",
+        "Nações Unidas",
+        "Naciones Unidas",
+        "Conselho de Segurança",
+        "Security Council",
+        "Consejo de Seguridad",
+        "Assembleia Geral",
+        "General Assembly",
+    ),
+    "otan": ("OTAN", "NATO"),
+    "ue": (
+        "União Europeia",
+        "European Union",
+        "Unión Europea",
+        "Comissão Europeia",
+        "European Commission",
+        "Comisión Europea",
+        "Bruxelas",
+        "Brussels",
+    ),
+    "mercosul": ("Mercosul", "Mercosur"),
+    "brics": ("BRICS",),
+    "g7": ("G7",),
+    "g20": ("G20",),
+    "fmi": (
+        "FMI",
+        "IMF",
+        "Fundo Monetário Internacional",
+        "International Monetary Fund",
+        "Fondo Monetario Internacional",
+    ),
+    "banco mundial": ("Banco Mundial", "World Bank"),
+    "omc": (
+        "OMC",
+        "WTO",
+        "Organização Mundial do Comércio",
+        "World Trade Organization",
+        "Organización Mundial del Comercio",
+    ),
+    "oms": (
+        "OMS",
+        "World Health Organization",
+        "Organização Mundial da Saúde",
+        "Organización Mundial de la Salud",
+    ),
+    "aiea": ("AIEA", "IAEA", "OIEA"),
+    "opep": ("OPEP", "OPEC"),
+    "ocde": ("OCDE", "OECD"),
+    "oea": ("Organização dos Estados Americanos", "Organization of American States"),
+    "celac": ("CELAC",),
+    "unasul": ("Unasul", "Unasur"),
+    "asean": ("ASEAN",),
+    "uniao africana": ("União Africana", "African Union", "Unión Africana"),
+    "acnur": ("ACNUR", "UNHCR"),
+    "unesco": ("UNESCO",),
+    "unicef": ("UNICEF",),
+    "unrwa": ("UNRWA",),
+    "pnud": ("PNUD", "UNDP"),
+    "pma": ("Programa Mundial de Alimentos", "World Food Programme"),
+    "oim": (
+        "Organização Internacional para as Migrações",
+        "International Organization for Migration",
+    ),
+    "tpi": (
+        "Tribunal Penal Internacional",
+        "International Criminal Court",
+        "Corte Penal Internacional",
+    ),
+    "cij": (
+        "Corte Internacional de Justiça",
+        "International Court of Justice",
+        "Corte Internacional de Justicia",
+    ),
 }
-
-PAISES = {
-    # nomes comuns em pt / en / es (a lista não precisa ser completa para servir de sinal)
-    "brasil",
-    "brazil",
-    "argentina",
-    "chile",
-    "uruguai",
-    "uruguay",
-    "paraguai",
-    "paraguay",
-    "bolivia",
-    "peru",
-    "colombia",
-    "venezuela",
-    "equador",
-    "ecuador",
-    "mexico",
-    "cuba",
-    "haiti",
-    "estados unidos",
-    "united states",
-    "canada",
-    "groenlandia",
-    "greenland",
-    "reino unido",
-    "united kingdom",
-    "franca",
-    "france",
-    "alemanha",
-    "germany",
-    "alemania",
-    "italia",
-    "italy",
-    "espanha",
-    "spain",
-    "portugal",
-    "polonia",
-    "poland",
-    "ucrania",
-    "ukraine",
-    "russia",
-    "belarus",
-    "bielorrussia",
-    "turquia",
-    "turkey",
-    "grecia",
-    "greece",
-    "hungria",
-    "hungary",
-    "suecia",
-    "sweden",
-    "noruega",
-    "norway",
-    "finlandia",
-    "finland",
-    "dinamarca",
-    "denmark",
-    "paises baixos",
-    "netherlands",
-    "belgica",
-    "belgium",
-    "suica",
-    "switzerland",
-    "china",
-    "japao",
-    "japan",
-    "coreia do sul",
-    "south korea",
-    "coreia do norte",
-    "north korea",
-    "taiwan",
-    "india",
-    "paquistao",
-    "pakistan",
-    "afeganistao",
-    "afghanistan",
-    "ira",
-    "iran",
-    "iraque",
-    "iraq",
-    "siria",
-    "syria",
-    "israel",
-    "palestina",
-    "palestine",
-    "gaza",
-    "cisjordania",
-    "west bank",
-    "libano",
-    "lebanon",
-    "jordania",
-    "jordan",
-    "arabia saudita",
-    "saudi arabia",
-    "iemen",
-    "yemen",
-    "catar",
-    "qatar",
-    "emirados arabes",
-    "egito",
-    "egypt",
-    "libia",
-    "libya",
-    "sudao",
-    "sudan",
-    "sudao do sul",
-    "etiopia",
-    "ethiopia",
-    "somalia",
-    "nigeria",
-    "niger",
-    "mali",
-    "burkina faso",
-    "senegal",
-    "angola",
-    "mocambique",
-    "mozambique",
-    "africa do sul",
-    "south africa",
-    "congo",
-    "rd congo",
-    "dr congo",
-    "quenia",
-    "kenya",
-    "ruanda",
-    "rwanda",
-    "guine bissau",
-    "cabo verde",
-    "myanmar",
-    "tailandia",
-    "thailand",
-    "vietna",
-    "vietnam",
-    "filipinas",
-    "philippines",
-    "indonesia",
-    "malasia",
-    "australia",
-    "nova zelandia",
-    "armenia",
-    "azerbaijao",
-    "azerbaijan",
-    "georgia",
-    "cazaquistao",
-    "kazakhstan",
-    "europa",
-    "europe",
-    "africa",
-    "asia",
-    "oriente medio",
-    "middle east",
-    "america latina",
-    "latin america",
-    "artico",
-    "arctic",
-    "sahel",
-    "moscou",
-    "moscow",
-    "kiev",
-    "kyiv",
-    "pequim",
-    "beijing",
-    "washington",
-    "bruxelas",
-    "brussels",
-    "teera",
-    "tehran",
-    "jerusalem",
+# Siglas que também são palavra ou nome de outra coisa: só em maiúsculas.
+SO_EM_MAIUSCULAS = {
+    "UN": "onu",
+    "UE": "uniao europeia",
+    "EU": "uniao europeia",
+    "WHO": "oms",
+    "OEA": "organizacao dos estados americanos",
+    "OAS": "organizacao dos estados americanos",
+    "PMA": "programa mundial de alimentos",
+    "WFP": "programa mundial de alimentos",
+    "OIM": "organizacao internacional para as migracoes",
+    "IOM": "organizacao internacional para as migracoes",
+    "TPI": "tribunal penal internacional",
+    "ICC": "tribunal penal internacional",
+    "CIJ": "corte internacional de justica",
+    "ICJ": "corte internacional de justica",
 }
-
-# Siglas só contam em MAIÚSCULAS no texto original: "us", "un", "eu", "who" também são palavras.
-SIGLAS_ORGANIZACAO = {
-    "ONU",
-    "UN",
-    "UE",
-    "EU",
-    "OTAN",
-    "NATO",
-    "BRICS",
-    "G7",
-    "G20",
-    "OMC",
-    "WTO",
-    "FMI",
-    "IMF",
-    "OMS",
-    "WHO",
-    "ACNUR",
-    "UNHCR",
-    "PMA",
-    "WFP",
-    "AIEA",
-    "IAEA",
-    "OEA",
-    "OPEP",
-    "OPEC",
-    "TPI",
-    "ICC",
-    "CIJ",
-    "ICJ",
-    "OCDE",
-    "OECD",
-    "OIM",
-    "IOM",
-    "CELAC",
-    "PNUD",
-    "UNDP",
+# Região → como a imprensa escreve (os dois primeiros vão para a GDELT).
+REGIOES: dict[str, tuple[str, ...]] = {
+    "europa": ("Europa", "Europe", "europeu", "europeia", "european", "europeo"),
+    "africa": ("África", "Africa", "africano", "african"),
+    "asia": ("Ásia", "Asia", "asiático", "asian"),
+    "oriente medio": ("Oriente Médio", "Middle East", "Oriente Próximo"),
+    "america latina": (
+        "América Latina",
+        "Latin America",
+        "Latinoamérica",
+        "latino-americano",
+        "latinoamericano",
+        "Latin American",
+    ),
 }
-# Gentílicos e plurais apontam para o mesmo país: "Israel" e "israelenses" contam uma vez só.
-GENTILICOS = {
-    "palestino": "palestina",
-    "palestinos": "palestina",
-    "palestinas": "palestina",
-    "palestinian": "palestina",
-    "israelense": "israel",
-    "israelenses": "israel",
-    "israeli": "israel",
-    "russo": "russia",
-    "russos": "russia",
-    "russa": "russia",
-    "russian": "russia",
-    "ucraniano": "ucrania",
-    "ucranianos": "ucrania",
-    "ukrainian": "ucrania",
-    "ukraine": "ucrania",
-    "chines": "china",
-    "chinesa": "china",
-    "chineses": "china",
-    "chinese": "china",
-    "iraniano": "ira",
-    "iranianos": "ira",
-    "iranian": "ira",
-    "iran": "ira",
-    "americanos": "estados unidos",
-    "norte americano": "estados unidos",
-    "american": "estados unidos",
-    "united states": "estados unidos",
-    "eua": "estados unidos",
-    "us": "estados unidos",
-    "usa": "estados unidos",
-    "europeu": "europa",
-    "europeia": "europa",
-    "european": "europa",
-    "europe": "europa",
-    "venezuelano": "venezuela",
-    "venezuelanos": "venezuela",
-    "sirio": "siria",
-    "syrian": "siria",
-    "syria": "siria",
-    "libanes": "libano",
-    "lebanese": "libano",
-    "lebanon": "libano",
-    "afegaos": "afeganistao",
-    "afghans": "afeganistao",
-    "afghanistan": "afeganistao",
-    "sauditas": "arabia saudita",
-    "saudi": "arabia saudita",
-    "saudi arabia": "arabia saudita",
-    "houthis": "iemen",
-    "yemen": "iemen",
-    "hamas": "palestina",
-    "gaza": "palestina",
-    "hezbollah": "libano",
-    "kremlin": "russia",
-    "moscou": "russia",
-    "moscow": "russia",
-    "pentagono": "estados unidos",
-    "pentagon": "estados unidos",
-    "casa branca": "estados unidos",
-    "white house": "estados unidos",
-    "washington": "estados unidos",
-    "kiev": "ucrania",
-    "kyiv": "ucrania",
-    "pequim": "china",
-    "beijing": "china",
-    "teera": "ira",
-    "tehran": "ira",
-    "germany": "alemanha",
-    "alemania": "alemanha",
-    "france": "franca",
-    "brazil": "brasil",
+# O governo, a capital ou o grupo armado no lugar do país. "Americano", na imprensa, é dos Estados
+# Unidos (no detector geral ele fica de fora: num livro, pode ser do continente).
+NO_LUGAR_DO_PAIS = {
+    "BRA": "Brasília Itamaraty",
+    "CHN": "Pequim Beijing Pekín",
+    "CUB": "Havana",
+    "IRN": "Teerã Tehran Teherán",
+    "ISR": "Jerusalém Jerusalem",
+    "LBN": "Hezbollah",
+    "PRK": "Pyongyang",
+    "PSE": "Hamas",
+    "RUS": "Kremlin Moscou Moscow Moscú",
+    "TWN": "Taipei",
+    "UKR": "Kiev Kyiv",
+    "USA": "Washington Pentágono Pentagon americano american",
+    "VEN": "Caracas",
+    "YEM": "houthi",
 }
-SIGLAS_PAIS = {"EUA", "US", "USA", "UK"}
+FRASES_DOS_ESTADOS_UNIDOS = ("casa branca", "white house", "casa blanca")
 
 PESO_TERMO, PESO_ORGANIZACAO, PESO_PAIS = 2, 2, 1
 
 
-def _normalizar(texto: str) -> str:
-    sem_acento = unicodedata.normalize("NFKD", texto.casefold())
-    sem_acento = "".join(c for c in sem_acento if not unicodedata.combining(c))
-    return " " + re.sub(r"[^a-z0-9]+", " ", sem_acento).strip() + " "
+def _formas(nome: str) -> set[str]:
+    """O nome sem acento e, se for uma palavra só, com o feminino e o plural."""
+    limpo = " ".join(sem_acento(nome).replace("-", " ").split())
+    comeco, _, ultima = limpo.rpartition(" ")
+    if nome[:1].isupper():
+        return {limpo}
+    return {f"{comeco} {forma}".strip() for forma in flexoes(ultima)}
 
 
-def _siglas(texto: str, siglas: set[str]) -> set[str]:
-    """Siglas exatas em maiúsculas; "US$" (moeda) não conta como país."""
-    palavras = set(re.findall(r"\b[A-Z][A-Z0-9]{1,5}\b(?!\$)", texto))
-    return {s.lower() for s in siglas & palavras}
+@lru_cache
+def nome_do_ator(iso3: str) -> str:
+    return sem_acento(paises()[iso3].nome_pt)
 
 
-def _achados(texto: str, termos: set[str]) -> set[str]:
-    alvo = _normalizar(texto)
-    return {t for t in termos if f" {_normalizar(t).strip()} " in alvo}
+@lru_cache
+def _atores() -> Nomes:
+    valores = {t: nome_do_ator(iso3) if iso3 else "" for t, iso3 in nomes_de_paises().items()}
+    for iso3, nomes in NO_LUGAR_DO_PAIS.items():
+        for nome in nomes.split():
+            valores |= dict.fromkeys(_formas(nome), nome_do_ator(iso3))
+    valores |= dict.fromkeys(FRASES_DOS_ESTADOS_UNIDOS, nome_do_ator("USA"))
+    for canonico, nomes in (*REGIOES.items(), *ORGANIZACOES.items()):
+        valores |= {forma: canonico for nome in nomes for forma in _formas(nome)}
+    return Nomes(valores, escritas_de_paises() | SO_EM_MAIUSCULAS)
 
 
-def paises_em(texto: str) -> set[str]:
-    """Países e regiões citados, na forma canônica ("israelenses" → "israel")."""
-    achados = _achados(texto, PAISES | GENTILICOS.keys()) | _siglas(texto, SIGLAS_PAIS)
-    if "ira" in achados and "irã" not in texto.casefold():  # "irá" (verbo) não é o Irã
-        achados.discard("ira")
-    return {GENTILICOS.get(p, p) for p in achados}
+def atores_em(texto: str) -> list[str]:
+    """Países, regiões e organizações citados, na forma canônica e na ordem da primeira menção."""
+    return _atores().em(texto)
+
+
+def fora_dos_atores(texto: str) -> set[str]:
+    return _atores().fora(texto)
+
+
+_TERMOS = Nomes({termo: termo for termo in TERMOS_RI})
 
 
 @dataclass(frozen=True)
@@ -486,11 +323,12 @@ def avaliar(titulo: str, resumo: str | None = None) -> Relevancia:
     pontos = 0
     sinais: set[str] = set()
     for texto, multiplicador in ((titulo, 2), (resumo or "", 1)):
-        termos = _achados(texto, TERMOS_RI) - sinais
-        orgs = (_achados(texto, ORGANIZACOES) | _siglas(texto, SIGLAS_ORGANIZACAO)) - sinais
-        paises = paises_em(texto) - sinais
-        pontos += multiplicador * (
-            PESO_TERMO * len(termos) + PESO_ORGANIZACAO * len(orgs) + PESO_PAIS * len(paises)
-        )
-        sinais |= termos | orgs | paises
+        novos = (set(_TERMOS.em(texto)) | set(atores_em(texto))) - sinais
+        for sinal in novos:
+            if sinal in ORGANIZACOES:
+                peso = PESO_ORGANIZACAO
+            else:
+                peso = PESO_TERMO if sinal in TERMOS_RI else PESO_PAIS
+            pontos += multiplicador * peso
+        sinais |= novos
     return Relevancia(pontos=pontos, sinais=tuple(sorted(sinais)))

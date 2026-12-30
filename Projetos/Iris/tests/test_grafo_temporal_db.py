@@ -310,6 +310,48 @@ def test_pdf_e_noticia_entram_no_grafo_temporal(documento_id, fabrica):  # noqa:
     assert temporal_bd.extrair_pendentes(fabrica, outra).trechos == 0 and not outra.chamadas
 
 
+def test_pais_ja_gravado_com_outro_nome_nao_se_repete(documento_id, fabrica):  # noqa: F811
+    """O código diz qual é o país: a linha antiga ("Brasil (república)") é usada, e a leitura mostra
+    o nome de hoje, igual ao do mapa."""
+    from sqlalchemy import select
+
+    from database.models import GraphEntity
+    from graphrag import temporal, temporal_bd
+
+    with fabrica() as s, s.begin():
+        s.add(
+            GraphEntity(
+                name="Brasil (república)",
+                normalized_name="brasil republica",
+                kind="pais",
+                iso3="BRA",
+                aliases=[],
+            )
+        )
+    temporal_bd.extrair_pendentes(fabrica, ExtratorFalso())
+    with fabrica() as s:
+        brasil = s.scalars(select(GraphEntity).where(GraphEntity.iso3 == "BRA")).all()
+        assert [b.name for b in brasil] == ["Brasil (república)"] and brasil[0].mention_count > 0
+        assert temporal._entidade(brasil[0]).nome == "Brasil"
+
+
+def test_paises_da_pergunta_valem_por_gentilico_e_nao_por_verbo(fabrica):
+    from database.models import GraphEntity
+    from graphrag.consulta import entidades_na_pergunta
+
+    linhas = [("Irã", "ira", "pais", "IRN"), ("Brasil", "brasil", "pais", "BRA")]
+    linhas += [("OTAN", "otan", "bloco", None), ("União Europeia", "uniao europeia", "bloco", None)]
+    with fabrica() as s, s.begin():
+        s.add_all(
+            GraphEntity(name=n, normalized_name=chave, kind=tipo, iso3=iso3, aliases=[])
+            for n, chave, tipo, iso3 in linhas
+        )
+    with fabrica() as s:
+        pergunta = "Eu acho que a indústria brasileira irá crescer; e a Otan?"
+        assert {e.name for e in entidades_na_pergunta(s, pergunta)} == {"Brasil", "OTAN"}
+        assert [e.name for e in entidades_na_pergunta(s, "O programa do Irã")] == ["Irã"]
+
+
 def test_trecho_alterado_extrai_de_novo_e_a_relacao_paga_fica(documento_id, fabrica, monkeypatch):  # noqa: F811
     temporal_bd.extrair_pendentes(fabrica, ExtratorFalso())
     with fabrica() as s:

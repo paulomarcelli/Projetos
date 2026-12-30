@@ -4,7 +4,10 @@ tests/fixtures/recuperacao_pt_en_es.json, num banco de TESTE (é apagado).
     IRIS_TEST_DATABASE_URL=postgresql+psycopg://... uv run python scripts/avaliar_busca.py [--longo]
 
 Cada trecho do conjunto vira uma notícia (fonte própria). Mede MRR, acerto@1 e recall@4 por
-configuração e idioma, o k médio da recuperação adaptativa e o tempo por pergunta. Não chama LLM.
+configuração e idioma, o k médio da recuperação adaptativa e o tempo por pergunta. Depois mede o
+limiar do rerank: quantos trechos relevantes e quantos distratores passam, no conjunto e em
+tests/fixtures/perguntas_prospectivas.json (perguntas sobre o futuro, como o dossiê as busca).
+Não chama LLM.
 """
 
 from __future__ import annotations
@@ -28,13 +31,15 @@ import rag.base as base  # noqa: E402
 from database.models import NewsArticle  # noqa: E402
 from rag import busca  # noqa: E402
 from rag.modelos_locais import EmbeddingsLocais, ReranqueadorLocal  # noqa: E402
+from rag.pergunta import nucleo  # noqa: E402
 
 DADOS = json.loads((RAIZ / "tests/fixtures/recuperacao_pt_en_es.json").read_text("utf-8"))
+PROSPECTIVAS = json.loads((RAIZ / "tests/fixtures/perguntas_prospectivas.json").read_text("utf-8"))
 sys.path.insert(0, str(RAIZ / "scripts"))
 from avaliar_embeddings import CONTEXTO_GENERICO  # noqa: E402
 
 
-def preparar(url: str, longo: bool, emb) -> dict[str, str]:
+def preparar(url: str):
     cfg = Config(str(RAIZ / "alembic.ini"))
     cfg.set_main_option("script_location", str(RAIZ / "database" / "migrations"))
     cfg.attributes["database_url"] = url
@@ -42,18 +47,25 @@ def preparar(url: str, longo: bool, emb) -> dict[str, str]:
     eng = create_engine(url)
     with eng.begin() as conn:
         conn.execute(text("DELETE FROM documents; TRUNCATE news_articles, sources CASCADE"))
-    fabrica = sessionmaker(bind=eng, expire_on_commit=False)
+    return sessionmaker(bind=eng, expire_on_commit=False)
+
+
+def corpo(t: dict, longo: bool) -> str:
+    return (CONTEXTO_GENERICO[t["idioma"]] + t["texto"]) if longo else t["texto"]
+
+
+def indexar(fabrica, trechos: list[dict], longo: bool, emb) -> dict[str, str]:
+    """{id da fonte: id do trecho}"""
     por_fonte: dict[str, str] = {}
     with fabrica() as s:
-        for t in DADOS["trechos"]:
-            corpo = (CONTEXTO_GENERICO[t["idioma"]] + t["texto"]) if longo else t["texto"]
+        for t in trechos:
             a = NewsArticle(
                 url=f"https://aval.example/{t['id']}",
                 canonical_url=f"https://aval.example/{t['id']}",
                 title=f"Nota {t['id']}",
                 outlet="aval.example",
                 origin="rss",
-                excerpt=corpo,
+                excerpt=corpo(t, longo),
                 language=t["idioma"],
             )
             s.add(a)
@@ -61,7 +73,45 @@ def preparar(url: str, longo: bool, emb) -> dict[str, str]:
             por_fonte[str(a.id)] = t["id"]
             base.indexar_fonte(s, base.registrar_noticia(s, a), emb, modelo=emb.nome, dimensao=768)
         s.commit()
-    return por_fonte, fabrica
+    return por_fonte
+
+
+def passam(rr, perguntas: list[dict], trechos: list[dict], longo: bool) -> dict:
+    """Quantos relevantes e quantos distratores passam do limiar, com todos os pares pontuados."""
+    relevantes, distratores = [], []
+    for p in perguntas:
+        consulta = " ".join([nucleo(p["texto"]), *p.get("atores", [])])
+        certos = p.get("relevantes") or [p["relevante"]]
+        notas = rr.pontuar(consulta, [corpo(t, longo) for t in trechos])
+        for t, nota in zip(trechos, notas, strict=True):
+            if t["id"] in certos:
+                relevantes.append(nota >= busca.LIMIAR_RERANK)
+            elif t["id"] not in p.get("aceitaveis", []):
+                distratores.append(nota >= busca.LIMIAR_RERANK)
+    return {
+        "relevantes": f"{sum(relevantes)}/{len(relevantes)}",
+        "distratores": f"{sum(distratores)}/{len(distratores)}",
+    }
+
+
+def prospectivas(sessao, emb, rr, por_fonte: dict[str, str]) -> dict:
+    """As mesmas perguntas pela recuperação adaptativa, como o dossiê chama."""
+    achou = alheios = suficientes = 0
+    for p in PROSPECTIVAS["perguntas"]:
+        consulta = " ".join([nucleo(p["texto"]), *p["atores"]])
+        rec = busca.recuperar(
+            sessao, consulta, embeddings=emb, reranqueador=rr, k_inicial=6, k_maximo=16
+        )
+        ids = {por_fonte[str(r.fonte_id)] for r in rec.resultados if r.relevante}
+        achou += len(ids & set(p["relevantes"]))
+        alheios += len(ids - set(p["relevantes"]) - set(p["aceitaveis"]))
+        suficientes += rec.suficiente
+    total = sum(len(p["relevantes"]) for p in PROSPECTIVAS["perguntas"])
+    return {
+        "relevantes": f"{achou}/{total}",
+        "alheios": alheios,
+        "suficientes": f"{suficientes}/{len(PROSPECTIVAS['perguntas'])}",
+    }
 
 
 def main() -> None:
@@ -72,7 +122,8 @@ def main() -> None:
     emb = EmbeddingsLocais("intfloat/multilingual-e5-base", dimensao=768)
     rr = ReranqueadorLocal("cross-encoder/mmarco-mMiniLMv2-L12-H384-v1")
     t0 = time.perf_counter()
-    por_fonte, fabrica = preparar(url, longo, emb)
+    fabrica = preparar(url)
+    por_fonte = indexar(fabrica, DADOS["trechos"], longo, emb)
     print(f"indexação de {len(por_fonte)} trechos: {time.perf_counter() - t0:.1f} s")
 
     configs = {
@@ -111,6 +162,14 @@ def main() -> None:
             "relevante_presente": f"{sum(achou)}/{len(achou)}",
             "ms_medio": round(mean(ms_ad)),
         }
+    todos = DADOS["trechos"] + PROSPECTIVAS["trechos"]
+    saida["limiar"] = {
+        "conjunto": passam(rr, DADOS["perguntas"], DADOS["trechos"], longo),
+        "prospectivas": passam(rr, PROSPECTIVAS["perguntas"], todos, longo),
+    }
+    por_fonte |= indexar(fabrica, PROSPECTIVAS["trechos"], longo, emb)
+    with fabrica() as s:
+        saida["prospectivas"] = prospectivas(s, emb, rr, por_fonte)
     print(json.dumps(saida, ensure_ascii=False, indent=2))
 
 

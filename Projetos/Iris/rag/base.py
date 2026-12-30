@@ -28,7 +28,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 
 from langchain_core.embeddings import Embeddings
-from sqlalchemy import delete, select, update
+from sqlalchemy import and_, delete, or_, select, update
 from sqlalchemy.orm import Session
 
 from database.models import (
@@ -53,7 +53,7 @@ from shared.geografia import detectar_paises, regioes_de
 logger = logging.getLogger(__name__)
 
 # Muda quando segmentação, tokenização ou extração de metadados mudam (força reindexar trechos).
-VERSAO_DO_PIPELINE = f"base-1/{VERSAO_DO_SEGMENTADOR}/{VERSAO_DO_TOKENIZADOR}"
+VERSAO_DO_PIPELINE = f"base-2/{VERSAO_DO_SEGMENTADOR}/{VERSAO_DO_TOKENIZADOR}"
 VERSAO_DOS_VETORES = "vetores-1"  # muda se o texto enviado ao modelo de embedding mudar
 
 
@@ -396,7 +396,8 @@ def indexar_pendentes(
     limite: int = 1000,
 ) -> dict[str, int]:
     """Registra documentos concluídos que ainda não são fonte e indexa as fontes pendentes (ou
-    `skipped`, quando há embeddings). Uma transação por fonte: uma falha não derruba as outras."""
+    `skipped`, quando há embeddings) e as de outra versão do pipeline. Uma transação por fonte:
+    uma falha não derruba as outras."""
     contagem = {"registradas": 0, "indexadas": 0, "falhas": 0, "vetores": 0, "do_cache": 0}
     with sessao_factory() as sessao:
         sem_fonte = sessao.scalars(
@@ -412,9 +413,14 @@ def indexar_pendentes(
         estados = [EtapaStatus.PENDENTE.value, EtapaStatus.FALHOU.value]
         if embeddings is not None:
             estados.append(EtapaStatus.IGNORADA.value)
-        ids = list(
-            sessao.scalars(select(Source.id).where(Source.index_status.in_(estados)).limit(limite))
+        falta = or_(
+            Source.index_status.in_(estados),
+            and_(
+                Source.index_status.in_([EtapaStatus.CONCLUIDA.value, EtapaStatus.IGNORADA.value]),
+                Source.pipeline_version.is_distinct_from(VERSAO_DO_PIPELINE),
+            ),
         )
+        ids = list(sessao.scalars(select(Source.id).where(falta).limit(limite)))
     for ident in ids:
         with sessao_factory() as sessao:
             fonte = sessao.get(Source, ident)

@@ -59,6 +59,10 @@ APELIDOS = {
 }
 
 
+# Siglas que em minúsculas são palavra comum ("un", "eu", "who", "let us go").
+SO_EM_MAIUSCULAS = {"un", "eu", "ue", "us", "who"}
+
+
 def normalizar(nome: str) -> str:
     sem_acento = unicodedata.normalize("NFKD", nome.casefold())
     sem_acento = "".join(c for c in sem_acento if not unicodedata.combining(c))
@@ -107,6 +111,9 @@ def trecho_literal(evidencia: str, texto: str) -> str | None:
 
 
 def nomeia(nome: str, texto: str) -> bool:
-    """O nome aparece no texto como palavra inteira (sem acento, caixa ou pontuação)."""
+    """O nome aparece no texto como palavra inteira (sem acento, caixa ou pontuação). As siglas de
+    `SO_EM_MAIUSCULAS` só contam em maiúsculas."""
     alvo = _com_mapa(nome)[0].strip()
+    if alvo in SO_EM_MAIUSCULAS:
+        return re.search(rf"(?<!\w){alvo.upper()}(?!\w|\$)", texto or "") is not None
     return bool(alvo) and f" {alvo} " in f" {_com_mapa(texto)[0]} "

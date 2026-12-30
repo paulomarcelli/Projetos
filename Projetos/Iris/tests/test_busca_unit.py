@@ -165,3 +165,23 @@ def test_datas_sem_fuso_viram_utc_e_comparam_com_as_com_fuso():
     assert f.desde == datetime(2026, 1, 1, tzinfo=UTC) and f.ate.tzinfo is not None
     with pytest.raises(FiltroInvalido):
         Filtros(desde=datetime(2026, 12, 2), ate=datetime(2026, 12, 1, tzinfo=UTC))
+
+
+def test_a_busca_procura_o_assunto_e_nao_a_forma_da_pergunta(monkeypatch):
+    """ "Para onde vai…" e "até 2032" não estão em documento nenhum: só derrubam a nota."""
+    vistas = []
+
+    class Rerank:
+        def pontuar(self, pergunta, textos):
+            vistas.append(pergunta)
+            return [1.0] * len(textos)
+
+    def fundidos(sessao, pergunta, **_):
+        vistas.append(pergunta)
+        return [res(1, uuid.uuid4())]
+
+    monkeypatch.setattr(busca, "_fundidos", fundidos)
+    pergunta = "Para onde vai a venda de soja brasileira à China até 2032?"
+    busca.recuperar(None, pergunta, embeddings=None, reranqueador=Rerank())
+    busca.buscar(None, pergunta, embeddings=None, reranqueador=Rerank())
+    assert vistas == ["venda de soja brasileira à China"] * 4

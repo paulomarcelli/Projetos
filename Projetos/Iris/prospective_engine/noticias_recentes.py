@@ -1,9 +1,10 @@
 """Notícias recentes na hora da análise (Fase 7).
 
 Na criação da análise, o buscador sob demanda (`daily_intelligence.sob_demanda`) procura as
-notícias da última semana sobre o tema. Entram no dossiê no máximo `MAX_NOTICIAS`, e só as
-relevantes: com aderência ao tema e citando algum ator da delimitação. De cada uma fica só o
-título, um lide de até `MAX_LIDE` caracteres, o veículo, a data e o link, nunca o texto da matéria.
+notícias da última semana que falam dos atores e do assunto da pergunta (`daily_intelligence.tema`).
+Entram no dossiê no máximo `MAX_NOTICIAS`, e só as que citam algum ator da delimitação. De cada uma
+fica só o título, um lide de até `MAX_LIDE` caracteres, o veículo, a data e o link, nunca o texto da
+matéria.
 
 São contexto marcado ("notícia recente"), não evidência: as afirmações da análise continuam citando
 só a base conferível (T e G). Posições oficiais e análises (`fontes_oficiais`) têm lugar guardado e
@@ -19,6 +20,7 @@ from __future__ import annotations
 import logging
 from collections.abc import Callable
 
+from daily_intelligence.relevancia import atores_em
 from daily_intelligence.sob_demanda import com_reserva
 from daily_intelligence.texto import cortar
 from prospective_engine.dossie import cobre
@@ -30,7 +32,7 @@ logger = logging.getLogger(__name__)
 MAX_NOTICIAS = 5
 MAX_LIDE = 300
 HORAS = 7 * 24
-ADERENCIA_MINIMA = 2  # pelo menos uma entidade do tema no título ou no resumo
+ADERENCIA_MINIMA = 2  # pelo menos um ator ou o assunto do tema no título ou no resumo
 
 
 def selecionar(
@@ -42,7 +44,8 @@ def selecionar(
         texto = f"{n.titulo}\n{n.trecho or ''}"
         if n.aderencia < ADERENCIA_MINIMA:
             continue
-        if atores and not any(cobre(a, texto) for a in atores):
+        citados = set(atores_em(texto))  # também pela capital ou pelo governo ("Pequim")
+        if atores and not any(cobre(a, texto) or citados & set(atores_em(a)) for a in atores):
             continue
         if not str(n.url).startswith(("http://", "https://")):
             continue

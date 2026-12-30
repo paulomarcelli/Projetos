@@ -28,6 +28,7 @@ from graphrag.normalizacao import APELIDOS, nomeia, normalizar
 from prospective_engine.esquema import Delimitacao, FonteCitada, NoticiaRecente
 from prospective_engine.vozes import agrupar, quase_iguais, sequencias
 from rag import busca
+from rag.pergunta import nucleo
 from shared.geografia import detectar_paises
 
 MAX_CARACTERES = 1500
@@ -286,7 +287,7 @@ def montar(
     k_maximo: int = MAX_TRECHOS,
     max_por_fonte: int = 2,
 ) -> Dossie:
-    consulta = " ".join([delimitacao.pergunta, *delimitacao.atores])[:300]
+    consulta = " ".join([nucleo(delimitacao.pergunta), *delimitacao.atores])[:300]
     rec = busca.recuperar(
         sessao,
         consulta,

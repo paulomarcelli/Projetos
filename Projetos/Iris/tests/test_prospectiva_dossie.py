@@ -190,6 +190,26 @@ def test_nenhum_ator_na_base_e_dossie_vazio_mesmo_com_palavras_comuns(grafo, fab
     assert d.atores_sem_evidencia == ("Índia", "Paquistão")
 
 
+def test_o_dossie_busca_o_assunto_com_os_atores(monkeypatch):
+    from prospective_engine import dossie as modulo
+
+    vistas = []
+
+    def recuperar(sessao, consulta, **_):
+        vistas.append(consulta)
+        raise StopIteration
+
+    monkeypatch.setattr(modulo.busca, "recuperar", recuperar)
+    pergunta = Delimitacao(
+        pergunta="Para onde vai a venda de soja brasileira até 2032?",
+        horizonte={"inicio": 2027, "fim": 2032},
+        atores=["China"],
+    )
+    with pytest.raises(StopIteration):
+        montar(None, pergunta, embeddings=None, reranqueador=None, hoje=HOJE)
+    assert vistas == ["venda de soja brasileira China"]
+
+
 # --- revisão da Sabrina (Fases 4 e 5, M6): "suficiente" exige 2 veículos distintos
 
 

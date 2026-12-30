@@ -1,0 +1,40 @@
+{
+  "descricao": "Perguntas sobre o futuro, como a Iris recebe, sobre os trechos de recuperacao_pt_en_es.json mais os trechos daqui (soja, com distratores do mesmo assunto e dos mesmos atores). `relevantes`: o trecho é evidência para a pergunta. `aceitaveis`: vizinho, não conta nem a favor nem contra. Todo o resto é distrator. Textos escritos para o teste.",
+  "trechos": [
+    {"id": "b1", "idioma": "pt", "texto": "A China comprou mais de 70% da soja exportada pelo Brasil no ano passado, segundo a associação dos exportadores, e os portos do Arco Norte ganharam participação nos embarques."},
+    {"id": "b2", "idioma": "pt", "texto": "Produtores de Mato Grosso discutem com tradings chinesas contratos de longo prazo para a soja rastreada, sem desmatamento."},
+    {"id": "b3", "idioma": "en", "texto": "Beijing wants to cut the share of soybean meal in animal feed, a move that would reduce its dependence on Brazilian and American soybeans."},
+    {"id": "b4", "idioma": "es", "texto": "Brasil desplazó a Estados Unidos como principal proveedor de soja de China tras la guerra comercial, y los precios en Paranaguá se mantienen altos."},
+    {"id": "b5", "idioma": "pt", "texto": "Uma tarifa retaliatória da China sobre a soja americana elevou os prêmios pagos nos portos brasileiros."},
+    {"id": "b6", "idioma": "pt", "texto": "O Ministério da Agricultura abriu consulta pública sobre a classificação do trigo importado da Argentina."},
+    {"id": "b7", "idioma": "pt", "texto": "Brasil e China assinaram um memorando para lançar em conjunto um satélite de observação da Terra."},
+    {"id": "b8", "idioma": "en", "texto": "Brazil's football federation signed a sponsorship deal with a Chinese electronics maker."}
+  ],
+  "perguntas": [
+    {"idioma": "pt", "texto": "Para onde vai a venda de soja brasileira à China até 2032?", "atores": ["China"], "relevantes": ["b1", "b2", "b3", "b4", "b5"], "aceitaveis": []},
+    {"idioma": "pt", "texto": "Para onde vai o acordo entre Mercosul e União Europeia até 2032?", "atores": ["Mercosul", "União Europeia"], "relevantes": ["p1"], "aceitaveis": ["h1"]},
+    {"idioma": "pt", "texto": "Como a exportação de carne brasileira para a China pode evoluir até 2030?", "atores": ["Brasil", "China"], "relevantes": ["p2", "h2"], "aceitaveis": []},
+    {"idioma": "pt", "texto": "Qual o futuro da dívida da Argentina com o FMI nos próximos cinco anos?", "atores": ["Argentina"], "relevantes": ["p3"], "aceitaveis": ["h3"]},
+    {"idioma": "pt", "texto": "O que pode acontecer com o Haiti nos próximos três anos?", "atores": ["Haiti"], "relevantes": ["p4"], "aceitaveis": []},
+    {"idioma": "pt", "texto": "Como podem evoluir as relações entre Brasil e Israel até 2030?", "atores": ["Brasil", "Israel"], "relevantes": ["p5"], "aceitaveis": []},
+    {"idioma": "pt", "texto": "A disputa entre Venezuela e Guiana por Essequibo pode virar guerra até 2028?", "atores": ["Venezuela", "Guiana"], "relevantes": ["p6"], "aceitaveis": []},
+    {"idioma": "pt", "texto": "Para onde vai o preço do petróleo até 2035?", "atores": [], "relevantes": ["p7"], "aceitaveis": []},
+    {"idioma": "pt", "texto": "Quais os cenários possíveis para os refugiados do Sudão até 2030?", "atores": ["Sudão"], "relevantes": ["p8"], "aceitaveis": []},
+    {"idioma": "pt", "texto": "Que futuro têm os gastos de defesa da OTAN na próxima década?", "atores": ["OTAN"], "relevantes": ["e1", "h4"], "aceitaveis": []},
+    {"idioma": "pt", "texto": "O que pode mudar no controle de exportação de chips dos Estados Unidos para a China até 2030?", "atores": ["Estados Unidos", "China"], "relevantes": ["e2"], "aceitaveis": ["h5"]},
+    {"idioma": "pt", "texto": "Quais os próximos passos da rivalidade entre China e Taiwan até 2032?", "atores": ["China", "Taiwan"], "relevantes": ["e8", "h10"], "aceitaveis": []},
+    {"idioma": "pt", "texto": "Como o lítio do Chile pode mudar de mãos até 2035?", "atores": ["Chile"], "relevantes": ["s3"], "aceitaveis": ["h6"]},
+    {"idioma": "en", "texto": "What will happen to trade between the EU and Mercosur by 2032?", "atores": ["European Union", "Mercosur"], "relevantes": ["p1"], "aceitaveis": ["h1"]},
+    {"idioma": "en", "texto": "What is the future of NATO defence spending over the next decade?", "atores": ["NATO"], "relevantes": ["e1", "h4"], "aceitaveis": []},
+    {"idioma": "en", "texto": "How could the attacks on ships in the Red Sea evolve over the next five years?", "atores": [], "relevantes": ["e7"], "aceitaveis": ["h9"]},
+    {"idioma": "en", "texto": "How might the EU carbon border tax change by 2035?", "atores": ["European Union"], "relevantes": ["e6"], "aceitaveis": []},
+    {"idioma": "en", "texto": "Where is the chip dispute between the United States and China headed by 2030?", "atores": ["United States", "China"], "relevantes": ["e2", "h5"], "aceitaveis": []},
+    {"idioma": "en", "texto": "What are the possible futures for lithium in Bolivia by 2032?", "atores": ["Bolivia"], "relevantes": ["s6"], "aceitaveis": ["h6"]},
+    {"idioma": "es", "texto": "¿Cómo puede evolucionar la cooperación entre México y Estados Unidos en la frontera hasta 2030?", "atores": ["México", "Estados Unidos"], "relevantes": ["s1", "h7"], "aceitaveis": []},
+    {"idioma": "es", "texto": "¿Qué futuro tiene el litio de Bolivia y Chile en los próximos diez años?", "atores": ["Bolivia", "Chile"], "relevantes": ["s3", "s6", "h6"], "aceitaveis": []},
+    {"idioma": "es", "texto": "¿Qué puede pasar con la violencia en Ecuador de aquí a 2030?", "atores": ["Ecuador"], "relevantes": ["s7", "h12"], "aceitaveis": []},
+    {"idioma": "es", "texto": "¿Hacia dónde van las relaciones entre Colombia e Israel hasta 2032?", "atores": ["Colombia", "Israel"], "relevantes": ["s2", "h8"], "aceitaveis": []},
+    {"idioma": "es", "texto": "¿Cuál es el futuro de la minería de cobre en Panamá?", "atores": ["Panamá"], "relevantes": ["s8"], "aceitaveis": []},
+    {"idioma": "es", "texto": "¿Cómo pueden evolucionar las protestas en Perú en los próximos años?", "atores": ["Perú"], "relevantes": ["s4", "h11"], "aceitaveis": []}
+  ]
+}

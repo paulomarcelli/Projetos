@@ -6,6 +6,7 @@ PDFs e notícias são fontes do mesmo índice. Detalhes, números da avaliação
 |---|---|
 | `base.py` | Registra PDFs e notícias como fontes (`sources`) e indexa de forma incremental: trechos originais conciliados (ids mantidos), tokens BM25, países e temas, vetores com cache por hash do texto. |
 | `segmentacao.py` | Trechos de ~800 caracteres com posição exata conferida. |
+| `pergunta.py` | O núcleo de uma pergunta sobre o futuro: o assunto, sem a abertura ("Para onde vai…") e sem o prazo. |
 | `tokenizacao.py` | Lemas do spaCy (pt, en, es), sem acento e sem stopwords. A pergunta é tokenizada nos três idiomas. |
 | `bm25.py` | BM25 com índice invertido em memória (IDF do Lucene), conferido contra o `rank-bm25`. |
 | `temas.py` | Temas por radicais em pt/en/es (sinal para filtros, não classificação fina). |

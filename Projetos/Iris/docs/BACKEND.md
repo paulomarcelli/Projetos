@@ -177,12 +177,14 @@ Pydantic, `extra="forbid"`: `Fonte`, `Trecho`, `Evidencia`, `Entidade`, `Relacao
 ### Busca híbrida (`rag/busca.py`, `GET /search`)
 
 ```text
-pergunta ─┬─ BM25 (lemas spaCy pt/es/en, índice invertido em memória) ─┐
+pergunta → núcleo (sem "para onde vai…" e sem "até 2032")
+         ─┬─ BM25 (lemas spaCy pt/es/en, índice invertido em memória) ─┐
           └─ vetores e5-base (pgvector, cosseno) ───────────────────────┴─ RRF (k=60)
           → filtros (SQL) → rerank mmarco (janela de 16) → diversidade (≤ 2 por fonte)
           → adaptativa: 4 trechos; dobra (até 16) só se há evidência que não coube
 ```
 
+- **Núcleo da pergunta** (`rag/pergunta.py`): a Iris recebe perguntas sobre o futuro, e nenhum documento de hoje diz "para onde vai" nem fala de 2032. Com essas palavras, o rerank dava nota negativa a trechos exatamente do assunto e a análise saía com aviso de evidência fina. A busca usa só o assunto ("venda de soja brasileira à China"), em pt, es e en. Pergunta sobre um fato ("Por que o Brasil suspendeu…?") não muda. O dossiê junta os atores no fim.
 - **BM25 de verdade**: fórmula do Okapi (k1 = 1,5; b = 0,75) com o IDF do Lucene, sempre positivo. Com o IDF clássico, uma base de 1 ou 2 trechos (o primeiro PDF) não achava nada. As notas são conferidas contra o `rank-bm25`. Tokens: lemas do spaCy sem acento e sem stopwords. A lista do spaCy tirou palavras de conteúdo como "acuerdo", "estado" e "conselho", que voltaram. O índice é refeito quando a base muda. Os pesos ficam prontos em vetores do numpy: com 30 mil trechos sorteados, a consulta caiu de 65 ms para 0,7 ms (25/12/2026). Um módulo em C++ não traria ganho que se note.
 - **Filtros**: período (`desde`, `ate`), país (ISO alfa-3 ou nome inequívoco), região, tema, idioma, tipo (`pdf`, `noticia`) e credibilidade mínima. Valor inválido → 422 `invalid_filter` com o que é aceito.
 - **Adaptativa**: devolve `evidencia_suficiente` (2 trechos relevantes de fontes distintas). Quando é falso, a resposta deve dizer que a base é fina, em vez de completar.
@@ -210,7 +212,21 @@ Conjunto `tests/fixtures/recuperacao_pt_en_es.json`: 36 trechos (12 distratores 
 | **BM25 + e5 + rerank** | **0,974** | **1,000** | **1,000** | 160–300 ms |
 | Adaptativa (rerank) | relevante presente em 38/38, k = 4 em todas | 38/38, k = 4 | – | 130–260 ms |
 
-Por idioma (rerank, curto): pt 0,933, en 1,0, es 1,0. Limiar de relevância do rerank (logit 0) calibrado no mesmo conjunto: passam 31 de 38 trechos relevantes e 7 de 1330 distratores. Limitação: o conjunto é pequeno e escrito para o teste. Ele tem um trecho relevante por pergunta, então a expansão da adaptativa só é exercitada nos testes unitários.
+Por idioma (rerank, curto): pt 0,933, en 1,0, es 1,0. Limiar de relevância do rerank (logit 0) calibrado no mesmo conjunto: passam 31 de 38 trechos relevantes e 7 de 1330 distratores. 
+
+**Perguntas sobre o futuro** (`tests/fixtures/perguntas_prospectivas.json`, 30/12/2026): 25 perguntas em pt, en e es, com um ou mais trechos relevantes cada, sobre os mesmos 36 trechos e mais 8 (soja, com distratores do mesmo assunto e dos mesmos atores). O script mede os dois conjuntos.
+
+| O que passa do limiar | Pergunta inteira | Só o núcleo |
+|---|---|---|
+| Relevantes, trecho curto | 7 de 40 | **29 de 40** |
+| Distratores, trecho curto | 0 de 1053 | 4 de 1053 |
+| Relevantes, trecho longo | 2 de 40 | **18 de 40** |
+| Distratores, trecho longo | 0 de 1053 | 2 de 1053 |
+| Perguntas de fato (31 de 38 e 7 de 1330) | – | iguais |
+
+O limiar ficou em 0. Baixar para −1 traria mais 3 relevantes nos trechos curtos e 8 nos longos, com 9 distratores em vez de 7 no conjunto de fatos.
+
+Limitação: os conjuntos são pequenos e escritos para o teste. O primeiro tem um trecho relevante por pergunta, então a expansão da adaptativa só é exercitada nos testes unitários.
 
 ## Grafo temporal (Fase 3, 05/12/2026)
 

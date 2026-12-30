@@ -6,13 +6,16 @@ Execução local:  uvicorn backend.main:create_app --factory --reload
 
 from __future__ import annotations
 
+import json
 import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
-from fastapi import Depends, FastAPI, Request
+from fastapi import Depends, FastAPI, Request, Response
+from fastapi.encoders import jsonable_encoder
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
-from sqlalchemy.exc import InterfaceError, OperationalError
+from sqlalchemy.exc import DataError, InterfaceError, OperationalError
 
 from backend import __version__, retencao
 from backend.api import (
@@ -49,7 +52,7 @@ def _erro(e: errors.ErroDocumento) -> JSONResponse:
     return JSONResponse(status_code=e.status, content={"detail": e.mensagem, "code": e.codigo})
 
 
-def _registrar_tratadores(app: FastAPI, settings: Settings) -> None:
+def _registrar_tratadores(app: FastAPI) -> None:
     """Respostas de erro curtas e fixas: sem caminhos, URLs, stack traces ou mensagens internas."""
 
     @app.exception_handler(errors.ErroDocumento)
@@ -57,8 +60,27 @@ def _registrar_tratadores(app: FastAPI, settings: Settings) -> None:
         return _erro(e)
 
     @app.exception_handler(CorpoGrandeDemais)
-    async def _grande(_: Request, __: CorpoGrandeDemais) -> JSONResponse:
-        return _erro(errors.arquivo_grande(settings.max_upload_mb))
+    async def _grande(_: Request, e: CorpoGrandeDemais) -> Response:
+        return Response(e.corpo, status_code=413, media_type="application/json")
+
+    @app.exception_handler(RequestValidationError)
+    async def _pedido_invalido(_: Request, e: RequestValidationError) -> Response:
+        """O 422 do FastAPI sem o valor recebido: ele devolvia a senha recusada, e um caractere
+        Unicode partido fazia a própria resposta falhar (por isso o JSON só com ASCII)."""
+        erros = [{k: x[k] for k in ("type", "loc", "msg")} for x in e.errors()]
+        corpo = json.dumps({"detail": jsonable_encoder(erros)})
+        return Response(corpo, status_code=422, media_type="application/json")
+
+    @app.exception_handler(DataError)
+    @app.exception_handler(OverflowError)
+    async def _valor_impossivel(_: Request, e: Exception) -> JSONResponse:
+        """Caractere nulo, número que não cabe no banco, data fora do calendário."""
+        logger.warning("Valor recusado pelo banco (%s)", type(e).__name__)
+        return _erro(
+            errors.ErroDocumento(
+                422, "invalid_value", "O pedido tem um caractere ou um número que não dá para usar."
+            )
+        )
 
     @app.exception_handler(StorageError)
     async def _armazenamento(_: Request, e: StorageError) -> JSONResponse:
@@ -143,7 +165,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         hsts=settings.iris_cookie_seguro,
     )
     app.add_middleware(IpDoProxy, saltos=settings.iris_proxy_saltos)
-    _registrar_tratadores(app, settings)
+    _registrar_tratadores(app)
     app.include_router(routes_health.router)
     # Fase 6: com IRIS_EXIGIR_LOGIN, documentos, notícias, busca e grafo também pedem sessão; com
     # sessão, o que muda estado pede o CSRF. A base de documentos é compartilhada (sem dono).

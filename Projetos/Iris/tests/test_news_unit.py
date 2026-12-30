@@ -285,3 +285,57 @@ def test_padroes_do_coletor_guardam_pouco_e_nao_baixam_a_materia():
     assert 300 <= s.news_excerpt_chars <= 500
     with pytest.raises(ValueError):
         Settings(_env_file=None, news_excerpt_chars=1500)
+
+
+@pytest.mark.parametrize(
+    "destino",
+    [
+        "http://127.0.0.1:8000/health",
+        "http://localhost/health",
+        "http://169.254.169.254/latest/meta-data/",  # metadados da nuvem
+        "http://10.0.0.5/",
+        "http://[::1]/",
+        "http://[::ffff:10.0.0.5]/",
+        "ftp://site.example/x",
+    ],
+)
+def test_noticia_nao_leva_o_servidor_a_endereco_interno(make_settings, monkeypatch, destino):
+    """O endereço vem de um feed, ou de um desvio do site: nunca pode apontar para dentro."""
+    from daily_intelligence import pipeline
+
+    visitados = []
+
+    def rede(pedido):
+        visitados.append(pedido.url.host)
+        return httpx.Response(302, headers={"location": destino})
+
+    def resolver(host, *_):
+        nomes = {"localhost": "127.0.0.1", "site.example": "93.184.215.14"}
+        return [(0, 0, 0, "", (nomes.get(host, host), 0))]
+
+    monkeypatch.setattr(extracao.socket, "getaddrinfo", resolver)
+    with pipeline.cliente_http(make_settings()) as http:
+        http._transport, http._mounts = httpx.MockTransport(rede), {}
+        for url in (destino, "https://site.example/materia"):
+            with pytest.raises(httpx.HTTPError):
+                http.get(url)
+    assert set(visitados) <= {"site.example"}
+
+
+def test_materia_enorme_nao_enche_a_memoria():
+    lidos = []
+
+    def corpo():
+        for _ in range(200):
+            lidos.append(1)
+            yield b"<p>x</p>" * 8192  # 64 KiB por vez, 12,8 MiB no total
+
+    def rede(pedido):
+        if pedido.url.path == "/robots.txt":
+            return httpx.Response(404)
+        return httpx.Response(200, headers={"content-type": "text/html"}, content=corpo())
+
+    extracao.esquecer_robots()
+    with httpx.Client(transport=httpx.MockTransport(rede)) as http:
+        assert extracao.baixar_trecho(http, "https://grande.example/x", limite=400) is None
+    assert len(lidos) < 100

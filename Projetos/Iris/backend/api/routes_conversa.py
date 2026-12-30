@@ -4,13 +4,12 @@
     GET  /optimizer/monitor     chamadas, cache, falhas, tokens e custo por grupo e período
     GET  /optimizer/budget      orçamento do dia (UTC) do usuário e o global
 
-O usuário vem do cabeçalho `X-Iris-Usuario` (padrão "anonimo"). **Não é autenticação, só
-separação:** reparte o orçamento diário (`OPTIMIZER_USER_DAILY_USD`) e separa o que cada um vê
-(as análises e o Monitor de cada usuário). Quem troca o cabeçalho vira outro usuário; por isso há
-também o limite por IP (`OPTIMIZER_IP_DAILY_USD`) e o global (`OPTIMIZER_DAILY_USD`). A visão
-global (todas as análises, o Monitor de todos) exige o cabeçalho `X-Iris-Admin` igual a
-`OPTIMIZER_ADMIN_TOKEN`; sem a variável, ela fica desligada. Não exponha a API sem autenticação de
-verdade e limite de requisições no proxy.
+Quem pede é a conta da sessão; sem sessão, o IP (ou 401, com `IRIS_EXIGIR_LOGIN`). O gasto tem três
+limites diários: por pessoa (`OPTIMIZER_USER_DAILY_USD`), por IP (`OPTIMIZER_IP_DAILY_USD`: várias
+contas no mesmo IP não multiplicam o limite) e global (`OPTIMIZER_DAILY_USD`). Ver tudo de todos
+exige o cabeçalho `X-Iris-Admin` igual a `OPTIMIZER_ADMIN_TOKEN`; sem a variável, não há
+administrador. O cabeçalho `X-Iris-Usuario` só vale em desenvolvimento
+(`IRIS_ACEITAR_CABECALHO_USUARIO`).
 """
 
 from __future__ import annotations

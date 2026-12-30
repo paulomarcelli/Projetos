@@ -55,7 +55,7 @@ def _abrir(segredo: str, valor: str) -> dict:
     except ValueError:
         raise ErroDoGoogle("cookie do fluxo malformado") from None
     esperada = _b64(hmac.new(segredo.encode(), corpo.encode(), hashlib.sha256).digest())
-    if not hmac.compare_digest(esperada, assinatura):
+    if not hmac.compare_digest(esperada.encode(), assinatura.encode()):
         raise ErroDoGoogle("assinatura do cookie do fluxo não confere")
     dados = json.loads(_de_b64(corpo))
     if dados.get("ate", 0) < time.time():
@@ -121,10 +121,9 @@ def concluir(
             http.close()
     if r.status_code != 200:
         raise ErroDoGoogle(f"endpoint de token respondeu {r.status_code}")
-    id_token = r.json().get("id_token", "")
     try:
-        afirmacoes = json.loads(_de_b64(id_token.split(".")[1]))
-    except (IndexError, ValueError):
+        afirmacoes = json.loads(_de_b64(r.json()["id_token"].split(".")[1]))
+    except (IndexError, KeyError, ValueError):
         raise ErroDoGoogle("ID token malformado") from None
     if afirmacoes.get("iss") not in EMISSORES:
         raise ErroDoGoogle("emissor inesperado")

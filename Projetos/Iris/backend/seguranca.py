@@ -6,7 +6,8 @@ esquerda vêm do próprio cliente e são ignorados. O esquema (`https`) vem do X
 mesma posição. Com 0 saltos, nada muda: vale o IP da conexão.
 
 `CabecalhosDeSeguranca` (B4): nosniff, frame-ancestors 'none' e X-Frame-Options DENY (sem
-clickjacking), CSP compatível com o SPA, Referrer-Policy e, em HTTPS, HSTS. O único script em
+clickjacking), CSP compatível com o SPA, Referrer-Policy, no-store nas respostas da API e, em HTTPS,
+HSTS. O único script em
 linha do `index.html` (tema antes da primeira pintura) entra na CSP pelo hash SHA-256, lido do
 próprio build. Assim, a CSP não precisa de 'unsafe-inline' para scripts.
 """
@@ -108,6 +109,10 @@ class CabecalhosDeSeguranca:
                 extras = [c for c in self.fixos if c[0] not in existentes]
                 if com_csp and self.csp[0] not in existentes:
                     extras.append(self.csp)
+                # A API responde com dados da pessoa: o navegador não guarda cópia. Os arquivos
+                # do frontend já dizem o próprio cache.
+                if b"cache-control" not in existentes:
+                    extras.append((b"cache-control", b"no-store"))
                 mensagem = dict(mensagem, headers=[*mensagem.get("headers", []), *extras])
             await send(mensagem)
 

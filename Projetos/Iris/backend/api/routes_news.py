@@ -1,8 +1,8 @@
 """Endpoints das notícias em tempo real, da busca (RAG híbrido), das perguntas e do grafo.
 
-SEGURANÇA: como os de documentos, estes endpoints NÃO têm autenticação. `POST /news/collect` e
-`POST /news/ask` geram custo no provedor de LLM (DeepSeek por padrão): não exponha a API sem
-autenticação e limite de requisições.
+Com IRIS_EXIGIR_LOGIN, todos pedem sessão. Dois geram custo no provedor de IA: `POST /news/ask`, que
+reserva no orçamento de quem pergunta, e `POST /news/collect`, só para o administrador
+(`X-Iris-Admin`), porque a extração de relações não é de nenhuma conta.
 """
 
 from __future__ import annotations
@@ -15,7 +15,7 @@ from collections.abc import AsyncIterator, Iterator
 from datetime import UTC, datetime
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query, Request
+from fastapi import APIRouter, Depends, Header, Query, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
@@ -243,6 +243,13 @@ def listar(
     return ListaDeNoticias(itens=[Noticia.de(a) for a in itens], total=total)
 
 
+def momento_utc(momento: datetime | None) -> datetime | None:
+    """Data sem fuso vale como UTC (o banco guarda com fuso, e as duas não se comparam)."""
+    if momento is not None and momento.tzinfo is None:
+        return momento.replace(tzinfo=UTC)
+    return momento
+
+
 @router.get(
     "/news/stream",
     responses=ERROS,
@@ -259,7 +266,7 @@ async def tempo_real(
     fabrica = request.app.state.session_factory
     if fabrica is None:
         raise errors.banco_nao_configurado()
-    cursor = desde or datetime.now(UTC)
+    cursor = momento_utc(desde) or datetime.now(UTC)
 
     def novas(apos: datetime) -> list[NewsArticle]:
         with fabrica() as sessao:
@@ -516,11 +523,23 @@ def _responder(sessao, settings: Settings, corpo: Pergunta, monitor) -> Resposta
     )
 
 
-@router.post("/news/collect", responses=ERROS, summary="Faz uma rodada de coleta agora")
-def coletar_agora(request: Request, settings: SettingsDep) -> dict:
+@router.post(
+    "/news/collect",
+    responses=ERROS | {403: ERROS[422]},
+    summary="Faz uma rodada de coleta agora (só administrador)",
+)
+def coletar_agora(
+    request: Request,
+    settings: SettingsDep,
+    x_iris_admin: Annotated[str | None, Header(max_length=200)] = None,
+) -> dict:
+    from backend.api.routes_conversa import admin_dep
+
     fabrica = request.app.state.session_factory
     if fabrica is None:
         raise errors.banco_nao_configurado()
+    if not admin_dep(request, x_iris_admin):
+        raise ErroDocumento(403, "forbidden", "Só um administrador manda coletar notícias.")
     coletor = Coletor(
         settings,
         fabrica,

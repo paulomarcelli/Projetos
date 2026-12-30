@@ -59,7 +59,10 @@ def _simples(texto: str) -> str:
 class Fontes:
     def __init__(self, http: httpx.Client | None = None, *, dormir=time.sleep) -> None:
         self.http = http or httpx.Client(
-            timeout=15.0, follow_redirects=True, headers={"User-Agent": extracao.AGENTE}
+            timeout=15.0,
+            follow_redirects=True,
+            headers={"User-Agent": extracao.AGENTE},
+            event_hooks={"request": [extracao.recusar_endereco_interno]},
         )
         self._dormir = dormir
         self._trava = threading.Lock()

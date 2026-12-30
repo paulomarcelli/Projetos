@@ -103,10 +103,9 @@ cada afirmação com [n] → citações inexistentes removidas.
 | `rag/segmentacao.py` | `RecursiveCharacterTextSplitter` (800/120) com a posição de cada trecho conferida. |
 | `rag/base.py` | Base única (desde 04/12): a matéria vira fonte; trechos, tokens BM25 e vetores locais (e5-base, 768) incrementais. Ver `BACKEND.md`, "Inteligência". |
 | `rag/busca.py` | BM25 + cosseno (pgvector) fundidos por RRF (k = 60), rerank local e recuperação adaptativa; nas rotas `/news/*`, só notícias. |
-| `rag/recuperador.py` | `BaseRetriever` da LangChain: o RAG da Iris em qualquer cadeia ou agente. |
 | `rag/resposta.py` | Cadeia LCEL com fontes numeradas; sem contexto, não chama o modelo. |
-| `graphrag/esquema.py` | 8 tipos de entidade e 12 de relação (Pydantic). |
-| `graphrag/extracao.py` | `with_structured_output` + validação (entidade existe, evidência literal, sem laço). |
+| `graphrag/predicados.py` | Os tipos de relação, com simetria e polaridade numa tabela. |
+| `graphrag/extracao_temporal.py` | Extração de entidades e relações com data, pelo `ClienteLLM`, conferida depois do modelo (entidade existe, evidência literal, datas). |
 | `graphrag/normalizacao.py` | Resolução conservadora de nomes (acentos, caixa, apelidos como EUA/USA). |
 | `graphrag/comunidades.py` | Louvain com peso = nº de trechos; resumo só quando a comunidade muda. |
 | `graphrag/consulta.py` | Busca local (vizinhança com evidência) e global (resumos das comunidades). |
@@ -119,7 +118,7 @@ cada afirmação com [n] → citações inexistentes removidas.
 | GET | `/news/stream` | **Tempo real** (Server-Sent Events): `event: noticia` a cada matéria nova. |
 | GET | `/news/search?q=` | Busca híbrida (ou só lexical, sem chave). Resultado por trecho, com a origem de cada um. |
 | POST | `/news/ask` | Pergunta com resposta citada, fontes, relações e entidades usadas. Exige chave. |
-| POST | `/news/collect` | Uma rodada de coleta agora. |
+| POST | `/news/collect` | Uma rodada de coleta agora. Só o administrador (`X-Iris-Admin`): pode chamar a extração com IA. |
 | POST | `/news/context` | **Sob demanda:** as poucas notícias recentes do tema de uma análise. |
 | GET | `/news/stats` | Linhas e espaço em disco de cada tabela, trechos com vetor e os limites em vigor. |
 | GET | `/graph/entities`, `/graph/entities/{id}`, `/graph/communities` | O grafo, sempre com a evidência e a matéria de cada relação. |
@@ -148,9 +147,8 @@ uv run uvicorn backend.main:create_app --factory     # API
    possível porque nada fora de `graphrag/` conhece as tabelas.
 5. **`langchain-experimental` não foi usado:** está sendo descontinuado. A extração usa
    `with_structured_output` da `langchain-core`, que é o que o `LLMGraphTransformer` faz por dentro.
-6. **`langchain-postgres`** entrou pela dependência `pgvector` (tipo `Vector` do SQLAlchemy). Não usamos o
-   `PGVector` dele porque ele cria tabelas próprias, fora das migrações e sem a rastreabilidade
-   trecho → matéria.
+6. **O `PGVector` da LangChain não foi usado:** ele cria tabelas próprias, fora das migrações e sem a
+   rastreabilidade trecho → matéria. O tipo `Vector` vem do pacote `pgvector`.
 
 ## Crescimento controlado (contra o inchaço)
 
@@ -188,21 +186,14 @@ seis tabelas (sem vetores, porque não há chave aqui).
 
 ## Pendências
 
-- **Quando o motor de análise for ligado (combinado com o Paulo, 04/12):**
-  1. **Registro das notícias usadas:** guardar, ligadas a cada análise, as notícias que ela recebeu
-     (título, veículo, link, data, trecho, aderência). Sem embeddings: poucas linhas por análise. Permite
-     reabrir a análise e ver em que notícias ela se baseou, mesmo que o link saia do ar.
-  2. **Medidor de custo:** gravar o `usage_metadata` de cada chamada (tokens de entrada, de saída e
-     em cache, por etapa) e o custo calculado com a tabela de preços do `.env`; mostrar o custo real
-     de cada análise. Estimativa antes da medição: ~US$ 0,01 (GPT-5 nano) a ~US$ 0,04 (GPT-5 mini)
-     por análise completa com 5 perguntas na conversa.
-  3. Montar o pedido com a parte fixa no início (método, documentos, notícias) para aproveitar o
-     cache de prompt.
+- Feito desde então: cada análise guarda as notícias que recebeu (`noticias_recentes`), o Monitor registra os
+  tokens e o custo de cada chamada, e a parte fixa do pedido vem primeiro, para aproveitar o cache do provedor.
 - Filtro de relevância: medir os casos limítrofes com o uso real; se ficarem caros, um classificador
   leve (embeddings + regressão logística) treinado com as matérias que a pessoa abre ou descarta.
 - Testar com chave real e medir custo por rodada; avaliar a extração com um conjunto anotado.
 - Restos de layout no trecho: o "Published" da BBC já sai; outros veículos podem ter os seus.
-- Autenticação e limite de requisições antes de expor `/news/ask` e `/news/collect` (geram custo).
+- Limite de pedidos por pessoa em `/news/context` e de conexões abertas em `/news/stream`. O `/news/ask` já pede
+  sessão (`IRIS_EXIGIR_LOGIN`) e reserva no orçamento diário.
 
 ## (Removida) Central de notícias no site
 

@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 import uuid
 from collections.abc import Sequence
+from datetime import UTC, datetime, timedelta
 from typing import BinaryIO
 
 from sqlalchemy import func, select
@@ -20,6 +21,9 @@ from ingestion.validation import validar_upload
 from shared.config import Settings
 
 logger = logging.getLogger(__name__)
+# Depois disto, "processando" quer dizer que o processo morreu no meio (reinício do servidor): o
+# documento já pode ser apagado, e com ele a conta de quem enviou.
+PRAZO_DO_PROCESSAMENTO = timedelta(hours=1)
 
 
 def buscar_por_sha(sessao: Session, sha256: str) -> Document | None:
@@ -234,7 +238,8 @@ def remover(
     if not pode_alterar(documento, quem, admin):
         sessao.rollback()
         raise errors.sem_permissao()
-    if documento.status == DocumentStatus.PROCESSING.value:
+    parado = documento.updated_at <= datetime.now(UTC) - PRAZO_DO_PROCESSAMENTO
+    if documento.status == DocumentStatus.PROCESSING.value and not parado:
         sessao.rollback()
         raise errors.em_processamento()
 

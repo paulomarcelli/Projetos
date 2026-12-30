@@ -18,10 +18,8 @@ contradiz uma antiga vira **mudança registrada**, nunca sobrescrita. Detalhes e
 | `ritmo.py` | A conta dos pares que aceleraram: dias com notícia, ritmo da base inteira e correção para o acaso. |
 | `extrair.py` | `python -m graphrag.extrair` (`--estimar`, `--amostra N`, `--limite N`, `--teto-usd`, `--eventos`). |
 | `normalizacao.py` | Resolução de nomes (acentos, caixa, apelidos como EUA/USA). |
-| `armazenamento.py` | Retrato da fonte; gravação do extrator antigo (Fase 2 das notícias). |
 | `comunidades.py` | Louvain e resumo por comunidade (busca global). |
 | `consulta.py` | Contexto do grafo para o `/news/ask` (só relações de notícias, pelo retrato). |
-| `esquema.py`, `extracao.py` | Extrator antigo pela LangChain, sem tempo. Fora do caminho de produção desde a Fase 3; ficou pelos testes e por compatibilidade. |
 
 Rodar a extração (gasta crédito; estima antes):
 

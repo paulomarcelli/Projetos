@@ -2,29 +2,23 @@
 e relações entre países para o mapa. Só leitura, sem LLM (sem custo de API).
 
 Datas sem fuso são lidas como UTC (como no /search). Período invertido → 422 `invalid_period`.
-SEGURANÇA: como os outros endpoints, sem autenticação; não exponha a API sem limite de requisições.
+Com `IRIS_EXIGIR_LOGIN`, pede sessão. Não há limite de requisições.
 """
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import datetime
 from typing import Annotated
 
 from fastapi import APIRouter, Path, Query
 
-from backend.api.routes_news import ERROS, SessaoDep
+from backend.api.routes_news import ERROS, SessaoDep, momento_utc
 from database.models import GraphEntity
 from graphrag import temporal
 from ingestion.errors import ErroDocumento
 from shared.esquemas import RelacaoEntrePaises
 
 router = APIRouter(tags=["grafo temporal"])
-
-
-def utc(momento: datetime | None) -> datetime | None:
-    if momento is not None and momento.tzinfo is None:
-        return momento.replace(tzinfo=UTC)
-    return momento
 
 
 Momento = datetime | None
@@ -34,7 +28,7 @@ IdNaConsulta = Annotated[int, Query(ge=1, le=2**63 - 1)]
 
 
 def periodo(desde: Momento, ate: Momento) -> tuple[Momento, Momento]:
-    desde, ate = utc(desde), utc(ate)
+    desde, ate = momento_utc(desde), momento_utc(ate)
     if desde and ate and desde > ate:
         raise ErroDocumento(
             422, "invalid_period", "O início do período ('desde') é depois do fim ('ate')."

@@ -59,6 +59,7 @@ def cliente_http(settings: Settings) -> httpx.Client:
         timeout=settings.news_http_timeout_seconds,
         follow_redirects=True,
         headers={"User-Agent": AGENTE},
+        event_hooks={"request": [extracao.recusar_endereco_interno]},
     )
 
 

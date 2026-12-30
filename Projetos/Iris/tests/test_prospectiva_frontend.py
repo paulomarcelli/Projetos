@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import json
+from datetime import datetime
 
 import analise_v4
 import pytest
@@ -11,7 +12,7 @@ from test_prospectiva_motor import CENARIOS, ESTRUTURA, motor, sdk_em_sequencia
 from test_prospectiva_validacao import dossie
 
 from prospective_engine.dossie import Dossie
-from prospective_engine.esquema import textos_com_probabilidade
+from prospective_engine.esquema import AnaliseProspectiva, textos_com_probabilidade
 from prospective_engine.frontend import CAMPOS_OBRIGATORIOS, para_resultado
 
 TIPOS_EPISTEMICOS = {
@@ -145,15 +146,51 @@ def test_evidencia_insuficiente_vira_resultado_sem_cenarios(make_settings):
     assert r["limitacoes"] and r["evidencias"] == [] and r["fontes"] == []
 
 
+def _com(analise, **mudancas):
+    delimitacao = analise.delimitacao.model_copy(update=mudancas)
+    return para_resultado(analise.model_copy(update={"delimitacao": delimitacao}))
+
+
 @pytest.mark.parametrize(
-    ("regioes", "esperado"),
-    [([], "Não delimitado"), (["africa", "mena"], "África Subsaariana; Oriente Médio")],
+    ("mudancas", "esperado"),
+    [
+        ({"regiao": [], "atores": []}, ""),  # quem diz "não delimitado" é a tela
+        ({"regiao": [], "atores": ["Brasil"]}, "atores: Brasil"),
+        (
+            {"regiao": ["africa", "mena"], "atores": []},
+            "África Subsaariana; Oriente Médio e Norte da África",
+        ),
+        ({"regiao": ["europa"], "atores": ["Alemanha"]}, "Europa · atores: Alemanha"),
+        (  # o texto da pessoa vale mais que o nome da região
+            {"regiao": ["europa"], "recorte": "Leste Europeu", "atores": []},
+            "Leste Europeu",
+        ),
+        (
+            {"regiao": [], "recorte": "Amazônia", "atores": ["Brasil"]},
+            "Amazônia · atores: Brasil",
+        ),
+    ],
 )
-def test_escopo_vem_das_regioes(analise, regioes, esperado):
-    a = analise.model_copy(
-        update={"delimitacao": analise.delimitacao.model_copy(update={"regiao": regioes})}
-    )
-    assert para_resultado(a)["escopo"].startswith(esperado)
+def test_escopo_so_diz_o_que_foi_delimitado(analise, mudancas, esperado):
+    assert _com(analise, **mudancas)["escopo"] == esperado
+
+
+def test_o_objetivo_chega_a_tela(analise, resultado):
+    assert "objetivo" not in resultado  # sem resposta, o campo não vai
+    assert _com(analise, objetivo="Preparar uma nota.")["objetivo"] == "Preparar uma nota."
+
+
+def test_analise_gravada_antes_destes_campos_continua_abrindo(analise):
+    antiga = analise.model_dump(mode="json")
+    for campo in ("recorte", "objetivo"):
+        del antiga["delimitacao"][campo]
+    assert para_resultado(AnaliseProspectiva.model_validate(antiga))["id"] == str(analise.id)
+
+
+def test_o_instante_da_analise_vai_inteiro(analise, resultado):
+    """Só a data em UTC mostrava um dia na tela e outro no policy brief, perto da meia-noite."""
+    assert datetime.fromisoformat(resultado["atualizadoEm"]) == analise.gerada_em
+    assert resultado["revisoes"][0]["data"] == analise.gerada_em.date().isoformat()
 
 
 def test_regioes_do_front_sao_as_mesmas_do_backend():

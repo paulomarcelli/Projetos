@@ -10,7 +10,7 @@
  "dimensoes": [],
  "profundidade": "Padrão",
  "origem": "Gerada pelo motor prospectivo da Iris (prospectiva-4; modelos: estrutura: modelo-de-teste, cenarios: modelo-de-teste) a partir da base de documentos e notícias. As citações foram conferidas no texto da fonte.",
- "atualizadoEm": "2026-12-06",
+ "atualizadoEm": "2026-12-06T12:00:00+00:00",
  "versao": 1,
  "avisoDeContexto": {
   "tipo": "limitacao",

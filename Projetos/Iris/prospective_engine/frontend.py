@@ -662,9 +662,8 @@ class _Conversor:
 
     def resultado(self) -> dict:
         a, d = self.a, self.a.delimitacao
-        regioes = "; ".join(REGIOES[r] for r in d.regiao) or "Não delimitado"
-        escopo = f"{regioes} · atores: {', '.join(d.atores)}" if d.atores else regioes
-        data = a.gerada_em.date().isoformat()
+        regiao = d.recorte or "; ".join(REGIOES[r] for r in d.regiao)
+        atores = f"atores: {', '.join(d.atores)}" if d.atores else ""
         modelos = ", ".join(f"{etapa}: {m}" for etapa, m in a.modelos.items()) or "nenhum"
 
         # A ordem importa: as evidências são registradas ao converter as afirmações.
@@ -673,7 +672,8 @@ class _Conversor:
             "pergunta": d.pergunta,
             "natureza": "Exploratória",
             "horizonte": {"inicio": d.horizonte.inicio, "fim": d.horizonte.fim},
-            "escopo": escopo,
+            "escopo": " · ".join(x for x in (regiao, atores) if x),
+            **({"objetivo": d.objetivo} if d.objetivo else {}),
             "dimensoes": [],
             "profundidade": "Padrão",
             "origem": (
@@ -681,7 +681,7 @@ class _Conversor:
                 "a partir da base de documentos e notícias. As citações foram conferidas no texto "
                 "da fonte."
             ),
-            "atualizadoEm": data,
+            "atualizadoEm": a.gerada_em.isoformat(),
             "versao": 1,
             "avisoDeContexto": {
                 "tipo": "limitacao",
@@ -770,7 +770,12 @@ class _Conversor:
             **({"leituraRival": self.leitura_rival(a.leitura_rival)} if a.leitura_rival else {}),
             "limitacoes": [{"tipo": "limitacao", "texto": t} for t in a.limitacoes],
             "descartes": self.descartes(),
-            "revisoes": [{"data": data, "texto": f"Gerada pelo motor ({a.versao_do_motor})."}],
+            "revisoes": [
+                {
+                    "data": a.gerada_em.date().isoformat(),
+                    "texto": f"Gerada pelo motor ({a.versao_do_motor}).",
+                }
+            ],
         }
         if (diagnostico := self.diagnostico()) is not None:
             saida["diagnostico"] = diagnostico

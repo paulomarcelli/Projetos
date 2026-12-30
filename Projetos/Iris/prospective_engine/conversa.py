@@ -62,6 +62,12 @@ APELIDOS_DE_REGIAO = {
     "asia pacifico": "asia-pacifico",
     "oceania": "asia-pacifico",
     "leste asiatico": "asia-pacifico",
+    "asia oriental": "asia-pacifico",
+    "sudeste asiatico": "asia-pacifico",
+    "leste europeu": "europa",
+    "balcas": "europa",
+    "golfo persico": "mena",
+    "sahel": "africa",
 }
 
 Texto = Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)]
@@ -144,7 +150,8 @@ def delimitacao_da_pergunta(
     pergunta: str, contexto: ContextoDaPergunta, hoje: datetime | None = None
 ) -> Delimitacao:
     """A delimitação de uma investigação nova: o horizonte vai do ano que vem até o ano atual mais
-    o horizonte escolhido (ou o intervalo da Nova investigação); atores e recorte, se vieram."""
+    o horizonte escolhido (ou o intervalo da Nova investigação); atores, região e objetivo, se
+    vieram."""
     ano = (hoje or datetime.now(UTC)).year
     d = contexto.delimitacao or DelimitacaoDaConversa()
     if d.ano is not None:
@@ -158,6 +165,8 @@ def delimitacao_da_pergunta(
         horizonte={"inicio": inicio, "fim": fim},
         regiao=regioes_do_recorte(d.recorte),
         atores=list(d.atores),
+        recorte=(d.recorte or "")[:200].strip() or None,
+        objetivo=d.objetivo or None,
     )
 
 

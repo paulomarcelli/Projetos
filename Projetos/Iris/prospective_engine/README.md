@@ -1,6 +1,6 @@
 # `prospective_engine/` · Motor de inteligência prospectiva
 
-Da pergunta e da delimitação (horizonte, região, atores) a uma análise prospectiva: conjuntura e
+Da pergunta e da delimitação (horizonte, região, atores, objetivo) a uma análise prospectiva: conjuntura e
 acontecimentos com data, atores e o lado de cada um, forças e como mexem umas nas outras,
 incertezas críticas, opções postas à prova, um curinga e três cenários de papel fixo:
 - **A**, continuidade (cor `cenario-a`);
@@ -25,6 +25,17 @@ Delimitacao → dossie.montar (sem LLM) → etapa "estrutura" → etapa "cenario
 O modelo de linguagem **descreve**; as contas são da Iris. O que se calcula (papel das forças,
 tensões, veredito das opções) não é pedido ao modelo nem gravado: sai na hora da conversão, e as
 análises guardadas melhoram quando a conta melhora.
+
+### Delimitação (`Delimitacao`, em `esquema.py`)
+
+- `regiao` são os ids que deu para reconhecer; `recorte` é a região como a pessoa escreveu. "Amazônia"
+  não é nenhuma das oito regiões, e mesmo assim vai para o prompt e para o `escopo` da tela. Sem região
+  nem atores, `escopo` sai vazio, e a tela decide o que mostrar.
+- `objetivo` diz para que a pessoa quer a análise. Entra no prompt numa linha própria, como dado:
+  orienta a ênfase e as opções, e não muda as regras das fontes. Sem objetivo, a linha não aparece.
+- Tudo o que a pessoa escreve entra no prompt numa linha só, sem marcas nem caracteres invisíveis
+  (`prompts._linha`).
+- `recorte` e `objetivo` são opcionais: as análises gravadas antes deles continuam abrindo.
 
 ### Dossiê (`dossie.py`)
 

@@ -326,7 +326,7 @@ Avaliação, casos e limitações: `agentes/relatorios/karol/2026-12-05-grafo-te
 
 ## Motor prospectivo (Fase 4, 06/12/2026)
 
-Da pergunta e da delimitação (horizonte, região, atores) a uma análise com conjuntura, atores,
+Da pergunta e da delimitação (horizonte, região, atores, objetivo) a uma análise com conjuntura, atores,
 forças, incertezas, opções postas à prova e os cenários A continuidade, B transformação e C ruptura.
 Toda afirmação diz
 o tipo (fato, inferência ou hipótese) e cita trechos literais conferidos no código. A
@@ -335,7 +335,7 @@ plausibilidade sai só em palavras. Como funciona, mapeamento para o frontend e 
 
 | Rota | O que faz |
 |---|---|
-| `POST /prospective/analyses` | Corpo = `Delimitacao` (`pergunta` 10–500, `horizonte` {inicio, fim}, `regiao` [ids], `atores` [até 12]). Registra e gera em segundo plano → **202** com o envelope em `gerando`. 422 pedido inválido (inclusive pergunta com probabilidade em número); 429 `too_many_analyses` (mais que `PROSPECTIVE_MAX_SIMULTANEOUS` gerando); 503 `llm_not_configured`. **Gasta crédito.** |
+| `POST /prospective/analyses` | Corpo = `Delimitacao` (`pergunta` 10–500, `horizonte` {inicio, fim}, `regiao` [ids], `atores` [até 12] e, opcionais, `recorte` (a região como a pessoa escreveu, até 200) e `objetivo` (até 500)). Registra e gera em segundo plano → **202** com o envelope em `gerando`. 422 pedido inválido (inclusive pergunta com probabilidade em número); 429 `too_many_analyses` (mais que `PROSPECTIVE_MAX_SIMULTANEOUS` gerando); 503 `llm_not_configured`. **Gasta crédito.** |
 | `GET /prospective/analyses/{id}` | O envelope. `?formato=prospectiva` (padrão: `AnaliseProspectiva`) ou `frontend` (`ResultadoDeInvestigacao`). 404 `analysis_not_found`; 422 id ou formato inválido. |
 | `GET /prospective/analyses` | As mais recentes primeiro (`limite` 1–100, `deslocamento`), sem o resultado; traz `horizonte_fim`. |
 | `DELETE /prospective/analyses/{id}` | Apaga a análise da própria conta, sem volta → **204**. 401 `login_required` sem conta; 404 se não existe ou é de outra pessoa; 409 `analysis_in_progress` enquanto gera. |

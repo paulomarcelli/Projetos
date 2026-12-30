@@ -60,7 +60,7 @@ ESTADOS = ("gerando", "pronta", "evidencia_insuficiente", "falhou")
 
 
 class Delimitacao(_Modelo):
-    """O recorte pedido: a pergunta, o horizonte (anos), a região e os atores."""
+    """O que a pessoa pediu: a pergunta, o horizonte (anos), a região, os atores e o objetivo."""
 
     pergunta: Annotated[TextoProspectivo, StringConstraints(min_length=10, max_length=500)]
     horizonte: Horizonte
@@ -68,6 +68,10 @@ class Delimitacao(_Modelo):
     atores: list[Annotated[TextoProspectivo, StringConstraints(max_length=200)]] = Field(
         default_factory=list, max_length=12
     )
+    # A região como a pessoa escreveu ("Amazônia"); `regiao` são os ids que deu para reconhecer.
+    recorte: Annotated[TextoProspectivo, StringConstraints(max_length=200)] | None = None
+    # Para que ela quer a análise: orienta a ênfase e as opções, nunca as regras das fontes.
+    objetivo: Annotated[TextoProspectivo, StringConstraints(max_length=500)] | None = None
 
     @model_validator(mode="after")
     def _regioes_conhecidas(self) -> Delimitacao:

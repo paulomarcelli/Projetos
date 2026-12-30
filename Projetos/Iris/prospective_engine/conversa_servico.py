@@ -22,6 +22,8 @@ from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from datetime import datetime
 
+from pydantic import ValidationError
+
 from database.models import ProspectiveAnalysis
 from optimizer.cache_semantico import CacheSemantico
 from optimizer.orcamento import Orcamento
@@ -48,6 +50,9 @@ MENSAGENS = {
     "ocupado": "Já há análises sendo geradas. Espere uma terminar e tente de novo.",
     "complemento_invalido": "O modelo não devolveu uma resposta válida. Tente reformular.",
     "erro_interno": "Erro interno ao processar a pergunta.",
+    "curta": "A pergunta precisa ter pelo menos 10 caracteres.",
+    "com_numero": "A Iris não trabalha com probabilidade em número. Reescreva sem a porcentagem.",
+    "pedido_invalido": "Confira a pergunta, o horizonte, a região e os atores, e tente de novo.",
     "sem_evidencia": "A base não tem evidência sobre esta pergunta; a Iris não monta cenários.",
 }
 _FIM = object()
@@ -103,7 +108,13 @@ def _liberar(s: Servicos, reserva: uuid.UUID) -> None:
 
 def _investigacao(pedido: PedidoDeConversa, s: Servicos, hoje: datetime | None) -> Iterator[dict]:
     yield _etapa("pergunta")
-    delimitacao = delimitacao_da_pergunta(pedido.pergunta, pedido.contexto, hoje)
+    try:
+        delimitacao = delimitacao_da_pergunta(pedido.pergunta, pedido.contexto, hoje)
+    except ValidationError as erro:
+        curta = any(e["type"].endswith("too_short") for e in erro.errors())
+        numero = any("probabilidade" in e["msg"] for e in erro.errors())
+        yield _erro(MENSAGENS["curta" if curta else "com_numero" if numero else "pedido_invalido"])
+        return
     maximo = s.settings.prospective_max_simultaneous
     try:
         reserva, ident = s.orcamento.reservar_e(

@@ -240,6 +240,15 @@ aqui.
   texto em en: BM25 sozinho dá recall@4 0,13; híbrida + rerank, 0,83. Próximo passo: título na frente do trecho.
 - **07/12/2026 · Relações dentro da chamada de cenários não encareceram.** v4-pro: US$ 0,032 em 150 s (antes, sem
   relações, US$ 0,036); flash: US$ 0,008 em 55 s. O custo é o raciocínio (8 mil de 15 mil tokens de saída no pro).
+- **30/12/2026 · Tirar uma dependência pode levar outra junto.** Ao sair o `langchain-postgres`, saiu o `pgvector`, e o
+  ambiente de sempre escondeu. Montar um ambiente do zero pelo `uv.lock` e rodar a suíte nele.
+- **30/12/2026 · Teste de custo fixa a hora.** O preço da DeepSeek cai pela metade fora do pico; o teste passa de manhã
+  e falha à tarde. Trocar `optimizer.precos.em_horario_de_pico` no teste.
+- **30/12/2026 · Junção sem conflito não prova nada.** Rodar a suíte inteira sobre o resultado.
+- **30/12/2026 · Afrouxar um filtro só com a fotografia na mão.** Nas notícias, uma regra mais aberta trouxe Cuba para
+  uma pergunta sobre a soja. Comparar o antes e o depois nas mesmas perguntas, sem rede, antes de ficar com a mudança.
+- **30/12/2026 · FastAPI e `.env`.** O 422 padrão devolve o valor recebido, inclusive a senha. Variável em branco no
+  `.env` chega como texto vazio, não como ausente.
 
 ## Registro de tarefas
 
@@ -284,3 +293,4 @@ Uma linha por tarefa. Resultado: **perfeito** (sem retrabalho), **com ajustes** 
 - 07/12/2026 · Fase 6: o render.yaml da RAIZ é da Luna; o da Iris fica em Projetos/Iris/render.yaml (Blueprint path). Testes usam make_settings com iris_frontend_dist inexistente (senão o fallback do SPA muda 404 em 200). Frontend da Iris precisa de `npm ci` no worktree (node_modules não vem).
 - 07/12/2026 · rev6 da Fase 6 (c89d492): S1 derrubar sessões ao ligar o Google; S2 IP pelo último salto do XFF (IRIS_PROXY_SALTOS; nunca FORWARDED_ALLOW_IPS=*, que no uvicorn 0.54 pega o PRIMEIRO item, o do cliente); S3 gravar a tentativa antes do Argon2 com pg_advisory_xact_lock; M2 limite por e-mail+IP. Lição: limite de tentativa = contar e gravar na mesma transação travada, nunca contar antes e gravar depois.
 - 07/12/2026 · Fase 7 (iris/acervo, commits 8dd14d8..ab4154f, sem push): acervo pelo upload e CLI (formatos, origem/licença, quarentena, dono, A1), grafo --so-com-atores (US$ 0,646 → 0,072 estimado), notícias recentes na análise, relações Hoje/A/B/C, avaliação da busca (tests/fixtures/avaliacao_acervo.json, scripts/avaliar_acervo.py), jurídico M1/M2/M3 e baixos. 905 testes no back, 290 no front. Gasto real de LLM ~US$ 0,08.
+| 30/12/2026 | Iris: assunto das notícias, busca de documentos, região e objetivo na análise, segurança da API, código morto e documentação do servidor | a avaliar | 6 partes | sem crédito pago | Nada foi testado com modelo de verdade; o prazo da GDELT (10 s) precisa ser revisto no servidor |

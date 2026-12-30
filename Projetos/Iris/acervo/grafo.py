@@ -31,19 +31,11 @@ _ORGANIZACOES = sorted(
     key=len,
     reverse=True,
 )
-# Siglas que também são palavras comuns ("un", "eu", "who"): só contam em caixa alta.
-_SIGLAS_SO_EM_CAIXA_ALTA = {"un", "eu", "ue", "us", "who"}
 
 
 def atores_do_trecho(texto: str) -> set[str]:
-    atores: set[str] = set(detectar_paises(texto))
-    for nome in _ORGANIZACOES:
-        if nome in _SIGLAS_SO_EM_CAIXA_ALTA:
-            if f" {nome.upper()} " in f" {texto} ".replace(",", " ").replace(".", " "):
-                atores.add(APELIDOS.get(nome, nome))
-        elif nomeia(nome, texto):
-            atores.add(APELIDOS.get(nome, nome))
-    return atores
+    organizacoes = {APELIDOS.get(nome, nome) for nome in _ORGANIZACOES if nomeia(nome, texto)}
+    return set(detectar_paises(texto)) | organizacoes
 
 
 def vale_extrair(texto: str) -> bool:

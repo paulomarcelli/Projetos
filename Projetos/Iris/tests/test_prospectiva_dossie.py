@@ -92,6 +92,18 @@ def test_fontes_do_dossie_sem_repetir():
         ("Mercosul", "69ª Cúpula do Mercosul", True),
         ("Taiwan", "China e Coreia do Norte prometem laços", False),
         ("Índia", "A independência do Judiciário", False),  # palavra inteira, sem acento
+        # o nome de um que é palavra comum em outra língua, ou sem o acento
+        ("Irã", "O governo irá anunciar a decisão", False),
+        ("Irã", "Teerã disse que o governo iraniano responderá", True),
+        ("Estados Unidos", "Let us consider the options", False),
+        ("Estados Unidos", "The US said on Monday", True),
+        ("União Europeia", "Eu acho que a proposta passa", False),
+        ("União Europeia", "The EU said on Monday", True),
+        ("ONU", "un acuerdo entre los dos gobiernos", False),
+        ("ONU", "the UN said on Monday", True),
+        ("Organização Mundial da Saúde", "the minister who resigned", False),
+        ("Organização Mundial da Saúde", "the WHO said on Monday", True),
+        ("Maurício", "Maurício é o ministro da Fazenda", True),  # o ator é o que a pessoa escreveu
     ],
 )
 def test_cobre_reconhece_ator_por_nome_apelido_ou_pais(ator, texto, esperado):

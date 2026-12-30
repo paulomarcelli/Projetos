@@ -39,6 +39,7 @@ from graphrag.consulta import entidades_na_pergunta
 from graphrag.normalizacao import normalizar
 from graphrag.predicados import PREDICADOS
 from shared.esquemas import RelacaoEntrePaises
+from shared.geografia import paises
 
 PRESENTES = {"fato", "anuncio"}
 LIMITE_DO_MAPA = 5000
@@ -153,7 +154,8 @@ def _no_periodo(desde: datetime | None, ate: datetime | None):
 
 
 def _entidade(e: GraphEntity) -> EntidadeDoGrafo:
-    return EntidadeDoGrafo(id=e.id, nome=e.name, tipo=e.kind, iso3=e.iso3)
+    pais = paises().get(e.iso3 or "") if e.kind == "pais" else None
+    return EntidadeDoGrafo(id=e.id, nome=pais.nome_pt if pais else e.name, tipo=e.kind, iso3=e.iso3)
 
 
 def _afirmacao(r: GraphRelation, o: GraphEntity, d: GraphEntity) -> AfirmacaoComFonte:

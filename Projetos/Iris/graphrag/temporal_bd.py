@@ -148,6 +148,20 @@ def estimar(
 
 
 def _entidade(sessao: Session, e: EntidadeExtraida) -> int:
+    if e.iso3:  # o país já gravado, mesmo que com outro nome
+        ident = sessao.scalar(
+            update(GraphEntity)
+            .where(
+                GraphEntity.id
+                == select(func.min(GraphEntity.id))
+                .where(GraphEntity.kind == "pais", GraphEntity.iso3 == e.iso3)
+                .scalar_subquery()
+            )
+            .values(last_seen_at=func.now())
+            .returning(GraphEntity.id)
+        )
+        if ident is not None:
+            return ident
     ident = sessao.execute(
         insert(GraphEntity)
         .values(

@@ -173,15 +173,17 @@ def _data(valor) -> tuple[date | None, str | None, bool]:
     return valor_data, ("dia" if m[3] else "mes" if m[2] else "ano"), False
 
 
+def _e_o_nome(nome: str, iso3: str) -> bool:
+    pais = paises()[iso3]
+    nomes = (pais.nome_pt, pais.nome_en, pais.nome_es, *pais.nomes)
+    return normalizar(nome) in {normalizar(n) for n in nomes}
+
+
 def _nome_de_pais(nome: str) -> str | None:
     """ISO3 quando o nome INTEIRO é o nome de um país ou território ("Groenlândia"), não quando só
     o contém ("colonos israelenses", "Forças Armadas do Sudão")."""
     achados = detectar_paises(nome)
-    if len(achados) != 1:
-        return None
-    pais = paises()[achados[0]]
-    nomes = {normalizar(n) for n in (pais.nome_pt, pais.nome_en, pais.nome_es, *pais.nomes)}
-    return achados[0] if normalizar(nome) in nomes else None
+    return achados[0] if len(achados) == 1 and _e_o_nome(nome, achados[0]) else None
 
 
 def _entidade(item: dict, paises_do_trecho: list[str]) -> EntidadeExtraida | None:
@@ -200,9 +202,12 @@ def _entidade(item: dict, paises_do_trecho: list[str]) -> EntidadeExtraida | Non
     if len(detectados) == 1:
         iso3 = detectados[0]
     elif iso3_valido(sugerido) and (
-        sugerido in detectados or (not detectados and sugerido in paises_do_trecho)
+        sugerido in detectados
+        or (not detectados and (sugerido in paises_do_trecho or _e_o_nome(nome, sugerido)))
     ):
-        iso3 = sugerido  # desempate, ou metonímia ("Washington") com o país citado no trecho
+        # desempate, metonímia ("Washington") com o país citado no trecho, ou nome que é também
+        # outra palavra ("Granada")
+        iso3 = sugerido
     else:
         return EntidadeExtraida(nome=nome, tipo="pais", iso3=None, chave=normalizar(nome))
     canonico = paises()[iso3].nome_pt

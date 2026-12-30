@@ -357,6 +357,21 @@ def test_territorio_com_iso_vindo_como_grupo_vira_pais():
     assert (groen.tipo, groen.iso3) == ("pais", "GRL")
 
 
+def test_pais_de_nome_ambiguo_vale_quando_o_modelo_diz_o_codigo():
+    """ "Granada" sozinha não é detectada (é também a cidade e a arma); dita como país, com o código
+    dela, é o país. Um código que não bate com o nome continua recusado."""
+    trecho = "Os Estados Unidos invadiram Granada em 1983, e a reunião terminou."
+    ents = [
+        {"nome": "Estados Unidos", "tipo": "pais"},
+        {"nome": "Granada", "tipo": "pais", "iso3": "GRD"},
+        {"nome": "reunião", "tipo": "pais", "iso3": "CUB"},
+    ]
+    frase = "Os Estados Unidos invadiram Granada em 1983"
+    r = interpretar(_uma("Estados Unidos", "Granada", frase, ents, predicado="invade"), trecho)
+    isos = {e.nome: e.iso3 for e in r.entidades}
+    assert isos["Granada"] == "GRD" and isos["reunião"] is None
+
+
 def test_prompt_diz_as_regras_de_ator_da_revisao():
     from graphrag.extracao_temporal import SISTEMA, VERSAO_DO_EXTRATOR
 

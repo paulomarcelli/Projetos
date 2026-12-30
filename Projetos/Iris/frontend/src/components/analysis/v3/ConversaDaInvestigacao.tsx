@@ -574,7 +574,7 @@ export function ConversaDaInvestigacao({
         ) : primeiro.resposta.tipo === "erro" ? (
           <MensagemIris>
             <p role="alert" className="m-0">
-              A análise parou antes de terminar: {primeiro.resposta.mensagem}
+              A análise não ficou pronta. {primeiro.resposta.mensagem}
             </p>
             {etapasDaFalha.current.length > 0 && <ListaDeEtapas itens={etapasDoProgresso(etapasDaFalha.current, null, true)} />}
             <button type="button" className="v3-botao v3-botao-secundario v3-botao-pequeno w-fit" onClick={() => tentarDeNovo(conversa!.id, primeiro.id)}>

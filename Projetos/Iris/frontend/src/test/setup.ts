@@ -1,4 +1,9 @@
 import "@testing-library/jest-dom/vitest";
+import { configure } from "@testing-library/react";
+
+// O mapa e as páginas chegam por import() sob demanda. No primeiro uso, com a máquina ocupada, o arquivo pode
+// passar de 1 s (o padrão do findBy e do waitFor) sem que nada esteja errado.
+configure({ asyncUtilTimeout: 4000 });
 
 // O jsdom não implementa IntersectionObserver, que o Motion usa para `whileInView` (revelar ao
 // rolar). Este dublê nunca dispara: nos testes, o conteúdo existe no DOM desde o início e a

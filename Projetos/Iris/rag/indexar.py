@@ -1,5 +1,7 @@
 """Indexa a base única pela linha de comando: registra os PDFs concluídos que ainda não são fonte e
-indexa as fontes pendentes (ou que falharam). Incremental: o que não mudou não é refeito.
+indexa as fontes pendentes, as que falharam e as de outra versão do pipeline (rode uma vez depois de
+uma atualização que mude a leitura de países, temas ou idioma). Incremental: o que não mudou não é
+refeito, e os vetores do mesmo texto são aproveitados.
 
     uv run python -m rag.indexar            # até 1000 fontes
     uv run python -m rag.indexar --limite 50

@@ -147,7 +147,7 @@ PDF e notícia são **fontes do mesmo índice**. Três níveis:
 - `optimizer_cache`: cache versionado do Optimizer (tarefa + modelo + versão do pipeline + hash do conteúdo).
 - **Reversível e sem perda:** `upgrade` e `downgrade` conferidos numa cópia dos dados reais de desenvolvimento (69 matérias, 132 trechos), com checksums iguais antes, depois da subida e depois da descida.
 
-**Ingestão incremental** (`rag/base.py`): fonte com o mesmo `content_sha256` e a mesma versão do pipeline não é reprocessada. Quando algo muda, os trechos são **conciliados**: o que tem o mesmo texto na mesma posição mantém o id (e o grafo e o vetor); só o resto é apagado ou inserido. Vetor de um texto já vetorizado (em qualquer fonte, mesmo modelo) é copiado pelo hash, sem passar pelo modelo. O upload de PDF indexa em segundo plano; `uv run python -m rag.indexar` registra e indexa o que estiver pendente.
+**Ingestão incremental** (`rag/base.py`): fonte com o mesmo `content_sha256` e a mesma versão do pipeline não é reprocessada. Quando algo muda, os trechos são **conciliados**: o que tem o mesmo texto na mesma posição mantém o id (e o grafo e o vetor); só o resto é apagado ou inserido. Vetor de um texto já vetorizado (em qualquer fonte, mesmo modelo) é copiado pelo hash, sem passar pelo modelo. O upload de PDF indexa em segundo plano; `uv run python -m rag.indexar` registra e indexa o que estiver pendente ou for de outra versão do pipeline: países, temas e idioma são lidos na indexação, então rode uma vez depois de uma atualização que mude essa leitura (não recalcula os vetores).
 
 ### Camada de provedores (`shared/llm/`)
 
@@ -172,7 +172,7 @@ Esqueleto com interfaces usadas pela camada de provedores: **cache** versionado 
 
 ### Modelos compartilhados (`shared/esquemas/`)
 
-Pydantic, `extra="forbid"`: `Fonte`, `Trecho`, `Evidencia`, `Entidade`, `RelacaoTemporal` (tipo de asserção: fato documentado, afirmação de fonte, interpretação, hipótese ou inferida pelo sistema; vigência; confiança; documento e data de origem), `Cenario` (papel A continuidade, B transformação, C ruptura; plausibilidade em palavras; confiança; qualidade da evidência; horizonte) e `RelacaoEntrePaises` (ISO alfa-3, tipo, intensidade, direção, confiança, evidências, cenário; intensidade não é plausibilidade). Os textos passam por `sem_probabilidade_numerica`, que recusa "70% de chance", "0,7", "1 em 4", "p = 0,3" e afins. Países e regiões: `shared/geografia/` (249 países ISO 3166, nomes em pt/en/es, as regiões do mapa da interface).
+Pydantic, `extra="forbid"`: `Fonte`, `Trecho`, `Evidencia`, `Entidade`, `RelacaoTemporal` (tipo de asserção: fato documentado, afirmação de fonte, interpretação, hipótese ou inferida pelo sistema; vigência; confiança; documento e data de origem), `Cenario` (papel A continuidade, B transformação, C ruptura; plausibilidade em palavras; confiança; qualidade da evidência; horizonte) e `RelacaoEntrePaises` (ISO alfa-3, tipo, intensidade, direção, confiança, evidências, cenário; intensidade não é plausibilidade). Os textos passam por `sem_probabilidade_numerica`, que recusa "70% de chance", "0,7", "1 em 4", "p = 0,3" e afins. Países e regiões: `shared/geografia/` (os 249 da ISO 3166-1 e o Kosovo, com o código de uso comum XKX; nomes e gentílicos em pt/en/es; as regiões do mapa). O detector lê "sino-brasileiras" e "norte-americana", separa "Irã" de "irá" pelo til e deixa de fora o que é também outra palavra ou nome de gente ("Reunião de cúpula", "Granada", "Maurício"): esses países só contam pelo nome por extenso ("ilha da Reunião").
 
 ### Busca híbrida (`rag/busca.py`, `GET /search`)
 
@@ -232,7 +232,8 @@ Um grafo só (`graph_relations`, migração `0005`) sobre PDFs e notícias. Plan
   mesma citação achada num trecho novo (reindexação) é a mesma linha e volta a apontar para o
   trecho atual. A evidência gravada é o trecho literal do texto e precisa nomear uma das pontas.
 - **Países em ISO alfa-3** pelo detector de `shared/geografia` ("EUA", "Estados Unidos" e
-  "United States" são a mesma entidade).
+  "United States" são a mesma entidade). Um país já gravado é achado pelo código, e a leitura
+  mostra o nome atual da tabela: mudar um nome lá não cria outra entidade.
 - **Incremental.** `graph_extractions` (trecho, extrator e versão, hash do texto, status,
   descartes): só o trecho novo ou alterado vai ao modelo; o que falhou volta na rodada seguinte.
   A extração passa pelo `ClienteLLM` (TokenGuard → cache no banco → DeepSeek → Monitor), uma

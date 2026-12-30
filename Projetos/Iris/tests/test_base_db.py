@@ -280,6 +280,21 @@ def test_remover_o_documento_remove_a_fonte(documento_id, make_settings, fabrica
         assert s.get(Source, documento_id) is None
 
 
+def test_indexar_pendentes_refaz_o_que_e_de_outra_versao_do_pipeline(
+    documento_id, fabrica, monkeypatch
+):
+    """Países, idioma e temas são calculados na indexação: quando a versão muda, o comando refaz as
+    fontes prontas (uma vez), sem calcular de novo os vetores."""
+    emb = EmbeddingsFalsos()
+    opcoes = {"modelo": emb.nome, "dimensao": 768}
+    base.indexar_pendentes(fabrica, emb, **opcoes)
+    assert base.indexar_pendentes(fabrica, emb, **opcoes)["indexadas"] == 0
+    monkeypatch.setattr(base, "VERSAO_DO_PIPELINE", "base-teste")
+    r = base.indexar_pendentes(fabrica, emb, **opcoes)
+    assert (r["indexadas"], r["vetores"]) == (1, 0)
+    assert base.indexar_pendentes(fabrica, emb, **opcoes)["indexadas"] == 0
+
+
 def test_indexar_pendentes_registra_e_isola_falhas(documento_id, fabrica):
     with fabrica() as s:
         s.execute(text("DELETE FROM sources"))

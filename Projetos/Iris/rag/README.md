@@ -13,6 +13,6 @@ PDFs e notícias são fontes do mesmo índice. Detalhes, números da avaliação
 | `busca.py` | BM25 + vetores + RRF, filtros (período, país, região, tema, idioma, tipo, credibilidade), rerank, diversidade e recuperação adaptativa. |
 | `recuperador.py` | `BaseRetriever` da LangChain sobre a busca. |
 | `resposta.py` | Resposta citada às perguntas sobre notícias (sem contexto, não chama o modelo). |
-| `indexar.py` | `uv run python -m rag.indexar`: indexa o que estiver pendente. |
+| `indexar.py` | `uv run python -m rag.indexar`: indexa o que estiver pendente ou for de outra versão do pipeline. |
 
 API: `GET /search` (base única, com filtros); `/news/search` e `/news/ask` (só notícias).

@@ -5,7 +5,7 @@
  *   - a seção da leitura contínua que está à vista (`parada`, só leitura: muda com a rolagem) e o cenário aberto;
  *   - o pedido de rolagem até uma seção (`rolarPara`, de um link, de ?parada= ou de uma referência);
  *   - painel aberto, fechado ou em tela cheia;
- *   - destaque "citado [n]" vindo de uma referência da resposta.
+ *   - destaque "citado [n]" vindo de uma referência da resposta, ou "citado" quando a pergunta cita um futuro.
  * Fora da visão (componentes reaproveitados em outro lugar), `useVisao()` devolve null e as peças se comportam como antes.
  */
 import { createContext, useContext } from "react";
@@ -17,6 +17,11 @@ export interface Alvo {
   tipo: "cenario" | "sinal" | "evidencia";
   id: string;
   rotulo: string;
+}
+
+/** Um item citado. Sem `n`, quem o citou foi a pergunta: na resposta do servidor, [n] é o número da fonte. */
+export interface Citado {
+  n?: number;
 }
 
 export interface Visao {
@@ -31,8 +36,8 @@ export interface Visao {
   bloco: BlocoFundamento | null;
   abrirCenario: (id: CenarioId) => void;
   voltarFuturos: () => void;
-  destaque: (Alvo & { n: number }) | null;
-  destacar: (alvo: Alvo, n: number) => void;
+  destaque: (Alvo & Citado) | null;
+  destacar: (alvo: Alvo, n?: number) => void;
   painelAberto: boolean;
   abrirPainel: () => void;
   fecharPainel: () => void;
@@ -44,15 +49,18 @@ export function useVisao() {
   return useContext(CtxVisao);
 }
 
-/** O número citado, se este elemento for o destaque atual. */
-export function useCitado(tipo: Alvo["tipo"], id: string | undefined | null): number | null {
-  const v = useVisao();
-  return v?.destaque && id && v.destaque.tipo === tipo && v.destaque.id === id ? v.destaque.n : null;
+/** A citação, se este elemento for o destaque atual. */
+export function useCitado(tipo: Alvo["tipo"], id: string | undefined | null): Citado | null {
+  const d = useVisao()?.destaque;
+  return d && id && d.tipo === tipo && d.id === id ? d : null;
 }
 
+/** Valor de `data-citado`: por ele o painel acha o item e rola até lá. */
+export const marcaDeCitado = (c: Citado | null) => (c ? (c.n ?? "") : undefined);
+
 /** Selo "citado [n]" (spec §14.1, cartão destacado). */
-export function SeloCitado({ n }: { n: number }) {
-  return <span className="shrink-0 v3-dados text-v3-acao">citado [{n}]</span>;
+export function SeloCitado({ n }: Citado) {
+  return <span className="shrink-0 v3-dados text-v3-acao">{n ? `citado [${n}]` : "citado"}</span>;
 }
 
 /** Classes do destaque: acao-suave + borda acao 2 px. */

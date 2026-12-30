@@ -31,7 +31,7 @@ import { retomar, useEtapas } from "../conversa/motor";
 import { AnaliseEmPreparo, PainelDaAnalise } from "./PainelDaAnalise";
 import { PARADAS, type Parada } from "./prospectiva";
 import type { BlocoFundamento } from "./ParadaFundamentos";
-import { CtxVisao, type Alvo, type Visao } from "./visao";
+import { CtxVisao, type Alvo, type Citado, type Visao } from "./visao";
 import { IndicadorDeslizante, useIndicadorDeslizante } from "../../ui/indicador-deslizante";
 
 const DATA = new Intl.DateTimeFormat("pt-BR", { day: "numeric", month: "short", year: "numeric" });
@@ -244,7 +244,7 @@ function Visao({ conversa, r, exemplo, aoVerExemplo, abrirDeInicio, paradaPedida
   const [bloco, setBloco] = useState<BlocoFundamento | null>(blocoInicial);
   const [aberto, setAberto] = useState(abrirDeInicio && !!r);
   const [expandido, setExpandido] = useState(false);
-  const [destaque, setDestaque] = useState<(Alvo & { n: number }) | null>(null);
+  const [destaque, setDestaque] = useState<(Alvo & Citado) | null>(null);
   const [aba, setAba] = useState<Aba>(abrirDeInicio && r ? "analise" : "conversa");
   const [novidade, setNovidade] = useState<Aba | null>(null);
   const { foco } = useChatDaAnalise();
@@ -315,7 +315,7 @@ function Visao({ conversa, r, exemplo, aoVerExemplo, abrirDeInicio, paradaPedida
     [aberto, abrirPainel],
   );
   const destacar = useCallback(
-    (alvo: Alvo, n: number) => {
+    (alvo: Alvo, n?: number) => {
       if (!r) return;
       setDestaque({ ...alvo, n });
       if (alvo.tipo === "cenario") {

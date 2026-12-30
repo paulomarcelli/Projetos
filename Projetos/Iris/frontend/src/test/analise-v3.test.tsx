@@ -2,7 +2,7 @@
  * Análise v3/v4: a leitura contínua (Entender → Futuros → Fundamentos numa só rolagem, sem tablist), o método
  * prospectivo, a exploração do cenário e a conversa à esquerda (desktop) ou em aba (celular).
  */
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -12,7 +12,7 @@ import { ProvedorDoResultado } from "../components/analysis/investigacao/context
 import { AnaliseDaInvestigacao } from "../components/analysis/v3/AnaliseDaInvestigacao";
 import { ExploracaoDoCenario } from "../components/analysis/v3/ExploracaoDoCenario";
 import { atoresNoCenario, cenarioDeReferencia, cenariosAlternativos, etapasDaInvestigacao, geradoPor, mudancasPorDimensao, papelDoCenario } from "../components/analysis/v3/prospectiva";
-import { respostaCompacta } from "../components/analysis/v3/respostaDoChat";
+import { cenarioCitado, respostaCompacta } from "../components/analysis/v3/respostaDoChat";
 import { etapasDoProgresso } from "../components/analysis/v3/ConversaDaInvestigacao";
 import { ParadaFundamentos } from "../components/analysis/v3/ParadaFundamentos";
 import { PainelMetodo } from "../components/analysis/v3/pecas";
@@ -674,6 +674,61 @@ describe("área de trabalho no desktop: conversa à esquerda, análise à direit
     const citado = container.querySelector(`#painel-conteudo [data-sinal="${primeiro.id}"][data-citado="1"]`);
     expect(citado).not.toBeNull();
     expect(citado).toHaveTextContent("citado [1]");
+  });
+
+  it.each([
+    ["O que precisa acontecer para o cenário B?", "B"],
+    ["e no futuro c, quem perde?", "C"],
+    ["Por que o cenário “A” é o de referência?", "A"],
+    ["O que levaria ao cenário de ruptura?", "C"],
+    [`Quem ganha em ${r.cenarios[1].nome.toLowerCase()}?`, r.cenarios[1].id],
+    ["Compare os cenários A e B", undefined],
+    ["Qual cenário a Iris considera mais plausível?", undefined],
+    ["O futuro com mais comércio depende de quê?", undefined],
+    ["Quem apoia o Brasil?", undefined],
+  ])("o futuro que a pergunta cita: %s", (pergunta, id) => {
+    expect(cenarioCitado(r, pergunta)?.id).toBe(id);
+  });
+
+  it("a resposta do servidor destaca o futuro da pergunta, e não o primeiro da lista; o [n] dela é o da fonte", () => {
+    const turnos: { id: string }[] = [];
+    const grava = (pergunta: string, resposta: object) => {
+      const turno = { id: pergunta, pergunta, criadoEm: "2026-12-01T10:00:00Z", contexto: { tipo: "parada", rotulo: "Entender" }, resposta };
+      const i = turnos.findIndex((t) => t.id === turno.id);
+      turnos.splice(i < 0 ? turnos.length : i, 1, turno);
+      armazenamentoLocal.gravar(armazenamentoLocal.chaves.conversas, [{ id: "c1", titulo: pergunta, canal: "analise", investigacaoId: r.id, criadaEm: turno.criadoEm, atualizadaEm: turno.criadoEm, turnos: [...turnos] }]);
+    };
+    const pronta = { tipo: "complemento", investigacaoId: r.id, intencao: "brasil", demonstracao: false, afirmacoes: [{ tipo: "inferencia", texto: "Depende de duas condições.", evidencias: [] }] };
+    const pergunta = "Quem apoia o Brasil, e o que precisa acontecer para o cenário B?";
+    grava(pergunta, { tipo: "processando" });
+    const { container } = analise({ parada: "entender" });
+    act(() => grava(pergunta, pronta));
+    const citados = [...container.querySelectorAll("#painel-conteudo [data-citado]")];
+    expect(citados.map((e) => e.closest("[data-cenario]")?.getAttribute("data-cenario"))).toEqual(["B"]);
+    expect(citados[0]).toHaveTextContent("citado");
+    expect(citados[0]).not.toHaveTextContent("[1]");
+
+    // sem futuro na pergunta, o painel fica onde a pessoa está
+    act(() => grava("Quem apoia o Brasil?", { tipo: "processando" }));
+    act(() => grava("Quem apoia o Brasil?", pronta));
+    expect(screen.getAllByText("Depende de duas condições.")).toHaveLength(2);
+    expect(container.querySelector("#painel-conteudo [data-citado]")).toBeNull();
+  });
+
+  it("a pergunta feita dentro da página de um futuro não tira a pessoa dela", async () => {
+    const u = userEvent.setup();
+    const grava = (resposta: object) =>
+      armazenamentoLocal.gravar(armazenamentoLocal.chaves.conversas, [
+        { id: "c1", titulo: "x", canal: "analise", investigacaoId: r.id, criadaEm: "2026-12-01T10:00:00Z", atualizadaEm: "2026-12-01T10:00:00Z", turnos: [{ id: "t1", pergunta: "O que leva ao cenário B?", criadoEm: "2026-12-01T10:00:00Z", contexto: { tipo: "cenario", rotulo: "Cenário B", cenario: "B" }, resposta }] },
+      ]);
+    grava({ tipo: "processando" });
+    analise({ parada: "futuros" });
+    await u.click(screen.getByRole("button", { name: /^Explorar: cenário B/ }));
+    const titulo = () => screen.getByRole("heading", { name: `Cenário B · ${r.cenarios.find((c) => c.id === "B")!.nome}` });
+    expect(titulo()).toBeInTheDocument();
+    act(() => grava({ tipo: "complemento", investigacaoId: r.id, intencao: "livre", demonstracao: false, afirmacoes: [{ tipo: "inferencia", texto: "Duas condições.", evidencias: [] }] }));
+    expect(screen.getByText("Duas condições.")).toBeInTheDocument();
+    expect(titulo()).toBeInTheDocument();
   });
 
   it("depois de uma citação, abrir outro futuro começa pelo topo dele, e voltar para em Futuros", async () => {

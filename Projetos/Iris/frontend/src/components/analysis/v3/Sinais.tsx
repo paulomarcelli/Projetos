@@ -19,7 +19,7 @@ import { Segmentado } from "../../ui/segmentado";
 import { COR_CENARIO } from "../../v3/primitivos";
 import { useResultado } from "../investigacao/contexto";
 import { useChatDaAnalise } from "./chatContexto";
-import { CLASSE_CITADO, SeloCitado, useCitado } from "./visao";
+import { CLASSE_CITADO, marcaDeCitado, SeloCitado, useCitado } from "./visao";
 import "./analise.css";
 
 function Letras({ ids }: { ids: CenarioId[] }) {
@@ -90,13 +90,13 @@ function SinalNaLista({ s, cenario }: { s: Sinal; cenario?: CenarioId }) {
   const { r } = useResultado();
   const { focar } = useChatDaAnalise();
   const { vistos } = useSinaisVistos(r.id);
-  const n = useCitado("sinal", s.id);
-  const [aberto, setAberto] = useState(!!n);
+  const citado = useCitado("sinal", s.id);
+  const [aberto, setAberto] = useState(!!citado);
   useEffect(() => {
-    if (n) setAberto(true);
-  }, [n]);
+    if (citado) setAberto(true);
+  }, [citado]);
   return (
-    <li data-sinal={s.id} data-citado={n ?? undefined} className={`rounded-[10px] border border-transparent ${n ? `${CLASSE_CITADO} px-3` : ""}`}>
+    <li data-sinal={s.id} data-citado={marcaDeCitado(citado)} className={`rounded-[10px] border border-transparent ${citado ? `${CLASSE_CITADO} px-3` : ""}`}>
       {/* no papel, o detalhe do sinal sai uma vez só, na lista geral dos Fundamentos */}
       <details className="v3-expansivel an-linha" data-papel={cenario && "fechado"} open={aberto} onToggle={(e) => setAberto((e.currentTarget as HTMLDetailsElement).open)}>
         <summary className="flex items-start gap-3 rounded-[10px]">
@@ -105,7 +105,7 @@ function SinalNaLista({ s, cenario }: { s: Sinal; cenario?: CenarioId }) {
             {!cenario && <Efeito s={s} />}
             <Marca visto={vistos[s.id]} />
           </span>
-          {n && <SeloCitado n={n} />}
+          {citado && <SeloCitado n={citado.n} />}
           <ChevronDown size={18} aria-hidden="true" className="v3-seta mt-1 shrink-0 text-v3-texto-3" />
         </summary>
         <Detalhe r={r} s={s}>

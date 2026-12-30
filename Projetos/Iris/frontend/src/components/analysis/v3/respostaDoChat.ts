@@ -123,6 +123,26 @@ function respostaLivre(r: ResultadoDeInvestigacao, foco: ContextoDoTurno | undef
   };
 }
 
+// ------------------------------------------------------------------ o futuro que a pergunta cita
+
+// A letra A só vale maiúscula: em "qual cenário a Iris prefere" ela é artigo.
+const PELA_LETRA = /\b(?:[Cc]en[áa]rios?|[Ff]uturos?)\s+["'“‘]?(A|[BbCc])\b/;
+const OUTRA_LETRA = /^["'”’]?\s*(?:,|e|ou|com|contra)\s+(?:o\s+)?["'“‘]?(?:A|[BbCc])\b/;
+const simples = (t: string) => t.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+
+/** O futuro que a pergunta cita pela letra, pelo tipo ("cenário de ruptura") ou pelo nome. Dois ou nenhum: null. */
+export function cenarioCitado(r: ResultadoDeInvestigacao, pergunta: string): Alvo | null {
+  const m = PELA_LETRA.exec(pergunta);
+  if (m && OUTRA_LETRA.test(pergunta.slice(m.index + m[0].length))) return null;
+  const texto = simples(pergunta);
+  const citados = r.cenarios.filter((c) => {
+    if (m) return c.id === m[1].toUpperCase();
+    const tipo = simples(c.arquetipo);
+    return texto.includes(simples(c.nome)) || new RegExp(`\\b(?:cenario|futuro) (?:de |da )?${tipo}\\b`).test(texto);
+  });
+  return citados.length === 1 ? { tipo: "cenario", id: citados[0].id, rotulo: `Cenário ${citados[0].id} · ${citados[0].nome}` } : null;
+}
+
 // ------------------------------------------------------------------ referências [n] (spec v3 §14.4)
 
 /**

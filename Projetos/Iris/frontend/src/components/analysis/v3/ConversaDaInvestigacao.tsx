@@ -34,9 +34,9 @@ import { cenarioDeReferencia, cenariosAlternativos, PARADAS } from "./prospectiv
 import { CriandoAnalise } from "./CriandoAnalise";
 import { papelCurto } from "./futuros";
 import { etapasDoProgresso, ListaDeEtapas, PilulaPensando, type EstadoEtapa } from "./progresso";
-import { alvosDaResposta, respostaCompacta } from "./respostaDoChat";
+import { alvosDaResposta, cenarioCitado, respostaCompacta } from "./respostaDoChat";
 import { rolarConversa } from "./rolagemDaConversa";
-import { CLASSE_CITADO, SeloCitado, useVisao, type Alvo } from "./visao";
+import { CLASSE_CITADO, marcaDeCitado, SeloCitado, useCitado, useVisao, type Alvo } from "./visao";
 import { TEXTO_AVISO_DE_IA } from "./avisoDeIA";
 
 export type ModoDaConversa = "pagina" | "coluna" | "aba";
@@ -161,7 +161,7 @@ function MotorIndisponivel({ conversa, aoVerExemplo }: { conversa: Conversa; aoV
 function CartaoDeFuturo({ r, id, compacto = false }: { r: ResultadoDeInvestigacao; id: CenarioId; compacto?: boolean }) {
   const visao = useVisao();
   const c = r.cenarios.find((x) => x.id === id)!;
-  const n = visao?.destaque?.tipo === "cenario" && visao.destaque.id === id ? visao.destaque.n : null;
+  const citado = useCitado("cenario", id);
   // Com a análise aberta ao lado, o cartão vira uma linha (letra, nome, arquétipo): o painel já mostra o resto. Na
   // coluna estreita sai o arquétipo, para o nome caber inteiro.
   if (compacto)
@@ -171,13 +171,13 @@ function CartaoDeFuturo({ r, id, compacto = false }: { r: ResultadoDeInvestigaca
         role="link"
         onClick={() => visao?.abrirCenario(id)}
         aria-label={`Cenário ${id}, ${c.nome}: abrir na análise`}
-        data-citado={n ?? undefined}
-        className={`flex min-h-11 w-full items-center gap-2.5 rounded-[10px] px-2 py-1.5 text-left hover:bg-v3-recuo ${n ? CLASSE_CITADO : ""}`}
+        data-citado={marcaDeCitado(citado)}
+        className={`flex min-h-11 w-full items-center gap-2.5 rounded-[10px] px-2 py-1.5 text-left hover:bg-v3-recuo ${citado ? CLASSE_CITADO : ""}`}
       >
         <LetraCenario id={id} tamanho={22} />
         <span className="min-w-0 flex-1 truncate v3-corpo font-medium text-v3-texto">{c.nome}</span>
         <span className="shrink-0 v3-legenda text-v3-texto-3 @max-[23rem]:hidden">{c.arquetipo}</span>
-        {n && <SeloCitado n={n} />}
+        {citado && <SeloCitado n={citado.n} />}
       </button>
     );
   return (
@@ -186,13 +186,13 @@ function CartaoDeFuturo({ r, id, compacto = false }: { r: ResultadoDeInvestigaca
       role="link"
       onClick={() => visao?.abrirCenario(id)}
       aria-label={`Cenário ${id}, ${c.nome}: abrir na análise`}
-      data-citado={n ?? undefined}
-      className={`flex h-full flex-col gap-1.5 rounded-v3-painel border border-v3-linha bg-v3-superficie p-4 text-left shadow-v3-cartao transition-colors hover:border-v3-linha-forte hover:bg-v3-elevada ${n ? CLASSE_CITADO : ""}`}
+      data-citado={marcaDeCitado(citado)}
+      className={`flex h-full flex-col gap-1.5 rounded-v3-painel border border-v3-linha bg-v3-superficie p-4 text-left shadow-v3-cartao transition-colors hover:border-v3-linha-forte hover:bg-v3-elevada ${citado ? CLASSE_CITADO : ""}`}
     >
       <span className="flex items-center gap-2">
         <LetraCenario id={id} tamanho={22} />
         <span className={`v3-legenda font-medium ${COR_CENARIO[id].texto}`}>{papelCurto(c)}</span>
-        {n && <SeloCitado n={n} />}
+        {citado && <SeloCitado n={citado.n} />}
       </span>
       <span className="v3-corpo font-semibold text-v3-texto">{c.nome}</span>
       <span className="v3-legenda text-v3-texto-2">{c.ideia}</span>
@@ -459,15 +459,18 @@ export function ConversaDaInvestigacao({
     if (lista.current) rolarConversa(lista.current, ocupada, modo !== "pagina");
   }, [conversa?.turnos.length, ultimo?.resposta.tipo, ocupada, modo]);
 
-  // resposta nova com referências: o painel vai até a primeira (spec §14.4, 3)
+  // resposta nova: o painel vai até a primeira referência (spec §14.4, 3) ou, na resposta do servidor, até o futuro que a
+  // pergunta cita. Quem já está na página desse futuro fica nela.
   const vistos = useRef(new Set(conversa?.turnos.map((t) => `${t.id}:${t.resposta.tipo}`) ?? []));
   useEffect(() => {
     if (!ultimo || !r || !visao || ultimo.resposta.tipo !== "complemento") return;
     const chave = `${ultimo.id}:complemento`;
     if (vistos.current.has(chave)) return;
     vistos.current.add(chave);
-    const a = alvosDaResposta(r, ultimo.resposta.intencao, { cenario: ultimo.contexto?.cenario as CenarioId | undefined }).find(Boolean);
-    if (a && visao.painelAberto) visao.destacar(a, 1);
+    const doServidor = !!ultimo.resposta.afirmacoes;
+    const a = doServidor ? cenarioCitado(r, ultimo.pergunta) : alvosDaResposta(r, ultimo.resposta.intencao, { cenario: ultimo.contexto?.cenario as CenarioId | undefined }).find(Boolean);
+    if (!a || !visao.painelAberto || (a.tipo === "cenario" && a.id === visao.cenario)) return;
+    visao.destacar(a, doServidor ? undefined : 1);
   }, [ultimo, r, visao]);
 
   const nomeDaParada = visao?.cenario && r ? `Cenário ${visao.cenario}` : PARADAS.find((p) => p.id === visao?.parada)?.nome ?? "Entender";

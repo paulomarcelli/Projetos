@@ -21,7 +21,7 @@ import { LinkCenario } from "./LinkCenario";
 import { AfirmacaoComEvidencia, Expansivel, VerEvidencia } from "./pecas";
 import { atoresNoCenario, cenarioDeReferencia, ehReferencia, geradoPor, mudancasPorDimensao, noMeio, papelDoCenario, poloCurto, sinaisDoCenario, type MudancaNoCenario } from "./prospectiva";
 import { Sinais } from "./Sinais";
-import { CLASSE_CITADO, SeloCitado, useVisao } from "./visao";
+import { CLASSE_CITADO, marcaDeCitado, SeloCitado, useVisao } from "./visao";
 import "./analise.css";
 
 /** Na impressão, os três futuros entram dentro da análise: os títulos descem dois níveis. */
@@ -244,10 +244,10 @@ function Atores({ c }: { c: Cenario }) {
 function ItemDeEvidencia({ a }: { a: Afirmacao }) {
   const visao = useVisao();
   const d = visao?.destaque;
-  const n = d?.tipo === "evidencia" && a.evidencias?.includes(d.id) ? d.n : null;
+  const citado = d?.tipo === "evidencia" && a.evidencias?.includes(d.id) ? d : null;
   return (
-    <li data-citado={n ?? undefined} className={`flex flex-col gap-1 rounded-[10px] border border-transparent ${n ? `${CLASSE_CITADO} p-3` : ""}`}>
-      {n && <SeloCitado n={n} />}
+    <li data-citado={marcaDeCitado(citado)} className={`flex flex-col gap-1 rounded-[10px] border border-transparent ${citado ? `${CLASSE_CITADO} p-3` : ""}`}>
+      {citado && <SeloCitado n={citado.n} />}
       <AfirmacaoComEvidencia a={a} semTipo={!!a.evidencias?.length} />
     </li>
   );

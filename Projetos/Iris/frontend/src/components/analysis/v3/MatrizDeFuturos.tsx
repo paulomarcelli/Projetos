@@ -19,7 +19,7 @@ import { ladosDaIncerteza, papelCurto, type LugarNaMatriz, type Matriz } from ".
 import { LinkCenario, LinkExplorar } from "./LinkCenario";
 import { Expansivel, VerEvidencia } from "./pecas";
 import { noMeio, poloCurto } from "./prospectiva";
-import { SeloCitado, useCitado } from "./visao";
+import { marcaDeCitado, SeloCitado, useCitado } from "./visao";
 import "./analise.css";
 
 /** Onde cada peça cai nas duas disposições: "linha / coluna / linha final / coluna final". */
@@ -45,15 +45,15 @@ const emPalavras = (r: ResultadoDeInvestigacao, c: Cenario, eixos: IncertezaCrit
 
 function Futuro({ c, eixos, estilo }: { c: Cenario; eixos: IncertezaCritica[]; estilo?: CSSProperties }) {
   const { r } = useResultado();
-  const n = useCitado("cenario", c.id);
+  const citado = useCitado("cenario", c.id);
   const referencia = c.arquetipo === "Continuidade";
   return (
-    <article aria-labelledby={`cen-${c.id}`} className="mz-futuro" data-cenario={c.id} data-referencia={referencia || undefined} data-destacado={n ? "" : undefined} style={estilo}>
-      <div className="mz-cabeca" data-citado={n ?? undefined}>
+    <article aria-labelledby={`cen-${c.id}`} className="mz-futuro" data-cenario={c.id} data-referencia={referencia || undefined} data-destacado={citado ? "" : undefined} style={estilo}>
+      <div className="mz-cabeca" data-citado={marcaDeCitado(citado)}>
         <p className="mz-papel">
           <LetraCenario id={c.id} tamanho={24} />
           <span className="mz-papel-texto">{papelCurto(c)}</span>
-          {n && <SeloCitado n={n} />}
+          {citado && <SeloCitado n={citado.n} />}
           <ChevronRight size={16} aria-hidden="true" className="mz-seta" />
         </p>
         <h3 id={`cen-${c.id}`} className="mz-nome">

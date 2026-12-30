@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+from dataclasses import replace
+from datetime import UTC, datetime
 from types import SimpleNamespace
 
 import pytest
@@ -18,7 +20,7 @@ from optimizer.monitor import MonitorEmMemoria
 from optimizer.token_guard import OrcamentoExcedido
 from prospective_engine.dossie import Dossie
 from prospective_engine.esquema import textos_com_probabilidade
-from prospective_engine.motor import SEM_NUMERO, MotorProspectivo
+from prospective_engine.motor import SEM_NUMERO, MotorProspectivo, _limitacoes_da_base
 from prospective_engine.validacao import ErroDeAnalise
 from shared.llm.provedores import ClienteLLM, criar_provedor
 
@@ -127,6 +129,21 @@ def test_limites_do_caso_vem_antes_da_regra_geral(make_settings):
     assert a.limitacoes[0].startswith("Base usada: ")
     assert a.limitacoes[-1] == SEM_NUMERO and a.limitacoes.count(SEM_NUMERO) == 1
     assert len(a.limitacoes) > 2
+
+
+def test_periodo_da_base_num_dia_so_nao_repete_a_data():
+    um, dois = datetime(2026, 12, 1, tzinfo=UTC), datetime(2026, 12, 3, tzinfo=UTC)
+    base = dossie()
+
+    def periodo(*datas):
+        trechos = [replace(t, data=d) for t, d in zip(base.trechos, datas, strict=False)]
+        limites = _limitacoes_da_base(replace(base, trechos=trechos, relacoes=[]))
+        return next(x for x in limites if x.startswith("Base usada"))
+
+    assert "publicadas em 01/12/2026." in periodo(um, um)
+    assert "publicada em 01/12/2026." in periodo(um)
+    assert "publicadas entre 01/12/2026 e 03/12/2026." in periodo(um, dois)
+    assert "publicada" not in periodo(None, None)
 
 
 def test_cenarios_invalidos_tentam_de_novo_uma_vez(make_settings):

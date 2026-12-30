@@ -2,6 +2,8 @@
  * Visão de impressão do policy brief: o documento, os campos do grupo, a impressão (nome do arquivo no título da
  * página), o download do .md e o botão na barra da análise.
  */
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router";
@@ -29,6 +31,19 @@ function visao(aoFechar = vi.fn()) {
   render(<VisaoPolicyBrief r={r} hoje={HOJE} aoFechar={aoFechar} />);
   return { aoFechar, dialogo: screen.getByRole("dialog", { name: /policy brief/i }) };
 }
+
+describe("impressão do brief", () => {
+  it("esconde o resto da página, e não a própria folha", () => {
+    const css = readFileSync(join(process.cwd(), "src/components/analysis/exportacao/policy-brief.css"), "utf8");
+    const seletor = /@media print \{\s*([^{]+?)\s*\{\s*display: none !important/.exec(css)![1];
+    render(<VisaoPolicyBrief r={r} hoje={HOJE} aoFechar={() => {}} />);
+    const folha = document.querySelector(".pb-raiz")!;
+    const resto = [...document.body.children].filter((x) => x !== folha);
+    expect(folha.matches(seletor)).toBe(false);
+    expect(resto.length).toBeGreaterThan(0);
+    expect(resto.every((x) => x.matches(seletor))).toBe(true);
+  });
+});
 
 describe("VisaoPolicyBrief", () => {
   it("mostra o documento com as seções do formato e os três cenários", () => {

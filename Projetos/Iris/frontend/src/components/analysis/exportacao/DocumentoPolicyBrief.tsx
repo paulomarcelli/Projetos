@@ -384,7 +384,7 @@ export function DocumentoPolicyBrief({ brief: b, idTitulo, formato = "cenarios" 
             {b.referencias.map((r) => (
               <li key={r.id}>
                 {r.antes}
-                <strong>{r.destaque}</strong>
+                {r.destaque && <strong>{r.destaque}</strong>}
                 {r.depois}
               </li>
             ))}
@@ -432,7 +432,8 @@ export function DocumentoPolicyBrief({ brief: b, idTitulo, formato = "cenarios" 
           <ul className="pb-lista">
             {b.anexo.fontes.map((f, n) => (
               <li key={n}>
-                {f.titulo} ({f.veiculo}): {f.conferencia}
+                {f.titulo}
+                {f.veiculo && ` (${f.veiculo})`}: {f.conferencia}
               </li>
             ))}
           </ul>

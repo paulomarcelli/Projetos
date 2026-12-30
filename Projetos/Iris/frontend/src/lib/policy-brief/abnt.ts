@@ -75,7 +75,7 @@ function entradaPeloTitulo(titulo: string): string {
 /** Termina a frase com ponto, sem duplicar a pontuação final que já existe. */
 export const comPonto = (s: string) => (/[.!?…]$/.test(s.trim()) ? s.trim() : `${s.trim()}.`);
 
-/** A referência em três partes: o que vem antes do destaque, o destaque (veículo) e o que vem depois. */
+/** A referência em três partes: o que vem antes do destaque, o destaque (o veículo ou, sem ele, o título) e o que vem depois. */
 export interface ReferenciaAbnt {
   id: string;
   antes: string;
@@ -86,9 +86,12 @@ export interface ReferenciaAbnt {
 export function referenciaAbnt(f: Fonte, opcoes: { acesso?: Date } = {}): ReferenciaAbnt {
   const autor = f.autor ? autorAbnt(f.autor) : "";
   const titulo = f.titulo.trim().replace(/\s+/g, " ");
-  const antes = autor ? `${comPonto(autor)} ${comPonto(titulo)} ` : `${comPonto(entradaPeloTitulo(titulo))} `;
-  const destaque = f.veiculo.trim();
-  let depois = `, ${dataAbnt(f.data)}.`;
+  const veiculo = f.veiculo.trim();
+  // documento enviado por alguém não tem veículo: o destaque é do título, quando a entrada é pelo autor
+  const tituloEmDestaque = !veiculo && !!autor;
+  const antes = !autor ? `${comPonto(entradaPeloTitulo(titulo))} ` : tituloEmDestaque ? `${comPonto(autor)} ` : `${comPonto(autor)} ${comPonto(titulo)} `;
+  const destaque = tituloEmDestaque ? titulo : veiculo;
+  let depois = `${veiculo ? ", " : tituloEmDestaque ? comPonto(titulo).slice(titulo.length) + " " : ""}${dataAbnt(f.data)}.`;
   if (f.url.trim()) {
     const acesso = opcoes.acesso ? dataDeAcessoAbnt(opcoes.acesso) : ACESSO_A_PREENCHER;
     depois += ` Disponível em: ${f.url.trim()}. Acesso em: ${acesso}.`;

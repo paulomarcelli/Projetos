@@ -234,6 +234,14 @@ describe("campos a preencher quando falta dado", () => {
 });
 
 describe("briefParaMarkdown", () => {
+  it("documento sem veículo não deixa parênteses nem negrito vazios", () => {
+    const r = copia();
+    r.fontes[0] = { ...r.fontes[0], titulo: "nota-do-porto", veiculo: "", autor: undefined };
+    const texto = briefParaMarkdown(gerarPolicyBrief(r, { hoje: HOJE }));
+    expect(texto).not.toContain("()");
+    expect(texto).not.toContain("****");
+    expect(texto).toMatch(/- nota\\?-do\\?-porto: /);
+  });
   const md = briefParaMarkdown(gerarPolicyBrief(INVESTIGACAO_EXEMPLO, { hoje: HOJE }));
 
   it("tem as seções do formato, na ordem", () => {

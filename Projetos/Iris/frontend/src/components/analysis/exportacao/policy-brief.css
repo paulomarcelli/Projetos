@@ -372,7 +372,7 @@
    A página A4 vem de um \3c style> que VisaoPolicyBrief.tsx põe no <head> só enquanto está aberta. */
 
 @media print {
-  html[data-policy-brief] body > :not(:has(.pb-raiz)) {
+  html[data-policy-brief] body > :not(.pb-raiz) {
     display: none !important;
   }
   html[data-policy-brief],

@@ -120,7 +120,7 @@ export function briefParaMarkdown(b: PolicyBrief, formato: FormatoDoBrief = "cen
   const partes = [...capa(b, formato), ...(formato === "politica" ? corpoDePolitica(b) : corpoDeCenarios(b))];
 
   const refs = b.referencias.length
-    ? b.referencias.map((r) => `${md(r.antes)}**${md(r.destaque)}**${md(r.depois)}`).join("\n\n")
+    ? b.referencias.map((r) => `${md(r.antes)}${r.destaque && `**${md(r.destaque)}**`}${md(r.depois)}`).join("\n\n")
     : vazio({ pendente: true, dica: "a análise não trouxe fontes; liste as referências do grupo em ABNT" });
   partes.push(`## ${formato === "politica" ? "8. Referências" : "Fundamentos e referências"}\n\n_Referências no formato da ABNT (NBR 6023), com os dados que a análise guarda. Confira cada uma e complete a data de acesso._\n\n${refs}`);
 
@@ -132,7 +132,7 @@ export function briefParaMarkdown(b: PolicyBrief, formato: FormatoDoBrief = "cen
       a.metodos.length ? `### Métodos aplicados pela Iris\n\n${a.metodos.map((m) => `- **${md(m.titulo)}.** ${md(m.texto)}`).join("\n")}` : "",
       a.conferencias.length ? `### O que a Iris conferiu nos cenários\n\n${a.conferencias.map((c) => `- ${md(c)}`).join("\n")}` : "",
       a.limitacoes.length ? `### Limitações declaradas\n\n${a.limitacoes.map((l) => `- ${md(l)}`).join("\n")}` : "",
-      `### Fontes usadas pela análise\n\n${a.fontes.length ? a.fontes.map((f) => `- ${md(f.titulo)} (${md(f.veiculo)}): ${md(f.conferencia)}`).join("\n") : "_Nenhuma fonte na análise._"}`,
+      `### Fontes usadas pela análise\n\n${a.fontes.length ? a.fontes.map((f) => `- ${md(f.titulo)}${f.veiculo && ` (${md(f.veiculo)})`}: ${md(f.conferencia)}`).join("\n") : "_Nenhuma fonte na análise._"}`,
       `### O que o grupo validou\n\n${a.validacao.map((v) => `**${md(v.pergunta)}**\n\n${campo(v.campo)}`).join("\n\n")}`,
     ]
       .filter(Boolean)

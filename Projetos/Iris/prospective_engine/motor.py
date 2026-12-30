@@ -125,7 +125,12 @@ def _limitacoes_da_base(dossie: Dossie) -> list[str]:
             "sobre esses atores não tem apoio em fonte."
         )
     datas = sorted(i.data.date() for i in dossie.trechos + dossie.relacoes if i.data)
-    periodo = f", publicadas entre {datas[0]:%d/%m/%Y} e {datas[-1]:%d/%m/%Y}" if datas else ""
+    fontes = len(dossie.fontes())
+    periodo = ""
+    if datas:
+        publicadas = "publicada" if fontes == 1 else "publicadas"
+        inicio, fim = f"{datas[0]:%d/%m/%Y}", f"{datas[-1]:%d/%m/%Y}"
+        periodo = f", {publicadas} " + (f"em {fim}" if inicio == fim else f"entre {inicio} e {fim}")
     repetidas = sum(len(t.copias) for t in dossie.trechos)
     copias = ""
     if repetidas:
@@ -136,7 +141,7 @@ def _limitacoes_da_base(dossie: Dossie) -> list[str]:
     saida.append(
         f"Base usada: {_conta(len(dossie.trechos), 'trecho', 'trechos')} e "
         f"{_conta(len(dossie.relacoes), 'relação', 'relações')} do grafo, de "
-        f"{_conta(len(dossie.fontes()), 'fonte', 'fontes')}{periodo}.{copias} O que não está na "
+        f"{_conta(fontes, 'fonte', 'fontes')}{periodo}.{copias} O que não está na "
         "base não entrou."
     )
     return saida

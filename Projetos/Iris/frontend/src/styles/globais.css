@@ -179,7 +179,8 @@
   h3,
   h4,
   h5,
-  summary {
+  summary,
+  section > header {
     break-after: avoid;
     break-inside: avoid;
   }

@@ -790,6 +790,7 @@ div:has(> .an-linha) + .an-linha,
   }
   .mz-caixa,
   [data-bloco],
+  [data-premissa-chave],
   .an-linhas > li {
     break-inside: avoid;
   }

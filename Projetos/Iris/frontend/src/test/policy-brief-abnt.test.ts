@@ -82,6 +82,14 @@ describe("referenciaAbnt", () => {
     expect(textoDaReferencia(ref)).toBe("ACORDO comercial entra em vigor provisório. Agência Exemplo, 14 mar. 2026.");
   });
 
+  it("sem veículo (documento enviado por alguém): sem vírgula solta, e com autor o título leva o destaque", () => {
+    const doc = { ...base, veiculo: "", url: "" };
+    expect(textoDaReferencia(referenciaAbnt(doc))).toBe("ACORDO comercial entra em vigor provisório. 14 mar. 2026.");
+    const r = referenciaAbnt({ ...doc, autor: "Ana Maria Souza", titulo: "Para onde vai a soja?" });
+    expect(textoDaReferencia(r)).toBe("SOUZA, Ana Maria. Para onde vai a soja? 14 mar. 2026.");
+    expect(r.destaque).toBe("Para onde vai a soja?");
+    expect(textoDaReferencia(referenciaAbnt({ ...doc, autor: "Ana Maria Souza" }))).toBe("SOUZA, Ana Maria. Acordo comercial entra em vigor provisório. 14 mar. 2026.");
+  });
   it("referência ilustrativa fica marcada", () => {
     expect(textoDaReferencia(referenciaAbnt({ ...base, demonstrativa: true }))).toMatch(/\[Referência ilustrativa\]\.$/);
   });

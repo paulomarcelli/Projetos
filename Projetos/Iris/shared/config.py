@@ -107,6 +107,9 @@ class Settings(BaseSettings):
     # Rerank local (cross-encoder) sobre os candidatos da busca híbrida.
     rerank_backend: Literal["local", "desligado"] = "local"
     rerank_model: str = Field(default="cross-encoder/mmarco-mMiniLMv2-L12-H384-v1", min_length=1)
+    rag_aquecer: bool = Field(
+        default=True, description="A API carrega os modelos de busca ao subir, em segundo plano."
+    )
     # Recuperação adaptativa: começa com poucos trechos e só amplia se faltar evidência.
     rag_k_inicial: int = Field(default=4, ge=1, le=50)
     rag_k_maximo: int = Field(default=16, ge=1, le=100)

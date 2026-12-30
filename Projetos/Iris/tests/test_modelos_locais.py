@@ -80,3 +80,34 @@ def test_carga_preguicosa(make_settings, monkeypatch):
     emb.embed_query("a")
     emb.embed_query("b")
     assert criados == ["intfloat/multilingual-e5-base"]
+
+
+def test_aquecer_carrega_os_dois_modelos_uma_vez(make_settings, monkeypatch):
+    from rag import modelos_locais as m
+
+    lidos = []
+    monkeypatch.setattr(m, "_EMBEDDINGS", {})
+    monkeypatch.setattr(m, "_RERANKS", {})
+    monkeypatch.setattr(m, "_carregar_st", lambda nome: lidos.append(nome) or StFalso(dim=768))
+    monkeypatch.setattr(m, "_carregar_ce", lambda nome: lidos.append(nome) or object())
+    s = make_settings(embeddings_backend="local", rerank_backend="local")
+    m.aquecer(s).join(5)
+    m.aquecer(s).join(5)
+    assert lidos == [s.embedding_model, s.rerank_model]
+
+
+def test_aquecer_com_tudo_desligado_nao_faz_nada_e_falha_nao_derruba(make_settings, monkeypatch):
+    from rag import modelos_locais as m
+
+    desligados = make_settings(embeddings_backend="desligado", rerank_backend="desligado")
+    assert m.aquecer(desligados) is None
+
+    def quebra(nome):
+        raise OSError("sem o arquivo do modelo")
+
+    monkeypatch.setattr(m, "_EMBEDDINGS", {})
+    monkeypatch.setattr(m, "_RERANKS", {})
+    monkeypatch.setattr(m, "_carregar_st", quebra)
+    monkeypatch.setattr(m, "_carregar_ce", quebra)
+    ligados = make_settings(embeddings_backend="local", rerank_backend="local")
+    m.aquecer(ligados).join(5)  # só registra no log; o pedido tenta de novo depois

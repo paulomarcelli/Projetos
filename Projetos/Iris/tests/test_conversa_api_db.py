@@ -7,7 +7,10 @@ from __future__ import annotations
 import json
 import os
 import uuid
+from types import SimpleNamespace
 
+import httpx
+import openai
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import func, select
@@ -534,3 +537,30 @@ def test_corpo_grande_e_recusado_sem_ler_tudo(make_settings, tmp_path, limpo):
     with pytest.raises(CorpoGrandeDemais):
         asyncio.run(ler_corpo(pedido))
     assert len(lidos) == MAXIMO_DO_CORPO // 65536 + 1  # parou logo depois de passar do limite
+
+
+@pytest.mark.parametrize(
+    ("status", "trecho"),
+    [(402, "sem saldo"), (401, "recusou a chave"), (429, "pedidos demais"), (503, "não respondeu")],
+)
+def test_erro_do_provedor_diz_o_que_aconteceu(
+    status, trecho, make_settings, tmp_path, limpo, grafo, fabrica
+):
+    def create(**_):
+        pedido = httpx.Request("POST", "https://api.exemplo/v1")
+        resposta = httpx.Response(status, request=pedido)
+        tipo = {
+            401: openai.AuthenticationError,
+            429: openai.RateLimitError,
+            503: openai.InternalServerError,
+        }.get(status, openai.APIStatusError)
+        raise tipo("falhou", response=resposta, body=None)
+
+    sdk = SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(create=create)))
+    with TestClient(_app(make_settings, tmp_path, sdk)) as c:
+        final = _perguntar(c, PRIMEIRA)[-1]["resposta"]
+        assert final["tipo"] == "erro" and trecho in final["mensagem"], final
+        [analise] = c.get("/prospective/analyses", headers=ANA).json()
+        assert analise["estado"] == "falhou"
+    with fabrica() as s:
+        assert all(r.released_at is not None for r in s.scalars(select(OptimizerReservation)))

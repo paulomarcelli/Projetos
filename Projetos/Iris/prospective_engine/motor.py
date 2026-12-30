@@ -217,9 +217,10 @@ class MotorProspectivo:
             # não traz texto de fonte nem da resposta).
             pedido = usuario
             if ultimo_erro is not None:
-                # A segunda leitura é um extra: nova tentativa só se ainda couber no teto.
+                # A nova tentativa também é paga: só acontece se o máximo dela ainda couber no teto.
                 gasto = sum(c.custo_usd for c in chamadas)
-                if etapa in ETAPAS_DO_RIVAL and gasto + maximo > self.teto_usd:
+                if gasto + maximo > self.teto_usd:
+                    logger.warning("%s: sem nova tentativa, passaria do teto da análise", etapa)
                     break
                 pedido += f"\n\nA resposta anterior foi recusada: {ultimo_erro}. Corrija isso."
             try:

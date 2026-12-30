@@ -24,8 +24,14 @@ PRAZO_DA_GERACAO = timedelta(minutes=30)
 # Códigos de erro e a mensagem fixa de cada um (nunca o texto interno da exceção).
 ERROS = {
     "orcamento_excedido": "O custo máximo da análise passaria do teto configurado.",
-    "resposta_invalida": "O modelo não devolveu uma análise válida depois de duas tentativas.",
+    "resposta_invalida": "O modelo não devolveu uma análise válida. Tente de novo.",
     "llm_indisponivel": "O provedor de IA não respondeu. Tente de novo mais tarde.",
+    "llm_sem_saldo": "A conta do provedor de IA está sem saldo. Quem cuida deste servidor "
+    "precisa recarregar.",
+    "llm_chave_recusada": "O provedor de IA recusou a chave deste servidor. Quem cuida dele "
+    "precisa conferir a configuração.",
+    "llm_ocupado": "O provedor de IA está com pedidos demais agora. Espere um pouco e tente "
+    "de novo.",
     "tempo_esgotado": "A geração não terminou no prazo (o processo pode ter sido interrompido).",
     "erro_interno": "Erro interno ao gerar a análise.",
 }

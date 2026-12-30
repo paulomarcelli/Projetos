@@ -223,8 +223,8 @@ def _complemento(pedido: PedidoDeConversa, s: Servicos) -> Iterator[dict]:
     except OrcamentoExcedido:
         yield _erro(armazenamento.ERROS["orcamento_excedido"])
         return
-    except LLMError:
-        yield _erro(armazenamento.ERROS["llm_indisponivel"])
+    except LLMError as erro:
+        yield _erro(armazenamento.ERROS[servico.codigo_do_provedor(erro)])
         return
     finally:
         _liberar(s, reserva)

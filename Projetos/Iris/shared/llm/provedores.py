@@ -200,13 +200,16 @@ class ProvedorCompativelOpenAI:
             entrada = estimar_mensagens(pedido.mensagens)
             saida = estimar_tokens(texto)
             extras["tokens_estimados"] = True
+        acerto = getattr(uso, "prompt_cache_hit_tokens", None) or 0
+        # Sem o número do provedor (ou zero), o que não veio do cache é o resto da entrada.
+        falha = getattr(uso, "prompt_cache_miss_tokens", None) or max((entrada or 0) - acerto, 0)
         return RespostaLLM(
             texto=texto,
             modelo=getattr(resposta, "model", None) or modelo,
             tokens_entrada=entrada,
             tokens_saida=saida,
-            tokens_cache_acerto=getattr(uso, "prompt_cache_hit_tokens", None) or 0,
-            tokens_cache_falha=getattr(uso, "prompt_cache_miss_tokens", None) or (entrada or 0),
+            tokens_cache_acerto=acerto,
+            tokens_cache_falha=falha,
             tokens_raciocinio=getattr(detalhes, "reasoning_tokens", None) or 0,
             extras=extras,
             provedor=self.perfil.nome,

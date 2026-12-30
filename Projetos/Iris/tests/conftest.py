@@ -87,6 +87,8 @@ def make_settings():
         valores.setdefault("news_analysis_max", 0)
         # a rotina de retenção roda em thread na subida: nos testes, só quando chamada
         valores.setdefault("iris_retencao_automatica", False)
+        # os modelos de busca não são carregados na subida da API de teste
+        valores.setdefault("rag_aquecer", False)
         return Settings(_env_file=None, **valores)
 
     return _criar

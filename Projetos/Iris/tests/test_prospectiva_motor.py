@@ -244,3 +244,21 @@ def test_a_nova_tentativa_diz_por_que_a_anterior_foi_recusada(make_settings):
     primeira, segunda = (c["messages"][-1]["content"] for c in sdk.chamadas[1:])
     assert "recusada" not in primeira
     assert "A resposta anterior foi recusada: cenários com a mesma posição" in segunda
+
+
+def test_nova_tentativa_dos_cenarios_tambem_respeita_o_teto(make_settings):
+    """Uma resposta cara e inválida não abre caminho para outra que passaria do teto da análise."""
+
+    def create(**pedido):
+        chamadas.append(pedido["model"])
+        if len(chamadas) == 1:
+            return _resposta(ESTRUTURA, pedido["model"])
+        return _resposta("{", pedido["model"], entrada=20_000, saida=32_000)
+
+    chamadas: list[str] = []
+    sdk = SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(create=create)))
+    m = motor(sdk, make_settings, teto_usd=0.25)
+    with pytest.raises(ErroDeAnalise):
+        m.gerar(dossie())
+    assert chamadas == ["deepseek-flash", "deepseek-v4-pro"]
+    assert m.cliente.monitor.resumo()["custo_usd"] <= 0.25

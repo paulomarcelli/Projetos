@@ -39,6 +39,7 @@ from backend.seguranca import (
 from database.session import build_engine, build_session_factory
 from ingestion import errors
 from ingestion.storage import Armazenamento, StorageError
+from rag import modelos_locais
 from shared.config import Settings, get_settings
 
 logger = logging.getLogger(__name__)
@@ -95,6 +96,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             if fabrica is not None and settings.iris_retencao_automatica
             else None
         )
+        if fabrica is not None and settings.rag_aquecer:
+            modelos_locais.aquecer(settings)
         yield
         if parar is not None:
             parar.set()

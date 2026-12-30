@@ -1,4 +1,6 @@
-"""Embeddings e rerank locais (sentence-transformers em CPU), carregados só no primeiro uso.
+"""Embeddings e rerank locais (sentence-transformers em CPU), carregados uma vez por processo.
+
+A API os carrega em segundo plano ao subir (`aquecer`, `RAG_AQUECER`); os comandos, no primeiro uso.
 
 Escolha medida com scripts/avaliar_embeddings.py (38 perguntas pt/en/es, 36 trechos com distratores
 difíceis; ver docs/BACKEND.md):
@@ -132,3 +134,23 @@ def reranqueador_ou_nada(settings: Settings) -> ReranqueadorLocal | None:
         if settings.rerank_model not in _RERANKS:
             _RERANKS[settings.rerank_model] = ReranqueadorLocal(settings.rerank_model)
         return _RERANKS[settings.rerank_model]
+
+
+def aquecer(settings: Settings) -> threading.Thread | None:
+    """Carrega os modelos numa thread. Sem isto, a primeira análise depois de ligar o servidor
+    espera o carregamento (de 10 s a quase 1 min). Falha vai para o log; o pedido tenta de novo."""
+    embeddings, rerank = embeddings_locais_ou_nada(settings), reranqueador_ou_nada(settings)
+    if embeddings is None and rerank is None:
+        return None
+
+    def carregar() -> None:
+        for carrega in (embeddings and embeddings._st, rerank and rerank._ce):
+            try:
+                if carrega:
+                    carrega()
+            except Exception as erro:
+                logger.warning("Não deu para carregar um modelo de busca (%s)", type(erro).__name__)
+
+    thread = threading.Thread(target=carregar, name="aquecer-modelos", daemon=True)
+    thread.start()
+    return thread

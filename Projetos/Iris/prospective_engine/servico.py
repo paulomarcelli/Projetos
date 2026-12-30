@@ -23,7 +23,12 @@ from prospective_engine.noticias_recentes import buscar_para
 from prospective_engine.validacao import ErroDeAnalise
 from rag.modelos_locais import reranqueador_ou_nada
 from shared.config import Settings
-from shared.llm.erros import LLMError
+from shared.llm.erros import (
+    LLMAuthenticationError,
+    LLMError,
+    LLMRateLimitError,
+    LLMSaldoInsuficienteError,
+)
 from shared.llm.provedores import ClienteLLM
 
 logger = logging.getLogger(__name__)
@@ -38,8 +43,19 @@ def _codigo(erro: Exception) -> str:
     if isinstance(erro, ErroDeAnalise):
         return "resposta_invalida"
     if isinstance(erro, LLMError):
-        return "llm_indisponivel"
+        return codigo_do_provedor(erro)
     return "erro_interno"
+
+
+def codigo_do_provedor(erro: LLMError) -> str:
+    """Sem saldo e chave recusada não se resolvem tentando de novo: a pessoa precisa saber."""
+    if isinstance(erro, LLMSaldoInsuficienteError):
+        return "llm_sem_saldo"
+    if isinstance(erro, LLMAuthenticationError):
+        return "llm_chave_recusada"
+    if isinstance(erro, LLMRateLimitError):
+        return "llm_ocupado"
+    return "llm_indisponivel"
 
 
 def executar(

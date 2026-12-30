@@ -342,7 +342,7 @@ Com `falhou`, `erro` = {`codigo`, `mensagem`}, sempre com mensagem fixa (nunca o
 exceção). Códigos:
 - `orcamento_excedido`;
 - `resposta_invalida`;
-- `llm_indisponivel`;
+- `llm_indisponivel`, `llm_ocupado` (429), `llm_sem_saldo` (402), `llm_chave_recusada` (401 ou 403);
 - `tempo_esgotado`: "gerando" há mais de 30 minutos (o processo pode ter morrido) é lido assim;
 - `erro_interno`.
 

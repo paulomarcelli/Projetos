@@ -325,3 +325,11 @@ def test_usage_real_nao_e_substituido(make_settings):
     )
     assert (r.tokens_entrada, r.tokens_saida) == (100, 10)
     assert "tokens_estimados" not in r.extras
+
+
+def test_entrada_toda_servida_do_cache_nao_e_cobrada_duas_vezes(make_settings):
+    sdk = sdk_falso(resposta(entrada=2000, saida=100, acerto=2000, falha=0))
+    c, monitor = cliente(make_settings, sdk)
+    r = c.completar("oi")
+    assert (r.tokens_cache_acerto, r.tokens_cache_falha) == (2000, 0)
+    assert monitor.eventos[0].tokens_cache_falha == 0

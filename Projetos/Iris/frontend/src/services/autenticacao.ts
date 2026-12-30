@@ -85,4 +85,15 @@ export const autenticacao = {
   solicitarRecuperacao: (dados: { email: string }) => chamar("/auth/recuperar-senha", dados),
   redefinirSenha: (dados: { token: string; senha: string }) => chamar("/auth/redefinir-senha", dados),
   sair: () => chamar("/auth/sair"),
+  /** Tudo o que o servidor guarda da conta, em JSON (LGPD, art. 18); `null` se não veio. */
+  meusDados: async (): Promise<Blob | null> => {
+    try {
+      const r = await fetch(`${API_BASE}/auth/meus-dados`, { credentials: "same-origin", headers: { Accept: "application/json" } });
+      return r.ok ? await r.blob() : null;
+    } catch {
+      return null;
+    }
+  },
+  /** Apaga a conta, as sessões e as análises. A frase é a que o servidor exige; quem confirma é a pessoa, na tela. */
+  apagarConta: (dados: { documentos: boolean }) => chamar("/auth/apagar-conta", { confirmar: "apagar minha conta", apagar_documentos: dados.documentos }),
 };

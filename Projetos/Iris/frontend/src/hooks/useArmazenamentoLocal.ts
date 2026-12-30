@@ -167,6 +167,21 @@ export function esquecerSinais(investigacaoId: string) {
 }
 
 /**
+ * A conta foi apagada: o que era da pessoa neste navegador sai junto (conversas, rascunhos, favoritos, sinais e as
+ * edições do policy brief). Tema, tamanho do texto e as outras preferências do aparelho ficam.
+ */
+export function esquecerAPessoa() {
+  for (const chave of Object.values(CHAVES)) cache.delete(chave);
+  try {
+    const daPessoa = (k: string) => Object.values<string>(CHAVES).includes(k) || k.startsWith("iris:policy-brief:");
+    Object.keys(window.localStorage).filter(daPessoa).forEach((k) => window.localStorage.removeItem(k));
+  } catch {
+    // navegação privada: não há o que apagar
+  }
+  for (const f of ouvintes) f();
+}
+
+/**
  * O mesmo armazenamento, fora do React: o histórico das conversas (features/conversa/historico.ts) é gravado pelo
  * motor da conversa enquanto a página muda de endereço, e lido pelos componentes com useSyncExternalStore.
  */

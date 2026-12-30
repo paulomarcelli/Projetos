@@ -14,7 +14,7 @@
  */
 import { Lock, Mail } from "lucide-react";
 import { useId, useState } from "react";
-import { Navigate, useNavigate, useSearchParams } from "react-router";
+import { Navigate, useLocation, useNavigate, useSearchParams } from "react-router";
 import {
   BotaoEnviar,
   EntrarComGoogle,
@@ -46,6 +46,7 @@ export function PaginaEntrar() {
   const situacao = useSituacao();
   const volta = useVolta();
   const [parametros] = useSearchParams();
+  const contaApagada = (useLocation().state as { contaApagada?: boolean } | null)?.contaApagada === true;
   const erroDoGoogle = parametros.get("erro") === "google";
 
   const enviar = async (e: React.FormEvent) => {
@@ -70,7 +71,7 @@ export function PaginaEntrar() {
 
   return (
     <div className="flex flex-col gap-6">
-      <TituloAuth titulo="Entrar">Entre para continuar as suas investigações.</TituloAuth>
+      <TituloAuth titulo="Entrar">{contaApagada ? "A sua conta foi apagada." : "Entre para continuar as suas investigações."}</TituloAuth>
       {erroDoGoogle && !resultado && <ResultadoErro>Não foi possível entrar com o Google. Tente de novo.</ResultadoErro>}
       <EntrarComGoogle visivel={Boolean(situacao?.google)} />
 

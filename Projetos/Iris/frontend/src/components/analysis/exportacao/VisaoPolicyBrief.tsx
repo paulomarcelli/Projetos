@@ -19,6 +19,7 @@ import type { Delimitacao } from "../../../types/conversa";
 import type { FormatoDoBrief } from "../../../lib/policy-brief/tipos";
 import { aplicarEdicoes, gravarEdicoes, gravarFormato, lerEdicoes, lerFormato, type Edicoes, type TipoDeCampo } from "../../../lib/policy-brief/edicao";
 import { ContextoDeEdicao, DocumentoPolicyBrief } from "./DocumentoPolicyBrief";
+import { baixarArquivo } from "../../../utils/baixarArquivo";
 import "./policy-brief.css";
 
 /**
@@ -34,19 +35,7 @@ const FORMATOS: { id: FormatoDoBrief; nome: string }[] = [
 
 const FOCAVEIS = 'button:not([disabled]), a[href], input, select, [contenteditable]:not([contenteditable="false"]), [tabindex]:not([tabindex="-1"])';
 
-function baixarMarkdown(nome: string, texto: string) {
-  const blob = new Blob([texto], { type: "text/markdown;charset=utf-8" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = `${nome}.md`;
-  a.rel = "noopener";
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  // o navegador precisa do endereço até começar o download
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
+const baixarMarkdown = (nome: string, texto: string) => baixarArquivo(`${nome}.md`, new Blob([texto], { type: "text/markdown;charset=utf-8" }));
 
 export function VisaoPolicyBrief({
   r,

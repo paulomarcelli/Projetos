@@ -148,15 +148,15 @@
     .v3-botao-primario:hover:not(:disabled):not([aria-disabled="true"]) {
       background: var(--color-v3-primario-hover);
     }
-    .v3-botao-secundario:hover:not(:disabled) {
+    .v3-botao-secundario:hover:not(:disabled):not([aria-disabled="true"]) {
       border-color: var(--color-v3-linha-campo);
       background: var(--color-v3-recuo);
     }
-    .v3-botao-fantasma:hover:not(:disabled) {
+    .v3-botao-fantasma:hover:not(:disabled):not([aria-disabled="true"]) {
       background: var(--color-v3-recuo);
       color: var(--color-v3-acao-hover);
     }
-    .v3-botao-perigo:hover:not(:disabled) {
+    .v3-botao-perigo:hover:not(:disabled):not([aria-disabled="true"]) {
       background: var(--color-v3-erro-suave);
     }
   }

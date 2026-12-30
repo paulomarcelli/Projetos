@@ -127,7 +127,7 @@ Cada análise que você cria aparece nas duas telas, escolhida no alto da págin
 | Conversa em tempo real, com cada frase marcada como fato, inferência, hipótese ou limitação | 🟢 Pronta |
 | Controle de custo: teto diário por pessoa, por rede e total, reaproveitamento de respostas e registro de gastos | 🟢 Pronto |
 | Login com e-mail e senha e com o Google | 🟢 Pronto, desligado até a hospedagem |
-| Exportar os dados e apagar a conta | 🟡 Pronto na API, falta o botão na tela |
+| Exportar os dados e apagar a conta | 🟢 Em Configurações, "Seus dados" |
 | Hospedagem (Render com domínio próprio) | 🟡 Preparada ([`docs/HOSPEDAGEM.md`](docs/HOSPEDAGEM.md)), ainda não criada |
 | Política de privacidade e termos de uso | 🔴 A fazer, com revisão jurídica |
 

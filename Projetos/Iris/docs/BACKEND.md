@@ -482,7 +482,7 @@ Contrato em `backend/api/routes_auth.py`; regras em `backend/auth/`.
   - atraso crescente a partir da 6ª no total, até `AUTH_ATRASO_MAX_S` (3 s).
   A tentativa é **gravada antes** de conferir a senha, numa transação com travas consultivas do IP
   e do e-mail; por isso chutes em paralelo não furam o limite. Criar conta também conta.
-- **Direitos do titular (LGPD, art. 18):** `meus-dados` exporta o que o servidor guarda da pessoa
+- **Direitos do titular (LGPD, art. 18; na tela, Configurações, "Seus dados"):** `meus-dados` exporta o que o servidor guarda da pessoa
   (sem senha, token ou CSRF; as conversas ficam só no navegador e a exportação diz isso).
   `apagar-conta` apaga a conta, as sessões, as análises e as tentativas de login. Os documentos
   ficam no acervo sem dono, ou saem com `apagar_documentos: true`. Os eventos de custo do Monitor

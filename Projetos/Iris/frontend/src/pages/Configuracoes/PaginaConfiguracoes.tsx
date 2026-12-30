@@ -4,7 +4,7 @@
  * exceção: uma frase, com o detalhe para quem quiser.
  */
 import { ChevronDown, ChevronRight, RotateCw } from "lucide-react";
-import { useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
 import { CabecalhoDePagina } from "../../components/layout/CabecalhoDePagina";
 import { Segmentado } from "../../components/ui/segmentado";
@@ -24,6 +24,7 @@ import {
   type PreferenciaTema,
   type TamanhoTexto,
 } from "../../store/preferencias";
+import { SeusDados } from "./SeusDados";
 
 function Grupo({ id, titulo, children }: { id: string; titulo: string; children: ReactNode }) {
   return (
@@ -129,6 +130,7 @@ function EstadoDoSistema() {
 
 export function PaginaConfiguracoes() {
   const { tema, texto, movimento, menu } = usePreferencias();
+  const conta = useConta();
   return (
     <>
       <CabecalhoDePagina titulo="Configurações">As escolhas valem na hora e ficam salvas neste navegador.</CabecalhoDePagina>
@@ -177,8 +179,13 @@ export function PaginaConfiguracoes() {
         </Grupo>
         <Grupo id="grupo-conta" titulo="Conta e acervo">
           <Linha titulo="Conta">
-            <ContaAtual />
+            <ContaAtual estado={conta.estado} />
           </Linha>
+          {conta.estado.tipo === "pronto" && conta.estado.s?.usuario && (
+            <Linha titulo="Seus dados" apoio="A conta, as análises e a lista dos documentos que você enviou.">
+              <SeusDados aoPerderSessao={conta.conferir} />
+            </Linha>
+          )}
           <Linha titulo="Acervo" apoio="Os documentos da base e o envio de arquivos.">
             <LinkDaLinha para={ROTAS.acervo}>Gerenciar acervo</LinkDaLinha>
           </Linha>
@@ -200,22 +207,30 @@ export function PaginaConfiguracoes() {
   );
 }
 
-/**
- * A conta com a sessão de agora (GET /auth/eu): quem entrou e o botão de sair; sem sessão, o link para entrar; sem
- * servidor, diz isso. Nada inventado: o nome e o e-mail vêm do servidor.
- */
-function ContaAtual() {
-  const navegar = useNavigate();
-  const [estado, setEstado] = useState<{ tipo: "carregando" } | { tipo: "pronto"; s: Situacao | null }>({ tipo: "carregando" });
-  const [saindo, setSaindo] = useState(false);
-  const [erro, setErro] = useState("");
-  useEffect(() => {
+type EstadoDaConta = { tipo: "carregando" } | { tipo: "pronto"; s: Situacao | null };
+
+/** A sessão de agora (GET /auth/eu). `conferir` pergunta de novo, sem apagar o que está na tela. */
+function useConta() {
+  const [estado, setEstado] = useState<EstadoDaConta>({ tipo: "carregando" });
+  const conferir = useCallback(() => {
     let vivo = true;
     void situacao().then((s) => vivo && setEstado({ tipo: "pronto", s }));
     return () => {
       vivo = false;
     };
   }, []);
+  useEffect(conferir, [conferir]);
+  return { estado, conferir };
+}
+
+/**
+ * Quem entrou e o botão de sair; sem sessão, o link para entrar; sem servidor, diz isso. Nada inventado: o nome e o
+ * e-mail vêm do servidor.
+ */
+function ContaAtual({ estado }: { estado: EstadoDaConta }) {
+  const navegar = useNavigate();
+  const [saindo, setSaindo] = useState(false);
+  const [erro, setErro] = useState("");
   if (estado.tipo === "carregando") return <p className="m-0 v3-corpo text-v3-texto-3">Verificando…</p>;
   const u = estado.s?.usuario;
   if (!estado.s)

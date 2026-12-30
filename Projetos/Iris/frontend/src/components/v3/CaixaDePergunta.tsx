@@ -26,6 +26,8 @@ const LINHA = 26; // px por linha de texto (v3-leitura)
 /** Tamanho máximo da pergunta (o servidor recusa acima disso, POST /conversation/ask). */
 const MAXIMO_DA_PERGUNTA = 500;
 const AVISO_A_PARTIR_DE = 420;
+/** Documentos por análise (MAX_ANEXOS no servidor). Com todos escolhidos, o botão de anexar sai até a pessoa tirar um. */
+const MAXIMO_DE_ANEXOS = 8;
 
 export function CaixaDePergunta({
   valor,
@@ -63,6 +65,7 @@ export function CaixaDePergunta({
   // a base só oferece documentos quando há documentos (API real); sem API ou vazia, o botão não aparece
   const base = useDados(() => listarDocumentos({ limit: 20 }), []);
   const docs = base.tipo === "ok" ? base.dados.items : [];
+  const podeAnexar = docs.length > 0 && !!aoAnexar && anexados.length < MAXIMO_DE_ANEXOS;
   const vazio = !valor.trim();
   const celular = !useMidia("(min-width: 768px)");
 
@@ -114,7 +117,7 @@ export function CaixaDePergunta({
         className={`v3-composer relative flex min-h-16 w-full items-end gap-1 border p-[9px] ${linhas > 1 ? "rounded-[24px]" : "rounded-[32px]"}`}
       >
         <span aria-hidden="true" className="v3-feixe" />
-        {docs.length > 0 && aoAnexar && (
+        {podeAnexar && (
           <button
             type="button"
             aria-label="Usar documento da base"
@@ -141,7 +144,7 @@ export function CaixaDePergunta({
             if (e.key === "Enter" && !e.shiftKey) enviar(e);
           }}
           placeholder={celular && placeholderCelular ? placeholderCelular : placeholder}
-          className={`min-h-11 flex-1 resize-none bg-transparent py-2.5 v3-leitura text-v3-texto placeholder:text-v3-texto-3 ${docs.length > 0 && aoAnexar ? "pl-1" : "pl-3"}`}
+          className={`min-h-11 flex-1 resize-none bg-transparent py-2.5 v3-leitura text-v3-texto placeholder:text-v3-texto-3 ${podeAnexar ? "pl-1" : "pl-3"}`}
         />
         <button
           type="submit"
@@ -162,7 +165,7 @@ export function CaixaDePergunta({
           {descricao}
         </p>
       )}
-      {lista && docs.length > 0 && (
+      {lista && podeAnexar && (
         <ul
           role="listbox"
           aria-label="Documentos da base"

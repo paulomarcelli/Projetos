@@ -98,6 +98,7 @@ class Filtros:
     tipos: tuple[str, ...] = ()
     credibilidade_minima: str | None = None
     veiculos: tuple[str, ...] = ()
+    fontes: tuple[uuid.UUID, ...] = ()
 
     def __post_init__(self) -> None:
         definir = object.__setattr__
@@ -169,6 +170,8 @@ class Filtros:
             c.append(Source.credibility.in_(aceitas))
         if self.veiculos:
             c.append(Source.publisher.in_(list(self.veiculos)))
+        if self.fontes:
+            c.append(Source.id.in_(list(self.fontes)))
         return c
 
 

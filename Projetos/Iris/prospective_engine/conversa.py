@@ -14,12 +14,13 @@ from __future__ import annotations
 
 import json
 import re
+import uuid
 from datetime import UTC, datetime
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, StringConstraints
 
-from prospective_engine.esquema import Delimitacao
+from prospective_engine.esquema import MAX_ANEXOS, Delimitacao
 from shared.geografia import REGIOES, sem_acento
 
 HORIZONTE_PADRAO = 5
@@ -162,6 +163,17 @@ def ano_da_pergunta(pergunta: str, ano: int) -> int | None:
     return None
 
 
+def _documentos(brutos: list[str]) -> list[uuid.UUID]:
+    """Os ids válidos, sem repetição, até o máximo de uma análise."""
+    achados = []
+    for bruto in brutos:
+        try:
+            achados.append(uuid.UUID(bruto))
+        except ValueError:
+            continue
+    return list(dict.fromkeys(achados))[:MAX_ANEXOS]
+
+
 def delimitacao_da_pergunta(
     pergunta: str, contexto: ContextoDaPergunta, hoje: datetime | None = None
 ) -> Delimitacao:
@@ -182,6 +194,7 @@ def delimitacao_da_pergunta(
         horizonte={"inicio": inicio, "fim": fim},
         regiao=regioes_do_recorte(d.recorte),
         atores=list(d.atores),
+        documentos=_documentos(d.documentos),
     )
 
 

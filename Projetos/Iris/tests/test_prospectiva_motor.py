@@ -146,6 +146,18 @@ def test_periodo_da_base_num_dia_so_nao_repete_a_data():
     assert "publicada" not in periodo(None, None)
 
 
+def test_anexo_que_ficou_de_fora_vem_primeiro_nos_limites():
+    fora = (("Nota do porto", "sem_trecho"), ("Relatório", "nao_lido"), ("", "fora_da_base"))
+    limites = _limitacoes_da_base(replace(dossie(), anexos_fora=fora))
+    assert limites[:3] == [
+        "O documento anexado “Nota do porto” não entrou: a busca não achou nele nada sobre a "
+        "pergunta.",
+        "O documento anexado “Relatório” ainda não tinha sido lido e não entrou. Crie a análise de "
+        "novo daqui a pouco para incluí-lo.",
+        "Um documento anexado não está na base e não entrou.",
+    ]
+
+
 def test_cenarios_invalidos_tentam_de_novo_uma_vez(make_settings):
     ruim = json.dumps(cenarios_brutos(cenario_bruto("A"), cenario_bruto("B")))
     sdk = sdk_em_sequencia(ESTRUTURA, ruim, CENARIOS)

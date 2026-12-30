@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import uuid
 from datetime import UTC, datetime
 
 import pytest
@@ -80,6 +81,17 @@ def test_sem_prazo_escolhido_vale_o_que_a_pergunta_diz(pergunta, fim):
     assert (d.horizonte.inicio, d.horizonte.fim) == (2027, fim)
     escolhido = ContextoDaPergunta.model_validate({"horizonte": 3})
     assert delimitacao_da_pergunta(pergunta, escolhido, HOJE).horizonte.fim == 2029
+
+
+def test_documentos_anexados_vao_na_delimitacao():
+    a, b = str(uuid.uuid4()), str(uuid.uuid4())
+    ctx = ContextoDaPergunta.model_validate({"delimitacao": {"documentos": [a, "x", b, a]}})
+    d = delimitacao_da_pergunta("O que muda no Ártico até 2035?", ctx, HOJE)
+    assert [str(x) for x in d.documentos] == [a, b]  # sem repetição, e o que não é id fica de fora
+    muitos = [str(uuid.uuid4()) for _ in range(12)]
+    ctx = ContextoDaPergunta.model_validate({"delimitacao": {"documentos": muitos}})
+    d = delimitacao_da_pergunta("O que muda no Ártico até 2035?", ctx, HOJE)
+    assert [str(x) for x in d.documentos] == muitos[:8]
 
 
 def test_contexto_recusa_campos_desconhecidos_e_horizonte_invalido():

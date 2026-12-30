@@ -112,8 +112,20 @@ def _conta(n: int, um: str, varios: str) -> str:
     return f"{n} {um if n == 1 else varios}"
 
 
+def _anexo_fora(titulo: str, motivo: str) -> str:
+    qual = f"O documento anexado “{titulo}”" if titulo else "Um documento anexado"
+    if motivo == "sem_trecho":
+        return f"{qual} não entrou: a busca não achou nele nada sobre a pergunta."
+    if motivo == "fora_da_base":
+        return f"{qual} não está na base e não entrou."
+    return (
+        f"{qual} ainda não tinha sido lido e não entrou. Crie a análise de novo daqui a pouco para "
+        "incluí-lo."
+    )
+
+
 def _limitacoes_da_base(dossie: Dossie) -> list[str]:
-    saida = []
+    saida = [_anexo_fora(*anexo) for anexo in dossie.anexos_fora]
     if not dossie.evidencia_suficiente:
         saida.append(
             "Análise exploratória: a busca não achou evidência suficiente (trechos relevantes de "

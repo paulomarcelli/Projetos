@@ -11,6 +11,7 @@ from datetime import UTC, datetime
 import pytest
 from test_grafo_temporal_db import _noticia, banco, base_cheia, documento_id, fabrica, grafo
 
+from database.models import Document, Source
 from prospective_engine.dossie import Dossie, ItemDoDossie, cobre, limpar, montar
 from prospective_engine.esquema import Delimitacao
 
@@ -316,3 +317,57 @@ def test_documento_sem_veiculo_nao_deixa_parenteses_vazios():
     texto = Dossie(delimitacao=D, trechos=[_item(veiculo="", titulo="nota.txt")]).texto()
     assert 'fonte="nota.txt"' in texto
     assert 'fonte="Brasil e China (n.example)"' in Dossie(delimitacao=D, trechos=[_item()]).texto()
+
+
+# --- documento anexado à pergunta: entra no dossiê mesmo que a busca geral não o traga
+
+
+def _com_anexos(*ids) -> Delimitacao:
+    return Delimitacao(
+        pergunta="Como o acordo sobre o lítio muda a posição da China?",
+        horizonte={"inicio": 2027, "fim": 2030},
+        atores=["China"],
+        documentos=list(ids),
+    )
+
+
+@pytest.mark.integration
+@com_banco
+def test_documento_anexado_entra_primeiro_e_marcado(documento_id, fabrica):
+    with fabrica() as s:
+        sem = montar(s, _com_anexos(), embeddings=None, reranqueador=None, hoje=HOJE)
+        com = montar(s, _com_anexos(documento_id), embeddings=None, reranqueador=None, hoje=HOJE)
+    assert not sem.trechos  # o documento não cita a China: a busca geral o deixa de fora
+    primeiro = com.trechos[0]
+    assert primeiro.ref == "T1" and primeiro.anexado and "litio" in primeiro.texto
+    assert str(primeiro.fonte_id) == str(documento_id) and primeiro.pagina == 3
+    assert ' anexado="sim"' in com.texto() and com.anexos_fora == ()
+    refs = [t.chunk_id for t in com.trechos]
+    assert len(refs) == len(set(refs))  # o que a busca geral também acha não se repete
+
+
+@pytest.mark.integration
+@com_banco
+def test_anexo_que_nao_ajuda_ou_ainda_nao_foi_lido_fica_dito(documento_id, fabrica):
+    outra = Delimitacao(
+        pergunta="Como a pesca do atum muda até o fim da década?",
+        horizonte={"inicio": 2027, "fim": 2030},
+        documentos=[documento_id, uuid.uuid4()],
+    )
+    with fabrica() as s:
+        d = montar(s, outra, embeddings=None, reranqueador=None, hoje=HOJE)
+        fonte = s.get(Source, uuid.UUID(str(documento_id)))
+        titulo = fonte.title
+        assert not any(t.anexado for t in d.trechos)
+        assert d.anexos_fora == ((titulo, "sem_trecho"), ("", "fora_da_base"))
+        # enviado há um instante: a tarefa que divide o texto em trechos ainda não terminou
+        s.delete(fonte)
+        s.flush()
+        d = montar(s, outra, embeddings=None, reranqueador=None, hoje=HOJE)
+        assert d.anexos_fora[0] == (titulo, "nao_lido")
+        # em revisão: não entra, e o título não aparece
+        s.get(Document, uuid.UUID(str(documento_id))).review_status = "quarentena"
+        s.flush()
+        d = montar(s, outra, embeddings=None, reranqueador=None, hoje=HOJE)
+        assert d.anexos_fora[0] == ("", "fora_da_base")
+        s.rollback()

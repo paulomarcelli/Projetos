@@ -23,6 +23,7 @@ from datetime import UTC, datetime, timedelta
 
 from sqlalchemy.orm import Session
 
+from database.models import Document, Source
 from graphrag import temporal
 from graphrag.normalizacao import APELIDOS, nomeia, normalizar
 from prospective_engine.esquema import Delimitacao, FonteCitada, NoticiaRecente
@@ -69,6 +70,7 @@ class ItemDoDossie:
     descricao: str | None = None  # só G: "Brasil → China · sanciona · fato · em_vigor"
     copias: tuple[str, ...] = ()  # só T: outros veículos com o mesmo texto
     pagina: int | None = None  # documento do acervo: a página de onde o texto saiu
+    anexado: bool = False  # só T: de um documento que a pessoa anexou à pergunta
 
     @property
     def fonte(self) -> str:
@@ -95,6 +97,8 @@ class Dossie:
     modo_da_busca: str = ""
     # Atores da delimitação que nenhum trecho nem relação do dossiê menciona.
     atores_sem_evidencia: tuple[str, ...] = ()
+    # Documentos anexados que não entraram: (título, "sem_trecho" | "nao_lido" | "fora_da_base").
+    anexos_fora: tuple[tuple[str, str], ...] = ()
     # Contexto da semana (prospective_engine/noticias_recentes.py): marcado e NÃO citável.
     noticias: list[NoticiaRecente] = field(default_factory=list)
 
@@ -127,9 +131,10 @@ class Dossie:
         partes = ["<dossie>"]
         for t in self.trechos:
             copias = f' copiado_em="{_atributo(", ".join(t.copias))}"' if t.copias else ""
+            anexado = ' anexado="sim"' if t.anexado else ""
             partes.append(
                 f'<trecho id="{t.ref}" fonte="{t.fonte}" '
-                f'data="{_data(t.data)}" tipo="{t.tipo_da_fonte or ""}"{copias}>\n'
+                f'data="{_data(t.data)}" tipo="{t.tipo_da_fonte or ""}"{anexado}{copias}>\n'
                 f"{limpar(t.texto)[:MAX_CARACTERES]}\n</trecho>"
             )
         for g in self.relacoes:
@@ -282,6 +287,34 @@ def _sem_copias(resultados) -> list[tuple[busca.Resultado, tuple[str, ...]]]:
     return [(r, tuple(copias)) for r, _, copias in guardados]
 
 
+def _dos_anexos(
+    sessao: Session, documentos: list[uuid.UUID], consulta: str, **modelos
+) -> tuple[list[busca.Resultado], tuple[tuple[str, str], ...]]:
+    """Os trechos dos documentos anexados e os que ficaram de fora. Cada documento tem o seu lugar:
+    a busca é feita dentro dele, e a nota baixa não o tira (a pessoa pediu que fosse lido)."""
+    por_documento = MAX_TRECHOS // 2 // max(1, len(documentos))
+    trechos: list[busca.Resultado] = []
+    fora: list[tuple[str, str]] = []
+    for ident in documentos:
+        achados = busca.buscar(
+            sessao, consulta, k=por_documento, filtros=busca.Filtros(fontes=(ident,)), **modelos
+        )
+        trechos += [r for r in achados if r.relevante] or achados[:2]
+        if not achados:
+            fora.append(_por_que_ficou_fora(sessao, ident))
+    return trechos, tuple(fora)
+
+
+def _por_que_ficou_fora(sessao: Session, ident: uuid.UUID) -> tuple[str, str]:
+    """(título, motivo). Só documento aprovado e já dividido em trechos está na busca."""
+    documento = sessao.get(Document, ident)
+    if documento is None or documento.review_status != "aprovado":
+        return "", "fora_da_base"  # apagado ou em revisão: o título não se mostra
+    fonte = sessao.get(Source, ident)
+    lido = fonte is not None and fonte.indexed_at is not None
+    return documento.title or documento.original_filename, "sem_trecho" if lido else "nao_lido"
+
+
 def montar(
     sessao: Session,
     delimitacao: Delimitacao,
@@ -303,13 +336,23 @@ def montar(
         k_maximo=k_maximo,
         max_por_fonte=max_por_fonte,
     )
+    anexados, anexos_fora = _dos_anexos(
+        sessao,
+        delimitacao.documentos,
+        consulta,
+        embeddings=embeddings,
+        reranqueador=reranqueador,
+    )
+    dos_anexos = {r.chunk_id for r in anexados}
     atores = list(delimitacao.atores)
     # Com atores na delimitação, só vale trecho que menciona algum deles: a busca lexical casa
     # palavras comuns ("futuro", "relação") e traria a base inteira para qualquer pergunta.
-    usados = [
+    usados = anexados + [
         r
         for r in rec.resultados
-        if r.relevante and (not atores or any(cobre(x, f"{r.titulo}\n{r.texto}") for x in atores))
+        if r.chunk_id not in dos_anexos
+        and r.relevante
+        and (not atores or any(cobre(x, f"{r.titulo}\n{r.texto}") for x in atores))
     ]
     trechos = [
         ItemDoDossie(
@@ -322,9 +365,10 @@ def montar(
             url=r.url,
             data=r.publicada_em,
             texto=r.texto,
-            relevante=True,
+            relevante=r.relevante,
             copias=copias,
             pagina=r.pagina,
+            anexado=r.chunk_id in dos_anexos,
         )
         for i, (r, copias) in enumerate(_sem_copias(usados)[:MAX_TRECHOS], start=1)
     ]
@@ -408,4 +452,5 @@ def montar(
         and not sem_evidencia,
         modo_da_busca=rec.modo,
         atores_sem_evidencia=sem_evidencia,
+        anexos_fora=anexos_fora,
     )

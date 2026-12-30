@@ -38,6 +38,10 @@ Com atores na delimitação, só entram:
   gentílico do país, em pt, en ou es;
 - relações em que uma das pontas é um ator.
 
+O documento que a pessoa anexou à pergunta não passa por esse filtro: a busca é feita dentro dele, os
+trechos entram primeiro e saem marcados com `anexado="sim"`. O anexo que não entrou fica em
+`anexos_fora` e vira a primeira limitação da análise.
+
 A busca lexical casa palavras comuns ("futuro", "relação"). Sem esse filtro, qualquer pergunta
 trazia a base inteira; na avaliação, Taiwan saía com "evidência suficiente" sem uma linha sobre
 Taiwan.

@@ -94,7 +94,7 @@ export interface Delimitacao {
   ano?: number;
   /** Início do intervalo, quando o horizonte é um intervalo (2026–2035). */
   inicio?: number;
-  /** Documentos da base que a pessoa anexou à pergunta (ids de GET /documents). O servidor ainda não os usa. */
+  /** Documentos da base que a pessoa anexou à pergunta (ids de GET /documents): entram primeiro na análise. */
   documentos?: string[];
 }
 

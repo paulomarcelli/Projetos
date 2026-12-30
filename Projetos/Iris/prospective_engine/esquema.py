@@ -59,8 +59,12 @@ SIGNIFICADO_DO_PAPEL = {
 ESTADOS = ("gerando", "pronta", "evidencia_insuficiente", "falhou")
 
 
+MAX_ANEXOS = 8
+
+
 class Delimitacao(_Modelo):
-    """O recorte pedido: a pergunta, o horizonte (anos), a região e os atores."""
+    """O recorte pedido: a pergunta, o horizonte (anos), a região, os atores e os documentos da base
+    que a pessoa anexou."""
 
     pergunta: Annotated[TextoProspectivo, StringConstraints(min_length=10, max_length=500)]
     horizonte: Horizonte
@@ -68,6 +72,7 @@ class Delimitacao(_Modelo):
     atores: list[Annotated[TextoProspectivo, StringConstraints(max_length=200)]] = Field(
         default_factory=list, max_length=12
     )
+    documentos: list[uuid.UUID] = Field(default_factory=list, max_length=MAX_ANEXOS)
 
     @model_validator(mode="after")
     def _regioes_conhecidas(self) -> Delimitacao:

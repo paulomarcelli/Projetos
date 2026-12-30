@@ -16,6 +16,7 @@ from __future__ import annotations
 import json
 import re
 import unicodedata
+from collections.abc import Iterator
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
@@ -146,33 +147,47 @@ def regiao_de(iso3: str) -> str | None:
 
 
 class Nomes:
-    """Procura nomes num texto já preparado (`preparar`): palavra inteira, o mais longo primeiro
-    ("Sudão do Sul" antes de "Sudão"). Hífen, espaço e quebra de linha valem o mesmo entre as
-    palavras de um nome. Valor vazio: o que parece um nome e não é."""
+    """Procura nomes num texto: palavra inteira, sem acento, em qualquer caixa, o mais longo
+    primeiro ("Sudão do Sul" antes de "Sudão"). Hífen, espaço e quebra de linha valem o mesmo.
 
-    def __init__(self, valores: dict[str, str]) -> None:
+    `valores`: nome sem acento → o que ele quer dizer (vazio: parece um nome e não é).
+    `escritas`: as grafias que só valem como estão ("Irã", "US") → um dos nomes de `valores`."""
+
+    def __init__(self, valores: dict[str, str], escritas: dict[str, str] | None = None) -> None:
         self.valores = valores
         self._maior: dict[str, int] = {}  # primeira palavra → quantas palavras tem o nome maior
         for termo in valores:
             primeira, *resto = termo.split()
             self._maior[primeira] = max(self._maior.get(primeira, 0), 1 + len(resto))
+        self._escritas = escritas or {}
+        formas = "|".join(sorted(map(re.escape, self._escritas), key=len, reverse=True))
+        # "US$" é moeda
+        self._padrao = re.compile(rf"(?<!\w)(?:{formas})(?!\w|\s?\$)") if formas else None
 
-    def em(self, preparado: str) -> list[str]:
-        """Os valores achados, na ordem da primeira menção, sem repetição."""
-        palavras = _PALAVRA.findall(preparado)
-        achados: dict[str, None] = {}
+    def _partes(self, texto: str) -> Iterator[tuple[str | None, list[str]]]:
+        """Cada pedaço do texto, na ordem, com o valor dele (None: não é nome nenhum)."""
+        texto = unicodedata.normalize("NFC", texto or "")
+        if self._padrao:
+            texto = self._padrao.sub(lambda m: self._escritas[m[0]], texto)
+        palavras = _PALAVRA.findall(_COM_HIFEN.sub(_separar_composto, sem_acento(texto)))
         i, total = 0, len(palavras)
         while i < total:
-            passo = 1
             for tamanho in range(min(self._maior.get(palavras[i], 0), total - i), 0, -1):
                 valor = self.valores.get(" ".join(palavras[i : i + tamanho]))
                 if valor is not None:
-                    if valor:
-                        achados.setdefault(valor)
-                    passo = tamanho
                     break
-            i += passo
-        return list(achados)
+            else:
+                valor, tamanho = None, 1
+            yield valor, palavras[i : i + tamanho]
+            i += tamanho
+
+    def em(self, texto: str) -> list[str]:
+        """Os valores achados, na ordem da primeira menção, sem repetição."""
+        return list(dict.fromkeys(valor for valor, _ in self._partes(texto) if valor))
+
+    def fora(self, texto: str) -> set[str]:
+        """As palavras do texto (sem acento) que não fazem parte de nome nenhum."""
+        return {p for valor, palavras in self._partes(texto) if valor is None for p in palavras}
 
 
 def _termo(nome: str) -> str:
@@ -204,7 +219,8 @@ def nomes_de_paises() -> dict[str, str]:
 
 
 @lru_cache
-def _escritas() -> tuple[re.Pattern[str], dict[str, str]]:
+def escritas_de_paises() -> dict[str, str]:
+    """As grafias que só valem com acento ou maiúscula → um nome do país que não deixa dúvida."""
     trocas = {
         forma: nome
         for escrita, nome in SO_COM_ACENTO.items()
@@ -214,9 +230,7 @@ def _escritas() -> tuple[re.Pattern[str], dict[str, str]]:
         trocas[escrita] = nome
         if nome:
             trocas[escrita.upper()] = nome
-    formas = "|".join(sorted(map(re.escape, trocas), key=len, reverse=True))
-    # "US$" é moeda
-    return re.compile(rf"(?<!\w)(?:{formas})(?!\w|\s?\$)"), trocas
+    return trocas
 
 
 def _separar_composto(m: re.Match[str]) -> str:
@@ -232,22 +246,14 @@ def _separar_composto(m: re.Match[str]) -> str:
     return f"{PREFIXOS.get(primeira, primeira)} {segunda}"
 
 
-def preparar(texto: str) -> str:
-    """O texto como `Nomes.em` espera: sem acento, em minúsculas, com as escritas que só valem com
-    acento ou maiúscula já trocadas e os compostos separados."""
-    padrao, trocas = _escritas()
-    texto = padrao.sub(lambda m: trocas[m[0]], unicodedata.normalize("NFC", texto or ""))
-    return _COM_HIFEN.sub(_separar_composto, sem_acento(texto))
-
-
 @lru_cache
-def _paises_por_nome() -> Nomes:
-    return Nomes(nomes_de_paises())
+def _nomes_e_gentilicos() -> Nomes:
+    return Nomes(nomes_de_paises(), escritas_de_paises())
 
 
 def detectar_paises(texto: str) -> list[str]:
     """Códigos ISO3 dos países citados, na ordem da primeira menção, sem repetição."""
-    return _paises_por_nome().em(preparar(texto))
+    return _nomes_e_gentilicos().em(texto)
 
 
 def regioes_de(iso3s: list[str]) -> list[str]:

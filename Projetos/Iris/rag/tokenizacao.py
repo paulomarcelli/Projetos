@@ -138,3 +138,15 @@ def tokens_da_pergunta(pergunta: str) -> list[str]:
         for t in tokenizar(pergunta, idioma):
             vistos.setdefault(t, None)
     return list(vistos)
+
+
+def substantivos(texto: str) -> list[str]:
+    """Substantivos, nomes próprios e adjetivos do texto, como estão escritos e na ordem: o que uma
+    pergunta tem de assunto, sem os verbos. Sem o modelo do spaCy, todas as palavras de conteúdo."""
+    idioma = adivinhar_idioma(texto)
+    nlp, paradas = _nlp(idioma), _stopwords(idioma)
+    if nlp is None:
+        palavras = _PALAVRA.findall(texto)
+    else:
+        palavras = [t.text for t in nlp(texto) if t.pos_ in ("NOUN", "PROPN", "ADJ")]
+    return [p for p in dict.fromkeys(palavras) if p.isalpha() and sem_acento(p) not in paradas]

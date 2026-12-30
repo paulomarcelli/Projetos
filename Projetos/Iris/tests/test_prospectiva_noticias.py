@@ -62,6 +62,12 @@ def test_nada_entra_se_nada_for_relevante():
     assert selecionar(_contexto(*fora), DELIM) == []
 
 
+def test_a_capital_ou_o_governo_no_titulo_vale_como_o_pais():
+    """A busca já aceita "Pequim" pela China; a seleção não pode jogar fora depois."""
+    noticia = _n("Pequim compra mais soja no exterior")
+    assert [n.titulo for n in selecionar(_contexto(noticia), DELIM)] == [noticia.titulo]
+
+
 def test_busca_que_falha_nao_derruba_a_analise():
     def quebra(tema, **_):
         raise TimeoutError("gdelt caiu")

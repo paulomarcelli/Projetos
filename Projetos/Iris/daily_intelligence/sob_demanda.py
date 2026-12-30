@@ -6,20 +6,22 @@ da análise — "guerra entre Rússia e Ucrânia" — e devolve as poucas notíc
 cada uma com um trecho curto e o link. Esse é o contexto recente que a análise junta com o RAG dos
 documentos.
 
-Sem banco e sem LLM: o tema vira consulta por código (entidades e palavras conhecidas, em português
-e inglês), o resultado passa pelo filtro de relevância e pela deduplicação, e fica em cache por
-algumas horas. Duas análises sobre o mesmo tema não buscam de novo.
+Sem banco e sem LLM: `tema.py` diz os atores e o assunto da pergunta, monta a consulta e decide se
+uma notícia é do tema; o resultado passa pela deduplicação e fica em cache por algumas horas. Duas
+análises sobre o mesmo tema não buscam de novo.
 
-A GDELT aceita um pedido a cada ~5 s por IP: os pedidos esperam a vez (trava global).
+A GDELT, os feeds e as fontes oficiais são lidos ao mesmo tempo. A GDELT aceita um pedido a cada
+~5 s por IP (os pedidos marcam a vez) e às vezes demora ou recusa: o que ela não trouxer em
+`PRAZO_DA_GDELT` vira falha registrada, e a busca segue com o resto.
 """
 
 from __future__ import annotations
 
 import logging
-import re
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import TimeoutError as PrazoEsgotado
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from typing import Literal
@@ -31,7 +33,8 @@ from daily_intelligence.deduplicacao import Deduplicador, texto_de_comparacao
 from daily_intelligence.fontes import gdelt, rss
 from daily_intelligence.fontes.gdelt import ErroDeFonte
 from daily_intelligence.modelos import NoticiaColetada
-from daily_intelligence.relevancia import _achados, _siglas, avaliar, paises_em
+from daily_intelligence.relevancia import atores_em, avaliar
+from daily_intelligence.tema import Tema, assuntos_em, consulta_da_gdelt, entender, serve
 from daily_intelligence.texto import cortar
 from daily_intelligence.urls import canonica
 from fontes_oficiais.catalogo import FONTES
@@ -46,299 +49,7 @@ TipoDeNoticia = Literal["imprensa", "oficial", "analise"]
 TIPOS_DAS_FONTES: tuple[TipoDeNoticia, ...] = ("oficial", "analise")
 
 INTERVALO_DA_GDELT = 5.0  # segundos entre pedidos (limite da própria GDELT)
-IDIOMAS_DA_CONSULTA = "(sourcelang:portuguese OR sourcelang:english OR sourcelang:spanish)"
-
-# Entidade (forma canônica, sem acento) → como pedir à GDELT, em português e inglês.
-# Termos com menos de 3 letras ficam de fora: a GDELT recusa.
-ENTIDADES: dict[str, tuple[str, ...]] = {
-    "russia": ("Rússia", "Russia"),
-    "ucrania": ("Ucrânia", "Ukraine"),
-    "estados unidos": ("Estados Unidos", "United States"),
-    "china": ("China",),
-    "brasil": ("Brasil", "Brazil"),
-    "argentina": ("Argentina",),
-    "venezuela": ("Venezuela",),
-    "colombia": ("Colômbia", "Colombia"),
-    "mexico": ("México", "Mexico"),
-    "cuba": ("Cuba",),
-    "chile": ("Chile",),
-    "bolivia": ("Bolívia", "Bolivia"),
-    "peru": ("Peru",),
-    "paraguai": ("Paraguai", "Paraguay"),
-    "uruguai": ("Uruguai", "Uruguay"),
-    "canada": ("Canadá", "Canada"),
-    "alemanha": ("Alemanha", "Germany"),
-    "franca": ("França", "France"),
-    "reino unido": ("Reino Unido", "United Kingdom", "Britain"),
-    "italia": ("Itália", "Italy"),
-    "espanha": ("Espanha", "Spain"),
-    "portugal": ("Portugal",),
-    "polonia": ("Polônia", "Poland"),
-    "turquia": ("Turquia", "Turkey"),
-    "israel": ("Israel",),
-    "palestina": ("Palestina", "Palestinian", "Gaza"),
-    "libano": ("Líbano", "Lebanon"),
-    "siria": ("Síria", "Syria"),
-    "ira": ("Irã", "Iran"),
-    "iraque": ("Iraque", "Iraq"),
-    "iemen": ("Iêmen", "Yemen"),
-    "arabia saudita": ("Arábia Saudita", "Saudi Arabia"),
-    "egito": ("Egito", "Egypt"),
-    "india": ("Índia", "India"),
-    "paquistao": ("Paquistão", "Pakistan"),
-    "afeganistao": ("Afeganistão", "Afghanistan"),
-    "japao": ("Japão", "Japan"),
-    "coreia do sul": ("Coreia do Sul", "South Korea"),
-    "coreia do norte": ("Coreia do Norte", "North Korea"),
-    "taiwan": ("Taiwan",),
-    "sudao": ("Sudão", "Sudan"),
-    "etiopia": ("Etiópia", "Ethiopia"),
-    "nigeria": ("Nigéria", "Nigeria"),
-    "africa do sul": ("África do Sul", "South Africa"),
-    "angola": ("Angola",),
-    "mocambique": ("Moçambique", "Mozambique"),
-    "groenlandia": ("Groenlândia", "Greenland"),
-    "onu": ("ONU", "Nações Unidas", "United Nations"),
-    "otan": ("OTAN", "NATO"),
-    "ue": ("União Europeia", "European Union"),
-    "mercosul": ("Mercosul", "Mercosur"),
-    "brics": ("BRICS",),
-    "g20": ("G20",),
-    "fmi": ("FMI", "IMF"),
-    "omc": ("OMC", "WTO"),
-}
-
-# Outros nomes que o tema pode trazer para as mesmas entidades ("un" e "eu" só como sigla, abaixo).
-SINONIMOS = {
-    "nacoes unidas": "onu",
-    "united nations": "onu",
-    "naciones unidas": "onu",
-    "nato": "otan",
-    "uniao europeia": "ue",
-    "european union": "ue",
-    "union europea": "ue",
-    "mercosur": "mercosul",
-    "imf": "fmi",
-    "wto": "omc",
-    "united kingdom": "reino unido",
-    "britain": "reino unido",
-    "britanico": "reino unido",
-    "british": "reino unido",
-    "turkey": "turquia",
-    "poland": "polonia",
-    "italy": "italia",
-    "spain": "espanha",
-    "japan": "japao",
-    "india": "india",
-    "iraq": "iraque",
-    "egypt": "egito",
-    "sudan": "sudao",
-    "venezuelan": "venezuela",
-    "uk": "reino unido",
-}
-SIGLAS = {
-    "ONU": "onu",
-    "UN": "onu",
-    "OTAN": "otan",
-    "NATO": "otan",
-    "UE": "ue",
-    "EU": "ue",
-    "FMI": "fmi",
-    "IMF": "fmi",
-    "OMC": "omc",
-    "WTO": "omc",
-    "BRICS": "brics",
-    "G20": "g20",
-}
-_NOMES = (set(SINONIMOS) | set(ENTIDADES)) - {"ira", "ue"}  # "ira"/"ue" só pelos países e siglas
-
-# Palavras do assunto com tradução conhecida (só estas entram na consulta: uma palavra em português
-# sem a versão em inglês cortaria as matérias em inglês).
-PALAVRAS: dict[str, tuple[str, ...]] = {
-    "guerra": ("war",),
-    "conflito": ("conflict",),
-    "paz": ("peace",),
-    "cessar fogo": ("ceasefire",),
-    "sancoes": ("sanctions",),
-    "acordo": ("agreement", "deal"),
-    "eleicoes": ("election", "elections"),
-    "eleicao": ("election",),
-    "tarifas": ("tariffs",),
-    "comercio": ("trade",),
-    "petroleo": ("oil",),
-    "nuclear": ("nuclear",),
-    "refugiados": ("refugees",),
-    "migracao": ("migration",),
-    "fronteira": ("border",),
-    "ataque": ("attack",),
-    "ataques": ("attacks",),
-    "drones": ("drones",),
-    "cupula": ("summit",),
-    "negociacoes": ("talks", "negotiations"),
-    "golpe": ("coup",),
-    "protestos": ("protests",),
-    "inflacao": ("inflation",),
-    "clima": ("climate",),
-    "armas": ("weapons",),
-    "invasao": ("invasion",),
-    "terrorismo": ("terrorism",),
-    "diplomacia": ("diplomacy",),
-    "energia": ("energy",),
-    "fome": ("hunger", "famine"),
-    "ajuda humanitaria": ("humanitarian aid",),
-}
-# Como a palavra se escreve (a GDELT compara o texto literal, com acento).
-GRAFIA = {
-    "cessar fogo": "cessar-fogo",
-    "sancoes": "sanções",
-    "eleicoes": "eleições",
-    "eleicao": "eleição",
-    "comercio": "comércio",
-    "petroleo": "petróleo",
-    "migracao": "migração",
-    "cupula": "cúpula",
-    "negociacoes": "negociações",
-    "inflacao": "inflação",
-    "invasao": "invasão",
-    "ajuda humanitaria": "ajuda humanitária",
-}
-# Palavras que não dizem o assunto (para o tema fora do vocabulário).
-VAZIAS = {
-    "sobre",
-    "entre",
-    "contra",
-    "para",
-    "como",
-    "qual",
-    "quais",
-    "quando",
-    "onde",
-    "porque",
-    "pode",
-    "podem",
-    "seria",
-    "vai",
-    "isso",
-    "essa",
-    "esse",
-    "esta",
-    "este",
-    "análise",
-    "analise",
-    "cenario",
-    "cenário",
-    "cenarios",
-    "cenários",
-    "impacto",
-    "impactos",
-    "futuro",
-    "situação",
-    "situacao",
-    "relação",
-    "relacao",
-    "relações",
-    "relacoes",
-    "with",
-    "about",
-    "between",
-    "what",
-    "will",
-    "that",
-    "this",
-    "the",
-    "and",
-}
-LIDE = 300  # caracteres do resumo que ainda contam como o assunto da matéria
-# Palavras do mesmo assunto: "drones contra Kiev" é da guerra, "tarifas" é do comércio.
-ASSUNTOS = (
-    {"guerra", "conflito", "paz", "cessar fogo", "ataque", "ataques", "drones", "armas"}
-    | {"invasao", "terrorismo", "negociacoes"},
-    {"nuclear", "armas", "sancoes", "negociacoes", "acordo"},
-    {"comercio", "tarifas", "sancoes", "acordo", "petroleo", "inflacao"},
-    {"petroleo", "energia", "clima"},
-    {"refugiados", "migracao", "fronteira", "fome", "ajuda humanitaria"},
-    {"eleicoes", "eleicao", "protestos", "golpe"},
-    {"diplomacia", "cupula", "negociacoes", "acordo"},
-)
-_PALAVRA_DO_INGLES = {en: pt for pt, ens in PALAVRAS.items() for en in ens}
-
-
-@dataclass(frozen=True)
-class Tema:
-    entidades: tuple[str, ...]  # formas canônicas: ("russia", "ucrania")
-    palavras: tuple[str, ...]  # em português, sem acento: ("guerra",)
-    livres: tuple[str, ...] = ()  # só quando o tema não tem nada do vocabulário
-
-    @property
-    def vazio(self) -> bool:
-        return not self.entidades and not self.palavras and not self.livres
-
-    @property
-    def chave(self) -> str:
-        partes = (self.entidades, self.palavras, tuple(p.casefold() for p in self.livres))
-        return "#".join("|".join(sorted(p)) for p in partes)
-
-
-def _entidades_em(texto: str) -> set[str]:
-    achados = paises_em(texto) | _achados(texto, _NOMES)
-    siglas = {SIGLAS[s.upper()] for s in _siglas(texto, set(SIGLAS))}
-    return {SINONIMOS.get(a, a) for a in achados} | siglas
-
-
-def _palavras_em(texto: str) -> set[str]:
-    pt = _achados(texto, set(PALAVRAS))
-    en = {_PALAVRA_DO_INGLES[e] for e in _achados(texto, set(_PALAVRA_DO_INGLES))}
-    return pt | en
-
-
-def _fala_do_assunto(titulo: str, resumo: str | None, tema: Tema, quem: str = "") -> bool:
-    """Citar os países de passagem não basta: o assunto do tema está no título ou no começo do
-    resumo (há feed que manda a matéria inteira), ou o título já é sobre os países do tema (dois,
-    ou o único que houver). `quem` publica, se for um ator, conta como um deles."""
-    if not tema.entidades or not tema.palavras:
-        return True  # sem um dos dois, quem chama já exigiu o que havia
-    parentes = set(tema.palavras).union(*(a for a in ASSUNTOS if a & set(tema.palavras)))
-    if _palavras_em(f"{titulo} {(resumo or '')[:LIDE]}") & parentes:
-        return True
-    return len(_entidades_em(f"{titulo} {quem}") & set(tema.entidades)) >= min(
-        2, len(tema.entidades)
-    )
-
-
-def entender(tema: str) -> Tema:
-    """Do texto livre da análise para entidades e palavras conhecidas (pt, en ou es)."""
-    entidades = tuple(sorted(_entidades_em(tema)))[:4]
-    palavras = tuple(sorted(_palavras_em(tema)))[:3]
-    if entidades or palavras:
-        return Tema(entidades, palavras)
-    livres = [p for p in re.findall(r"[^\W\d_]{4,}", tema) if p.casefold() not in VAZIAS]
-    return Tema((), (), tuple(dict.fromkeys(livres))[:3])
-
-
-def _grupo(variantes: tuple[str, ...]) -> str:
-    termos = []
-    for v in variantes:
-        if len(v) < 3:
-            continue
-        termos.append(f'"{v}"' if " " in v else v)
-    termos = list(dict.fromkeys(termos))
-    if not termos:
-        return ""
-    return termos[0] if len(termos) == 1 else "(" + " OR ".join(termos) + ")"
-
-
-def consulta_da_gdelt(tema: Tema) -> str | None:
-    """Entidades em E (cada uma com as formas em português e inglês) e até 2 palavras do assunto."""
-    grupos = []
-    for e in tema.entidades:
-        grupos.append(_grupo(ENTIDADES.get(e, (e,))))
-    for p in tema.palavras[:2]:
-        grupos.append(_grupo((GRAFIA.get(p, p), *PALAVRAS[p])))
-    grupos += [_grupo((p,)) for p in tema.livres]
-    grupos = [g for g in grupos if g]
-    if not grupos:
-        return None
-    return " ".join(grupos) + " " + IDIOMAS_DA_CONSULTA
+PRAZO_DA_GDELT = 10.0  # segundos que a busca espera por ela, com a vez e a segunda tentativa
 
 
 @dataclass(frozen=True)
@@ -378,11 +89,15 @@ def _pontuar(
     noticia: NoticiaColetada, tema: Tema, agora: datetime, tipo: TipoDeNoticia = "imprensa"
 ) -> _Candidata:
     texto = f"{noticia.titulo} {noticia.resumo or ''}"
-    entidades = len(_entidades_em(texto) & set(tema.entidades))
-    palavras = len(_palavras_em(texto) & set(tema.palavras))
-    palavras += len(_achados(texto, set(tema.livres)))
-    no_titulo = len(_entidades_em(noticia.titulo) & set(tema.entidades))
-    aderencia = 2 * entidades + palavras + no_titulo
+    atores = set(tema.entidades)
+    do_assunto = set(assuntos_em(texto))
+    aderencia = (
+        2 * len(atores & set(atores_em(texto)))
+        + len(atores & set(atores_em(noticia.titulo)))
+        + len(do_assunto & set(tema.palavras))
+        + len(do_assunto & set(tema.especificas))  # o assunto preciso vale por dois
+        + 2 * tema.livres_em(texto)
+    )
     atualidade = 0
     if noticia.publicada_em is not None:
         idade = agora - noticia.publicada_em
@@ -419,7 +134,7 @@ class BuscadorDeNoticias:
     _cache: dict[str, _Entrada] = field(default_factory=dict)
     _trava_do_cache: threading.Lock = field(default_factory=threading.Lock)
     _trava_da_gdelt: threading.Lock = field(default_factory=threading.Lock)
-    _ultima_gdelt: float = 0.0
+    _proxima_gdelt: float = 0.0  # quando o próximo pedido pode sair
 
     def buscar(self, tema_livre: str, *, limite: int = 8, horas: int = 72) -> ContextoDeNoticias:
         tema = entender(tema_livre)
@@ -444,32 +159,40 @@ class BuscadorDeNoticias:
         while len(self._cache) > 256:  # teto de memória: sai a mais antiga
             del self._cache[next(iter(self._cache))]
 
-    def _gdelt(self, consulta: str, horas: int) -> list[NoticiaColetada]:
+    def _vez_da_gdelt(self, ate: float) -> bool:
+        """Marca a vez e espera por ela. Falso se ela só viria depois de `ate`."""
         with self._trava_da_gdelt:
-            for tentativa in (1, 2):  # 429 (muitos pedidos): espera a vez e tenta só mais uma
-                espera = INTERVALO_DA_GDELT - (time.monotonic() - self._ultima_gdelt)
-                if espera > 0:
-                    time.sleep(espera)
-                try:
-                    return gdelt.coletar(
-                        self.http,
-                        base_url=self.settings.gdelt_base_url,
-                        consulta=consulta,
-                        janela_minutos=horas * 60,
-                        max_registros=self.settings.news_context_candidates,
-                        ordem="hybridrel",
-                    )
-                except ErroDeFonte as erro:
-                    causa = erro.__cause__
-                    limite = (
-                        isinstance(causa, httpx.HTTPStatusError)
-                        and causa.response.status_code == 429
-                    )
-                    if not limite or tentativa == 2:
-                        raise
-                finally:
-                    self._ultima_gdelt = time.monotonic()
-        return []
+            vez = max(time.monotonic(), self._proxima_gdelt)
+            if vez > ate:
+                return False
+            self._proxima_gdelt = vez + INTERVALO_DA_GDELT
+        time.sleep(max(0.0, vez - time.monotonic()))
+        return True
+
+    def _gdelt(self, tema: Tema, consulta: str, horas: int, ate: float) -> list[NoticiaColetada]:
+        falha = ErroDeFonte("sem resposta no prazo da busca")
+        for _ in range(2):  # 429 (muitos pedidos): espera a vez e tenta só mais uma
+            if not self._vez_da_gdelt(ate):
+                break
+            try:
+                noticias = gdelt.coletar(
+                    self.http,
+                    base_url=self.settings.gdelt_base_url,
+                    consulta=consulta,
+                    janela_minutos=horas * 60,
+                    max_registros=self.settings.news_context_candidates,
+                    ordem="hybridrel",
+                )
+                return [n for n in noticias if serve(tema, n.titulo, n.resumo, da_gdelt=True)]
+            except ErroDeFonte as erro:
+                falha = erro
+                causa = erro.__cause__
+                if (
+                    not isinstance(causa, httpx.HTTPStatusError)
+                    or causa.response.status_code != 429
+                ):
+                    break
+        raise falha
 
     def _rss(self, tema: Tema) -> tuple[list[NoticiaColetada], list[str]]:
         noticias: list[NoticiaColetada] = []
@@ -485,25 +208,13 @@ class BuscadorDeNoticias:
             for itens, falha in grupo.map(ler, self.settings.rss_feeds):
                 if falha:
                     falhas.append(falha)
-                for n in itens:  # dos feeds, só o que fala do tema no título ou no resumo
-                    texto = f"{n.titulo} {n.resumo or ''}"
-                    if tema.entidades:
-                        if set(tema.entidades) <= _entidades_em(texto) and _fala_do_assunto(
-                            n.titulo, n.resumo, tema
-                        ):
-                            noticias.append(n)
-                    elif tema.palavras:
-                        if _palavras_em(texto) & set(tema.palavras):
-                            noticias.append(n)
-                    elif len(_achados(texto, set(tema.livres))) == len(tema.livres):
-                        noticias.append(n)
+                noticias += [n for n in itens if serve(tema, n.titulo, n.resumo)]
         return noticias, falhas
 
     def _das_fontes(
         self, tema: Tema
     ) -> tuple[list[tuple[NoticiaColetada, TipoDeNoticia]], list[str]]:
-        """Posições oficiais e análises do tema. Quem publica conta como ator citado: a nota do
-        Itamaraty sobre a China é de um tema Brasil e China, mesmo sem dizer "Brasil"."""
+        """Posições oficiais e análises do tema."""
         if self.fontes is None:
             return [], []
         try:
@@ -516,20 +227,9 @@ class BuscadorDeNoticias:
             fonte = FONTES[item.fonte]
             if item.publicado_em is None:  # sem data, não dá para dizer que é recente
                 continue
-            texto = f"{item.titulo} {item.resumo or ''}"
-            if tema.entidades:
-                citadas = _entidades_em(texto) & set(tema.entidades)
-                atores = citadas | (_entidades_em(fonte.origem) & set(tema.entidades))
-                serve = (
-                    bool(citadas)
-                    and len(atores) >= min(2, len(tema.entidades))
-                    and _fala_do_assunto(item.titulo, item.resumo, tema, fonte.origem)
-                )
-            elif tema.palavras:
-                serve = bool(_palavras_em(texto) & set(tema.palavras))
-            else:
-                serve = len(_achados(texto, set(tema.livres))) == len(tema.livres)
-            if serve:
+            # o governo que publica é um ator; o país de um centro de análise, não
+            quem = fonte.origem if fonte.tipo == "oficial" else ""
+            if serve(tema, item.titulo, item.resumo, quem=quem):
                 noticia = NoticiaColetada(
                     url=item.url,
                     titulo=item.titulo,
@@ -548,25 +248,32 @@ class BuscadorDeNoticias:
         if tema.vazio or consulta is None:
             return ContextoDeNoticias(tema, None, (), (), agora)
 
-        # as fontes correm ao lado da GDELT, que faz a busca esperar a vez
-        ao_lado = ThreadPoolExecutor(max_workers=1)
-        das_fontes = ao_lado.submit(self._das_fontes, tema)
-        ao_lado.shutdown(wait=False)
         limite_de_idade = agora - timedelta(hours=horas)
         candidatas: list[NoticiaColetada] = []
         falhas: list[str] = []
-        if self.settings.gdelt_enabled:
+        ate = time.monotonic() + PRAZO_DA_GDELT
+        ao_lado = ThreadPoolExecutor(max_workers=3)
+        das_fontes = ao_lado.submit(self._das_fontes, tema)
+        dos_feeds = ao_lado.submit(self._rss, tema) if self.settings.news_context_use_rss else None
+        da_gdelt = (
+            ao_lado.submit(self._gdelt, tema, consulta, horas, ate)
+            if self.settings.gdelt_enabled
+            else None
+        )
+        ao_lado.shutdown(wait=False)  # o pedido que passar do prazo termina sozinho
+        if da_gdelt is not None:
             try:
-                candidatas += self._gdelt(consulta, horas)
+                candidatas += da_gdelt.result(timeout=max(0.0, ate - time.monotonic()))
+            except PrazoEsgotado:
+                falhas.append("gdelt: sem resposta no prazo da busca")
             except ErroDeFonte as erro:
                 falhas.append(f"gdelt: {erro}")
-        if self.settings.news_context_use_rss:
-            do_rss, falhas_rss = self._rss(tema)
+        if dos_feeds is not None:
+            do_rss, falhas_rss = dos_feeds.result()
             candidatas += [
                 n for n in do_rss if n.publicada_em is None or n.publicada_em >= limite_de_idade
             ]
             falhas += falhas_rss
-
         oficiais, falhas_das_fontes = das_fontes.result()
         falhas += falhas_das_fontes
 

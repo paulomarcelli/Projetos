@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import time
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 from email.utils import format_datetime
 from pathlib import Path
@@ -111,10 +113,80 @@ def test_palavra_com_acento_vai_com_acento_para_a_gdelt():
 
 
 def test_tema_fora_do_vocabulario_usa_as_proprias_palavras():
-    tema = entender("aquecimento global e o futuro da Amazônia")
-    assert tema.livres == ("aquecimento", "global", "Amazônia")
-    assert consulta_da_gdelt(tema).startswith("aquecimento global Amazônia")
+    tema = entender("Qual o futuro da lagosta no litoral?")
+    assert tema.livres == ("lagosta", "litoral")
+    assert consulta_da_gdelt(tema).startswith("lagosta litoral")
     assert entender("e o que?").vazio and consulta_da_gdelt(entender("e o que?")) is None
+
+
+def test_tema_sem_pais_pede_o_assunto_nas_duas_linguas():
+    tema = entender("aquecimento global e o futuro da Amazônia")
+    assert tema.palavras == ("clima", "amazonia") and tema.entidades == ()
+    consulta = consulta_da_gdelt(tema)
+    assert consulta.startswith('(clima OR climate) (Amazônia OR "Amazon rainforest")')
+
+
+@pytest.mark.parametrize(
+    ("pergunta", "entidades", "palavras", "livres"),
+    [
+        # o caso visto ao vivo em 30/12/2026: a soja sumia e entravam cinco notícias sobre Cuba
+        (
+            "Para onde vai a venda de soja brasileira à China até 2032? China",
+            ("brasil", "china"),
+            ("comercio", "soja"),
+            (),
+        ),
+        ("Qual o futuro do programa nuclear do Irã? Irã", ("ira",), ("nuclear",), ()),
+        (
+            "O que pode mudar com as eleições na Argentina em 2027?",
+            ("argentina",),
+            ("eleicoes",),
+            (),
+        ),
+        ("Como pode evoluir a crise em Cuba nos próximos cinco anos?", ("cuba",), (), ()),
+        ("Como podem evoluir as relações sino-brasileiras até 2030?", ("china", "brasil"), (), ()),
+        (
+            "Como a exportação de fertilizantes da Rússia para o Brasil pode mudar?",
+            ("russia", "brasil"),
+            ("comercio",),
+            ("fertilizantes",),
+        ),
+        (
+            "What will happen to trade between the United States and China by 2030?",
+            ("estados unidos", "china"),
+            ("comercio",),
+            (),
+        ),
+        (
+            "¿Cómo puede evolucionar la migración venezolana hasta 2030?",
+            ("venezuela",),
+            ("migracao",),
+            (),
+        ),
+        (
+            "A guerra comercial entre Estados Unidos e União Europeia vai piorar?",
+            ("estados unidos", "ue"),
+            ("tarifas",),
+            (),
+        ),
+    ],
+)
+def test_a_pergunta_guarda_os_atores_e_o_assunto(pergunta, entidades, palavras, livres):
+    tema = entender(pergunta)
+    assert (tema.entidades, tema.palavras, tema.livres) == (entidades, palavras, livres)
+
+
+def test_consulta_leva_os_dois_primeiros_atores_e_o_assunto_mais_preciso():
+    """Uma palavra só em português corta tudo na GDELT (ela busca na tradução inglesa), e quatro
+    países de uma vez não deixam sobrar matéria."""
+    soja = consulta_da_gdelt(entender("Para onde vai a venda de soja brasileira à China?"))
+    assert soja.startswith("(Brasil OR Brazil) China (soja OR soybean OR soybeans) (sourcelang")
+    litio = consulta_da_gdelt(
+        entender("O lítio da Bolívia e do Chile vai ser disputado por China e Estados Unidos?")
+    )
+    assert litio.startswith("(Bolívia OR Bolivia) Chile (lítio OR lithium) (sourcelang")
+    sem_traducao = consulta_da_gdelt(entender("A lagosta do Brasil e o mercado da França"))
+    assert "lagosta" not in sem_traducao and "(Brasil OR Brazil) (França OR France)" in sem_traducao
 
 
 # --- busca ------------------------------------------------------------------------------------
@@ -184,6 +256,87 @@ def test_tema_vazio_nao_busca_nada(settings):
     assert contexto.noticias == () and contexto.consulta is None and pedidos == []
 
 
+# --- a espera pela GDELT ----------------------------------------------------------------------
+
+
+def _gdelt_lenta(settings, segundos: float, **kw):
+    """Um buscador em que só a GDELT demora."""
+    rapido = _transporte([], **kw)
+
+    def responder(pedido: httpx.Request) -> httpx.Response:
+        if "gdelt" in str(pedido.url):
+            time.sleep(segundos)
+        return rapido.handle_request(pedido)
+
+    return BuscadorDeNoticias(settings, httpx.Client(transport=httpx.MockTransport(responder)))
+
+
+def test_os_feeds_nao_esperam_a_gdelt(settings, monkeypatch):
+    monkeypatch.setattr(sob_demanda, "PRAZO_DA_GDELT", 5.0)
+    b = _gdelt_lenta(settings, 0.4)
+    quando = {}
+    original = b._rss
+    inicio = time.monotonic()
+
+    def rss_marcado(tema):
+        saida = original(tema)
+        quando["rss"] = time.monotonic() - inicio
+        return saida
+
+    b._rss = rss_marcado
+    contexto = b.buscar("acordo entre Mercosul e União Europeia", limite=20)
+    assert quando["rss"] < 0.3 and time.monotonic() - inicio < 0.9
+    assert {n.origem for n in contexto.noticias} == {"gdelt", "rss"}  # nada se perde
+    assert contexto.falhas_de_fonte == ()
+
+
+def test_gdelt_que_passa_do_prazo_vira_falha_e_a_busca_segue(settings, monkeypatch):
+    monkeypatch.setattr(sob_demanda, "PRAZO_DA_GDELT", 0.2)
+    b = _gdelt_lenta(settings, 0.8)
+    inicio = time.monotonic()
+    contexto = b.buscar("Rússia e Ucrânia")
+    assert time.monotonic() - inicio < 0.6
+    assert contexto.falhas_de_fonte == ("gdelt: sem resposta no prazo da busca",)
+    assert contexto.noticias and all(n.origem == "rss" for n in contexto.noticias)
+
+
+def test_pedido_atrasado_nao_segura_o_proximo(settings, monkeypatch):
+    """A trava guarda só a vez; o pedido em si corre fora dela."""
+    monkeypatch.setattr(sob_demanda, "PRAZO_DA_GDELT", 0.2)
+    b = _gdelt_lenta(settings, 0.8)
+    b.buscar("Rússia e Ucrânia")
+    assert b._trava_da_gdelt.acquire(timeout=0.05)
+    b._trava_da_gdelt.release()
+
+
+def test_pedidos_a_gdelt_saem_um_a_cada_intervalo(settings, monkeypatch):
+    monkeypatch.setattr(sob_demanda, "INTERVALO_DA_GDELT", 0.3)
+    saidas: list[float] = []
+
+    def responder(pedido: httpx.Request) -> httpx.Response:
+        if "gdelt" in str(pedido.url):
+            saidas.append(time.monotonic())
+            return httpx.Response(200, json=GDELT)
+        return httpx.Response(404)
+
+    b = BuscadorDeNoticias(settings, httpx.Client(transport=httpx.MockTransport(responder)))
+    with ThreadPoolExecutor(3) as grupo:
+        list(grupo.map(b.buscar, ["Rússia e Ucrânia", "Brasil e China", "Israel e Irã"]))
+    saidas.sort()
+    assert len(saidas) == 3
+    assert all(b - a >= 0.28 for a, b in zip(saidas, saidas[1:], strict=False))
+
+
+def test_depois_do_prazo_nao_ha_segunda_tentativa(settings, monkeypatch):
+    monkeypatch.setattr(sob_demanda, "PRAZO_DA_GDELT", 0.2)
+    monkeypatch.setattr(sob_demanda, "INTERVALO_DA_GDELT", 0.4)
+    pedidos: list[str] = []
+    contexto = buscador(settings, pedidos, gdelt_status=[429, 429]).buscar("Rússia e Ucrânia")
+    time.sleep(0.5)
+    assert sum("gdelt" in p for p in pedidos) == 1
+    assert contexto.falhas_de_fonte == ("gdelt: GDELT indisponível (HTTPStatusError)",)
+
+
 # --- as fontes oficiais e de análise (fontes_oficiais) ----------------------------------------
 
 
@@ -228,6 +381,152 @@ def test_citar_os_paises_de_passagem_nao_basta(settings):
     titulos = {n.titulo for n in contexto.noticias if n.tipo == "oficial"}
     # fala do assunto (tarifas é comércio) ou o título é sobre os dois países
     assert titulos == {"Tarifas da carne", "Ministros do Brasil e da China se reúnem em Pequim"}
+
+
+CUBA = [
+    _publicacao(
+        "US defends attack on Cuba after fierce criticism from China and Russia",
+        "onu-news",
+        resumo="Brazil also condemned the strike.",
+        n=1,
+    ),
+    _publicacao(
+        "Ataque a Cuba: Brasil, Rússia, China e França se unem para criticar EUA na ONU",
+        "onu-news",
+        n=2,
+    ),
+    _publicacao(
+        "Em carta conjunta, Brasil, Canadá e México defendem soberania cubana",
+        "onu-news",
+        resumo="A China e o Irã também assinaram.",
+        n=3,
+    ),
+]
+
+
+def _titulos_oficiais(settings, tema: str, *itens) -> list[str]:
+    contexto = _com_fontes(settings, *itens).buscar(tema, limite=20)
+    return sorted(n.titulo for n in contexto.noticias if n.tipo != "imprensa")
+
+
+def test_com_assunto_na_pergunta_so_entra_quem_fala_dele(settings):
+    """O caso da soja, de ponta a ponta: nada de Cuba, e a soja em qualquer das três línguas."""
+    soja = [
+        _publicacao("China buys more Brazilian soybeans", "onu-news", n=11),
+        _publicacao("Safra recorde de soja", resumo="A China é o destino do Brasil.", n=12),
+        _publicacao("China compra más soja de Brasil", "argentina", n=13),
+        _publicacao("Brasil e China ampliam comércio", "onu-news", n=14),
+    ]
+    outros = [
+        _publicacao("Ministros do Brasil e da China se reúnem em Pequim", "onu-news", n=15),
+        _publicacao("Safra recorde de soja na Argentina", "onu-news", n=16),
+    ]
+    pergunta = "Para onde vai a venda de soja brasileira à China até 2032? China"
+    achados = _titulos_oficiais(settings, pergunta, *CUBA, *soja, *outros)
+    assert achados == sorted(i.titulo for i in soja)
+    assert _titulos_oficiais(settings, pergunta, *CUBA) == []  # nada serve, nada entra
+
+
+@pytest.mark.parametrize(
+    ("pergunta", "entra", "fica_de_fora"),
+    [
+        (
+            "Como a guerra entre Rússia e Ucrânia pode evoluir até 2030?",
+            [
+                "Rússia e Ucrânia trocam prisioneiros com mediação da Turquia",
+                "Russian drones hit Kyiv",
+            ],
+            ["Ucrânia vence o Eurovision", *(i.titulo for i in CUBA)],
+        ),
+        (
+            "Qual o futuro do programa nuclear do Irã?",
+            ["IAEA says Iran expands uranium enrichment"],
+            ["Um ano após protestos no Irã, vítimas ainda buscam justiça"],
+        ),
+        (
+            "O que pode mudar com as eleições na Argentina em 2027?",
+            ["Las elecciones argentinas ya tienen fecha", "Milei lança candidatos na Argentina"],
+            ["La Argentina avanza en los objetivos de la Campaña Antártica 2026/2027"],
+        ),
+        (
+            "Como podem evoluir as relações sino-brasileiras até 2030?",
+            ["China e Brasil assinam memorando"],
+            [i.titulo for i in CUBA],
+        ),
+        (
+            "Como pode evoluir a crise em Cuba nos próximos cinco anos?",
+            [i.titulo for i in CUBA],
+            ["Safra recorde de soja na Argentina"],
+        ),
+        (
+            "Como a exportação de fertilizantes da Rússia para o Brasil pode mudar?",
+            ["Russia curbs fertilizer exports to Brazil"],
+            ["Brasil e Rússia discutem satélites", *(i.titulo for i in CUBA)],
+        ),
+        (
+            "O que acontece com a OTAN se os Estados Unidos reduzirem as tropas na Europa?",
+            ["US to withdraw troops from Europe, NATO says"],
+            ["US military attack on Cuba divides Europe"],
+        ),
+    ],
+)
+def test_o_filtro_do_assunto_por_pergunta(settings, pergunta, entra, fica_de_fora):
+    itens = [_publicacao(t, "onu-news", n=n) for n, t in enumerate([*entra, *fica_de_fora])]
+    assert _titulos_oficiais(settings, pergunta, *itens) == sorted(entra)
+
+
+@pytest.mark.parametrize(
+    ("pergunta", "entra", "fica_de_fora"),
+    [
+        (
+            "comércio entre Brasil e China",
+            ["Beijing courts Latin American farmers"],
+            ["Brazil condemns attack on Cuba", "World condemns Trump strikes on Cuba"],
+        ),
+        (  # títulos reais de 29/12/2026: a lei dos chips cita a soja no meio do texto
+            "Para onde vai a venda de soja brasileira à China até 2032? China",
+            [
+                "China scoops up US soybeans, nears 25-million-ton purchase target",
+                "Trump extends China trade truce, holding down tariffs",
+            ],
+            [
+                "Trump says he wont veto new restrictions on chip exports to China",
+                "Trump Wont Sign China Chip Bill, but He Wont Veto It Either",
+            ],
+        ),
+        (
+            "Como a guerra na Ucrânia pode mudar a relação entre Alemanha e Rússia?",
+            ["Zelenski quer prolongar trégua de Natal, mas Rússia resiste"],
+            ["Trump Cuba Attack Could Be the Last Straw for NATO"],
+        ),
+        (  # títulos reais: "mercado" pode ser a bolsa, e "tensão" não é outro assunto
+            "Como ficam as tarifas dos Estados Unidos sobre produtos brasileiros até 2028?",
+            ["Trump tensions, economy loom large as Brazil Lula begins fourth term"],
+            [
+                "10 Stock Markets to Watch in 2027 as AI Jitters",
+                "Why the U.S. had to strike Cuba",
+                "India expands global trade footprint in calendar year 2026",
+            ],
+        ),
+        (  # "fertilizantes" não vai para a consulta: aí o corpo não garante o assunto
+            "Como a exportação de fertilizantes da Rússia para o Brasil pode mudar?",
+            ["Fertilizer prices jump"],
+            ["Brazil weighs its future"],
+        ),
+    ],
+)
+def test_na_gdelt_o_titulo_nao_pode_ser_de_outra_coisa(
+    settings, monkeypatch, pergunta, entra, fica_de_fora
+):
+    """A consulta garante que o corpo cita os atores e a palavra, mas uma matéria sobre Cuba também
+    cita "trade embargo", o Brasil e a China. O título diz do que ela é."""
+    artigos = [
+        {"url": f"https://x.example/{n}", "title": t, "domain": "x.example"}
+        for n, t in enumerate([*entra, *fica_de_fora])
+    ]
+    monkeypatch.setitem(GDELT, "articles", artigos)
+    contexto = buscador(settings, []).buscar(pergunta, limite=20)
+    assert sorted(n.titulo for n in contexto.noticias if n.origem == "gdelt") == sorted(entra)
 
 
 def test_posicao_oficial_entra_com_o_tipo_e_o_nome_da_fonte(settings):

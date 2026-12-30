@@ -281,6 +281,36 @@ def test_tipo_invalido_e_iso3_ruim_saem():
     assert e.descartes["ator_invalido"] == 1
 
 
+def test_paises_juntos_num_ator_viram_um_ator_cada():
+    """O modelo de verdade juntou "Reino Unido e França" num ator sem código, e os dois sumiam do
+    mapa. "EUA e aliados" não dá para separar: fica como veio."""
+    dois = {"tipo": "estado", "iso3": None, "papel": "Membros permanentes; apoiam o Brasil."}
+    atores = [
+        dois
+        | {"id": "x", "nome": "Reino Unido e França", "interesses": [af("Vetar.", "hipotese")]},
+        dois | {"id": "y", "nome": "China / Rússia", "tipo": "grupo", "papel": "EUA à parte."},
+        *estrutura_bruta()["atores"],
+        dois | {"id": "z", "nome": "EUA e aliados"},
+        dois | {"id": "w", "nome": "Índia"},
+    ]
+    posicao = {"incerteza": "i-escalada", "polo": 1, "capacidade": "decisiva", "por_que": "Veto."}
+    e = _estrutura(atores=atores, posicoes=[posicao | {"ator": a} for a in ("x", "y", "china")])
+    assert [(a.id, a.nome, a.tipo, a.iso3) for a in e.atores] == [
+        ("a1", "Reino Unido", "estado", "GBR"),
+        ("a2", "França", "estado", "FRA"),
+        ("a3", "Rússia", "estado", "RUS"),  # a China já tem o ator dela
+        ("a4", "Brasil", "estado", "BRA"),
+        ("a5", "China", "estado", "CHN"),
+        ("a6", "EUA e aliados", "estado", None),
+        ("a7", "Índia", "estado", "IND"),  # o nome é um país: o código sai dele
+    ]
+    # O papel foi escrito no plural: quem lê precisa saber de quem ele fala.
+    assert e.atores[0].papel == "Reino Unido e França: membros permanentes; apoiam o Brasil."
+    assert e.atores[0].papel == e.atores[1].papel and e.atores[1].interesses[0].texto == "Vetar."
+    assert e.atores[2].papel == "China / Rússia: EUA à parte."
+    assert [p.ator for p in e.posicoes] == ["a1", "a2", "a3", "a5"] and not e.descartes
+
+
 # ------------------------------------------------------------------ cenários
 
 
@@ -568,6 +598,7 @@ def test_prompt_pede_o_que_a_primeira_analise_de_verdade_errou():
         assert 'tipo="posição oficial"' not in sistema
     assert "Notícia recente não entra aqui" in estrutura
     assert "Atores: um por item" in estrutura  # "Vietnã e outros reivindicantes"
+    assert '"Reino Unido e França"' in estrutura
     # os gatilhos de A eram os que o encerrariam, e a arbitragem era "precedente" dela mesma
     assert "levam a ESTE cenário" in cenarios
     assert "OUTRO caso" in cenarios

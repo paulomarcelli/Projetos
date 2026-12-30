@@ -256,6 +256,13 @@ def detectar_paises(texto: str) -> list[str]:
     return _nomes_e_gentilicos().em(texto)
 
 
+def so_paises(nome: str) -> list[str]:
+    """Os países de um nome feito só deles ("Reino Unido e França"). Vazio se diz outra coisa:
+    "Governo do Brasil", "EUA e aliados"."""
+    nomes = _nomes_e_gentilicos()
+    return nomes.em(nome) if nomes.fora(nome) <= {"e", "y", "and"} else []
+
+
 def regioes_de(iso3s: list[str]) -> list[str]:
     vistas: list[str] = []
     for codigo in iso3s:

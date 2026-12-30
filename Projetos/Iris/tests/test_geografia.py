@@ -13,6 +13,7 @@ from shared.geografia import (
     paises,
     regiao_de,
     regioes_de,
+    so_paises,
 )
 
 
@@ -172,6 +173,24 @@ def test_detectar_e_rapido():
     for _ in range(200):
         detectar_paises(texto)
     assert (time.process_time() - inicio) / 200 < 0.002
+
+
+@pytest.mark.parametrize(
+    ("texto", "esperado"),
+    [
+        ("Reino Unido e França", ["GBR", "FRA"]),
+        ("Alemanha, Índia e Japão", ["DEU", "IND", "JPN"]),
+        ("Estados Unidos / China", ["USA", "CHN"]),
+        ("Trinidad e Tobago", ["TTO"]),
+        ("República Popular da China", ["CHN"]),
+        ("EUA e aliados", []),
+        ("Governo do Brasil", []),
+        ("União Europeia", []),
+        ("", []),
+    ],
+)
+def test_nome_feito_so_de_paises(texto, esperado):
+    assert so_paises(texto) == esperado
 
 
 def test_normalizar_iso3():

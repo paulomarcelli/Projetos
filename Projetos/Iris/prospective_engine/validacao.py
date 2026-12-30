@@ -89,7 +89,7 @@ from prospective_engine.esquema import (
     TipoDaRelacao,
 )
 from shared.esquemas import Avaliacao, sem_probabilidade_numerica
-from shared.geografia import iso3_valido
+from shared.geografia import detectar_paises, iso3_valido, paises, so_paises
 
 TIPOS = ("fato", "inferencia", "hipotese")
 TIPOS_DE_ATOR = ("estado", "organizacao", "instituicao", "grupo")
@@ -397,6 +397,14 @@ class Estrutura:
         return json.dumps(dados, ensure_ascii=False)
 
 
+def _depois_de_dois_pontos(texto: str) -> str:
+    """ "Membros permanentes; ..." → "membros permanentes; ...". Sigla e nome próprio ficam."""
+    primeira, _, resto = texto.partition(" ")
+    if not primeira[1:].islower() or resto[:1].isupper() or detectar_paises(primeira):
+        return texto
+    return texto[0].lower() + texto[1:]
+
+
 def _registrar_id(mapa: dict[str, str], bruto, prefixo: str) -> str:
     """Id canônico (a1, f1, i1, s1). Estrutura: só o canônico, porque a etapa 2 recebe a estrutura
     já com ele. Sinais: o id que o modelo deu na mesma resposta aponta para o canônico (sem
@@ -422,12 +430,12 @@ def _influencias(valor, do_modelo: dict[str, str], cf: _Conferidor) -> list[Infl
 
 
 def _posicoes(
-    valor, atores: dict[str, str], incertezas: dict[str, str], cf: _Conferidor
+    valor, atores: dict[str, list[str]], incertezas: dict[str, str], cf: _Conferidor
 ) -> list[PosicaoDoAtor]:
     saida: dict[tuple[str, str], PosicaoDoAtor] = {}
-    for item in _lista(valor):
-        item = _dicionario(item)
-        ator = atores.get(str(item.get("ator")))
+    itens = [_dicionario(item) for item in _lista(valor)]
+    # sem ator conhecido, passa uma vez com None e conta como inválida
+    for item, ator in ((i, a) for i in itens for a in atores.get(str(i.get("ator")), [None])):
         incerteza = incertezas.get(str(item.get("incerteza")))
         por_que = cf.texto(item.get("por_que"), limite=300)
         capacidade = _escolha(item.get("capacidade"), CAPACIDADES)
@@ -494,29 +502,40 @@ def interpretar_estrutura(bruto: str, dossie: Dossie, *, hoje: datetime | None =
     )
     # Nesta resposta, influências, incertezas e posições usam os ids que o modelo deu. Se um item
     # sai, os canônicos andam: por isso o mapa do modelo é outro, e só vale aqui.
-    atores_do_modelo: dict[str, str] = {}
+    atores_do_modelo: dict[str, list[str]] = {}
     forcas_do_modelo: dict[str, str] = {}
     incertezas_do_modelo: dict[str, str] = {}
 
-    for item in _lista(dados.get("atores")):
+    atores = _lista(dados.get("atores"))
+    paises_de_cada = [so_paises(str(_dicionario(a).get("nome") or "")) for a in atores]
+    sozinhos = {codigos[0] for codigos in paises_de_cada if len(codigos) == 1}
+    for item, codigos in zip(atores, paises_de_cada, strict=True):
         nome = cf.texto(item.get("nome"), limite=300) if isinstance(item, dict) else None
         papel = cf.texto(item.get("papel")) if isinstance(item, dict) else None
         tipo = _escolha(item.get("tipo"), TIPOS_DE_ATOR) if isinstance(item, dict) else None
         if not (nome and papel and tipo):
             cf.descartes["ator_invalido"] += 1
             continue
-        iso3 = str(item.get("iso3") or "").strip().upper()
-        e.atores.append(
-            Ator(
-                id=_registrar_id(e.ids_atores, None, "a"),
-                nome=nome,
-                tipo=tipo,
-                iso3=iso3 if iso3_valido(iso3) else None,
-                papel=papel,
-                interesses=cf.afirmacoes(item.get("interesses")),
+        if len(codigos) > 1:
+            # "Reino Unido e França" num ator só não tem código, e os dois sumiriam do mapa.
+            papel = f"{nome}: {_depois_de_dois_pontos(papel)}"
+            tipo = "estado"
+            separados = [(paises()[c].nome_pt, c) for c in codigos if c not in sozinhos]
+        else:
+            iso3 = str(item.get("iso3") or "").strip().upper()
+            if not iso3_valido(iso3):
+                iso3 = codigos[0] if codigos and tipo == "estado" else None
+            separados = [(nome, iso3)]
+        interesses = cf.afirmacoes(item.get("interesses"))
+        ids = []
+        for nome, iso3 in separados:
+            ids.append(_registrar_id(e.ids_atores, None, "a"))
+            e.atores.append(
+                Ator(
+                    id=ids[-1], nome=nome, tipo=tipo, iso3=iso3, papel=papel, interesses=interesses
+                )
             )
-        )
-        atores_do_modelo.setdefault(str(item.get("id")), e.atores[-1].id)
+        atores_do_modelo.setdefault(str(item.get("id")), ids)
 
     for item in _lista(dados.get("forcas")):
         if not isinstance(item, dict):

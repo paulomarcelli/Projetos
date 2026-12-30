@@ -81,8 +81,8 @@ Acontecimentos: os fatos com data que explicam como se chegou aqui e os compromi
 (eleição, cúpula, prazo de tratado), estes com "agendado": true. A data precisa estar no trecho
 citado ou ser a da notícia citada; na dúvida, só o mês ou o ano. Sem data conferível, deixe de
 fora. Notícia recente não entra aqui, porque não se cita.
-Atores: um por item, com o nome que as fontes usam. "Vietnã e outros" e "tribunal / ONU" são dois
-atores cada um: separe-os ou fique com o que mais pesa.
+Atores: um por item, com o nome que as fontes usam. "Reino Unido e França", "Vietnã e outros" e
+"tribunal / ONU" são dois atores cada um: separe-os ou fique com o que mais pesa.
 Forças: "impacto" é o quanto a força mexe na resposta da pergunta; "incerteza", o quanto não se sabe
 para onde ela vai. São coisas diferentes: uma tendência firme tem impacto alto e incerteza baixa.
 "nivel" é onde a força age: "individuo" (líderes e suas decisões), "estado" (política interna,

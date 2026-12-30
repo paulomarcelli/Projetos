@@ -18,7 +18,7 @@ const NOME_DA_VISTA: Record<Vista, string> = { presente: "Hoje", A: "Em A", B: "
 const maiuscula = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 
 /** O que muda, em palavras, com o símbolo e a cor do cenário. */
-export function SeloDaMudanca({ e, vista }: { e: EstadoDaLigacao; vista: Vista }) {
+function SeloDaMudanca({ e, vista }: { e: EstadoDaLigacao; vista: Vista }) {
   if (!e.mudanca) return null;
   const muda = e.mudanca !== "mantida";
   return (
@@ -30,7 +30,7 @@ export function SeloDaMudanca({ e, vista }: { e: EstadoDaLigacao; vista: Vista }
 }
 
 /** Uma linha só: o símbolo, quem com quem e, mais claro, o que é (hoje) ou o que muda (no cenário). */
-export function ItemDaLista({ x, vista, rede, repetido = false, onAbrir }: { x: LigacaoNaVista; vista: Vista; rede: Rede; repetido?: boolean; onAbrir: () => void }) {
+function ItemDaLista({ x, vista, rede, repetido = false, onAbrir }: { x: LigacaoNaVista; vista: Vista; rede: Rede; repetido?: boolean; onAbrir: () => void }) {
   return (
     <button type="button" className="mapa-rel-item" data-ligacao={x.l.id} data-vista={vista} data-muda={x.muda || undefined} data-tom={x.e.mudanca ? undefined : FAMILIA[x.e.tipo]} onClick={onAbrir}>
       {x.muda ? <GlifoDaMudanca mudanca={x.e.mudanca!} tamanho={15} /> : <GlifoDoTipo tipo={x.e.tipo} tamanho={15} />}
@@ -47,7 +47,7 @@ function grupoDa(x: LigacaoNaVista, rede: Rede): "paises" | "blocos" | "dentro" 
   return especies.every((s) => s === "pais") ? "paises" : "blocos";
 }
 
-export function gruposDaLista(itens: LigacaoNaVista[], vista: Vista, rede: Rede): { nome: string; itens: LigacaoNaVista[] }[] {
+function gruposDaLista(itens: LigacaoNaVista[], vista: Vista, rede: Rede): { nome: string; itens: LigacaoNaVista[] }[] {
   const internos = [...new Set(rede.nos.filter((n) => n.especie === "interno").map((n) => infoDoPais(n.pais!)?.nome))].filter(Boolean);
   const grupos =
     vista === "presente"

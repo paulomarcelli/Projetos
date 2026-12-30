@@ -59,8 +59,8 @@ export function Marca({ compacta = false, altura = 26, tom = "escuro" }: { compa
 
 // ================================================================== marca da plataforma (v3, aprovada em 01/12/2026)
 // A logo nova da Sofia (docs/redesign-v3/logo-nova/), em petróleo no tema claro e papel no escuro. O roxo não entra no
-// app. A landing e as telas de conta continuam com a Marca de cima até o Paulo decidir: por isso esta é outra função,
-// usada só dentro de /app. Até 24 px vai a versão simplificada (sem a estrela pequena); a partir de 32 px, a completa.
+// app. É a marca de todas as telas; a `Marca` de cima, a antiga, não aparece em nenhuma e fica guardada até a decisão
+// sobre a logo. Até 24 px vai a versão simplificada (sem a estrela pequena); a partir de 32 px, a completa.
 
 /** Favicon da plataforma: as estrelas da logo nova, no gradiente roxo. */
 export const FAVICON_DA_PLATAFORMA = simboloHorizonte;

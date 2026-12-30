@@ -14,12 +14,12 @@ import type { CenarioId } from "./cenario";
 import type { Afirmacao } from "./fonte";
 
 /** Relação de um acontecimento com um cenário. "investigar" = não dá para dizer sem pesquisa adicional. */
-export type ImpactoNoCenario = "favorece" | "enfraquece" | "neutro" | "ambiguo" | "investigar";
+type ImpactoNoCenario = "favorece" | "enfraquece" | "neutro" | "ambiguo" | "investigar";
 
 /** Efeito de uma evidência nova sobre uma premissa. */
-export type EfeitoNaPremissa = "reforca" | "enfraquece" | "contradiz" | "obsoleta" | "revisar";
+type EfeitoNaPremissa = "reforca" | "enfraquece" | "contradiz" | "obsoleta" | "revisar";
 
-export type TipoDeAcontecimento = "noticia" | "documento" | "declaracao" | "dado" | "outro";
+type TipoDeAcontecimento = "noticia" | "documento" | "declaracao" | "dado" | "outro";
 
 export interface Acontecimento {
   id: string;
@@ -47,7 +47,7 @@ export interface RevisaoDePremissa {
   data: string;
 }
 
-export type Tendencia = "alta" | "queda" | "estavel" | "inconclusiva";
+type Tendencia = "alta" | "queda" | "estavel" | "inconclusiva";
 
 /** Uma leitura de um indicador (sinal) num momento. */
 export interface ObservacaoDeIndicador {
@@ -59,7 +59,7 @@ export interface ObservacaoDeIndicador {
   tendencia?: Tendencia;
 }
 
-export type TipoDeMudanca = "criacao" | "nova-evidencia" | "nova-interpretacao" | "revisao-premissa" | "revisao-cenario";
+type TipoDeMudanca = "criacao" | "nova-evidencia" | "nova-interpretacao" | "revisao-premissa" | "revisao-cenario";
 
 export interface EntradaDoHistorico {
   id: string;

@@ -138,7 +138,7 @@ const INDISPONIVEL = {
   redefinir: { titulo: "Redefinição ainda não disponível", oQue: "a senha não foi alterada", email: true },
 } as const;
 
-export type TelaDeConta = keyof typeof INDISPONIVEL;
+type TelaDeConta = keyof typeof INDISPONIVEL;
 
 /**
  * Resultado indisponível (Figma 45:96): o Aviso alerta logo abaixo do botão, na coluna, com o que NÃO aconteceu e a

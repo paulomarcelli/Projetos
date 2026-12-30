@@ -87,7 +87,7 @@ export interface Rede {
 
 // ------------------------------------------------------------------ famílias (o que a cor quer dizer em Hoje)
 
-export type Familia = "aproxima" | "tensiona" | "pesa";
+type Familia = "aproxima" | "tensiona" | "pesa";
 export const FAMILIA: Record<TipoRelacao, Familia> = {
   cooperacao: "aproxima",
   fluxo: "aproxima",

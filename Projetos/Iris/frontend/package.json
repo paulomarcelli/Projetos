@@ -3,6 +3,9 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
+  "engines": {
+    "node": "^20.19.0 || >=22.12.0"
+  },
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
@@ -10,6 +13,7 @@
     "typecheck": "tsc -b",
     "test": "vitest run",
     "gerar-mapa": "node scripts/gerar-mapa.mjs",
+    "gerar-paises": "node scripts/gerar-paises-iso3.mjs",
     "build:previa": "tsc -b && vite build --mode previa"
   },
   "dependencies": {
@@ -37,7 +41,6 @@
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@types/topojson-client": "^3.1.5",
-    "@types/topojson-specification": "^1.0.5",
     "@vitejs/plugin-react": "^6.1.2",
     "jsdom": "^29.1.1",
     "tailwindcss": "^4.3.3",

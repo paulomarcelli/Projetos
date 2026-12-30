@@ -16,13 +16,13 @@ export interface Edicao {
 
 export type Edicoes = Record<string, Edicao>;
 
-export const paraParagrafos = (v: string) =>
+const paraParagrafos = (v: string) =>
   v
     .split(/\n\s*\n/)
     .map((t) => t.trim())
     .filter(Boolean);
 
-export const paraLista = (v: string): Item[] =>
+const paraLista = (v: string): Item[] =>
   v
     .split("\n")
     .map((t) => t.replace(/^\s*[-•*]\s+/, "").trim())

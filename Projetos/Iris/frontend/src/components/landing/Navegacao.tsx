@@ -11,7 +11,7 @@ import { LinkDeSalto } from "../common/LinkDeSalto";
 import { MarcaDaPlataforma } from "../common/Marca";
 import { ROTAS } from "../../config/rotas";
 
-export const ANCORAS = [
+const ANCORAS = [
   { alvo: "problema", rotulo: "O problema" },
   { alvo: "solucao", rotulo: "O que faz" },
   { alvo: "demonstracao", rotulo: "Como funciona" },

@@ -8,7 +8,7 @@ import type { ResultadoDeInvestigacao } from "../types/investigacao";
 import { ErroApi, pedir } from "./api";
 import { conferirSessao } from "./sessao";
 
-export type EnvelopeDaAnalise =
+type EnvelopeDaAnalise =
   | { estado: "pronta"; r: ResultadoDeInvestigacao }
   /** A base não tinha nada sobre os atores; nenhum modelo foi chamado. Pode vir com ou sem resultado. */
   | { estado: "evidencia_insuficiente"; r: ResultadoDeInvestigacao | null }

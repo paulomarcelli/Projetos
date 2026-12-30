@@ -19,7 +19,7 @@ import { abrirPais, acompanhar, desenhar as desenharParado, lugaresDoMundo, type
 
 export type Selecao = { tipo: "no"; id: string } | { tipo: "ligacao"; id: string } | null;
 
-export const ESPESSURA = [1.4, 2.5, 4] as const;
+const ESPESSURA = [1.4, 2.5, 4] as const;
 
 type Papel = "citado" | "foco" | "membro" | "selecionado" | "muda";
 
@@ -37,7 +37,7 @@ const Mundo = memo(
   (a, b) => a.paises === b.paises && a.assinatura === b.assinatura,
 );
 
-export interface PropsDoMapa {
+interface PropsDoMapa {
   rede: Rede;
   itens: LigacaoNaVista[];
   vista: Vista;
@@ -348,7 +348,7 @@ const TEXTO_DA_MUDANCA: Record<string, string> = {
 };
 
 /** O estado em palavras, para a dica e o leitor de tela: "competição, intensidade alta, confiança moderada". */
-export function descreverEstado({ e }: LigacaoNaVista): string {
+function descreverEstado({ e }: LigacaoNaVista): string {
   const partes = [NOME_DO_TIPO[e.tipo].toLowerCase()];
   if (e.mudanca) partes.push(TEXTO_DA_MUDANCA[e.mudanca]);
   if (e.intensidade) partes.push(`intensidade ${e.intensidade}`);

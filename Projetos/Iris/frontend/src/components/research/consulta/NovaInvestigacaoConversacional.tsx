@@ -39,7 +39,7 @@ type Sugerido = "atores" | "ano" | "recorte";
 const SUGERIDO_DO: Partial<Record<Campo, Sugerido>> = { recorte: "recorte", atores: "atores", horizonte: "ano" };
 
 /** Exemplos da entrada: perguntas prospectivas curtas (só formulações; nenhuma afirma um fato). */
-export const EXEMPLOS_DA_ENTRADA = ["E se a China e os EUA romperem o comércio?", "O Mercosul depois das eleições de 2026", "A transição energética até 2035"];
+const EXEMPLOS_DA_ENTRADA = ["E se a China e os EUA romperem o comércio?", "O Mercosul depois das eleições de 2026", "A transição energética até 2035"];
 
 interface Estado {
   questao: string;

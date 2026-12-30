@@ -16,7 +16,7 @@ import { achadosDasFontes } from "./prospectiva";
 import "./progresso.css";
 
 export type EstadoEtapa = "feita" | "andamento" | "aguardando" | "falhou";
-export interface ItemDeEtapa {
+interface ItemDeEtapa {
   titulo: string;
   achado: string;
   estado: EstadoEtapa;

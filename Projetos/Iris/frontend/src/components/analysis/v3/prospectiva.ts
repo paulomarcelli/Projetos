@@ -141,7 +141,7 @@ export function regioesComparaveis(r: ResultadoDeInvestigacao): string[] {
 
 // ------------------------------------------------------------------ evidências e fontes
 
-export interface Indices {
+interface Indices {
   evidencias: Map<string, Evidencia>;
   fontes: Map<string, Fonte>;
   numero: Map<string, number>;
@@ -182,7 +182,7 @@ export function descobertas(diag: { situacao: Afirmacao[]; implicacoes: Afirmaca
 
 // ------------------------------------------------------------------ método: o que foi feito nesta investigação
 
-export type EstadoNaInvestigacao = "feito" | "planejado";
+type EstadoNaInvestigacao = "feito" | "planejado";
 
 /** O que as fontes deram à análise, em frase: as afirmações com trecho e as ligações entre atores. */
 export function achadosDasFontes(r: ResultadoDeInvestigacao) {

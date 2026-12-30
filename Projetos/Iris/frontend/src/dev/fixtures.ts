@@ -1,6 +1,6 @@
 /**
- * Dados de TESTE DE INTERFACE (break-ui). Só existem em desenvolvimento (`npm run dev`):
- * em produção `modoDados()` devolve sempre "api" e este módulo nunca é usado.
+ * Dados de TESTE DE INTERFACE (break-ui). Só existem em desenvolvimento (`npm run dev`), quando o alternador escolhe
+ * um modo (`modo.ts`): este arquivo é carregado sob demanda e não entra no pacote de produção.
  *
  * Servem para ver a interface com o pior caso realista (títulos longos, nomes compostos,
  * campos ausentes, falhas, 1.284 documentos), vazia ou com um único item. NÃO são análises
@@ -9,38 +9,7 @@
 
 import { ErroApi } from "../services/api";
 import { type DocumentoDetalhe, type DocumentoResumo, type Paginado, type PaginaDeTexto, type StatusDocumento } from "../types/api";
-
-export type ModoDados = "api" | "pior" | "vazio" | "um";
-const MODOS: ModoDados[] = ["api", "pior", "vazio", "um"];
-const CHAVE = "iris:dev:dados";
-
-export function modoDados(): ModoDados {
-  if (!import.meta.env.DEV) return "api";
-  try {
-    const daUrl = new URLSearchParams(window.location.search).get("dados");
-    if (daUrl && (MODOS as string[]).includes(daUrl)) {
-      window.sessionStorage.setItem(CHAVE, daUrl);
-      return daUrl as ModoDados;
-    }
-    const salvo = window.sessionStorage.getItem(CHAVE);
-    if (salvo && (MODOS as string[]).includes(salvo)) return salvo as ModoDados;
-  } catch {
-    /* sem armazenamento: usa a API */
-  }
-  return "api";
-}
-
-export function definirModoDados(modo: ModoDados): void {
-  try {
-    window.sessionStorage.setItem(CHAVE, modo);
-  } catch {
-    /* ignora */
-  }
-  const url = new URL(window.location.href);
-  if (modo === "api") url.searchParams.delete("dados");
-  else url.searchParams.set("dados", modo);
-  window.location.assign(url.toString());
-}
+import type { ModoDados } from "./modo";
 
 const AGORA = Date.now();
 const horasAtras = (h: number) => new Date(AGORA - h * 3600_000).toISOString();

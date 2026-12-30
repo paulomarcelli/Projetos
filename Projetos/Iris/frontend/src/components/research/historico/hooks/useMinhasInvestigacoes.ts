@@ -99,13 +99,3 @@ export function useMinhasInvestigacoes(): ItemInvestigacao[] {
     [processadas, daConta, conversas, rascunhos],
   );
 }
-
-const MESMO_ANO = new Intl.DateTimeFormat("pt-BR", { day: "numeric", month: "short" });
-const OUTRO_ANO = new Intl.DateTimeFormat("pt-BR", { day: "numeric", month: "short", year: "numeric" });
-
-/** "27 de out." no ano corrente; "27 de out. de 2025" nos outros. */
-export function dataCurta(iso: string) {
-  const d = new Date(iso.length === 10 ? `${iso}T12:00:00` : iso);
-  if (Number.isNaN(d.getTime())) return iso;
-  return (d.getFullYear() === new Date().getFullYear() ? MESMO_ANO : OUTRO_ANO).format(d);
-}

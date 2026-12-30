@@ -8,7 +8,7 @@ import type { Sinal } from "../../../types/evento";
 import type { Evidencia, Fonte } from "../../../types/fonte";
 import type { ResultadoDeInvestigacao } from "../../../types/investigacao";
 
-export interface Indices {
+interface Indices {
   atores: Map<string, Ator>;
   sinais: Map<string, Sinal>;
   evidencias: Map<string, Evidencia>;
@@ -19,7 +19,7 @@ export interface Indices {
 
 const porId = <T extends { id: string }>(lista: T[]) => new Map(lista.map((x) => [x.id, x]));
 
-export const indexar = (r: ResultadoDeInvestigacao): Indices => ({
+const indexar = (r: ResultadoDeInvestigacao): Indices => ({
   atores: porId(r.atores),
   sinais: porId(r.sinais),
   evidencias: porId(r.evidencias),

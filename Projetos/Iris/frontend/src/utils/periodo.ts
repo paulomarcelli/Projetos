@@ -3,7 +3,7 @@
  * "2027–2028", "safra 2027/28". Lê sem adivinhar: o que o texto não diz (dia, mês) fica como período inteiro, e sem ano
  * não há período. Cada dia é um número (ano × 372 + mês × 31 + dia), que só serve para comparar e pôr em ordem.
  */
-export interface Periodo {
+interface Periodo {
   de: number;
   ate: number;
   grao: "dia" | "mes" | "parte" | "ano";

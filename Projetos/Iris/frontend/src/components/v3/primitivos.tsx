@@ -44,7 +44,7 @@ export const SENTIDO_DO_ESTATUTO: Record<Estatuto, string> = {
   limitacao: "A base desta análise não sustenta este ponto. Não é erro: é até onde as fontes vão.",
 };
 
-export function GlifoV3({ estatuto, tamanho = 8 }: { estatuto: Estatuto; tamanho?: number }) {
+function GlifoV3({ estatuto, tamanho = 8 }: { estatuto: Estatuto; tamanho?: number }) {
   if (estatuto === "fato") return <span aria-hidden="true" className="inline-block shrink-0 rounded-full bg-v3-texto" style={{ width: tamanho, height: tamanho }} />;
   if (estatuto === "inferencia")
     return <span aria-hidden="true" className="inline-block shrink-0 rounded-full border border-dashed border-v3-texto-2" style={{ width: tamanho + 1, height: tamanho + 1 }} />;

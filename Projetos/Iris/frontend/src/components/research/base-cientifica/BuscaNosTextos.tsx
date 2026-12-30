@@ -37,7 +37,7 @@ function Trecho({ t }: { t: TrechoDaBase }) {
 }
 
 /** Sem escrever por este tempo, a busca vai. */
-export const ESPERA_DA_BUSCA_MS = 600;
+const ESPERA_DA_BUSCA_MS = 600;
 
 export function BuscaNosTextos({ consulta }: { consulta: string }) {
   const termo = consulta.trim();

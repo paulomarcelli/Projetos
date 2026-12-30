@@ -33,7 +33,7 @@ import { useImprimindo } from "../../../hooks/useImprimindo";
 
 /** Títulos das seções da leitura contínua: o nome da antiga parada abre o título, para quem chega por ?parada=. A frase
  *  de apoio só existe quando diz algo que o título não diz. */
-export const SECOES: Record<Parada, { titulo: string; apoio?: string }> = {
+const SECOES: Record<Parada, { titulo: string; apoio?: string }> = {
   entender: { titulo: "Entender: o que está em jogo" },
   futuros: { titulo: "Futuros possíveis: cenários (contrafactuais)", apoio: "São caminhos possíveis, não previsões." },
   fundamentos: { titulo: "Fundamentos: por que estes futuros" },

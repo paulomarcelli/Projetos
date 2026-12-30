@@ -16,7 +16,7 @@ import { ESTADO, letrasDosCenarios, PROVA } from "./futuros";
 import "./analise.css";
 
 type Celula = { prova: ResultadoDaProva } | { estado: EstadoDaForca } | null;
-export interface LinhaPorFuturo {
+interface LinhaPorFuturo {
   id: string;
   nome: string;
   apoio?: ReactNode;

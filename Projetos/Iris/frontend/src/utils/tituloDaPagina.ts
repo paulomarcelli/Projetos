@@ -8,7 +8,7 @@
 import { useEffect } from "react";
 import { useLocation } from "react-router";
 
-export const TITULO_DA_LANDING = "Iris · Análise prospectiva em Relações Internacionais";
+const TITULO_DA_LANDING = "Iris · Análise prospectiva em Relações Internacionais";
 const SUFIXO = " · Iris";
 
 /** Padrão do caminho → nome da tela. A ordem importa: o mais específico primeiro. */

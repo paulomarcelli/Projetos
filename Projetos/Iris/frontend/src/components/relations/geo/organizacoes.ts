@@ -7,7 +7,7 @@
  * Mercosul (gov.br/mre, comunicado conjunto: Bolívia é Estado Parte desde 7/8/2024; Venezuela suspensa desde 2016),
  * BRICS (gov.br/planalto, "Afinal, o que é o BRICS?") e ASEAN (asean.org: Timor-Leste entrou em 26/10/2025).
  */
-export interface Organizacao {
+interface Organizacao {
   id: string;
   nome: RegExp;
   curto: string;

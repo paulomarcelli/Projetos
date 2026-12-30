@@ -12,7 +12,7 @@ import { excluirAnalise, listarAnalises, type ResumoDaAnalise } from "../../../s
 import { situacao } from "../../../services/autenticacao";
 import { lerConversas, removerConversasDaInvestigacao } from "../../analysis/conversa/historico";
 
-export interface AnalisesDaConta {
+interface AnalisesDaConta {
   /** "sem-conta": sem sessão ou sem servidor de login. "erro": há conta, mas a lista não veio (vale a última lida). */
   estado: "verificando" | "sem-conta" | "pronta" | "erro";
   itens: ResumoDaAnalise[];

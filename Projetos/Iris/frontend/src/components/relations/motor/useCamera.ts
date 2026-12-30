@@ -17,7 +17,7 @@ const suave = (t: number) => 1 - (1 - t) ** 3;
 /** O centro da tela em unidades do mapa. */
 const centroDe = (c: Camera, t: Tela) => ({ x: (t.w / 2 - c.x) / c.k, y: (t.h / 2 - c.y) / c.k });
 
-export interface ControleDoMapa {
+interface ControleDoMapa {
   cam: Camera;
   /** Verdadeiro durante um gesto ou um voo: hora de desenhar menos. */
   emMovimento: boolean;

@@ -26,11 +26,11 @@ export interface Tela {
   h: number;
 }
 
-export const APROXIMACAO_MAXIMA = 9;
+const APROXIMACAO_MAXIMA = 9;
 /** A escala em que o mundo cobre a caixa inteira, sem faixa vazia: é dela que o quadro inicial parte. */
 export const escalaDeCobertura = ({ w, h }: Tela) => Math.max(w / LARGURA, h / ALTURA);
 /** Até onde dá para afastar. Na caixa estreita ou alta, até o mundo caber na largura: é o único jeito de ver a rede toda. */
-export const escalaMinima = (tela: Tela) => (caixaEstreita(tela) || tela.w / tela.h < 1.3 ? Math.min(tela.w / LARGURA, escalaDeCobertura(tela)) : escalaDeCobertura(tela));
+const escalaMinima = (tela: Tela) => (caixaEstreita(tela) || tela.w / tela.h < 1.3 ? Math.min(tela.w / LARGURA, escalaDeCobertura(tela)) : escalaDeCobertura(tela));
 
 export function limitarCamera(c: Camera, tela: Tela): Camera {
   const min = escalaMinima(tela);
@@ -176,7 +176,7 @@ export interface NoPosto {
 }
 
 const BORDA = 20;
-export const RAIO = { foco: 7, pais: 5.5, organizacao: 5.5, interno: 4.5, fora: 4.5 } as const;
+const RAIO = { foco: 7, pais: 5.5, organizacao: 5.5, interno: 4.5, fora: 4.5 } as const;
 
 /** `reservado`: onde ficam os controles do mapa. A marca de borda que cairia embaixo deles anda até sair. */
 export function porNos(nos: No[], cam: Camera, tela: Tela, foco: string | null, reservado: Retangulo[] = []): NoPosto[] {
@@ -305,7 +305,7 @@ const cruza = (a: Ponto, b: Ponto, c: Ponto, d: Ponto) => {
 
 const DOBRAS = [0.16, -0.16, 0.26, -0.26, 0.08, -0.08, 0.38, -0.38, 0.52, -0.52];
 
-export interface LigacaoParaTracar {
+interface LigacaoParaTracar {
   id: string;
   de: string;
   para: string;
@@ -375,7 +375,7 @@ const dentroDe = (a: Retangulo, t: Tela, m = 3) => a.x0 >= m && a.x1 <= t.w - m 
 /** Texto do rótulo de um nó (com a seta quando o país fica fora do quadro). */
 export const textoDoRotulo = (n: NoPosto) => (n.fora === "esquerda" ? `← ${n.no.curto}` : n.fora === "direita" ? `${n.no.curto} →` : n.fora === "acima" ? `↑ ${n.no.curto}` : n.fora === "abaixo" ? `↓ ${n.no.curto}` : n.no.curto);
 
-export const CORPO_DO_ROTULO = 12.5;
+const CORPO_DO_ROTULO = 12.5;
 
 export interface Pilula {
   id: string;
@@ -437,7 +437,7 @@ export function porNomes(postos: NoPosto[], curvas: Curva[], tela: Tela, opcoes:
   return nomes;
 }
 
-export interface LinhaComSimbolo {
+interface LinhaComSimbolo {
   id: string;
   curva: Curva;
   prioridade: number;
@@ -501,7 +501,7 @@ function caixaDoRotulo(n: NoPosto, o: Rotulo): Retangulo {
 // ------------------------------------------------------------------ atores de dentro de um país
 
 /** O que já está desenhado e não pode ser coberto. */
-export interface Ocupado {
+interface Ocupado {
   postos: NoPosto[];
   curvas: Curva[];
   /** Nomes, controles do mapa e tudo que tem uma caixa. */

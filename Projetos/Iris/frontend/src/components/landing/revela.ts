@@ -16,7 +16,7 @@ import { CURVA_SAIDA } from "../common/movimento";
 export const VISTA = { once: true, amount: 0.15, margin: "0px 0px -8% 0px" } as const;
 
 /** Durações da casa, em segundos (espelhadas em landing.css como --lp8-dur-*). */
-export const DUR = { micro: 0.18, curta: 0.35, media: 0.6, longa: 0.9 } as const;
+const DUR = { micro: 0.18, curta: 0.35, media: 0.6, longa: 0.9 } as const;
 
 /** Título de seção: sobe mais e demora um pouco mais que o texto, para abrir a seção. */
 /** rev7: 18 px e 0,75 s (antes 28 px e 0,9 s, que pesava ao rolar rápido). */

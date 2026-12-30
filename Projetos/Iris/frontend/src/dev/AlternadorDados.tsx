@@ -1,4 +1,4 @@
-import { definirModoDados, modoDados, type ModoDados } from "./fixtures";
+import { definirModoDados, modoDados, type ModoDados } from "./modo";
 
 const OPCOES: { modo: ModoDados; rotulo: string }[] = [
   { modo: "api", rotulo: "API real" },

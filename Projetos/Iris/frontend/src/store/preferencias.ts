@@ -20,7 +20,7 @@ export type PreferenciaTema = "sistema" | "claro" | "escuro";
 export type TamanhoTexto = "padrao" | "confortavel" | "ampliada";
 /** "sistema" segue o prefers-reduced-motion; "reduzido" desliga transições na plataforma (data-movimento no <html>). */
 export type PreferenciaMovimento = "sistema" | "reduzido";
-export interface EstadoMenu {
+interface EstadoMenu {
   /** Largura do menu expandido, em px (limitada por MENU.min/max). */
   largura: number;
   recolhido: boolean;
@@ -37,7 +37,7 @@ export const TAMANHOS: { id: TamanhoTexto; rotulo: string; px: number }[] = [
  * Limites do menu. Abaixo de 224 px os títulos das investigações viram reticências; acima de
  * 360 px o menu disputa a largura com a leitura. Recolhido, sobra só a coluna dos ícones.
  */
-export const MENU = { min: 224, max: 360, padrao: 272, recolhido: 68 } as const;
+const MENU = { min: 224, max: 360, padrao: 272, recolhido: 68 } as const;
 
 const CHAVES = { tema: "iris:tema", texto: "iris:texto", menu: "iris:menu", movimento: "iris:movimento", conversa: "iris:conversa-v4" } as const;
 
@@ -80,7 +80,7 @@ const limitar = (n: number) => Math.round(Math.min(MENU.max, Math.max(MENU.min, 
 const sistemaPedeClaro = () => (typeof window !== "undefined" && window.matchMedia?.("(prefers-color-scheme: light)").matches) || false;
 
 /** Sem escolha guardada, segue o sistema operacional (e a escolha manual, quando há, prevalece). */
-export function lerTema(): PreferenciaTema {
+function lerTema(): PreferenciaTema {
   const v = ler(CHAVES.tema);
   return v === "claro" || v === "escuro" || v === "sistema" ? v : "sistema";
 }
@@ -141,7 +141,7 @@ function assinar(f: () => void) {
 }
 
 /** Ponto da tela (em px, coordenadas da janela) de onde a troca de tema parte: o centro do botão clicado. */
-export interface OrigemDaTroca {
+interface OrigemDaTroca {
   x: number;
   y: number;
 }

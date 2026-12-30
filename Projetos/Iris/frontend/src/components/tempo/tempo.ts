@@ -60,7 +60,7 @@ export function lerData(data: string, ano: number): { ordem: number; noAno: stri
 
 const emOrdem = (a: Marco, b: Marco) => a.ano - b.ano || a.ordem - b.ordem;
 
-export function marcoDe(e: EventoTempo, especie: Especie): Marco {
+function marcoDe(e: EventoTempo, especie: Especie): Marco {
   return { id: e.id, ano: e.ano, ...lerData(e.data, e.ano), data: e.data, texto: e.texto, condicao: e.condicao, especie, virada: !!e.inflexao, evento: e };
 }
 

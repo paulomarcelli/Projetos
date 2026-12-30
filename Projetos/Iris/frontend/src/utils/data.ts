@@ -18,11 +18,6 @@ function paraData(valor: string | Date | null | undefined): Date | null {
   return Number.isNaN(d.getTime()) ? null : d;
 }
 
-export function data(valor: string | Date | null | undefined): string {
-  const d = paraData(valor);
-  return d ? dataCurta.format(d) : "—";
-}
-
 const dataNumerica = new Intl.DateTimeFormat(LOCALE, { day: "2-digit", month: "2-digit", year: "numeric" });
 
 /** "27/10/2026": para colunas estreitas de tabela. */

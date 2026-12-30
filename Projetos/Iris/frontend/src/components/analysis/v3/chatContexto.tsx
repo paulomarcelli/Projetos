@@ -5,7 +5,7 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
 import type { CenarioId } from "../../../types/cenario";
 
-export interface FocoDoChat {
+interface FocoDoChat {
   tipo: "parada" | "cenario" | "ator" | "sinal" | "fator" | "evidencia" | "trecho";
   rotulo: string;
   cenario?: CenarioId;

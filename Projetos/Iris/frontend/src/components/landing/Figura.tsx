@@ -70,7 +70,7 @@ export function Figura({
   );
 }
 
-export function Legenda({ foto }: { foto: Foto }) {
+function Legenda({ foto }: { foto: Foto }) {
   return (
     <figcaption className="lp7-legenda">
       <Camera size={14} aria-hidden="true" className="mt-[2px] shrink-0" />

@@ -474,5 +474,3 @@ function Amostra({ tracejada, acaba, grossa, tensa }: { tracejada?: boolean; aca
     </svg>
   );
 }
-
-export default MapaDeRelacoes;

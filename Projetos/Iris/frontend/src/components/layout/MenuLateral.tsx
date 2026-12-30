@@ -12,7 +12,7 @@ import { MarcaDaPlataforma } from "../common/Marca";
 import { useMinhasInvestigacoes } from "../research/historico/hooks/useMinhasInvestigacoes";
 import { useInterface } from "../../store/interface";
 
-export interface DestinoDoMenu {
+interface DestinoDoMenu {
   id: string;
   rotulo: string;
   para: string;

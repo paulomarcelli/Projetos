@@ -379,7 +379,7 @@ function podeAnimar() {
   }
 }
 
-export interface ParticleTitleProps {
+interface ParticleTitleProps {
   /** O texto do título. O h1 (ou `as`) real fica no DOM para leitores de tela. */
   text: string;
   /** Palavra que, sem animação, ganha o gradiente da IA (`hz-texto-ia`). */
@@ -480,5 +480,3 @@ export function ParticleTitle({ text, destaque, as: Titulo = "h1", classeTitulo 
     </div>
   );
 }
-
-export default ParticleTitle;

@@ -23,7 +23,7 @@ type Linha = [
 ];
 const TABELA = paisesIso3 as unknown as Record<string, Linha>;
 
-export interface InfoPais {
+interface InfoPais {
   iso3: string;
   isoNum: string;
   nome: string;
@@ -88,7 +88,7 @@ export function confiancaPelasFontes(
 
 // ------------------------------------------------------------------ período
 
-export const anoDe = (data: string) => Number(data.slice(0, 4));
+const anoDe = (data: string) => Number(data.slice(0, 4));
 export const noPeriodo = (data: string, p: Periodo) =>
   !p || (anoDe(data) >= p.desde && anoDe(data) <= p.ate);
 

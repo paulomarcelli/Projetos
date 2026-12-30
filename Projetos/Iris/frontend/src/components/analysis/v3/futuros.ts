@@ -55,7 +55,7 @@ export const papelCurto = (c: Cenario) => (c.arquetipo === "Continuidade" ? "Con
 
 // ------------------------------------------------------------------ quem puxa para cada lado
 
-export interface LadosDaIncerteza {
+interface LadosDaIncerteza {
   lados: [PosicaoDoAtor[], PosicaoDoAtor[]];
   semLado: PosicaoDoAtor[];
   balanco: string | null;
@@ -100,7 +100,7 @@ export const PAPEL: Record<PapelDaForca, string> = {
   autonoma: "Corre por fora: pesa pouco nas outras.",
 };
 
-export interface GrupoDeForcas {
+interface GrupoDeForcas {
   id: "decidem" | "contam" | "acompanhar" | "todas";
   nome: string;
   explica: string;

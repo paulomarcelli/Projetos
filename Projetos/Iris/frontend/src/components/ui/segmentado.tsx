@@ -6,7 +6,7 @@
 import type { ReactNode } from "react";
 import { IndicadorDeslizante, useIndicadorDeslizante } from "./indicador-deslizante";
 
-export interface OpcaoSegmentada<T extends string> {
+interface OpcaoSegmentada<T extends string> {
   id: T;
   conteudo: ReactNode;
   /** Nome acessível, quando o conteúdo é curto demais ("B"). */

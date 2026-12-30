@@ -32,7 +32,7 @@ export function BotaoFavorito({ id, titulo }: { id: string; titulo: string }) {
 
 const TOM: Record<Situacao["tom"], string> = { espera: "text-v3-texto-2", atencao: "text-v3-atencao", erro: "text-v3-erro" };
 
-export function SituacaoDoDocumento({ d }: { d: DocumentoResumo }) {
+function SituacaoDoDocumento({ d }: { d: DocumentoResumo }) {
   const s = situacaoDoDocumento(d);
   return s && <span className={`v3-legenda ${TOM[s.tom]}`}>{s.texto}</span>;
 }

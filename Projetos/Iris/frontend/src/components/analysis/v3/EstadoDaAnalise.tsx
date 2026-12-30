@@ -12,7 +12,7 @@ const HORA = new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digi
 
 export const TEXTO_NAO_ENCONTRADA =
   "Este endereço não corresponde a nenhuma das suas análises. O link pode estar incompleto, a análise foi removida ou pertence a outra pessoa.";
-export const TEXTO_SEM_MOTOR =
+const TEXTO_SEM_MOTOR =
   "Ainda não há investigações processadas: o motor de investigação não está ligado no servidor. Quando estiver, cada resultado terá um endereço próprio como este.";
 
 /** Em quanto tempo, em palavras curtas ("em 8 s", "em 1 min"). Lido uma vez por consulta, sem contagem regressiva. */

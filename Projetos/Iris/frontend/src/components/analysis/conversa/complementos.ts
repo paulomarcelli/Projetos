@@ -22,7 +22,7 @@ export function detectarIntencao(pergunta: string): Intencao {
   return PADROES.find(([, re]) => re.test(pergunta))?.[0] ?? "livre";
 }
 
-export type Complemento =
+type Complemento =
   | { intencao: "brasil"; ator?: Ator; consequencias: { cenario: Cenario; regiao: string; texto: string }[] }
   | { intencao: "interesses"; atores: Ator[] }
   | { intencao: "alteracoes"; incertezas: IncertezaCritica[]; gatilhos: { cenario: Cenario; itens: string[] }[] }

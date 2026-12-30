@@ -24,7 +24,7 @@ export interface DocumentoAnexado {
 
 const LINHA = 26; // px por linha de texto (v3-leitura)
 /** Tamanho máximo da pergunta (o servidor recusa acima disso, POST /conversation/ask). */
-export const MAXIMO_DA_PERGUNTA = 500;
+const MAXIMO_DA_PERGUNTA = 500;
 const AVISO_A_PARTIR_DE = 420;
 
 export function CaixaDePergunta({

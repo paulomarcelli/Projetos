@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ErroApi } from "../services/api";
 
-export type Estado<T> =
+type Estado<T> =
   | { tipo: "carregando"; dados?: undefined; erro?: undefined }
   | { tipo: "ok"; dados: T; erro?: undefined }
   | { tipo: "erro"; dados?: undefined; erro: ErroApi };

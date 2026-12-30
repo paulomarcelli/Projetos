@@ -8,7 +8,7 @@
  */
 import type { Fonte } from "../../types/fonte";
 
-export const ACESSO_A_PREENCHER = "[a preencher pelo grupo]";
+const ACESSO_A_PREENCHER = "[a preencher pelo grupo]";
 
 const MESES = ["jan.", "fev.", "mar.", "abr.", "maio", "jun.", "jul.", "ago.", "set.", "out.", "nov.", "dez."];
 
@@ -23,7 +23,7 @@ export function dataAbnt(data: string): string {
   return dia ? `${Number(dia)} ${nomeMes} ${ano}` : `${nomeMes} ${ano}`;
 }
 
-export function dataDeAcessoAbnt(d: Date): string {
+function dataDeAcessoAbnt(d: Date): string {
   return `${d.getDate()} ${MESES[d.getMonth()]} ${d.getFullYear()}`;
 }
 

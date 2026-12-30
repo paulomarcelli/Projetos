@@ -1,12 +1,12 @@
 /**
- * Cliente tipado da API do Projeto Iris. Os tipos espelham `app/documents/schemas.py`.
+ * Cliente tipado da API do Projeto Iris. Os tipos espelham `ingestion/schemas.py`.
  *
  * Aqui: saúde (`/health/ready`), documentos (`/documents`...) e a busca nos textos (`/search`). As análises ficam em
  * `analises.ts` e a conversa em `conversa.ts`.
  */
 
 import { API_BASE, PREVIA } from "../config/env";
-import { fixtureDocumento, fixtureLista, fixturePaginas, modoDados } from "../dev/fixtures";
+import { modoDados } from "../dev/modo";
 
 import type {
   BuscaNaBase,
@@ -24,6 +24,7 @@ import { cabecalhoCsrf } from "./csrf";
 import { conferirSessao } from "./sessao";
 
 const previa = () => import("../previa/api");
+const testes = () => import("../dev/fixtures"); // só em desenvolvimento: dados de teste da interface
 
 const BASE = API_BASE;
 
@@ -103,7 +104,7 @@ export async function listarDocumentos(
 ): Promise<Paginado<DocumentoResumo>> {
   if (PREVIA) return (await previa()).listar(opcoes);
   const modo = modoDados();
-  if (import.meta.env.DEV && modo !== "api") return fixtureLista(modo, opcoes);
+  if (import.meta.env.DEV && modo !== "api") return (await testes()).fixtureLista(modo, opcoes);
   const q = new URLSearchParams();
   q.set("limit", String(opcoes.limit ?? 20));
   q.set("offset", String(opcoes.offset ?? 0));
@@ -114,7 +115,7 @@ export async function listarDocumentos(
 export async function obterDocumento(id: string): Promise<DocumentoDetalhe> {
   if (PREVIA) return (await previa()).obter(id);
   const modo = modoDados();
-  if (import.meta.env.DEV && modo !== "api") return fixtureDocumento(modo, id);
+  if (import.meta.env.DEV && modo !== "api") return (await testes()).fixtureDocumento(modo, id);
   return pedir(`/documents/${encodeURIComponent(id)}`);
 }
 
@@ -124,7 +125,7 @@ export async function listarPaginas(
 ): Promise<Paginado<PaginaDeTexto>> {
   if (PREVIA) return (await previa()).paginas(id, opcoes);
   const modo = modoDados();
-  if (import.meta.env.DEV && modo !== "api") return fixturePaginas(modo, id, opcoes);
+  if (import.meta.env.DEV && modo !== "api") return (await testes()).fixturePaginas(modo, id, opcoes);
   const q = new URLSearchParams({
     limit: String(opcoes.limit ?? 20),
     offset: String(opcoes.offset ?? 0),
@@ -140,7 +141,7 @@ export async function removerDocumento(id: string): Promise<void> {
 }
 
 /**
- * Envia um PDF. Usa XMLHttpRequest só para poder mostrar o progresso real do envio
+ * Envia um documento. Usa XMLHttpRequest só para poder mostrar o progresso real do envio
  * (o fetch ainda não informa progresso de upload em todos os navegadores).
  */
 export function enviarDocumento(

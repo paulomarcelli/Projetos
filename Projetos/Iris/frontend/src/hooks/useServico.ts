@@ -11,7 +11,7 @@ export type EstadoDoServico = "verificando" | "pronto" | "sem-ia" | "parcial" | 
 
 let emVoo: Promise<EstadoDoServico> | null = null;
 
-export function verificarServico(): Promise<EstadoDoServico> {
+function verificarServico(): Promise<EstadoDoServico> {
   if (PREVIA) return Promise.resolve("previa");
   emVoo ??= prontidao()
     .then((p): EstadoDoServico => (p.status !== "ready" ? "parcial" : p.optional?.llm === "not_configured" ? "sem-ia" : "pronto"))

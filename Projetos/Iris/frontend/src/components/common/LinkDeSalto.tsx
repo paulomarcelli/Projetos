@@ -7,7 +7,7 @@
  */
 import type { AnchorHTMLAttributes, MouseEvent } from "react";
 
-export function irPara(alvo: string) {
+function irPara(alvo: string) {
   const el = document.getElementById(alvo);
   if (!el) return;
   if (!el.hasAttribute("tabindex") && !/^(A|BUTTON|INPUT|SELECT|TEXTAREA)$/.test(el.tagName)) el.setAttribute("tabindex", "-1");

@@ -341,7 +341,7 @@ function anexo(r: ResultadoDeInvestigacao, hoje: Date): PolicyBrief["anexo"] {
 
 // ------------------------------------------------------------------ o brief
 
-export interface OpcoesDoBrief {
+interface OpcoesDoBrief {
   hoje: Date;
   /** A delimitação feita na Nova investigação (região, horizonte, atores principais), quando houver. */
   delimitacao?: Delimitacao;

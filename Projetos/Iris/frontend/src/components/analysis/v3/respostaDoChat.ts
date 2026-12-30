@@ -10,7 +10,7 @@ import { montarComplemento } from "../conversa/complementos";
 import type { Alvo } from "./visao";
 import { implicacaoDoAtor } from "./prospectiva";
 
-export interface RespostaCompacta {
+interface RespostaCompacta {
   abertura: string;
   linhas: string[];
   evidencias: string[];

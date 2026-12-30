@@ -18,9 +18,9 @@ import { conferirSessao } from "./sessao";
 const carregarDemonstracao = import.meta.env.MODE === "previa" ? () => import("../previa/conversaDemo") : null;
 
 /** Sem resposta do servidor até os cabeçalhos: desiste. */
-export const ESPERA_DA_CONEXAO_MS = 30_000;
+const ESPERA_DA_CONEXAO_MS = 30_000;
 /** Sem nenhum evento por este tempo no meio do fluxo: desiste (os cenários podem levar alguns minutos). */
-export const ESPERA_ENTRE_EVENTOS_MS = 180_000;
+const ESPERA_ENTRE_EVENTOS_MS = 180_000;
 
 export const MENSAGENS = {
   semConexao: "Não foi possível falar com o servidor da Iris. Confira a conexão e tente de novo.",
@@ -160,7 +160,7 @@ export async function* perguntarAoServidor(
 }
 
 /** Os limites do servidor (prospective_engine/conversa.py): acima deles, 422 e nenhuma resposta. */
-export const LIMITES = { pergunta: 500, anteriores: 50, anterior: 2000, texto: 500, atores: 12, ator: 200, documentos: 50 } as const;
+const LIMITES = { pergunta: 500, anteriores: 50, anterior: 2000, texto: 500, atores: 12, ator: 200, documentos: 50 } as const;
 
 /** Corta o contexto nos limites do servidor: as 50 perguntas anteriores mais recentes, rótulos e textos até 500. */
 export function contextoNosLimites(c: ContextoDaPergunta): ContextoDaPergunta {

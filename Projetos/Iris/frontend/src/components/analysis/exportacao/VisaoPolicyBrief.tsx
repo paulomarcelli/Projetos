@@ -25,7 +25,7 @@ import "./policy-brief.css";
  * "Em parceria com…" na capa: preparado, mas DESLIGADO (pedido do Paulo, 04/12/2026). A Iris mantém a própria
  * identidade: só texto, sem logo nem cor de outra instituição. Para ligar, troque para true.
  */
-export const PERMITIR_PARCERIA = false;
+const PERMITIR_PARCERIA = false;
 
 const FORMATOS: { id: FormatoDoBrief; nome: string }[] = [
   { id: "cenarios", nome: "Cenários" },
@@ -34,7 +34,7 @@ const FORMATOS: { id: FormatoDoBrief; nome: string }[] = [
 
 const FOCAVEIS = 'button:not([disabled]), a[href], input, select, [contenteditable]:not([contenteditable="false"]), [tabindex]:not([tabindex="-1"])';
 
-export function baixarMarkdown(nome: string, texto: string) {
+function baixarMarkdown(nome: string, texto: string) {
   const blob = new Blob([texto], { type: "text/markdown;charset=utf-8" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");

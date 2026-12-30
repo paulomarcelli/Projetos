@@ -11,7 +11,7 @@ const carregarExemplo =
     ? () => import("../../../previa/grafoDeExemplo")
     : null;
 
-export type EstadoDoGrafo =
+type EstadoDoGrafo =
   | { tipo: "carregando" }
   | {
       tipo: "pronto";

@@ -30,7 +30,7 @@ export interface EstadoMenu {
 export const TAMANHOS: { id: TamanhoTexto; rotulo: string; px: number }[] = [
   { id: "padrao", rotulo: "Padrão", px: 16 },
   { id: "confortavel", rotulo: "Confortável", px: 18 },
-  { id: "ampliada", rotulo: "Ampliada", px: 20 },
+  { id: "ampliada", rotulo: "Ampliado", px: 20 },
 ];
 
 /**

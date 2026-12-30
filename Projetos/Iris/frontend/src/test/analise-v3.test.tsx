@@ -11,7 +11,7 @@ import { LayoutDoApp } from "../components/layout/LayoutDoApp";
 import { ProvedorDoResultado } from "../components/analysis/investigacao/contexto";
 import { AnaliseDaInvestigacao } from "../components/analysis/v3/AnaliseDaInvestigacao";
 import { ExploracaoDoCenario } from "../components/analysis/v3/ExploracaoDoCenario";
-import { atoresNoCenario, cenarioDeReferencia, cenariosAlternativos, geradoPor, mudancasPorDimensao, papelDoCenario } from "../components/analysis/v3/prospectiva";
+import { atoresNoCenario, cenarioDeReferencia, cenariosAlternativos, etapasDaInvestigacao, geradoPor, mudancasPorDimensao, papelDoCenario } from "../components/analysis/v3/prospectiva";
 import { respostaCompacta } from "../components/analysis/v3/respostaDoChat";
 import { etapasDoProgresso } from "../components/analysis/v3/ConversaDaInvestigacao";
 import { ParadaFundamentos } from "../components/analysis/v3/ParadaFundamentos";
@@ -493,7 +493,7 @@ describe("regras portadas da análise anterior", () => {
     const painel = await screen.findByRole("dialog", { name: "Como esta análise foi feita" });
     const [etapas] = within(painel).getAllByRole("list");
     expect(within(etapas).getAllByRole("listitem")).toHaveLength(6);
-    expect(etapas).toHaveTextContent(`${r.evidencias.length} evidências ligadas a ${r.fontes.length} fontes`);
+    expect(etapas).toHaveTextContent(`${r.evidencias.length} afirmações ligadas ao trecho que as sustenta, em ${r.fontes.length} fontes.`);
     // etapa feita não ganha selo: só a que falta diz que falta
     expect(etapas).not.toHaveTextContent(/Feito|Planejado|ainda não tem esta etapa/);
     const conferiu = within(painel).getByRole("region", { name: "O que a Iris conferiu" });
@@ -573,7 +573,16 @@ describe("área de trabalho no desktop: conversa à esquerda, análise à direit
     expect(falha[0].estado).toBe("feita");
     // com o resultado em mãos, as etapas feitas dizem o que foi encontrado (números do próprio resultado)
     const comR = etapasDoProgresso(["cenarios"], r, false);
-    expect(comR[0].achado).toContain(`${r.evidencias.length} evidências de ${r.fontes.length} fontes`);
+    expect(comR[0].achado).toBe(`${r.evidencias.length} afirmações ligadas ao trecho que as sustenta, em ${r.fontes.length} fontes.`);
+  });
+
+  it("o método não promete o que não tem: sem relações, diz que não há; no singular, concorda", () => {
+    const magra = { ...r, evidencias: r.evidencias.slice(0, 1), fontes: r.fontes.slice(0, 1), atores: r.atores.slice(0, 2), relacoes: [], sinais: r.sinais.slice(0, 1) };
+    const frases = etapasDaInvestigacao(magra).map((e) => e.oQue);
+    expect(frases[1]).toBe("1 afirmação ligada ao trecho que a sustenta, em 1 fonte.");
+    expect(frases[2]).toBe("2 atores. A análise não registrou relações entre eles.");
+    expect(frases[5]).toMatch(/^1 sinal definido, ligado a uma variável/);
+    expect(etapasDoProgresso(["cenarios"], magra, false)[1].achado).toBe(frases[2]);
   });
 
   it("fechar a análise devolve a barra superior com o chip, que a reabre; o menu recolhe (sem aviso) e volta", async () => {

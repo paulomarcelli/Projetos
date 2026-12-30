@@ -184,15 +184,26 @@ export function descobertas(diag: { situacao: Afirmacao[]; implicacoes: Afirmaca
 
 export type EstadoNaInvestigacao = "feito" | "planejado";
 
+/** O que as fontes deram à análise, em frase: as afirmações com trecho e as ligações entre atores. */
+export function achadosDasFontes(r: ResultadoDeInvestigacao) {
+  const n = r.evidencias.length;
+  const atores = contar(r.atores.length, "ator", "atores");
+  return {
+    evidencias: `${contar(n, "afirmação ligada", "afirmações ligadas")} ao trecho que ${n === 1 ? "a" : "as"} sustenta, em ${contar(r.fontes.length, "fonte", "fontes")}.`,
+    sistema: r.relacoes.length ? `${atores} e ${contar(r.relacoes.length, "relação", "relações")}; cada ligação diz a evidência que a sustenta.` : `${atores}. A análise não registrou relações entre eles.`,
+  };
+}
+
 export function etapasDaInvestigacao(r: ResultadoDeInvestigacao): { titulo: string; curto: string; feito: EstadoNaInvestigacao; oQue: string }[] {
   const curto = ["Pergunta", "Evidências", "Sistema", "Fatores de mudança", "Cenários", "Indicadores"];
+  const achados = achadosDasFontes(r);
   const oQue = [
     `A questão${r.escopo ? `, o recorte (${r.escopo})` : ""} e o horizonte (${r.horizonte.inicio}–${r.horizonte.fim}).`,
-    `${r.evidencias.length} evidências ligadas a ${r.fontes.length} fontes, cada uma com o trecho e a interpretação.`,
-    `${r.atores.length} atores e ${r.relacoes.length} relações; cada ligação diz a evidência que a sustenta.`,
+    achados.evidencias,
+    achados.sistema,
     `${contar(r.variaveis.length, "força", "forças")} e ${contar(r.incertezas.length, "incerteza crítica", "incertezas críticas")}.`,
     `${r.cenarios.length} cenários a partir das incertezas: um de referência e os alternativos, com premissas, gatilhos e evidências contrárias.`,
-    `${r.sinais.length} sinais definidos, cada um ligado a uma variável e ao que reforça ou enfraquece. A revisão automática ainda não está ligada.`,
+    `${contar(r.sinais.length, "sinal definido, ligado", "sinais definidos, cada um ligado")} a uma variável e ao que reforça ou enfraquece. A revisão automática ainda não está ligada.`,
   ];
   const tem = [Boolean(r.pergunta), r.evidencias.length > 0, r.atores.length > 0, r.variaveis.length + r.incertezas.length > 0, r.cenarios.length > 0, r.sinais.length > 0];
   return METODO.map((m, i) => ({ titulo: m.titulo, curto: curto[i], feito: tem[i] ? "feito" : "planejado", oQue: oQue[i] }));

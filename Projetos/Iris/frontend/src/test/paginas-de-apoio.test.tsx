@@ -149,7 +149,7 @@ describe("Configurações", () => {
     expect(html.dataset.tema).toBe("claro");
     await escolher("Tema", "Escuro");
     expect(html.dataset.tema).toBeUndefined();
-    await escolher("Tamanho do texto", "Ampliada");
+    await escolher("Tamanho do texto", "Ampliado");
     expect(html.dataset.texto).toBe("ampliada");
     await escolher("Movimento", "Sempre reduzido");
     expect(html.dataset.movimento).toBe("reduzido");

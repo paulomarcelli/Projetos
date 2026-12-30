@@ -37,9 +37,9 @@ function EmCurso({ r }: { r: ResultadoDeInvestigacao }) {
 }
 
 export function PaginaLinhaDoTempo() {
-  const { resultados, carregando } = useResultados();
+  const { resultados, carregando, escolher } = useResultados();
   const [escolhida, setEscolhida] = useState("");
-  const r = resultados.find((x) => x.id === escolhida) ?? resultados[0];
+  const r = escolher(escolhida);
   return (
     <>
       <CabecalhoComAnalise titulo="Linha do tempo" resultados={resultados} escolhida={r} aoEscolher={setEscolhida} />

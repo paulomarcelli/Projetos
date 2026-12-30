@@ -79,7 +79,8 @@ export async function buscarAnalise(id: string, sinal?: AbortSignal): Promise<En
   let corpo: unknown = null;
   try {
     corpo = await resposta.json();
-  } catch {
+  } catch (e) {
+    if (sinal?.aborted) throw e; // cancelada no meio da leitura: não é uma resposta inválida
     corpo = null;
   }
   const codigo = corpo && typeof corpo === "object" && "code" in corpo ? (corpo as { code?: unknown }).code : undefined;

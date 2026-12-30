@@ -32,11 +32,12 @@ function NomesDosFuturos({ r }: { r: ResultadoDeInvestigacao }) {
 }
 
 export function PaginaMonitoramento() {
-  const { resultados, carregando } = useResultados();
+  const { resultados, carregando, escolher } = useResultados();
   const [params] = useSearchParams();
   const [escolhida, setEscolhida] = useState(params.get("analise") ?? "");
-  const comSinais = resultados.filter((x) => x.sinais.length > 0);
-  const r = comSinais.find((x) => x.id === escolhida) ?? comSinais[0];
+  const temSinais = (x: ResultadoDeInvestigacao) => x.sinais.length > 0;
+  const comSinais = resultados.filter(temSinais);
+  const r = escolher(escolhida, temSinais);
   return (
     <>
       <CabecalhoComAnalise titulo="Monitoramento" resultados={comSinais} escolhida={r} aoEscolher={setEscolhida} />

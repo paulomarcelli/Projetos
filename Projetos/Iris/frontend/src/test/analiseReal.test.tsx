@@ -72,6 +72,19 @@ describe("serviço", () => {
     await expect(buscarAnalise(ID)).rejects.toMatchObject({ codigo: "fora_do_ar", message: "O servidor da Iris está fora do ar agora. Tente de novo em alguns minutos." });
   });
 
+  it("cancelada no meio da leitura, é cancelamento, e não resposta inválida", async () => {
+    const ctrl = new AbortController();
+    vi.stubGlobal("fetch", async () => ({
+      ok: true,
+      status: 200,
+      json: async () => {
+        ctrl.abort();
+        throw new DOMException("cancelado", "AbortError");
+      },
+    }));
+    await expect(buscarAnalise(ID, ctrl.signal)).rejects.toMatchObject({ name: "AbortError" });
+  });
+
   it("o intervalo cresce até 1 min", () => {
     expect([0, 1, 2, 3, 4, 5, 6, 9].map(intervaloDaConsulta)).toEqual([3000, 5000, 8000, 13000, 21000, 34000, 60000, 60000]);
   });

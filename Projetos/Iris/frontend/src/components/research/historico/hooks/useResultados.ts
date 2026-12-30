@@ -11,7 +11,7 @@
  * Na prévia, o exemplo entra sempre (ele não é uma conversa e não pode ser excluído), carregado sob demanda: não vai
  * para o build normal.
  */
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { buscarAnalise } from "../../../../services/analises";
 import type { ResultadoDeInvestigacao } from "../../../../types/investigacao";
 import { useConversas } from "../../../analysis/conversa/historico";
@@ -25,7 +25,17 @@ const LIMITE_DA_CONTA = 40;
 
 type Lida = ResultadoDeInvestigacao | "fora";
 
-export function useResultados(): { carregando: boolean; resultados: ResultadoDeInvestigacao[] } {
+interface Resultados {
+  carregando: boolean;
+  resultados: ResultadoDeInvestigacao[];
+  /**
+   * A análise que a tela mostra: a pedida ou, sem ela, a mais recente. Enquanto a certa ainda não chegou, devolve
+   * nada (e `carregando` é verdadeiro), para a tela não mostrar outra no lugar e trocar depois.
+   */
+  escolher: (pedida?: string, serve?: (r: ResultadoDeInvestigacao) => boolean) => ResultadoDeInvestigacao | undefined;
+}
+
+export function useResultados(): Resultados {
   const conversas = useConversas();
   const { estado: conta, itens: daConta } = useAnalisesDaConta();
   // a ordem do histórico (a mais recente primeiro), sem repetir a mesma análise
@@ -55,21 +65,42 @@ export function useResultados(): { carregando: boolean; resultados: ResultadoDeI
 
   const faltam = ids.filter((id) => !(id in lidas) && id !== exemplo?.id);
   const chave = faltam.join("|");
+  // Um pedido por análise. A lista do que falta muda a cada chegada; só sair da tela cancela o que está a caminho.
+  const voo = useRef<{ ctrl: AbortController; pedidas: Set<string> } | null>(null);
   useEffect(() => {
-    if (!chave || exemplo === undefined) return;
-    const ctrl = new AbortController();
-    for (const id of chave.split("|"))
+    const atual = { ctrl: new AbortController(), pedidas: new Set<string>() };
+    voo.current = atual;
+    return () => atual.ctrl.abort();
+  }, []);
+  useEffect(() => {
+    if (!chave || exemplo === undefined || !voo.current) return;
+    const { ctrl, pedidas } = voo.current;
+    for (const id of chave.split("|")) {
+      if (pedidas.has(id)) continue;
+      pedidas.add(id);
       buscarAnalise(id, ctrl.signal)
         .then((env): Lida => (env.estado === "pronta" ? env.r : env.estado === "evidencia_insuficiente" && env.r ? env.r : "fora"))
         .catch((e): Lida | null => (e instanceof DOMException && e.name === "AbortError" ? null : "fora"))
         .then((x) => x && setLidas((l) => ({ ...l, [id]: x })));
-    return () => ctrl.abort();
+    }
   }, [chave, exemplo]);
 
   return useMemo(() => {
-    const daConversa = ids.map((id) => lidas[id]).filter((x): x is ResultadoDeInvestigacao => !!x && x !== "fora");
-    const resultados = [...(exemplo ? [exemplo] : []), ...daConversa.filter((r) => r.id !== exemplo?.id)];
-    return { carregando: exemplo === undefined || conta === "verificando" || faltam.length > 0, resultados };
+    const ordem = [...new Set([...(exemplo ? [exemplo.id] : []), ...ids])];
+    const lida = (id: string): Lida | undefined => (id === exemplo?.id ? exemplo : lidas[id]);
+    const resultados = ordem.map(lida).filter((x): x is ResultadoDeInvestigacao => !!x && x !== "fora");
+    const escolher: Resultados["escolher"] = (pedida, serve = () => true) => {
+      if (exemplo === undefined) return undefined;
+      const conhecida = !!pedida && ordem.includes(pedida);
+      if (pedida && !conhecida && conta === "verificando") return undefined; // pode estar na conta
+      for (const id of conhecida ? [pedida, ...ordem] : ordem) {
+        const x = lida(id);
+        if (!x) return undefined; // ainda vem
+        if (x !== "fora" && serve(x)) return x;
+      }
+      return undefined;
+    };
+    return { carregando: exemplo === undefined || conta === "verificando" || faltam.length > 0, resultados, escolher };
   }, [ids, lidas, exemplo, conta, faltam.length]);
 }
 

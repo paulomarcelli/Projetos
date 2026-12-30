@@ -20,8 +20,8 @@ const MapaDeRelacoes = lazy(() => import("../../components/relations/motor/MapaD
 export function PaginaRelacoes() {
   const { id } = useParams();
   const navegar = useNavigate();
-  const { resultados, carregando } = useResultados();
-  const r = resultados.find((x) => x.id === id) ?? resultados[0];
+  const { resultados, carregando, escolher } = useResultados();
+  const r = escolher(id);
   return (
     <>
       <CabecalhoComAnalise titulo="Mapa de relações" resultados={resultados} escolhida={r} aoEscolher={(x) => navegar(ROTAS.relacoesDe(x), { replace: true })} />

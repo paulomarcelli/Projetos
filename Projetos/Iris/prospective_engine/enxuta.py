@@ -87,6 +87,7 @@ from prospective_engine.validacao import (
 from shared.esquemas import Avaliacao
 
 ESCRITA = ("narrativas", "desdobramentos")
+MAX_FATOS = 20  # o pedido fala em 12; cortar o 13º derrubaria o que aponta para ele
 
 # ------------------------------------------------------------------ os pedidos
 
@@ -427,7 +428,7 @@ def _fatos(valor, e: EstruturaEnxuta, dossie: Dossie, hoje: datetime, cf: _Confe
     """Preenche os fatos (a conjuntura) e, dos que têm data conferida, os acontecimentos. Devolve o
     id que o modelo deu → o canônico."""
     do_modelo: dict[str, str] = {}
-    for item in _lista(valor):
+    for item in _lista(valor, MAX_FATOS):
         item = _dicionario(item)
         fato = cf.afirmacao(
             {"texto": item.get("texto"), "tipo": "fato", "citacoes": item.get("citacoes")}

@@ -292,6 +292,21 @@ def test_a_confianca_sai_da_base_e_nao_do_modelo(make_settings):
 # ------------------------------------------------------------------ o modelo erra
 
 
+def test_o_fato_que_passa_do_pedido_nao_leva_embora_quem_aponta_para_ele(make_settings):
+    """O pedido fala em até doze fatos. Cortar o 13º derrubaria a prova contra do cenário C."""
+    fatos = estrutura_bruta()["fatos"]
+    fatos += [
+        fatos[2] | {"id": f"e{n}", "texto": f"Exportadores temem a perda {n}."}
+        for n in range(4, 15)
+    ]
+    plano = plano_bruto()
+    plano["cenarios"][2]["contra"] = ["e14"]
+    sdk = sdk_por_passo(estrutura=json.dumps(estrutura_bruta(fatos=fatos)), plano=json.dumps(plano))
+    a = motor(sdk, make_settings).gerar(dossie()).analise
+    assert len(a.conjuntura) == 14 and not a.descartes
+    assert a.cenarios[2].evidencias_contra[0].texto == "Exportadores temem a perda 14."
+
+
 def test_fato_sem_citacao_cai_e_o_que_aponta_para_ele_enfraquece(make_settings):
     fatos = estrutura_bruta()["fatos"]
     fatos[0]["citacoes"][0]["citacao"] = "frase que não está na fonte"

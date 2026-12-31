@@ -155,8 +155,8 @@ def _json(bruto: str) -> dict:
     return dados
 
 
-def _lista(valor) -> list:
-    return valor[:LIMITE_DE_ITENS] if isinstance(valor, list) else []
+def _lista(valor, limite: int = LIMITE_DE_ITENS) -> list:
+    return valor[:limite] if isinstance(valor, list) else []
 
 
 def _dicionario(valor) -> dict:

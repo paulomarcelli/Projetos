@@ -34,8 +34,9 @@ from shared.llm.provedores import ClienteLLM
 
 logger = logging.getLogger(__name__)
 
-# Etapa do motor → etapa que a conversa mostra (`Etapa` em frontend/src/types/conversa.ts).
-ETAPA_NA_CONVERSA = {"estrutura": "atores", "cenarios": "cenarios"}
+# Etapa do motor → etapa que a conversa mostra (`Etapa` em frontend/src/types/conversa.ts). A
+# "escrita" do motor enxuto acontece dentro da última e não aparece.
+ETAPA_NA_CONVERSA = {"estrutura": "atores", "cenarios": "cenarios", "plano": "cenarios"}
 
 
 def _codigo(erro: Exception) -> str:
@@ -75,8 +76,8 @@ def executar(
     e "cenarios" (no início de cada etapa do motor). `buscar_noticias` (o `buscar` do
     BuscadorDeNoticias) traz as notícias recentes do tema; sem ele, ou se falhar, segue sem."""
 
-    def avisar(etapa: str) -> None:
-        if progresso is not None:
+    def avisar(etapa: str | None) -> None:
+        if progresso is not None and etapa is not None:
             try:
                 progresso(etapa)
             except Exception:
@@ -108,7 +109,7 @@ def executar(
             dossie,
             id=ident,
             hoje=hoje,
-            ao_iniciar_etapa=lambda etapa: avisar(ETAPA_NA_CONVERSA[etapa]),
+            ao_iniciar_etapa=lambda e: avisar(ETAPA_NA_CONVERSA.get(e)),
             noticias=noticias.result,
         )
     except Exception as erro:

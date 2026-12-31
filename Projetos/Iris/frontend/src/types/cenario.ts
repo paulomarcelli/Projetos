@@ -37,7 +37,8 @@ export interface PosicaoDoAtor {
 export interface Variavel {
   id: string;
   nome: string;
-  porQueImporta: string;
+  /** Opcional: a análise enxuta (motor prospectiva-5) não escreve. */
+  porQueImporta?: string;
   estadoAtual: Afirmacao;
   direcao: Record<CenarioId, string>;
   /** Opcionais: escalas ordinais em palavras, nunca número. `influencia` = quanto pesa na resposta; `incerteza` =

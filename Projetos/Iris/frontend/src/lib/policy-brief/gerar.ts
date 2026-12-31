@@ -283,8 +283,8 @@ function opcoesDePolitica(r: ResultadoDeInvestigacao): OpcaoDePolitica[] {
  */
 function politica(r: ResultadoDeInvestigacao): PolicyBrief["politica"] {
   const d = r.diagnostico;
-  const relevancia = limpo(d?.relevancia.texto);
-  const problema = limpo(d?.problema.texto);
+  const relevancia = limpo(d?.relevancia?.texto);
+  const problema = limpo(d?.problema?.texto);
   return {
     introducao: relevancia ? [relevancia] : pendente("o contexto do desafio e por que ele importa agora"),
     objetivo: pendente("a quem este documento se dirige, por que essa instituição pode agir e o que ele propõe"),

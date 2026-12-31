@@ -18,6 +18,7 @@ from __future__ import annotations
 import re
 import unicodedata
 import uuid
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 
@@ -130,6 +131,11 @@ class Dossie:
                     publicada_em=i.data,
                 )
         return list(vistas.values())
+
+    def receber(self, noticias: Callable[[], tuple[list[NoticiaRecente], str]] | None) -> None:
+        """As notícias que estavam sendo buscadas em paralelo (`noticias_recentes.buscar_para`)."""
+        if noticias is not None:
+            self.noticias, self.sem_noticias = noticias()
 
     def texto(self) -> str:
         partes = ["<dossie>"]

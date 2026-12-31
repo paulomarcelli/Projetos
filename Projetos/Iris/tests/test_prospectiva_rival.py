@@ -56,8 +56,7 @@ RIVAL, COMPARACAO = json.dumps(rival_bruto()), json.dumps(comparacao_bruta())
 
 
 def _motor(sdk, make_settings, **k):
-    m = motor(sdk, make_settings, **k)
-    return type(m)(m.cliente, teto_usd=m.teto_usd, rival=True)
+    return motor(sdk, make_settings, rival=True, **k)
 
 
 def test_desligado_por_padrao(make_settings):
@@ -122,10 +121,11 @@ def test_comparacao_que_falha_deixa_a_leitura_sem_conclusao(make_settings):
     assert m["futuros_que_faltavam"] == [] and m["outra_incerteza"] is False
 
 
-def test_sem_folga_no_teto_o_rival_nem_e_chamado(make_settings, monkeypatch):
-    monkeypatch.setattr("prospective_engine.motor.SAIDA_RIVAL", (10_000_000,))
+def test_sem_folga_no_teto_o_rival_nem_e_chamado(make_settings):
     sdk = sdk_em_sequencia(ESTRUTURA, CENARIOS)
-    g = _motor(sdk, make_settings).gerar(dossie())
+    m = _motor(sdk, make_settings)
+    m.saidas["rival"] = (10_000_000,)
+    g = m.gerar(dossie())
     assert len(sdk.chamadas) == 2 and g.analise.estado == "pronta"
     assert any("teto" in t for t in g.analise.limitacoes)
 

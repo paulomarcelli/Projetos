@@ -35,7 +35,8 @@ export interface Sinal {
   variavel: string;
   favorece: CenarioId[];
   enfraquece: CenarioId[];
-  leitura: string;
+  /** Opcional: a análise enxuta (motor prospectiva-5) não escreve; `favorece` e `enfraquece` já dizem o efeito. */
+  leitura?: string;
   /** Opcional (ainda não fornecido pelo motor): por que este indicador importa para a investigação. */
   relevancia?: string;
   ondeAcompanhar: string;

@@ -39,6 +39,7 @@ from shared.esquemas import (
 from shared.geografia import REGIOES
 
 VERSAO_DO_MOTOR = "prospectiva-4"
+VERSAO_ENXUTA = "prospectiva-5"  # três passos, cada coisa escrita uma vez (`enxuta.py`)
 
 TipoProspectivo = Literal["fato", "inferencia", "hipotese"]
 NivelDeAnalise = Literal["individuo", "estado", "sistema"]
@@ -394,14 +395,15 @@ class RelacaoProspectiva(_Modelo):
     tipo: TipoDaRelacao
     tema: TemaDaRelacao
     hoje: Afirmacao | None = None  # o estado observado, com citação
-    mecanismo: Curto
-    cenarios: dict[Literal["A", "B", "C"], EstadoDaRelacao]
+    mecanismo: Curto | None = None  # a análise enxuta não o escreve: `hoje` já mostra
+    # Vazio quando a análise enxuta saiu sem os desdobramentos: o mapa mostra só o presente.
+    cenarios: dict[Literal["A", "B", "C"], EstadoDaRelacao] = Field(default_factory=dict)
 
     @model_validator(mode="after")
     def _coerente(self) -> RelacaoProspectiva:
         if self.de == self.para:
             raise ValueError("relação de um ator com ele mesmo")
-        if set(self.cenarios) != {"A", "B", "C"}:
+        if self.cenarios and set(self.cenarios) != {"A", "B", "C"}:
             raise ValueError("a relação precisa dizer o que acontece em A, B e C")
         return self
 

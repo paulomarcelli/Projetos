@@ -617,6 +617,7 @@ def interpretar_estrutura(bruto: str, dossie: Dossie, *, hoje: datetime | None =
 
 @dataclass
 class Cenarios:
+    sintese: str = ""  # só na análise enxuta, em que a resposta sai junto com os futuros
     premissas_comuns: list[Afirmacao] = field(default_factory=list)
     sinais: list[SinalAObservar] = field(default_factory=list)
     cenarios: list[CenarioProspectivo] = field(default_factory=list)
@@ -712,6 +713,14 @@ def cenarios_sem_sinal_proprio(sinais: list[SinalAObservar]) -> list[str]:
         for p in PAPEIS
         if not any(all(efeito(s, p) != efeito(s, q) for q in PAPEIS if q != p) for s in sinais)
     ]
+
+
+def _aviso_sem_sinal(sinais: list[SinalAObservar]) -> list[str]:
+    sem_sinal = cenarios_sem_sinal_proprio(sinais)
+    if not sem_sinal:
+        return []
+    quais = ", ".join(f"cenário {p}" for p in sem_sinal)
+    return [f"Nenhum sinal a observar separa dos outros dois: {quais}."]
 
 
 def _premissa_chave(valor, cf: _Conferidor) -> PremissaChave | None:
@@ -880,18 +889,24 @@ def _posicao_nas_incertezas(valor, estrutura: Estrutura, cf: _Conferidor) -> dic
     return posicao
 
 
+CAMPOS_DO_SINAL = ("sinal", "leitura", "onde_acompanhar", "quando", "nao_ocorreu")
+
+
 def _sinais(
-    valor, estrutura: Estrutura, horizonte: Horizonte, cf: _Conferidor, *, com_leitura: bool = True
+    valor,
+    estrutura: Estrutura,
+    horizonte: Horizonte,
+    cf: _Conferidor,
+    *,
+    exigidos: tuple[str, ...] = CAMPOS_DO_SINAL,
 ) -> tuple[list[SinalAObservar], dict[str, str]]:
-    """Os sinais e o id que o modelo deu → o canônico."""
+    """Os sinais e o id que o modelo deu → o canônico. Sem um dos `exigidos`, o sinal sai."""
     sinais: list[SinalAObservar] = []
     ids: dict[str, str] = {}
     for item in _lista(valor):
         item = _dicionario(item)
         campos = {
-            k: cf.texto(item.get(k), limite=300 if k != "leitura" else 4000)
-            for k in ("sinal", "leitura", "onde_acompanhar", "quando", "nao_ocorreu")
-            if k != "leitura" or com_leitura
+            k: cf.texto(item.get(k), limite=300 if k != "leitura" else 4000) for k in exigidos
         }
         if not all(campos.values()):
             cf.descartes["sinal_invalido"] += 1
@@ -911,6 +926,20 @@ def _sinais(
     return sinais, ids
 
 
+def _marcos(valor, horizonte: Horizonte, cf: _Conferidor) -> list[Marco]:
+    marcos = []
+    for m in _lista(valor):
+        ano = _ano(m.get("ano")) if isinstance(m, dict) else None
+        texto = cf.texto(m.get("texto")) if isinstance(m, dict) else None
+        if ano is None or not (horizonte.inicio - 1 <= ano <= horizonte.fim):
+            cf.descartes["marco_fora_do_horizonte"] += 1
+            continue
+        if texto is None:
+            continue
+        marcos.append(Marco(ano=ano, texto=texto, tipo=_tipo_do_futuro(m.get("tipo"), cf)))
+    return marcos
+
+
 def interpretar_cenarios(bruto: str, dossie: Dossie, estrutura: Estrutura) -> Cenarios:
     dados = _json(bruto)
     cf = _Conferidor(dossie)
@@ -919,16 +948,7 @@ def interpretar_cenarios(bruto: str, dossie: Dossie, estrutura: Estrutura) -> Ce
 
     r.sinais, ids_sinais = _sinais(dados.get("sinais"), estrutura, horizonte, cf)
     for c in _um_de_cada_papel(dados.get("cenarios")):
-        marcos = []
-        for m in _lista(c.get("linha_do_tempo")):
-            ano = _ano(m.get("ano")) if isinstance(m, dict) else None
-            texto = cf.texto(m.get("texto")) if isinstance(m, dict) else None
-            if ano is None or not (horizonte.inicio - 1 <= ano <= horizonte.fim):
-                cf.descartes["marco_fora_do_horizonte"] += 1
-                continue
-            if texto is None:
-                continue
-            marcos.append(Marco(ano=ano, texto=texto, tipo=_tipo_do_futuro(m.get("tipo"), cf)))
+        marcos = _marcos(c.get("linha_do_tempo"), horizonte, cf)
         implicacoes = []
         for i in _lista(c.get("implicacoes")):
             texto = cf.texto(i.get("texto")) if isinstance(i, dict) else None
@@ -996,13 +1016,27 @@ def interpretar_cenarios(bruto: str, dossie: Dossie, estrutura: Estrutura) -> Ce
     r.opcoes = _opcoes(dados.get("opcoes"), estrutura, cf)
     r.curinga = _curinga(dados.get("curinga"), r.cenarios, cf)
     r.limitacoes = [t for t in (cf.texto(x) for x in _lista(dados.get("limitacoes"))) if t]
-    if sem_sinal := cenarios_sem_sinal_proprio(r.sinais):
-        r.limitacoes.append(
-            "Nenhum sinal a observar separa dos outros dois: "
-            f"{', '.join(f'cenário {p}' for p in sem_sinal)}."
-        )
+    r.limitacoes += _aviso_sem_sinal(r.sinais)
     r.descartes = Counter({k: v for k, v in cf.descartes.items() if v})
     return r
+
+
+def _estados_da_relacao(valor: dict, cf: _Conferidor) -> dict[str, EstadoDaRelacao]:
+    """O que cada cenário faz com a relação. Levanta `ValueError` se um estado não serve."""
+    estados = {}
+    for papel, e in valor.items():
+        if papel not in PAPEIS or not isinstance(e, dict):
+            continue
+        texto = cf.texto(e.get("texto"), limite=300)
+        if texto is None:
+            raise ValueError("estado sem texto")
+        # Tipo que não existe fica vazio: só quer dizer que a natureza da relação não muda.
+        estados[papel] = EstadoDaRelacao(
+            mudanca=normalizar(str(e.get("mudanca"))),
+            tipo=_escolha(e.get("tipo"), TIPOS_DE_RELACAO),
+            texto=texto,
+        )
+    return estados
 
 
 def _relacoes(valor, estrutura: Estrutura, cf: _Conferidor) -> list[RelacaoProspectiva]:
@@ -1020,19 +1054,9 @@ def _relacoes(valor, estrutura: Estrutura, cf: _Conferidor) -> list[RelacaoProsp
             para = estrutura.ids_atores.get(str(bruta.get("para")))
             if de is None or para is None:
                 raise ValueError("ator que não está na estrutura")
-            estados = {}
-            for papel, e in bruta["cenarios"].items():
-                if papel not in PAPEIS or not isinstance(e, dict):
-                    continue
-                texto = cf.texto(e.get("texto"), limite=300)
-                if texto is None:
-                    raise ValueError("estado sem texto")
-                # Tipo que não existe fica vazio: só quer dizer que a natureza da relação não muda.
-                estados[papel] = EstadoDaRelacao(
-                    mudanca=normalizar(str(e.get("mudanca"))),
-                    tipo=_escolha(e.get("tipo"), TIPOS_DE_RELACAO),
-                    texto=texto,
-                )
+            estados = _estados_da_relacao(bruta["cenarios"], cf)
+            if not estados:
+                raise ValueError("relação sem cenários")
             hoje = bruta.get("hoje")
             saida.append(
                 RelacaoProspectiva(

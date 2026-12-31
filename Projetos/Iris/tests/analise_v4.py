@@ -14,7 +14,12 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from prospective_engine.dossie import Dossie, ItemDoDossie
-from prospective_engine.esquema import AnaliseProspectiva, Delimitacao, NoticiaRecente
+from prospective_engine.esquema import (
+    VERSAO_DO_MOTOR,
+    AnaliseProspectiva,
+    Delimitacao,
+    NoticiaRecente,
+)
 from prospective_engine.frontend import para_resultado
 from prospective_engine.motor import MotorProspectivo
 
@@ -599,9 +604,10 @@ class _SemModelo(MotorProspectivo):
     modelos = {"estrutura": "modelo-de-teste", "cenarios": "modelo-de-teste"}
 
     def __init__(self) -> None:
-        self.rival = False
+        self.rival = self.enxuta = False
+        self.teto_usd, self.versao = 0.0, VERSAO_DO_MOTOR
 
-    def _etapa(self, etapa, _sistema, _usuario, _saida, interpretar, _chamadas):
+    def _etapa(self, etapa, _mensagens, interpretar, _caixa):
         return interpretar(json.dumps({"estrutura": ESTRUTURA, "cenarios": CENARIOS}[etapa]))
 
 

@@ -7,6 +7,7 @@ import type { CenarioId } from "../../../types/cenario";
 import type { ContextoDoTurno, Intencao } from "../../../types/conversa";
 import type { ResultadoDeInvestigacao } from "../../../types/investigacao";
 import { montarComplemento } from "../conversa/complementos";
+import { ESTADO } from "./futuros";
 import type { Alvo } from "./visao";
 import { implicacaoDoAtor, rumosDaForca } from "./prospectiva";
 
@@ -104,14 +105,23 @@ function respostaLivre(r: ResultadoDeInvestigacao, foco: ContextoDoTurno | undef
     const s = r.sinais.find((x) => x.sinal === foco.rotulo);
     if (s)
       return {
-        abertura: s.leitura,
+        abertura: s.leitura ?? `${s.sinal}.`,
         linhas: [`Reforça: ${s.favorece.join(", ") || "nenhum cenário"}`, `Enfraquece: ${s.enfraquece.join(", ") || "nenhum cenário"}`, `Onde verificar: ${s.ondeAcompanhar}`],
         evidencias: [],
       };
   }
   if (foco?.tipo === "fator") {
     const v = r.variaveis.find((x) => foco.rotulo.endsWith(x.nome));
-    if (v) return { abertura: v.porQueImporta, linhas: [`Estado atual: ${v.estadoAtual.texto}`, ...Object.entries(rumosDaForca(v) ?? {}).map(([id, t]) => `Cenário ${id}: ${t}`)], evidencias: v.estadoAtual.evidencias ?? [] };
+    if (v) {
+      const hoje = v.estadoAtual.texto;
+      // sem o rumo descrito, diz só para onde a força vai
+      const rumos = rumosDaForca(v) ?? Object.fromEntries(Object.entries(v.estados ?? {}).map(([id, e]) => [id, ESTADO[e].toLowerCase()]));
+      return {
+        abertura: v.porQueImporta ?? hoje,
+        linhas: [...(v.porQueImporta ? [`Estado atual: ${hoje}`] : []), ...Object.entries(rumos).map(([id, t]) => `Cenário ${id}: ${t}`)],
+        evidencias: v.estadoAtual.evidencias ?? [],
+      };
+    }
     const i = r.incertezas.find((x) => foco.rotulo.endsWith(x.nome));
     if (i) return { abertura: i.pergunta, linhas: [`Polos: ${i.polos[0]} ou ${i.polos[1]}`, i.porQue.texto], evidencias: i.porQue.evidencias ?? [] };
   }

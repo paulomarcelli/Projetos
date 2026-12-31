@@ -46,7 +46,7 @@ function Detalhe({ v }: { v: Variavel }) {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex max-w-leitura flex-col items-start gap-1">
-        <p className="m-0 v3-corpo text-v3-texto-2">{v.porQueImporta}</p>
+        {v.porQueImporta && <p className="m-0 v3-corpo text-v3-texto-2">{v.porQueImporta}</p>}
         <p className="m-0 v3-corpo text-v3-texto">Hoje: {v.estadoAtual.texto}</p>
         {v.estadoAtual.evidencias?.length ? <VerEvidencia evidencias={v.estadoAtual.evidencias} /> : null}
       </div>

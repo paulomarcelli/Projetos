@@ -200,6 +200,11 @@ class Settings(BaseSettings):
     # Analista rival (fase 3): segunda leitura sem ver a primeira. Mais tempo e mais custo, dentro
     # do mesmo teto. Desligado até a avaliação com casos reais.
     prospective_rival: bool = False
+    # Motor enxuto (prospective_engine/enxuta.py): três passos menores no lugar de dois grandes, e
+    # cada coisa escrita uma vez. Desligado até a comparação com o modelo real.
+    prospective_lean: bool = False
+    # O quanto o modelo pensa nas etapas que pensam. Vazio: o padrão da API ("high").
+    prospective_effort: Literal["", "low", "high", "max"] = ""
     prospective_max_simultaneous: int = Field(default=2, ge=1, le=10)
 
     # Optimizer (Fase 5): orçamento diário em US$ (dia UTC) por usuário (cabeçalho X-Iris-Usuario,

@@ -37,8 +37,8 @@ export interface Metodo {
  */
 export interface Diagnostico {
   situacao: Afirmacao[];
-  problema: Afirmacao;
-  relevancia: Afirmacao;
+  problema?: Afirmacao;
+  relevancia?: Afirmacao;
   implicacoes: Afirmacao[];
 }
 

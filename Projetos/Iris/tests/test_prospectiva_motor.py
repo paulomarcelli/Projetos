@@ -59,15 +59,15 @@ ESTRUTURA = json.dumps(estrutura_bruta())
 CENARIOS = json.dumps(cenarios_brutos())
 
 
-def motor(sdk, make_settings, *, cache=None, teto_usd=1.0):
-    settings = make_settings(deepseek_api_key="proxy-injected")
+def motor(sdk, make_settings, *, cache=None, teto_usd=1.0, rival=False, **ajustes):
+    settings = make_settings(deepseek_api_key="proxy-injected", **ajustes)
     cliente = ClienteLLM(
         criar_provedor(settings, sdk=sdk),
         settings=settings,
         cache=cache if cache is not None else CacheEmMemoria(),
         monitor=MonitorEmMemoria(),
     )
-    return MotorProspectivo(cliente, teto_usd=teto_usd)
+    return MotorProspectivo(cliente, teto_usd=teto_usd, rival=rival)
 
 
 def test_gera_analise_com_flash_na_estrutura_e_pro_pensando_nos_cenarios(make_settings):

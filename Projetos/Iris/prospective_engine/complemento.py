@@ -89,7 +89,7 @@ def _relacao(r: dict, atores: dict[str, str]) -> dict:
         entre=f"{atores[r['de']]} e {atores[r['para']]}",
         tipo=r["tipo"],
         hoje=_afirmacao(r.get("presente")),
-        mecanismo=r["mecanismo"],
+        mecanismo=r.get("mecanismo"),
         cenarios={
             papel: f"{x['mudanca']}{' em ' + x['tipo'] if x.get('tipo') else ''}: {x['texto']}"
             for papel, x in r["cenarios"].items()
@@ -157,7 +157,12 @@ def _resumo(analise: AnaliseProspectiva, tela: dict) -> dict:
                 narrativa=c.narrativa,
                 premissa_chave=c.premissa_chave and c.premissa_chave.model_dump(),
                 linha_do_tempo=[f"{m.ano}: {m.texto}" for m in c.linha_do_tempo],
-                forcas={forcas[f]: rumo for f, rumo in c.direcao_das_forcas.items() if f in forcas},
+                # o rumo em palavras, quando a análise o descreveu; senão, só para onde vai
+                forcas={
+                    forcas[f]: rumo
+                    for f, rumo in (c.estado_das_forcas | c.direcao_das_forcas).items()
+                    if f in forcas
+                },
                 gatilhos=c.gatilhos,
                 implicacoes=[i.texto for i in c.implicacoes],
                 a_favor=[_afirmacao(a) for a in na_tela[c.papel]["favoraveis"]],

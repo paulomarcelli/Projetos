@@ -70,6 +70,9 @@ PAPEIS = ("A", "B", "C")
 ETAPAS = {
     "estrutura": "estrutura",
     "cenarios": "cenários",
+    "plano": "cenários",
+    "narrativas": "textos",
+    "desdobramentos": "opções e relações",
     "rival": "segunda leitura",
     "comparacao": "comparação",
 }
@@ -121,9 +124,9 @@ METODO_ESTRUTURAL = {
 METODOS = [
     {
         "nome": "Análise de atores",
-        "finalidade": "Identificar quem pode mudar o sistema, com que interesses.",
+        "finalidade": "Identificar quem pode mudar o sistema.",
         "aplicacao": "aplicado",
-        "como": "Atores identificados nos trechos da base, cada interesse com tipo e citação.",
+        "como": "Atores identificados nos trechos da base, com o papel de cada um no caso.",
     },
     {
         "nome": "Incertezas críticas",
@@ -149,8 +152,7 @@ METODOS = [
         "nome": "Indicadores prospectivos",
         "finalidade": "Definir sinais observáveis que reforçam ou enfraquecem cada cenário.",
         "aplicacao": "aplicado",
-        "como": "Sinais com leitura, onde acompanhar, prazo e o que mostraria que não ocorreram, "
-        "ligados às forças.",
+        "como": "Sinais com onde acompanhar e prazo próprio, ligados às forças.",
     },
     METODO_ESTRUTURAL,
     {
@@ -177,8 +179,21 @@ METODO_DOS_PRECEDENTES = {
 }
 
 
-# Do prospectiva-4 em diante. Trocam o método de mesmo nome quando a análise traz o que eles dizem.
+# Trocam o método de mesmo nome quando a análise traz o que eles dizem.
 METODOS_COM_DADOS = {
+    "Análise de atores": {
+        "nome": "Análise de atores",
+        "finalidade": "Identificar quem pode mudar o sistema, com que interesses.",
+        "aplicacao": "aplicado",
+        "como": "Atores identificados nos trechos da base, cada interesse com tipo e citação.",
+    },
+    "Indicadores prospectivos": {
+        "nome": "Indicadores prospectivos",
+        "finalidade": "Definir sinais observáveis que reforçam ou enfraquecem cada cenário.",
+        "aplicacao": "aplicado",
+        "como": "Sinais com leitura, onde acompanhar, prazo e o que mostraria que não ocorreram, "
+        "ligados às forças.",
+    },
     "Incertezas críticas": {
         "nome": "Incertezas críticas",
         "finalidade": "Achar os fatores de alto impacto cuja evolução é incerta.",
@@ -343,7 +358,7 @@ class _Conversor:
             item: dict[str, Any] = {
                 "id": f.id,
                 "nome": f.nome,
-                "porQueImporta": f.por_que_importa,
+                **({"porQueImporta": f.por_que_importa} if f.por_que_importa else {}),
                 "estadoAtual": self.afirmacao(f.descricao, f"Força: {f.nome}"),
                 "direcao": direcao,
             }
@@ -476,7 +491,11 @@ class _Conversor:
     def cenario(self, c: CenarioProspectivo) -> dict:
         nome = f"Cenário {c.papel}"
         atores = list(dict.fromkeys(a for im in c.implicacoes for a in im.atores))
-        revisao = [f"{s.sinal}: {s.leitura}" for s in self.a.sinais if c.papel in s.enfraquece]
+        revisao = [
+            f"{s.sinal}: {s.leitura}" if s.leitura else s.sinal
+            for s in self.a.sinais
+            if c.papel in s.enfraquece
+        ]
         return {
             "id": c.papel,
             "arquetipo": ARQUETIPO_DO_PAPEL[c.papel],
@@ -531,7 +550,8 @@ class _Conversor:
         }
 
     def diagnostico(self) -> dict | None:
-        if self.a.problema is None or self.a.relevancia is None:
+        """O problema e a relevância saem só se vieram: os fatos valem sem eles."""
+        if not (self.a.problema or self.a.relevancia or self.a.conjuntura):
             return None
         implicacoes = [
             {"tipo": im.tipo, "texto": f"Cenário {c.papel}: {im.texto}"}
@@ -540,8 +560,14 @@ class _Conversor:
         ]
         return {
             "situacao": self.afirmacoes(self.a.conjuntura, "Conjuntura"),
-            "problema": self.afirmacao(self.a.problema, "Problema estratégico"),
-            "relevancia": self.afirmacao(self.a.relevancia, "Relevância"),
+            **{
+                campo: self.afirmacao(af, onde)
+                for campo, af, onde in (
+                    ("problema", self.a.problema, "Problema estratégico"),
+                    ("relevancia", self.a.relevancia, "Relevância"),
+                )
+                if af
+            },
             "implicacoes": implicacoes,
         }
 
@@ -564,7 +590,7 @@ class _Conversor:
                     "tipo": r.tipo,
                     "tema": r.tema,
                     "presente": self.afirmacao(r.hoje, "Relação hoje"),
-                    "mecanismo": r.mecanismo,
+                    **({"mecanismo": r.mecanismo} if r.mecanismo else {}),
                     "cenarios": cenarios,
                 }
             )
@@ -575,6 +601,10 @@ class _Conversor:
         pode dizer que aplicou o que o motor da época não fazia."""
         a = self.a
         feitos = set()
+        if any(x.interesses for x in a.atores):
+            feitos.add("Análise de atores")
+        if any(s.leitura for s in a.sinais):
+            feitos.add("Indicadores prospectivos")
         if any(f.impacto and f.incerteza for f in a.forcas):
             feitos.add("Incertezas críticas")
         if self.papeis:
@@ -676,9 +706,11 @@ class _Conversor:
         a, d = self.a, self.a.delimitacao
         regiao = d.recorte or "; ".join(REGIOES[r] for r in d.regiao)
         atores = f"atores: {', '.join(d.atores)}" if d.atores else ""
-        modelos = ", ".join(
-            f"{a.modelos[e]} ({nome})" for e, nome in ETAPAS.items() if e in a.modelos
-        )
+        feitas: dict[str, list[str]] = {}
+        for etapa, nome in ETAPAS.items():
+            if etapa in a.modelos:
+                feitas.setdefault(a.modelos[etapa], []).append(nome)
+        modelos = ", ".join(f"{m} ({', '.join(nomes)})" for m, nomes in feitas.items())
 
         # A ordem importa: as evidências são registradas ao converter as afirmações.
         saida: dict[str, Any] = {
@@ -773,7 +805,7 @@ class _Conversor:
                     "variavel": s.forca or "",
                     "favorece": list(s.favorece),
                     "enfraquece": list(s.enfraquece),
-                    "leitura": s.leitura,
+                    **({"leitura": s.leitura} if s.leitura else {}),
                     "ondeAcompanhar": s.onde_acompanhar,
                     "quando": s.quando,
                     **({"naoOcorreu": s.nao_ocorreu} if s.nao_ocorreu else {}),

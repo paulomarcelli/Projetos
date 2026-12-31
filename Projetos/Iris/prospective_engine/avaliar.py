@@ -210,7 +210,7 @@ def configuracao_da_rodada(settings) -> dict:
 
     from prospective_engine.complemento import VERSAO_DO_COMPLEMENTO
     from prospective_engine.dossie import MAX_POR_FONTE, MAX_TRECHOS
-    from prospective_engine.esquema import VERSAO_DO_MOTOR
+    from prospective_engine.motor import versao_do_motor
     from rag.busca import JANELA_RERANK
     from shared.llm.provedores import modelo_da_tarefa
 
@@ -219,13 +219,14 @@ def configuracao_da_rodada(settings) -> dict:
         banco = make_url(settings.database_url.get_secret_value()).database
     return {
         "data": datetime.now(UTC).isoformat(timespec="seconds"),
-        "versao_do_motor": VERSAO_DO_MOTOR,
+        "versao_do_motor": versao_do_motor(settings),
         "versao_do_complemento": VERSAO_DO_COMPLEMENTO,
         "provedor": settings.llm_provider,
         "modelos": {
             t: modelo_da_tarefa(settings, t)
             for t in ("extracao", "resposta", "resumo", "raciocinio")
         },
+        "esforco": settings.prospective_effort or "padrão",
         "embeddings": {"backend": settings.embeddings_backend, "modelo": settings.embedding_model},
         "rerank": {"backend": settings.rerank_backend, "modelo": settings.rerank_model},
         "rag": {"trechos": MAX_TRECHOS, "por_fonte": MAX_POR_FONTE, "lidos": JANELA_RERANK},

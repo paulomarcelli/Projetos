@@ -1,6 +1,6 @@
 /**
  * Sinais a observar (design-system-v3 §34): uma linha por sinal, com o que ele diz e que futuro reforça ou enfraquece.
- * Aberta, conta como ler, onde verificar, até quando e o que conta como "não ocorreu".
+ * Aberta, conta onde verificar, até quando e, se a análise disse, como ler e o que conta como "não ocorreu".
  *
  * - `Sinais`: dentro da análise. O sinal citado pela conversa já vem aberto. `cenario` mostra os sinais de um futuro só:
  *   aí o efeito é o título do grupo, e a linha não o repete.
@@ -72,7 +72,7 @@ function Detalhe({ r, s, prazo = true, children }: { r: ResultadoDeInvestigacao;
   const forca = r.variaveis.find((v) => v.id === s.variavel)?.nome ?? s.variavel;
   return (
     <div className="flex max-w-leitura flex-col gap-1.5 pb-5 v3-legenda text-v3-texto-2">
-      <p className="m-0 v3-corpo text-v3-texto-2">{s.leitura}</p>
+      {s.leitura && <p className="m-0 v3-corpo text-v3-texto-2">{s.leitura}</p>}
       <p className="m-0">
         Onde verificar: {s.ondeAcompanhar}
         {prazo && s.quando ? ` · ${s.quando}` : ""}

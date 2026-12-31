@@ -22,7 +22,9 @@ export interface Relacao {
   tema: Tema;
   /** Estado observado em 2026; `null` quando a relação só existe em cenários. */
   presente: Afirmacao | null;
-  mecanismo: string;
-  cenarios: Record<CenarioId, EstadoNoCenario>;
+  /** Opcional: a análise enxuta (motor prospectiva-5) não escreve. */
+  mecanismo?: string;
+  /** Vazio quando a análise só trouxe a relação de hoje. */
+  cenarios: Partial<Record<CenarioId, EstadoNoCenario>>;
   incerteza?: string;
 }

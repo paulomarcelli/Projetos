@@ -40,5 +40,5 @@ export function montarDiagnostico(r: ResultadoDeInvestigacao): Diagnostico & { p
 export function contextoDoCaso(r: ResultadoDeInvestigacao): Afirmacao[] {
   const d = r.diagnostico;
   const escrito = d ? [d.problema, d.relevancia] : r.avisoDeContexto?.tipo === "limitacao" ? [] : [r.avisoDeContexto];
-  return escrito.filter((a) => a?.texto?.trim());
+  return escrito.filter((a): a is Afirmacao => !!a?.texto?.trim());
 }

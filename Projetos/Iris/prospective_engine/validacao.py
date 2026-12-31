@@ -643,15 +643,14 @@ def qualidade_das_evidencias(
         nivel = "moderada"
     else:
         nivel = "baixa"
-    busca = "achou" if suficiente else "não achou"
+    base = "a busca achou evidência suficiente para a pergunta"
+    if not suficiente:
+        base = dossie.o_que_falta() or "a busca não achou evidência suficiente para a pergunta"
     plural = "veículo independente sustenta" if n == 1 else "veículos independentes sustentam"
     textos = f"{len(fontes)} {'texto' if len(fontes) == 1 else 'textos'}"
     return Avaliacao(
         nivel=nivel,
-        justificativa=(
-            f"{n} {plural} o cenário com citação conferida ({textos}); a busca {busca} evidência "
-            "suficiente para a pergunta."
-        ),
+        justificativa=(f"{n} {plural} o cenário com citação conferida ({textos}); {base}."),
     )
 
 

@@ -443,6 +443,14 @@ def test_regra_da_qualidade():
     assert qualidade_das_evidencias([], d, suficiente=True).nivel == "baixa"
 
 
+def test_qualidade_diz_o_que_faltou_na_base():
+    """ "A busca não achou evidência suficiente" não ajudava ninguém a resolver."""
+    d = replace(dossie(), evidencia_suficiente=False)
+    d.trechos = d.trechos[:1]
+    q = qualidade_das_evidencias([], d, suficiente=False)
+    assert q.justificativa.endswith("; a base só tem uma fonte sobre a pergunta.")
+
+
 @pytest.mark.parametrize(
     ("veiculos", "nivel", "diz"),
     [

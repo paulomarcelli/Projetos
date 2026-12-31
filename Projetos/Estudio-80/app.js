@@ -308,16 +308,17 @@ float pessoa(vec2 u,vec4 q,vec3 c){vec4 g=amplia(G,u,vec2(textureSize(G,0)),0.);
 vec4 sorte(vec2 i){return texelFetch(N,ivec2(mod(i,256.)),0);}
 float floco(vec2 p,float cel,float chance,float r0,float r1){vec2 i=floor(p/cel);vec4 a=sorte(i);if(a.x>chance)return 0.;vec4 b=sorte(i.yx+97.);vec2 v=p-(i+.2+.6*a.yz)*cel;float g=a.w*6.28,r=mix(r0,r1,b.x*b.y);v=vec2(cos(g)*v.x+sin(g)*v.y,(cos(g)*v.y-sin(g)*v.x)*(1.+.9*b.z));return (.35+.65*b.w)*smoothstep(r,r*.3,length(v));}
 void main(){
- vec3 or=texture(T,uv).rgb;float s=min(R.x,R.y)/576.,f=floor(t*30.),asp=R.x/R.y,M=0.,sb=0.,larga=0.,be=0.,mi=0.;vec2 g=uv*R/s,df=(uv-foco)*(asp>1.?vec2(asp,1.):vec2(1.,1./asp));vec4 pe=vec4(0.);
- if(gente>0.){vec4 q=texture(H,uv);M=pessoa(uv,q,or)*gente;larga=q.g;sb=texture(H,uv+vec2(-.022/max(asp,1.),.030*min(asp,1.))).a*(1.-M)*gente;pe=texture(V,uv);
+ vec3 or=texture(T,uv).rgb;float s=min(R.x,R.y)/576.,f=floor(t*30.),asp=R.x/R.y,M=0.,sb=0.,larga=0.,be=0.,mi=0.;vec2 g=uv*R/s,df=(uv-foco)*(asp>1.?vec2(asp,1.):vec2(1.,1./asp));vec4 pe=vec4(0.);vec3 op=or;
+ if(gente>0.){vec4 q=texture(H,uv);vec2 z=.25/vec2(textureSize(H,0));op=(texture(K,uv+z).rgb+texture(K,uv-z).rgb+texture(K,uv+vec2(z.x,-z.y)).rgb+texture(K,uv+vec2(-z.x,z.y)).rgb)*.25;M=pessoa(uv,q,op)*gente;larga=q.g;sb=texture(H,uv+vec2(-.022/max(asp,1.),.030*min(asp,1.))).a*(1.-M)*gente;pe=texture(V,uv);
+  // "op" é a cor lida na definição do recorte: o grão do couro ou da lã não abre furos na borda
   // beirada: "a" diz quanto do ponto é cor do fundo ao lado (0 = pessoa, 1 = fundo). Onde há mistura, vale a cor da pessoa
-  vec4 fu=texture(U,uv);vec3 v=fu.rgb-pe.rgb,w=or-pe.rgb;float dd=dot(v,v),a=dot(w,v)/max(dd,.001);be=pe.a*gente*(1.-smoothstep(.62,.86,larga));
+  vec4 fu=texture(U,uv);vec3 v=fu.rgb-pe.rgb,w=op-pe.rgb;float dd=dot(v,v),a=dot(w,v)/max(dd,.001);be=pe.a*gente*(1.-smoothstep(.62,.86,larga));
   mi=pe.a*fu.a*gente*(1.-smoothstep(.80,.97,q.r))*smoothstep(.015,.06,dd)*(1.-smoothstep(.10,.22,length(w-a*v)));
   M*=1.-mi*smoothstep(.45,.85,a);mi*=smoothstep(.08,.32,a);} // quase só fundo: vira noite, sem deixar aro em volta do cabelo
  vec3 c=amplia(L,uv,Q,0.).rgb;vec4 to=texture(W,uv);float l3=to.b*to.b,l5=to.a*to.a;
  c+=clamp(dot(c,Y)-l3,-.02,.13)*.58; // foco suave: o lado claro das bordas acende
  if(fino>0.)c+=(or-texture(K,uv).rgb)*.10; // volta um pouco do detalhe fino da foto
- c=mix(c,clamp(c,min(or,pe.rgb)-.03,max(or,pe.rgb)+.03),be*M);c=mix(c,pe.rgb,mi*M); // na beirada, o desfoque não traz a cor do fundo para dentro da pessoa
+ c=mix(c,clamp(c,min(op,pe.rgb)-.03,max(op,pe.rgb)+.03),be*M);c=mix(c,pe.rgb,mi*M); // na beirada, o desfoque não traz a cor do fundo para dentro da pessoa
  c=pow(max(c,0.),vec3(expo));
  // tom quente (pele, cabelo) lido em volta, para não manchar; na borda, só do lado da pessoa
  float m0=(c.r-c.b)/(max(c.r,max(c.g,c.b))+.04),m=mix(m0,to.r*2.-1.,.6);

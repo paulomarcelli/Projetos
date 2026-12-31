@@ -69,8 +69,10 @@ h2 span{display:inline-block}
 .hoje .titulo{font:800 calc(var(--tit)*1.2)/.9 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;letter-spacing:-.055em;text-transform:none;rotate:none;color:#16181d;text-shadow:none}
 .aparelho{grid-area:tv;width:calc(var(--foto) + 2*var(--moldura));touch-action:pan-y;cursor:ew-resize}
 .aparelho img{aspect-ratio:4/3;object-fit:cover}
-.hoje .aparelho{padding:25px 25px 0}.hoje .aparelho img{border-radius:20px}
+/* a foto de hoje ocupa a mesma altura da TV: assim a frase e os botões ficam no mesmo lugar dos dois lados */
+.hoje .aparelho{padding:25px 25px 67px}.hoje .aparelho img{border-radius:20px}
 .topo .fala{grid-area:fala;align-self:center;justify-self:start;max-width:21ch;font-size:var(--sub);line-height:1.36;text-wrap:pretty}
+.js .topo .hoje .fala{max-width:none;white-space:pre}
 .topo .acoes{grid-area:acoes;align-self:center;justify-self:end;display:grid;gap:18px;width:min(100%,270px)}.topo .bt{padding-inline:8px;font-size:clamp(17px,1.38vw,20px)}
 .hoje .bt{background:#16181d;color:#fff;font:600 17px/1.2 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;border-radius:999px;box-shadow:none}.hoje .bt.outro{background:#eceef2;color:#16181d}
 .fig,.br{position:absolute;pointer-events:none}
@@ -222,7 +224,7 @@ details p{padding:0 24px 26px;max-width:calc(52ch + 48px);text-wrap:pretty}
 @media(max-width:899px){
 .topo{--barra:52px;--tit:min(13.4vw,17svh,120px);--moldura:21px;--foto:min(100vw - 2*var(--m) - 42px,560px,max(300px,(100svh - 360px)*1.3333));--alto:calc(var(--barra) + var(--tit)*1.5 + 21px + var(--foto)*.375);--corte:calc(var(--barra) + var(--tit)*1.5 + 21px + var(--foto)*.75 + 8px + 46px + 3px + 12px)}
 .topo .tv{--aro:10px;--vidro:8px;--painel:46px;border-radius:26px}.topo .vidro{border-radius:19px}
-.hoje .aparelho{padding:21px 21px 0}
+.hoje .aparelho{padding:21px 21px 57px}
 .cena{grid-template:"menu" var(--barra) "tit" calc(var(--tit)*1.5) "tv" auto "fala" auto "acoes" auto/1fr;padding-bottom:58px;align-content:start}
 .menu{gap:16px;font-size:clamp(14px,4vw,18px)}.menu a{padding:14px 0}.menu a:nth-child(3){margin-left:auto}.menu .ass{display:none}
 .topo>.hoje{clip-path:inset(0 calc(100% - var(--x)) calc(100% - var(--corte)) 0)}

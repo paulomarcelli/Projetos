@@ -62,6 +62,18 @@
   }
   const linhas = new Map(todos('[data-linha]').map(el => [el, new Linha(el)]))
 
+  // a frase da abertura quebra nas mesmas palavras dos dois lados da linha
+  const frase = document.querySelector('.topo .oitenta .fala'), par = document.querySelector('.topo .hoje .fala')
+  const casaFrase = () => {
+    const r = document.createRange(), t = frase.textContent; let s = '', y = null
+    for (const m of t.matchAll(/\S+/g)) {
+      r.setStart(frase.firstChild, m.index); r.setEnd(frase.firstChild, m.index + m[0].length)
+      const alto = Math.round(r.getBoundingClientRect().top); s += (y === null ? '' : alto === y ? ' ' : '\n') + m[0]; y = alto
+    }
+    if (par.textContent !== s) par.textContent = s
+  }
+  new ResizeObserver(casaFrase).observe(frase); document.fonts.ready.then(casaFrase)
+
   // na abertura, um link escondido pela linha aparece quando recebe o foco do teclado
   const topo = document.getElementById('topo'), lt = linhas.get(topo)
   topo.querySelector('.oitenta').addEventListener('focusin', e => {

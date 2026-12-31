@@ -200,7 +200,7 @@ pergunta → núcleo (sem "para onde vai…" e sem "até 2032")
 - **Documentos de verdade**: 58 de 64 perguntas acham o trecho certo na análise, medidas em 14 documentos em três idiomas. Números, causa e o que ainda falha: `docs/ACERVO.md`, seção "Avaliação da busca".
 - **BM25 de verdade**: fórmula do Okapi (k1 = 1,5; b = 0,75) com o IDF do Lucene, sempre positivo. Com o IDF clássico, uma base de 1 ou 2 trechos (o primeiro PDF) não achava nada. As notas são conferidas contra o `rank-bm25`. Tokens: lemas do spaCy sem acento e sem stopwords. A lista do spaCy tirou palavras de conteúdo como "acuerdo", "estado" e "conselho", que voltaram. O índice é refeito quando a base muda. Os pesos ficam prontos em vetores do numpy: com 30 mil trechos sorteados, a consulta caiu de 65 ms para 0,7 ms (25/12/2026). Um módulo em C++ não traria ganho que se note.
 - **Filtros**: período (`desde`, `ate`), país (ISO alfa-3 ou nome inequívoco), região, tema, idioma, tipo (`pdf`, `noticia`) e credibilidade mínima. Valor inválido → 422 `invalid_filter` com o que é aceito.
-- **Adaptativa**: devolve `evidencia_suficiente` (2 trechos relevantes de fontes distintas). Quando é falso, a resposta deve dizer que a base é fina, em vez de completar.
+- **Adaptativa**: devolve `evidencia_suficiente` (2 trechos relevantes de fontes distintas). Quando é falso, a resposta deve dizer que a base é fina, em vez de completar. O rerank lê 24 candidatos; lê mais uma leva quando a relevância chega ao fim da primeira ou quando nela não há 2 trechos relevantes.
 - `/news/search` e `/news/ask` usam a mesma busca, só com notícias, e mantêm o contrato com a interface.
 
 ### Embeddings e rerank: escolha medida
@@ -238,6 +238,21 @@ Por idioma (rerank, curto): pt 0,933, en 1,0, es 0,95. Com a janela de 16, o MRR
 | Perguntas de fato (31 de 38 e 7 de 1330) | – | iguais |
 
 O limiar ficou em 0. Baixar para −1 traria mais 3 relevantes nos trechos curtos e 8 nos longos, com 9 distratores em vez de 7 no conjunto de fatos.
+
+**Perguntas abertas** (`tests/fixtures/avaliacao_aberta.json`, 31/12/2026): 30 perguntas como uma pessoa escreve ("Como o BRICS pode mudar a posição internacional do Brasil até 2035?") sobre os 14 documentos de `docs/ACERVO.md`, e 16 sem resposta na base. A análise só sai com 2 trechos, e a pergunta aberta não repete as palavras de nenhum documento. Eram dois defeitos: os trechos certos estavam nas posições 29 e 40 da fusão, e o rerank lia 24; e muitos ficavam entre 0 e −1,6, logo abaixo do limiar. Nas perguntas sem resposta, a segunda melhor nota ficava em −2,7 ou menos.
+
+A busca passou a ler outra leva quando falta evidência, e o dossiê, com menos de 4 trechos aprovados, completa com os de nota a partir de −2 (`LIMIAR_PROXIMO`) que falam de um ator. Eles não contam para a evidência bastar.
+
+| No dossiê | Antes | Agora |
+|---|---|---|
+| 2 trechos do documento certo: as 16 perguntas que ajustaram a regra | 12 | **16** |
+| 2 trechos do documento certo: as 14 que só conferem | 6 | **10** |
+| Perguntas sem resposta que virariam análise (16) | 0 | 0 |
+| Trechos certos nas perguntas sobre o futuro, curtos (40) | 28, com 4 alheios | **32**, com 4 alheios |
+| Trechos certos nas perguntas sobre o futuro, longos (40) | 16, com 1 alheio | **30**, com 3 alheios |
+| Tempo do dossiê, média de 12 perguntas | 1,2 s | 1,7 s |
+
+As quatro que ainda falham no grupo de conferência acham 1 trecho. Medir de novo: `scripts/avaliar_acervo.py` e `scripts/avaliar_busca.py`.
 
 Limitação: os conjuntos são pequenos e escritos para o teste. O primeiro tem um trecho relevante por pergunta, então a expansão da adaptativa só é exercitada nos testes unitários.
 
@@ -378,7 +393,10 @@ exceção). Códigos:
 
 Tabela `prospective_analyses` (migração `0007`, só cria a tabela). Teto de custo por análise:
 `PROSPECTIVE_MAX_USD` (padrão 0,25, preço de pico com saída máxima). `PROSPECTIVE_RIVAL` (padrão
-`false`) liga a segunda leitura independente, dentro do mesmo teto.
+`false`) liga a segunda leitura independente, dentro do mesmo teto. `PROSPECTIVE_LEAN` (padrão
+`false`) troca o motor pelo enxuto, `prospectiva-5`, em três passos: `modelos` e `chamadas` trazem
+`estrutura`, `plano`, `narrativas` e `desdobramentos`. `PROSPECTIVE_EFFORT` (vazio, `low`, `high` ou
+`max`) diz quanto o modelo pensa.
 
 Desde a Fase 5, o POST também reserva `PROSPECTIVE_MAX_USD` no orçamento diário do usuário
 (o da sessão, desde a Fase 6): sem espaço, **429** `budget_exceeded`.
@@ -774,6 +792,7 @@ Os testes geram os próprios PDFs (`tests/pdfs.py`), não baixam nada, não usam
 
 ### Verificações realizadas
 
+- **Segunda análise de verdade, conversa e tempo (31/12/2026):** 1.535 testes passando com PostgreSQL 16 + pgvector e 575 na interface. Uma análise e uma pergunta na conversa, pagas, pela plataforma: três chamadas, US$ 0,0678. A análise ficou pronta em 205 s, sem erro no navegador; 168 s foram da chamada que pensa. A resposta da conversa estava certa e com fonte, mas repetia a análise e destacava o futuro errado: corrigido, e o prompt novo ainda não passou pelo modelo real. Sem gastar: motor enxuto, desligado, ensaiado de ponta a ponta com um modelo simulado no ritmo medido (73 s); notícias e base lidas ao mesmo tempo; pergunta aberta acha o que a base tem (acima, "Perguntas abertas").
 - **Uma análise de verdade, do começo ao fim (30/12/2026):** 1.466 testes passando com PostgreSQL 16 + pgvector e 558 na interface. Uma análise paga com a DeepSeek, pela plataforma: duas chamadas, US$ 0,0661. Ela mostrou o que os modelos simulados não mostravam: a conferência jogava as forças fora, a tela desistia antes de a análise longa acabar e o mapa abria no mundo inteiro. As correções foram conferidas no navegador, com as duas respostas gravadas e sem nova chamada paga: 12 telas em 390 e 1440 px, nos temas claro e escuro, mais o mapa e a linha do tempo em outros tamanhos, o policy brief e o PDF. Falta ver com o modelo real o que mudou nos prompts e a conversa sobre a análise.
 - **Assunto das notícias, busca e segurança (30/12/2026):** 1.354 testes passando com PostgreSQL 16 + pgvector. Cerca de 45 pedidos hostis à API (caractere nulo, Unicode quebrado, números e datas fora da faixa, corpos de 3 MB, cookies adulterados): 14 davam erro 500, hoje nenhum. `pip-audit`: restam quatro falhas do `orjson`, sem versão corrigida, que chegam pela LangChain num caminho que a Iris não usa. Nenhuma chamada ao modelo real.
 - **Motor `prospectiva-4` e servidor (25/12/2026):** 1.091 testes passando com PostgreSQL 16 + pgvector (967 antes). O índice BM25 em vetores deu o mesmo resultado que o anterior em 1.200 casos sorteados. Nenhuma chamada ao modelo real: a qualidade do que ele escreve nos campos novos falta medir com `prospective_engine.avaliar`, que gasta crédito.

@@ -26,6 +26,35 @@ O modelo de linguagem **descreve**; as contas são da Iris. O que se calcula (pa
 tensões, veredito das opções) não é pedido ao modelo nem gravado: sai na hora da conversão, e as
 análises guardadas melhoram quando a conta melhora.
 
+As notícias da semana são buscadas enquanto a base é lida, e o motor espera pelas duas.
+
+### Motor enxuto (`prospectiva-5`, desligado)
+
+`PROSPECTIVE_LEAN=true` troca as duas etapas por três passos (`enxuta.py`):
+
+```
+"estrutura" (deepseek-flash) → "plano" (deepseek-v4-pro, com raciocínio) → "narrativas"     ┐ deepseek-flash,
+                                                                          → "desdobramentos" ┘ ao mesmo tempo
+```
+
+- **estrutura** tira do dossiê os fatos, os atores, as relações, as forças e as incertezas. Só os fatos
+  levam citação; o resto aponta para eles pelo id.
+- **plano** decide os três futuros em frases curtas.
+- **narrativas** e **desdobramentos** escrevem, a partir do plano, o texto de cada futuro, o que muda nas
+  relações, as opções, as leituras teóricas e o curinga. Se uma das duas falha, a análise sai com o que o
+  plano já diz e uma limitação escrita.
+
+A conferência é a mesma das outras análises. Três coisas mudam: o que aponta para um fato é leitura da
+Iris (inferência) e o que não aponta é suposição (hipótese), sem o modelo escolher; a confiança de cada
+futuro sai da evidência que ele tem; e um campo que repetia outro deixa de existir.
+
+**Por que existe:** ver "Quanto tempo leva", abaixo. **Por que está desligado:** o texto que o modelo real
+escreve nesse formato ainda não foi lido. Só depois da comparação ele vira o padrão, e as duas etapas
+antigas saem do código.
+
+`PROSPECTIVE_EFFORT` (`low`, `high` ou `max`) diz quanto o modelo pensa, nos dois motores. Vazio usa o
+padrão da API (`high`).
+
 ### Delimitação (`Delimitacao`, em `esquema.py`)
 
 - `regiao` são os ids que deu para reconhecer; `recorte` é a região como a pessoa escreveu. "Amazônia"
@@ -60,6 +89,12 @@ trechos bons das mesmas fontes.
 A busca lexical casa palavras comuns ("futuro", "relação"). Sem esse filtro, qualquer pergunta
 trazia a base inteira; na avaliação, Taiwan saía com "evidência suficiente" sem uma linha sobre
 Taiwan.
+
+**Pergunta aberta.** "Como o BRICS pode mudar a posição do Brasil?" não repete as palavras de nenhum
+documento, e o trecho certo fica logo abaixo da nota de corte. Com menos de 4 trechos aprovados
+(`MINIMO_DE_TRECHOS`), entram os que quase passaram (`Recuperacao.proximos`), se falam de um ator. Eles
+servem para a análise sair, e não contam para a evidência bastar: ela continua exploratória, com
+confiança baixa, e diz o que faltou na base. Medida em `docs/BACKEND.md`, "Perguntas abertas".
 
 `evidencia_suficiente` exige três coisas:
 - a busca suficiente;
@@ -162,16 +197,34 @@ com 16000, 3 de 7 respostas vieram cortadas na avaliação de 06/12/2026. O limi
 `LLM_MAX_OUTPUT_TOKENS`. O prompt também limita listas e textos. Se a resposta vem cortada, a segunda
 tentativa pede textos mais curtos.
 
-**A primeira análise de verdade do motor `prospectiva-4`** (30/12/2026, China e Filipinas no mar do Sul da China até 2035, 12
-trechos de uma fonte e notícias da semana): duas chamadas, US$ 0,0661.
+### Quanto tempo leva
+
+Duas análises de verdade do motor `prospectiva-4`, pela plataforma, em 30/12/2026, cada uma com 12
+trechos de uma fonte só: China e Filipinas no mar do Sul da China (US$ 0,0661, com 3 notícias da semana)
+e o Brasil no Conselho de Segurança da ONU (US$ 0,0656, sem notícia que tratasse do assunto).
 
 | Etapa | Modelo | Entrada | Saída | Tempo |
 |---|---|---|---|---|
 | estrutura | deepseek-flash | 4.030 | 4.499 | 13 s |
 | cenários | deepseek-v4-pro | 6.786 | 29.460 (20.701 de raciocínio) | 4 min 33 s |
+| estrutura | deepseek-flash | 4.551 | 7.203 | 17 s |
+| cenários | deepseek-v4-pro | 9.064 | 27.562 (17.700 de raciocínio) | 2 min 48 s |
 
-As duas respostas estão em `tests/fixtures/resposta_real_deepseek.json`: a validação é testada com elas,
-sem gastar.
+As duas respostas da primeira estão em `tests/fixtures/resposta_real_deepseek.json`: a validação é testada
+com elas, sem gastar.
+
+A segunda ficou pronta 205 s depois do pedido. A chamada que pensa levou 168 deles: o modelo escrevia a
+análise inteira no raciocínio e a escrevia de novo na resposta. O resto foi a estrutura (17 s) e cerca de
+20 s de busca na base e de notícias, uma depois da outra. Hoje as duas correm juntas.
+
+O motor enxuto ataca as três causas: menos texto, cada coisa escrita uma vez, e quem pensa só decide.
+
+| O que se sabe do motor enxuto | Como |
+|---|---|
+| A resposta cai de 13 e 17 mil tokens para cerca de 6,4 a 7,6 mil, fora o raciocínio | medido: as duas análises de verdade reescritas no formato novo, que passam na conferência |
+| Análise pronta em 73 s | ensaio de ponta a ponta com um modelo simulado, que escreve no ritmo medido (420 tokens por segundo no flash, 164 no v4-pro) e pensa por 9 mil tokens |
+| Quanto o modelo real pensa para fazer só o plano | não medido: é o que decide o tempo de verdade |
+| Se os futuros saem tão bons quanto os de hoje | não medido |
 
 **Queda no meio:** a chamada que pensa espera até 5 minutos de silêncio (a DeepSeek só manda uma linha em
 branco por minuto) e só é repetida quando foi recusada na porta (limite, serviço fora do ar, sem
@@ -203,7 +256,8 @@ O contrato das rotas está em `docs/BACKEND.md` ("Motor prospectivo").
 `frontend/src/types/investigacao.ts`. As duas pontas testam o mesmo arquivo,
 `frontend/src/test/motor-v4.json`: ele sai de `tests/analise_v4.py` (uma análise completa, com fontes
 inventadas), o teste do servidor falha se estiver desatualizado, e o da interface abre as telas com
-ele. Campo opcional só aparece quando há o que dizer: análise antiga sai sem os novos.
+ele. O motor enxuto tem o par dele: `motor-v5.json`, de `tests/analise_v5.py`. Campo opcional só aparece
+quando há o que dizer: análise antiga sai sem os novos, e a enxuta, sem os que repetiam outro.
 
 **Mapeamentos:**
 
@@ -247,9 +301,9 @@ ele. Campo opcional só aparece quando há o que dizer: análise antiga sai sem 
   `ResultadoDeInvestigacao`; vem no envelope da rota. Com `evidencia_insuficiente`, o resultado
   traz `cenarios: []`, a síntese e as limitações.
 
-**O que ainda falta medir.** Na análise de 30/12/2026, influências, posições, opções e curinga vieram
-preenchidos. Um caso só mostra que funciona; a qualidade se mede rodando `avaliar` nos casos, o que
-gasta crédito. O que mudou nos prompts depois dela (gatilhos de A, um ator por item, traduções) ainda
-não passou pelo modelo real.
+**O que ainda falta medir.** Nas duas análises de verdade, influências, posições, opções e curinga vieram
+preenchidos. Dois casos só mostram que funciona; a qualidade se mede rodando `avaliar` nos casos, o que
+gasta crédito. Ainda não passaram pelo modelo real: o motor enxuto e o prompt da conversa que pede para
+não repetir a análise (`complemento-5`).
 
 Avaliação com casos reais: `agentes/relatorios/karol/2026-12-06-motor-prospectivo.md`.

@@ -1,1 +1,1 @@
-"""Motor de inteligência prospectiva. Módulo ainda não implementado: ver README.md."""
+"""Motor de inteligência prospectiva: do pedido e do dossiê aos três cenários. Ver README.md."""

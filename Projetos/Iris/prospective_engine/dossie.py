@@ -37,6 +37,7 @@ from shared.geografia import detectar_paises
 MAX_CARACTERES = 1500
 MAX_TRECHOS = 16
 MAX_POR_FONTE = 2  # uma fonte só se repete mais que isso depois que as outras falaram
+MINIMO_DE_TRECHOS = 4  # com menos que isso, entram os trechos que quase passaram na busca
 MAX_RELACOES = 24
 MAX_SINAIS = 8
 DIAS_DE_SINAIS = 120
@@ -336,7 +337,7 @@ def _dos_anexos(
         achados = busca.buscar(
             sessao, consulta, k=por_documento, filtros=busca.Filtros(fontes=(ident,)), **modelos
         )
-        trechos += [r for r in achados if r.relevante] or achados[:2]
+        trechos += [r for r in achados if r.proximo] or achados[:2]
         if not achados:
             fora.append(_por_que_ficou_fora(sessao, ident))
     return trechos, tuple(fora)
@@ -350,6 +351,19 @@ def _por_que_ficou_fora(sessao: Session, ident: uuid.UUID) -> tuple[str, str]:
     fonte = sessao.get(Source, ident)
     lido = fonte is not None and fonte.indexed_at is not None
     return documento.title or documento.original_filename, "sem_trecho" if lido else "nao_lido"
+
+
+def da_busca(rec: busca.Recuperacao, atores: list[str]) -> list[busca.Resultado]:
+    """Os trechos que a busca aprovou; se são poucos, também os que quase passaram. Com atores na
+    delimitação, só vale trecho que menciona algum deles: a busca lexical casa palavras comuns
+    ("futuro", "relação") e traria a base inteira para qualquer pergunta."""
+
+    def serve(r: busca.Resultado) -> bool:
+        return not atores or any(cobre(x, f"{r.titulo}\n{r.texto}") for x in atores)
+
+    aprovados = [r for r in rec.resultados if r.relevante and serve(r)]
+    faltam = max(0, MINIMO_DE_TRECHOS - len(aprovados))
+    return aprovados + [r for r in rec.proximos if serve(r)][:faltam]
 
 
 def montar(
@@ -380,15 +394,8 @@ def montar(
     )
     dos_anexos = {r.chunk_id for r in anexados}
     atores = list(delimitacao.atores)
-    # Com atores na delimitação, só vale trecho que menciona algum deles: a busca lexical casa
-    # palavras comuns ("futuro", "relação") e traria a base inteira para qualquer pergunta.
-    usados = anexados + [
-        r
-        for r in rec.resultados
-        if r.chunk_id not in dos_anexos
-        and r.relevante
-        and (not atores or any(cobre(x, f"{r.titulo}\n{r.texto}") for x in atores))
-    ]
+    usados = anexados + [r for r in da_busca(rec, atores) if r.chunk_id not in dos_anexos]
+    aprovados = {r.chunk_id for r in usados if r.relevante}
     trechos = [
         ItemDoDossie(
             ref=f"T{i}",
@@ -400,7 +407,7 @@ def montar(
             url=r.url,
             data=r.publicada_em,
             texto=r.texto,
-            relevante=r.relevante,
+            relevante=r.proximo,
             copias=copias,
             pagina=r.pagina,
             anexado=r.chunk_id in dos_anexos,
@@ -482,7 +489,7 @@ def montar(
         relacoes=relacoes,
         sinais=sinais,
         evidencia_suficiente=rec.suficiente
-        and _vozes(trechos) >= MINIMO_DE_VOZES
+        and _vozes([t for t in trechos if t.chunk_id in aprovados]) >= MINIMO_DE_VOZES
         and not sem_evidencia,
         modo_da_busca=rec.modo,
         atores_sem_evidencia=sem_evidencia,

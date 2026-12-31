@@ -8,10 +8,11 @@ Contrato
     máximo `max_por_fonte` trechos por fonte quando pedido (diversidade).
 `recuperar(...) -> Recuperacao`
     Adaptativa: reranqueia uma janela de `JANELA_RERANK` candidatos da fusão (mais uma janela só se
-    a relevância chega ao fim dela) e devolve `k_inicial` trechos; k só dobra (até `k_maximo`)
-    enquanto há trecho relevante, dentro do limite por fonte, que não coube. `suficiente` diz se
-    há `MIN_EVIDENCIAS` trechos relevantes de fontes distintas: quando é falso, quem responde deve
-    dizer que a base é fina para a pergunta, em vez de completar.
+    a relevância chega ao fim dela, ou se nela não há `MIN_EVIDENCIAS`) e devolve `k_inicial`
+    trechos; k só dobra (até `k_maximo`) enquanto há trecho relevante, dentro do limite por fonte,
+    que não coube. `suficiente` diz se há `MIN_EVIDENCIAS` trechos relevantes de fontes distintas:
+    quando é falso, quem responde deve dizer que a base é fina para a pergunta, em vez de completar.
+    `proximos` são os que quase passaram, para quem prefere evidência fraca a nenhuma (o dossiê).
 `Filtros(...)`
     Período, países (ISO alfa-3; nomes também são aceitos e convertidos), regiões, temas, idiomas,
     tipo de fonte, credibilidade mínima e veículos. Valor inválido → `FiltroInvalido` (ValueError),
@@ -64,6 +65,9 @@ K_RRF = 60
 # conjunto tests/fixtures/recuperacao_pt_en_es.json: com 0, passam 31 de 38 trechos relevantes e
 # 7 de 1330 distratores; nas perguntas sobre o futuro, 29 de 40 e 4 de 1053 (docs/BACKEND.md).
 LIMIAR_RERANK = 0.0
+# Quase passou: numa pergunta aberta ("Como o BRICS pode mudar a posição do Brasil?"), o documento
+# do assunto fica logo abaixo de 0, e o que não tem relação, abaixo de -2,7 (docs/BACKEND.md).
+LIMIAR_PROXIMO = -2.0
 MIN_EVIDENCIAS = 2  # trechos relevantes, de pelo menos 2 fontes, para a evidência bastar
 # Candidatos da fusão reranqueados de uma vez (~20 ms por par em CPU; ~0,3 s com textos longos).
 JANELA_RERANK = 24
@@ -211,6 +215,13 @@ class Resultado:
             return self.nota_rerank >= LIMIAR_RERANK
         return "lexical" in self.origens  # sem rerank: a busca por palavras achou o trecho
 
+    @property
+    def proximo(self) -> bool:
+        """Relevante ou quase."""
+        return self.relevante or (
+            self.nota_rerank is not None and self.nota_rerank >= LIMIAR_PROXIMO
+        )
+
 
 @dataclass
 class Recuperacao:
@@ -220,6 +231,7 @@ class Recuperacao:
     suficiente: bool
     modo: str  # "hibrida+rerank", "hibrida", "lexical+rerank", "lexical"
     reranqueados: int = 0
+    proximos: list[Resultado] = field(default_factory=list)  # quase passaram, da maior nota
 
     @property
     def fontes_distintas(self) -> int:
@@ -518,12 +530,14 @@ def recuperar(
         "+rerank" if reranqueador is not None else ""
     )
     ordenador = _Ordenador(pergunta, itens, reranqueador)
-    # 1) Rerank de uma janela fixa da fusão; outra janela só se a relevância chega ao fim dela.
+    # 1) Rerank de uma janela fixa da fusão; outra janela só se a relevância chega ao fim dela ou se
+    # ainda falta evidência: numa pergunta aberta, o trecho certo pode ser o 29º da fusão.
     janela, teto = max(JANELA_RERANK, k_inicial), max(JANELA_RERANK, 2 * k_maximo)
     ordem = ordenador.ordem(janela)
     while janela < teto and ordenador.reranqueados < len(itens):
         fim_da_janela = ordenador.itens[janela - JANELA_RERANK // 4 : janela]
-        if not any(r.relevante for r in fim_da_janela):
+        basta = sum(r.relevante for r in ordenador.itens[:janela]) >= MIN_EVIDENCIAS
+        if basta and not any(r.relevante for r in fim_da_janela):
             break
         janela = min(janela + JANELA_RERANK, teto)
         ordem = ordenador.ordem(janela)
@@ -548,6 +562,7 @@ def recuperar(
         suficiente=suficiente,
         modo=modo,
         reranqueados=ordenador.reranqueados,
+        proximos=[r for r in ordem if r.proximo and not r.relevante],
     )
 
 

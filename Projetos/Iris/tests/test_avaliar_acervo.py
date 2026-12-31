@@ -14,6 +14,7 @@ from avaliar_acervo import medir, posicao  # noqa: E402
 
 DADOS = json.loads((RAIZ / "tests/fixtures/avaliacao_acervo.json").read_text("utf-8"))
 ATUAIS = json.loads((RAIZ / "tests/fixtures/avaliacao_atual.json").read_text("utf-8"))
+ABERTAS = json.loads((RAIZ / "tests/fixtures/avaliacao_aberta.json").read_text("utf-8"))
 
 
 def test_conjunto_tem_20_a_30_perguntas_com_gabarito():
@@ -32,6 +33,20 @@ def test_conjunto_atual_tem_marca_valida_e_documento_conhecido():
     for p in ps:
         assert p["doc"] in titulos and p["idioma"] in ("pt", "en", "es")
         assert re.compile(p["marca"])
+
+
+def test_conjunto_aberto_separa_o_que_ajusta_do_que_confere():
+    conhecidos = {d["titulo"] for d in ATUAIS["documentos"]} | {
+        p["doc"] for p in DADOS["perguntas"]
+    }
+    textos = []
+    for grupo in ("ajuste", "confere"):
+        for p in ABERTAS[grupo]["perguntas"]:
+            assert any(t.startswith(p["doc"]) for t in conhecidos), p["doc"]
+        for p in ABERTAS[grupo]["perguntas"] + ABERTAS[grupo]["sem_resposta"]:
+            assert p["idioma"] in ("pt", "en", "es") and isinstance(p["atores"], list)
+            textos.append(p["texto"])
+    assert len(textos) == len(set(textos)) == 46
 
 
 def test_posicao_pela_marca_ignora_a_lista_de_referencias():

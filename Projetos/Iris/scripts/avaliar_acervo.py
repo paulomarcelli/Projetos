@@ -7,6 +7,9 @@ Dois conjuntos, sobre documentos já importados com embeddings (python -m acervo
   Project Gutenberg). Serviu para escolher as mudanças de 30/12/2026.
 - tests/fixtures/avaliacao_atual.json: 34 perguntas sobre temas atuais, em 7 páginas da Wikipédia,
   e 8 sem resposta na base. Serve só para conferir: não calibre por ele.
+E um de perguntas abertas, sobre os mesmos documentos, medido no dossiê inteiro:
+- tests/fixtures/avaliacao_aberta.json: 30 perguntas sobre o futuro e 16 sem resposta na base, com
+  os atores que a interface sugere. Um grupo ajustou a busca; o outro só confere.
 
 Importe os 14 juntos: com uma base de um idioma só, a dificuldade some. Compara as etapas (palavras;
 com significado; com rerank) e mede a recuperação adaptativa, a que a análise usa.
@@ -29,6 +32,7 @@ CONJUNTOS = {
     "historicos": RAIZ / "tests/fixtures/avaliacao_acervo.json",
     "atuais": RAIZ / "tests/fixtures/avaliacao_atual.json",
 }
+ABERTAS = RAIZ / "tests/fixtures/avaliacao_aberta.json"
 KS = (1, 4, 8, 10)
 
 
@@ -54,6 +58,31 @@ def medir(posicoes: list[int | None]) -> dict:
     m = {f"recall@{k}": round(mean(1 if p and p <= k else 0 for p in posicoes), 3) for k in KS}
     m["mrr"] = round(mean(1 / p if p else 0 for p in posicoes), 3)
     return m
+
+
+def abertas(sessao, grupo: dict, titulos: set[str], **modelos) -> dict:
+    """A análise só sai com dois trechos: em quantas perguntas o dossiê os tem, e de onde."""
+    from prospective_engine.dossie import montar
+    from prospective_engine.esquema import Delimitacao
+    from prospective_engine.motor import MINIMO_DE_ITENS_CITAVEIS as MINIMO
+
+    def trechos(p: dict) -> list[str]:
+        horizonte = {"inicio": 2027, "fim": 2035}
+        d = Delimitacao(pergunta=p["texto"], horizonte=horizonte, atores=p["atores"])
+        return [t.titulo for t in montar(sessao, d, **modelos).trechos]
+
+    com = [p for p in grupo["perguntas"] if any(t.startswith(p["doc"]) for t in titulos)]
+    certos, de_outro = [], 0
+    for p in com:
+        achados = trechos(p)
+        certos.append(sum(t.startswith(p["doc"]) for t in achados))
+        de_outro += len(achados) - certos[-1]
+    sem = [len(trechos(p)) for p in grupo["sem_resposta"]]
+    return {
+        "com_dois_trechos_do_documento_certo": f"{sum(n >= MINIMO for n in certos)}/{len(com)}",
+        "trechos_de_outro_documento": de_outro,
+        "sem_resposta_que_viraria_analise": f"{sum(n >= MINIMO for n in sem)}/{len(sem)}",
+    }
 
 
 def main() -> None:
@@ -130,6 +159,10 @@ def main() -> None:
                     ),
                 }
             saida[conjunto] = r
+        dados = json.loads(ABERTAS.read_text("utf-8"))
+        for grupo in ("ajuste", "confere"):
+            medida = abertas(s, dados[grupo], titulos, embeddings=emb, reranqueador=rr)
+            saida[f"abertas_{grupo}"] = medida
     print(json.dumps(saida, ensure_ascii=False, indent=2))
 
 

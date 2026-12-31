@@ -29,6 +29,7 @@ from sqlalchemy.orm import sessionmaker  # noqa: E402
 
 import rag.base as base  # noqa: E402
 from database.models import NewsArticle  # noqa: E402
+from prospective_engine.dossie import da_busca  # noqa: E402
 from rag import busca  # noqa: E402
 from rag.modelos_locais import EmbeddingsLocais, ReranqueadorLocal  # noqa: E402
 from rag.pergunta import nucleo  # noqa: E402
@@ -95,22 +96,27 @@ def passam(rr, perguntas: list[dict], trechos: list[dict], longo: bool) -> dict:
 
 
 def prospectivas(sessao, emb, rr, por_fonte: dict[str, str]) -> dict:
-    """As mesmas perguntas pela recuperação adaptativa, como o dossiê chama."""
-    achou = alheios = suficientes = 0
+    """As mesmas perguntas pela recuperação adaptativa, como o dossiê chama: o que a busca aprova e
+    o que fica no dossiê, com os trechos que quase passaram."""
+    achou, alheios, suficientes = [0, 0], [0, 0], 0
     for p in PROSPECTIVAS["perguntas"]:
         consulta = " ".join([nucleo(p["texto"]), *p["atores"]])
+        k = busca.JANELA_RERANK
         rec = busca.recuperar(
-            sessao, consulta, embeddings=emb, reranqueador=rr, k_inicial=6, k_maximo=16
+            sessao, consulta, embeddings=emb, reranqueador=rr, k_inicial=k, k_maximo=k
         )
-        ids = {por_fonte[str(r.fonte_id)] for r in rec.resultados if r.relevante}
-        achou += len(ids & set(p["relevantes"]))
-        alheios += len(ids - set(p["relevantes"]) - set(p["aceitaveis"]))
+        aprovados = [r for r in rec.resultados if r.relevante]
+        for i, trechos in enumerate((aprovados, da_busca(rec, p["atores"]))):
+            ids = {por_fonte[str(r.fonte_id)] for r in trechos}
+            achou[i] += len(ids & set(p["relevantes"]))
+            alheios[i] += len(ids - set(p["relevantes"]) - set(p["aceitaveis"]))
         suficientes += rec.suficiente
     total = sum(len(p["relevantes"]) for p in PROSPECTIVAS["perguntas"])
     return {
-        "relevantes": f"{achou}/{total}",
-        "alheios": alheios,
+        "relevantes": f"{achou[0]}/{total}",
+        "alheios": alheios[0],
         "suficientes": f"{suficientes}/{len(PROSPECTIVAS['perguntas'])}",
+        "no_dossie": {"relevantes": f"{achou[1]}/{total}", "alheios": alheios[1]},
     }
 
 

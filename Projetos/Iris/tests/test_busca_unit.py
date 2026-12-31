@@ -124,6 +124,24 @@ def test_adaptativa_reranqueia_mais_quando_a_relevancia_chega_ao_fim_da_janela(c
     assert set(relevantes) <= {x.chunk_id for x in r.resultados}
 
 
+def test_sem_evidencia_na_primeira_janela_le_a_seguinte(candidatos):
+    """Pergunta aberta: os trechos certos estavam nas posições 29 e 40 da fusão, e ninguém lia."""
+    rr = RerankFalso({"texto 28": 2.0, "texto 39": 1.0})
+    r = rec(rr, k_inicial=24, k_maximo=24)
+    assert r.reranqueados == len(rr.pontuados) == 40
+    assert r.suficiente and [x.chunk_id for x in r.resultados[:2]] == [28, 39]
+
+
+def test_o_que_quase_passou_vem_a_parte(candidatos):
+    r = rec(RerankFalso({"texto 1": 3.0, "texto 2": -0.5, "texto 3": -1.9, "texto 4": -2.1}))
+    assert [x.chunk_id for x in r.proximos] == [2, 3]
+    assert not r.suficiente  # não conta como evidência: só o dossiê, com poucos trechos, os usa
+
+
+def test_sem_rerank_nada_quase_passa(candidatos):
+    assert rec(None).proximos == []
+
+
 def test_adaptativa_nao_expande_sem_mais_evidencia(candidatos):
     """Uma evidência só: mais trechos só aumentariam o prompt. Para em k_inicial e avisa que a
     evidência não basta."""
@@ -247,6 +265,7 @@ def test_so_volta_trecho_que_o_rerank_leu(monkeypatch):
     """Sem nota, um trecho achado por palavras parecia relevante e tomava o lugar de um lido."""
     a = uuid.uuid4()
     itens = [(n, a, -1.0) for n in range(busca.JANELA_RERANK)]
+    itens += [(n, uuid.uuid4(), -1.0) for n in range(30, 38)]  # a segunda janela, até o teto
     itens += [(n, uuid.uuid4(), 5.0) for n in range(50, 60)]
     r = rec(_com_notas(monkeypatch, *itens), max_por_fonte=2)
     assert all(x.nota_rerank is not None for x in r.resultados)

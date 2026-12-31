@@ -76,7 +76,7 @@ as que não têm data no próprio texto.
 
 ## Avaliação da busca
 
-Dois conjuntos de perguntas, com o trecho certo marcado à mão:
+Três conjuntos de perguntas. Nos dois primeiros, o trecho certo está marcado à mão:
 
 - `tests/fixtures/avaliacao_acervo.json`: 30 perguntas (26 em português) sobre a amostra acima. Foi o
   conjunto usado para escolher as mudanças.
@@ -84,6 +84,9 @@ Dois conjuntos de perguntas, com o trecho certo marcado à mão:
   (2 em português, 3 em inglês, 2 em espanhol), e 8 perguntas sem resposta na base. 25 das 34 cruzam
   idiomas. Serve só para conferir: não calibre por ele. O arquivo traz o endereço e a versão de cada
   página, sem o texto.
+- `tests/fixtures/avaliacao_aberta.json`: 30 perguntas abertas sobre o futuro, com o documento certo, e
+  16 sem resposta na base. Um grupo ajustou a busca; o outro só confere. O resultado está em
+  `docs/BACKEND.md`, "Perguntas abertas".
 
 Importe os 14 documentos na mesma base e rode (só lê o banco, US$ 0):
 
@@ -102,6 +105,9 @@ Resultado (30/12/2026, 1.470 trechos, e5-base e rerank mmarco, sem LLM):
 
 Nas 8 perguntas sem resposta, nenhum trecho virou evidência. O tempo com rerank foi de cerca de 1,2
 para 1,4 s por pergunta, porque são lidos 24 candidatos em vez de 16.
+
+Em 31/12/2026 a busca passou a ler mais uma leva de candidatos quando a primeira não traz 2 trechos
+relevantes. Os números acima ficaram iguais, e nas atuais o certo na análise foi de 30 para 31.
 
 **O que estava errado.** Só com os 7 textos em inglês na base, a busca parecia boa (24 de 30). Com
 textos em português junto, o trecho certo sumia, e a nota dele no rerank era alta: ele nem chegava

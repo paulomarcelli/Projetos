@@ -1,0 +1,61 @@
+{
+  "descricao": "Perguntas abertas sobre o futuro, como uma pessoa escreve, sobre os mesmos 14 documentos dos outros dois conjuntos, com os atores que a interface sugere para cada uma. `doc`: começo do título do documento que trata do assunto. `sem_resposta`: nenhum documento trata do assunto, mesmo quando cita os atores. As 46 foram escritas antes de ver o que a busca devolvia. `ajuste` serviu para escolher LIMIAR_PROXIMO e MINIMO_DE_TRECHOS (31/12/2026). `confere` serve só para conferir: não calibre por ele.",
+  "ajuste": {
+    "perguntas": [
+      {"idioma": "pt", "texto": "Como o BRICS pode mudar a posição internacional do Brasil até 2035?", "atores": ["BRICS", "Brasil"], "doc": "BRICS"},
+      {"idioma": "pt", "texto": "O Brasil pode ganhar uma cadeira permanente no Conselho de Segurança da ONU até 2035?", "atores": ["Brasil", "ONU"], "doc": "Conselho de Segurança"},
+      {"idioma": "pt", "texto": "Para onde vai a disputa no Mar do Sul da China até 2030?", "atores": ["China"], "doc": "Territorial disputes"},
+      {"idioma": "pt", "texto": "O Egito e a Etiópia podem chegar a um acordo sobre a barragem do Nilo até 2030?", "atores": ["Egito", "Etiópia"], "doc": "Grand Ethiopian"},
+      {"idioma": "pt", "texto": "Como a taxa de carbono da União Europeia pode afetar a Índia até 2030?", "atores": ["União Europeia", "Índia"], "doc": "EU Carbon"},
+      {"idioma": "pt", "texto": "Qual o futuro do lítio na América do Sul nos próximos dez anos?", "atores": [], "doc": "Triángulo"},
+      {"idioma": "pt", "texto": "O que pode acontecer com a migração pela selva de Darién até 2030?", "atores": [], "doc": "Tapón"},
+      {"idioma": "pt", "texto": "Os Estados Unidos podem perder influência com a expansão do BRICS?", "atores": ["Estados Unidos", "BRICS"], "doc": "BRICS"},
+      {"idioma": "es", "texto": "¿Cómo puede cambiar la minería de litio en Chile y Argentina hacia 2035?", "atores": ["Chile", "Argentina"], "doc": "Triángulo"},
+      {"idioma": "en", "texto": "How could the South China Sea dispute affect the Philippines by 2030?", "atores": ["China"], "doc": "Territorial disputes"},
+      {"idioma": "pt", "texto": "A China pode controlar as rotas marítimas da Ásia até 2035?", "atores": ["China"], "doc": "Territorial disputes"},
+      {"idioma": "pt", "texto": "A Turquia pode entrar no BRICS até 2030?", "atores": ["Turquia", "BRICS"], "doc": "BRICS"},
+      {"idioma": "pt", "texto": "O veto pode acabar no Conselho de Segurança até 2040?", "atores": ["ONU"], "doc": "Conselho de Segurança"},
+      {"idioma": "pt", "texto": "Como a Rússia pode usar o BRICS para escapar das sanções?", "atores": ["Rússia", "BRICS"], "doc": "BRICS"},
+      {"idioma": "pt", "texto": "Que futuro tem a doutrina Monroe na política dos Estados Unidos para a América Latina?", "atores": ["Estados Unidos"], "doc": "Doutrina Monroe"},
+      {"idioma": "en", "texto": "Will the EU carbon border tax push Turkey and Ukraine to price carbon by 2032?", "atores": [], "doc": "EU Carbon"}
+    ],
+    "sem_resposta": [
+      {"idioma": "pt", "texto": "Como a eleição de 2028 nos Estados Unidos pode mudar a política para a Ucrânia?", "atores": ["Estados Unidos", "Ucrânia"]},
+      {"idioma": "pt", "texto": "O que pode acontecer com a Caxemira entre Índia e Paquistão até 2030?", "atores": ["Índia", "Paquistão"]},
+      {"idioma": "pt", "texto": "Como a guerra no Sudão pode evoluir até 2028?", "atores": ["Sudão"]},
+      {"idioma": "pt", "texto": "Qual o futuro da indústria de semicondutores de Taiwan até 2032?", "atores": ["Taiwan"]},
+      {"idioma": "es", "texto": "¿Qué puede pasar con la inflación de Argentina después de 2027?", "atores": ["Argentina"]},
+      {"idioma": "pt", "texto": "O Japão pode mudar sua constituição e rearmar o exército até 2035?", "atores": ["Japão"]},
+      {"idioma": "pt", "texto": "Como a inteligência artificial pode mudar o emprego no Brasil até 2035?", "atores": ["Brasil"]},
+      {"idioma": "pt", "texto": "Como o agronegócio pode mudar a relação do Brasil com a China até 2035?", "atores": ["Brasil", "China"]}
+    ]
+  },
+  "confere": {
+    "perguntas": [
+      {"idioma": "pt", "texto": "Como a entrada de novos países pode mudar o BRICS até 2035?", "atores": ["BRICS"], "doc": "BRICS"},
+      {"idioma": "pt", "texto": "A Índia pode virar membro permanente do Conselho de Segurança?", "atores": ["Índia", "ONU"], "doc": "Conselho de Segurança"},
+      {"idioma": "pt", "texto": "Como o Vietnã pode reagir à pressão da China no mar até 2032?", "atores": ["Vietnã", "China"], "doc": "Territorial disputes"},
+      {"idioma": "pt", "texto": "A seca pode levar o Sudão a mudar de lado na disputa da barragem da Etiópia?", "atores": ["Sudão", "Etiópia"], "doc": "Grand Ethiopian"},
+      {"idioma": "pt", "texto": "O ajuste de carbono na fronteira pode prejudicar as exportações do Brasil até 2030?", "atores": ["Brasil"], "doc": "EU Carbon"},
+      {"idioma": "pt", "texto": "A Bolívia pode virar uma potência do lítio até 2035?", "atores": ["Bolívia"], "doc": "Triángulo"},
+      {"idioma": "es", "texto": "¿Puede construirse la carretera por el Tapón del Darién antes de 2040?", "atores": [], "doc": "Tapón"},
+      {"idioma": "pt", "texto": "O Panamá pode fechar a fronteira com a Colômbia até 2028?", "atores": ["Panamá", "Colômbia"], "doc": "Tapón"},
+      {"idioma": "en", "texto": "Could BRICS replace the US dollar in trade by 2035?", "atores": ["BRICS"], "doc": "BRICS"},
+      {"idioma": "pt", "texto": "O dólar pode perder espaço para uma moeda do BRICS até 2035?", "atores": ["BRICS"], "doc": "BRICS"},
+      {"idioma": "en", "texto": "What could the Ethiopian dam mean for Egypt's water security by 2035?", "atores": [], "doc": "Grand Ethiopian"},
+      {"idioma": "pt", "texto": "Como a reforma da ONU pode avançar até 2035?", "atores": ["ONU"], "doc": "Conselho de Segurança"},
+      {"idioma": "pt", "texto": "A Malásia e o Brunei podem perder território no Mar do Sul da China?", "atores": ["Malásia", "Brunei", "China"], "doc": "Territorial disputes"},
+      {"idioma": "es", "texto": "¿Cómo puede afectar el mecanismo de carbono europeo a los países en desarrollo?", "atores": [], "doc": "EU Carbon"}
+    ],
+    "sem_resposta": [
+      {"idioma": "pt", "texto": "Como pode evoluir a crise entre Venezuela e Guiana pelo Essequibo até 2030?", "atores": ["Venezuela", "Guiana"]},
+      {"idioma": "pt", "texto": "Qual o futuro da energia nuclear na França até 2040?", "atores": ["França"]},
+      {"idioma": "pt", "texto": "A Coreia do Norte pode fazer um novo teste nuclear até 2028?", "atores": ["Coreia do Norte"]},
+      {"idioma": "es", "texto": "¿Cómo puede cambiar el turismo en México hasta 2030?", "atores": ["México"]},
+      {"idioma": "en", "texto": "How could Arctic shipping routes change Russia's trade by 2035?", "atores": ["Rússia"]},
+      {"idioma": "pt", "texto": "A Etiópia e a Eritreia podem voltar à guerra até 2028?", "atores": ["Etiópia", "Eritreia"]},
+      {"idioma": "pt", "texto": "Como a China pode mudar a exploração espacial até 2040?", "atores": ["China"]},
+      {"idioma": "pt", "texto": "O Egito pode ter uma nova revolução até 2030?", "atores": ["Egito"]}
+    ]
+  }
+}

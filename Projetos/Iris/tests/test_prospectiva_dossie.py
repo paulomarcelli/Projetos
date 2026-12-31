@@ -12,8 +12,9 @@ import pytest
 from test_grafo_temporal_db import _noticia, banco, base_cheia, documento_id, fabrica, grafo
 
 from database.models import Document, Source
-from prospective_engine.dossie import Dossie, ItemDoDossie, cobre, limpar, montar
+from prospective_engine.dossie import Dossie, ItemDoDossie, cobre, da_busca, limpar, montar
 from prospective_engine.esquema import Delimitacao
+from rag import busca
 
 URL = os.environ.get("IRIS_TEST_DATABASE_URL")
 com_banco = pytest.mark.skipif(not URL, reason="defina IRIS_TEST_DATABASE_URL")
@@ -251,6 +252,62 @@ def test_o_dossie_busca_o_assunto_com_os_atores(monkeypatch):
     with pytest.raises(StopIteration):
         montar(None, pergunta, embeddings=None, reranqueador=None, hoje=HOJE)
     assert vistas == ["venda de soja brasileira China"]
+
+
+# --- pergunta aberta: o documento certo fica logo abaixo do limiar
+
+
+def _achado(n, nota, texto="O Brasil e a China no BRICS."):
+    return busca.Resultado(
+        chunk_id=n,
+        fonte_id=uuid.uuid4(),
+        tipo="noticia",
+        texto=texto,
+        titulo=f"Notícia {n}",
+        veiculo=f"v{n}.example",
+        url=None,
+        publicada_em=None,
+        nota_rerank=nota,
+    )
+
+
+def _recuperado(*notas, sem_ator=()):
+    itens = [
+        _achado(n, nota, *(["Sobre outro assunto."] if n in sem_ator else []))
+        for n, nota in enumerate(notas, start=1)
+    ]
+    quase = [r for r in itens if -2 <= r.nota_rerank < 0]
+    return busca.Recuperacao(itens, len(itens), 0, False, "hibrida+rerank", len(itens), quase)
+
+
+def test_com_poucos_trechos_entram_os_que_quase_passaram():
+    """ "Como o BRICS pode mudar a posição do Brasil?" ficava com um trecho, e a base tem 113."""
+    rec = _recuperado(1.7, -0.1, -0.3, -0.5, -0.8, -1.9, -2.4, sem_ator={3})
+    assert [r.chunk_id for r in da_busca(rec, ["Brasil"])] == [1, 2, 4, 5]
+    assert [r.chunk_id for r in da_busca(rec, [])] == [1, 2, 3, 4]
+
+
+def test_com_trechos_bastantes_o_que_quase_passou_fica_fora():
+    rec = _recuperado(3.0, 2.0, 1.0, 0.0, -0.1, -0.2)
+    assert [r.chunk_id for r in da_busca(rec, ["Brasil"])] == [1, 2, 3, 4]
+
+
+def test_nota_baixa_de_verdade_nao_entra_nunca():
+    """Pergunta sem resposta na base: a mais alta das notas ficou em -2,7."""
+    assert da_busca(_recuperado(-2.1, -2.7, -4.5), ["Brasil"]) == []
+
+
+@pytest.mark.integration
+@com_banco
+def test_quase_aprovado_da_analise_exploratoria_e_nao_recusa(grafo, fabrica):
+    class Rerank:
+        def pontuar(self, pergunta, textos):
+            return [-1.0 for _ in textos]
+
+    with fabrica() as s:
+        d = montar(s, D, embeddings=None, reranqueador=Rerank(), hoje=HOJE)
+    assert 2 <= len(d.trechos) <= 4 and d.relevantes >= 2
+    assert not d.evidencia_suficiente and d.o_que_falta()
 
 
 # --- revisão da Sabrina (Fases 4 e 5, M6): "suficiente" exige 2 veículos distintos

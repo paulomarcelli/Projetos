@@ -150,9 +150,9 @@ Escolha uma fita e aperte o play. Cada projeto tem a própria pasta, com README 
   <tr>
     <td width="50%" valign="top">
       <a href="https://paulomarcelli.github.io/Projetos/Projetos/Estudio-80/"><img src="docs/lemon-pie/estudio-80.webp" alt="Estúdio 80: tela do projeto dentro de uma TV amarela dos anos 80" width="100%"></a>
-      <br>      Fotos e vídeos com cara de anos 80, com quatro estilos e data retrô. Tudo no próprio aparelho.<br>
+      <br>      Fotos e vídeos com cara de anos 80, em cinco estilos, com data, hora e texto. Tudo no próprio aparelho.<br>
       <sub>JavaScript · WebGL2 · WebCodecs</sub><br><br>
-      <a href="https://paulomarcelli.github.io/Projetos/Projetos/Estudio-80/"><b>► Abrir o estúdio</b></a> · <a href="Projetos/Estudio-80">Código</a>
+      <a href="https://paulomarcelli.github.io/Projetos/Projetos/Estudio-80/"><b>► Abrir o estúdio</b></a> · <a href="https://paulomarcelli.github.io/Projetos/Projetos/Estudio-80/conheca/">Conhecer</a> · <a href="Projetos/Estudio-80">Código</a>
     </td>
     <td width="50%" valign="top">
       <a href="https://paulomarcelli.github.io/Projetos/Projetos/FlashBack/"><img src="docs/lemon-pie/flashback.webp" alt="FlashBack: tela do projeto dentro de uma TV amarela dos anos 80" width="100%"></a>

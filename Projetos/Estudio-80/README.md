@@ -5,6 +5,7 @@
 **Fotos e vídeos com cara de anos 80, direto no navegador, sem enviar nada para lugar nenhum.**
 
 [![Abrir o estúdio](https://img.shields.io/badge/ABRIR_O_EST%C3%9ADIO-131218?style=for-the-badge&logo=githubpages&logoColor=d98299)](https://paulomarcelli.github.io/Projetos/Projetos/Estudio-80/)
+[![Conhecer o app](https://img.shields.io/badge/CONHECER_O_APP-d98299?style=for-the-badge)](https://paulomarcelli.github.io/Projetos/Projetos/Estudio-80/conheca/)
 
 ![HTML5](https://img.shields.io/badge/HTML5-201e28?style=flat-square&logo=html5&logoColor=d98299)
 ![CSS3](https://img.shields.io/badge/CSS3-201e28?style=flat-square&logo=css3&logoColor=d98299)
@@ -68,13 +69,25 @@ Não há controles de ajuste: cada estilo já vem com as medidas fechadas.
 
 | Estilo | Aparência | O que é feito |
 |---|---|---|
-| **Fita VHS** (em cima, à esquerda) | Sombras lavadas e altas-luzes creme | Cor borrada e deslocada para o lado, imagem macia, ondas irregulares, riscos e a faixa torta na borda de baixo, como numa fita gasta |
-| **TV de tubo** (em cima, no meio) | Pretos fundos e brilho magenta | Vidro curvo com cantos arredondados e reflexo leve, linhas da tela a cada 2,133 px com 20% de força, cor separada nas bordas |
-| **Polaroid** (em cima, à direita) | Sombras verde-escuras e azuladas, pele quente | Flash leve em quem aparece, foco suave, luz creme e a química do filme: manchas largas, bordas lavadas e poeira, diferentes em cada arquivo |
+| **Fita VHS** (em cima, à esquerda) | Sombras lavadas e altas-luzes creme | Cor borrada e atrasada para o lado, contorno aceso, ruído que muda de cor, laterais comidas, riscos, a imagem torta no alto e a faixa tremida no pé, como numa fita muito assistida |
+| **TV de tubo** (em cima, no meio) | Pretos fundos e brilho magenta | Vidro curvo com cantos arredondados e reflexo leve. Linhas da tela a cada 2,133 px, mais fortes nos tons médios. Luz forte que deixa rastro, chuvisco leve e a cor separada só perto dos cantos |
+| **Polaroid** (em cima, à direita) | Sombras verde-escuras e azuladas, pele quente | Flash leve em quem aparece, foco suave, luz creme e a química do filme: manchas largas, bordas lavadas, rastro do rolo e poeira, diferentes em cada arquivo |
 | **Noite azul** (embaixo, à esquerda) | Foto com flash numa noite azul | O flash ilumina só as pessoas, com sombra atrás e pele quente; o fundo vira noite azul, com reflexo magenta embaixo e neve caindo |
 | **Videoclipe** (embaixo, à direita) | Câmera de vídeo de estúdio | Cinza vira oliva na sombra e lilás na luz, a pele fica dourada e a luz cai de um canto do alto. O texto vira legenda de máquina de escrever |
 
-As medidas em pixels valem para um lado menor de 576 px e crescem junto com a imagem, para o efeito ter o mesmo peso em qualquer resolução.
+As medidas em pixels valem para um lado menor de 576 px e crescem junto com a imagem, para o efeito ter o mesmo peso em qualquer resolução. As linhas da TV nunca ficam mais finas que 2,4 pontos da tela, porque abaixo disso elas viram ondas falsas.
+
+**A época vem antes da cor.** Trocar só a cor deixa a foto moderna por baixo. Por isso o app primeiro reduz a imagem a 576 linhas, a definição do vídeo da época, e a "regrava" no aparelho de cada estilo: o borrão, o atraso da cor, o contorno e o ruído de cada um. Só depois entram a cor e o desgaste.
+
+Algumas medidas, feitas nas imagens de referência e nas fotos que saem do app:
+
+| O que foi medido | Referência | App |
+|---|---|---|
+| Fita VHS: largura da borda de um objeto | 3,0 a 3,7 px | 2,2 a 3,4 px |
+| TV de tubo: força das linhas nos tons médios | 19% a 20% | 18% a 20% |
+| Videoclipe: azul que sobra na pele, em relação ao vermelho | 18% a 37% | 14% a 22% |
+
+O Videoclipe foi comparado com comerciais de TV da época.
 
 **Recorte de pessoa:** na Polaroid e na Noite azul, um modelo pequeno de inteligência artificial (249 KB) separa quem aparece do fundo. Ele roda **dentro do aparelho**, sem API e sem custo, e não reconhece ninguém. Na primeira vez que um desses estilos é usado no site, o navegador baixa cerca de 4 MB. Quando a foto está pequena dentro de uma captura de tela, o app aproxima a área com gente e olha de novo. Na Noite azul, em fotos, ele também amplia pedaços da borda e usa a cor da imagem para separar cabelo e tecido do fundo. Se o recorte ainda ficar em dúvida (cena tremida, gente muito cortada) ou não abrir, o app usa um flash redondo, apontado para a área com mais tons de pele.
 
@@ -124,6 +137,8 @@ O aplicativo de Windows ainda não tem as novidades da 1.6: Videoclipe, hora, te
 | **Como funciona** | Abre a galeria e salva em *Pictures* ou *Movies*, na pasta *Estudio 80* | Abre em janela própria e salva em *Downloads* |
 | **Fotos em HEIC** | Abre: quem converte é o próprio celular | Não abre |
 | **Internet** | O aplicativo nem pede essa permissão | Não usa |
+
+O APK e o EXE foram montados antes dos efeitos novos. A versão do site é a mais atual.
 
 Os dois não estão nas lojas nem têm certificado pago, então o sistema mostra um aviso de "fonte desconhecida" ao instalar.
 
@@ -191,6 +206,7 @@ Estudio-80/
 ├── estilo.css      # cores, tipografia e layout responsivo
 ├── app.js          # efeitos (WebGL2), recomendação, data e botões
 ├── video.js        # leitura, conversão e montagem do MP4
+├── conheca/        # página de apresentação, com fotos e vídeo de licença livre
 ├── baixar/         # APK e EXE prontos
 ├── ia/             # recorte de pessoa (MediaPipe) e licenças
 ├── apps/           # aplicativos de Android e Windows

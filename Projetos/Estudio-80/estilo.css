@@ -9,7 +9,7 @@ header{position:relative;flex:none;height:var(--h);display:grid;place-content:ce
 background:radial-gradient(ellipse at 50% 40%,#d9829940,#0000 62%),linear-gradient(#0000 55%,#13121899),repeating-linear-gradient(92deg,#241620 0,#5c3546 24px,#a5677c 37px,#734958 52px,#241620 74px);
 --m:radial-gradient(circle at 16px 0,#000 15.5px,#0000 16px) 0 100%/32px 16px repeat-x,linear-gradient(#000 0 0) 0 0/100% calc(100% - 15px) no-repeat;-webkit-mask:var(--m);mask:var(--m)}
 h1{position:relative;z-index:1;margin:0;font:700 clamp(1.5rem,min(8.4vw,8.6vmin),6rem)/1 Goldman,sans-serif;white-space:nowrap;text-transform:uppercase;rotate:-3deg;color:#eea3b6;text-shadow:-.055em -.045em .05em var(--azul),.05em .055em .05em var(--laranja),0 0 .6em #131218}
-.ass{position:relative;z-index:1;margin:.1em 0 .9em;font:400 clamp(1.15rem,min(5vw,4.6vmin),2.8rem)/1.1 Yellowtail,cursive;white-space:nowrap;rotate:-3deg;color:var(--sol);text-shadow:0 .06em .12em #131218,0 0 .5em #131218}
+.ass{position:relative;z-index:1;margin:.1em 0 .5em;font:400 clamp(1.15rem,min(5vw,4.6vmin),2.8rem)/1.1 Yellowtail,cursive;white-space:nowrap;rotate:-3deg;color:var(--sol);text-shadow:0 .06em .12em #131218,0 0 .5em #131218}
 header svg{position:absolute;height:auto}
 .cer{left:max(8px,calc(50% - 38rem));bottom:20px;width:calc(var(--h)*.62)}
 .bei{right:max(8px,calc(50% - 38rem));top:9%;width:calc(var(--h)*.68);rotate:13deg}

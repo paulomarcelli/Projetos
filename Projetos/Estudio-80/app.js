@@ -284,7 +284,7 @@ function recortar(tempo){
 }
 // ---------- Noite azul ----------
 // Tem desenho e recorte próprios: a imagem passa por 576 linhas (a definição do vídeo e das câmeras da época), a luz é lida
-// em volta de cada ponto e o recorte segue a cor da foto. Os outros três efeitos não usam nada daqui.
+// em volta de cada ponto e o recorte segue a cor da foto. Os outros quatro efeitos não usam nada daqui.
 const noite=(()=>{
 // 1) reduz (F1, em cima)  2) suaviza: a foto nítida some um pouco dentro da desfocada, como no filme
 const F2=CAB+`vec3 p(float x,float y){return texture(T,uv+vec2(x,y)*d).rgb;}

@@ -7,34 +7,87 @@ in vec2 p;out vec2 uv;void main(){uv=p*.5+.5;gl_Position=vec4(p,0.,1.);}`
 const FB=`#version 300 es
 precision highp float;in vec2 uv;out vec4 o;uniform sampler2D T;uniform vec2 d;uniform float corte;
 void main(){vec3 s=vec3(0.);float w=0.;for(int i=-8;i<=8;i+=2){float g=exp(-float(i*i)/28.);vec3 c=texture(T,uv+d*float(i)).rgb;if(corte>=0.)c=max(c-corte,0.)/(1.-corte);s+=c*g;w+=g;}o=vec4(s/w,1.);}`
-// Fita VHS, TV de tubo e Polaroid. A Noite azul tem o próprio desenho, no bloco "noite".
+// ---------- A época, antes da cor ----------
+// Mudar só a cor deixa a foto moderna por baixo. Aqui a imagem é primeiro reduzida a 576 linhas e "regravada" no aparelho de cada estilo.
+const CAB=`#version 300 es
+precision highp float;in vec2 uv;out vec4 o;uniform sampler2D T;uniform vec2 d;uniform int n;const vec3 Y=vec3(.299,.587,.114);
+`
+const F1=CAB+`void main(){vec3 s=vec3(0.);float k=1./float(n);for(int i=0;i<n;i++)for(int j=0;j<n;j++)s+=texture(T,uv+((vec2(i,j)+.5)*k-.5)*d).rgb;o=vec4(s*k*k,1.);}`
+// Amplia uma imagem pequena sem mostrar quadradinhos (B-spline cúbica em 4 leituras).
+const AMP=`vec4 amplia(sampler2D X,vec2 u,vec2 z,float l){vec2 p=u*z-.5,f=fract(p),a=f*f,b=a*f,w0=(1.-3.*f+3.*a-b)/6.,w1=(4.-6.*a+3.*b)/6.,w3=b/6.,w2=1.-w0-w1-w3,g0=w0+w1,g1=w2+w3;p=floor(p)+.5;
+ vec2 h0=(p+w1/g0-1.)/z,h1=(p+w3/g1+1.)/z;return g0.y*(g0.x*textureLod(X,h0,l)+g1.x*textureLod(X,vec2(h1.x,h0.y),l))+g1.y*(g0.x*textureLod(X,vec2(h0.x,h1.y),l)+g1.x*textureLod(X,h1,l));}
+`
+const RUIDO=`
+float h(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y)-.5;}
+`
+// Medidas em pixels de 576 linhas: borrão da luz (x, y), borrão e atraso da cor, força e limites do contorno.
+const SINAL=`#version 300 es
+precision highp float;in vec2 uv;out vec4 o;uniform sampler2D T;const vec3 Y=vec3(.299,.587,.114);
+uniform vec2 R;uniform int E;uniform float t,sem;
+${RUIDO}
+float lu(vec2 u){return dot(texture(T,u).rgb,Y);}
+void main(){
+ float s=min(R.x,R.y)/576.,f=floor(t*30.);vec2 px=s/R,g=uv*R/s,u=uv;float lin=floor(g.y);
+ vec2 bl=E==0?vec2(1.05,.45):E==1?vec2(1.1,.7):E==4?vec2(1.05,.6):vec2(1.15,.8);
+ vec3 cr=E==0?vec3(2.2,3.,1.4):E==1?vec3(2.6,0.,1.):vec3(2.9,3.,1.),co=E==0?vec3(1.15,.12,.19):E==1?vec3(.40,.05,.16):vec3(.85,.11,.09);
+ if(E==2){ // Polaroid: sem sinal de vídeo, só a lente e o corante que se espalha
+  vec3 c=vec3(0.);float w=0.;for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){float v=exp(-float(i*i+j*j)*.72);c+=v*texture(T,u+vec2(i,j)*1.25*px).rgb;w+=v;}
+  c/=w;vec3 l=(texture(T,u+vec2(3.2,1.1)*px).rgb+texture(T,u+vec2(-3.2,-1.1)*px).rgb+texture(T,u+vec2(1.1,-3.2)*px).rgb+texture(T,u+vec2(-1.1,3.2)*px).rgb)*.25;
+  o=vec4(clamp(dot(c,Y)+mix(c-dot(c,Y),l-dot(l,Y),.6),0.,1.),1.);return;}
+ if(E==0){
+  u+=vec2(n(vec2(t*2.1,3.)),n(vec2(t*1.7,9.)))*1.6*px; // o filme balança na janela
+  u.x+=((h(vec2(floor(lin*.5),f))-.5)*.5+n(vec2(g.y*.03,t*3.))*1.1)*px.x;
+  float a=floor(t*1.7)+sem*91.,y0=fract(h(vec2(a,17.))+t*.11),on=step(.55,h(vec2(a,29.)));
+  u.x+=on*3.6*px.x*exp(-pow((uv.y-y0)/.035,2.))*(.6+.8*n(vec2(g.y*.22,f)));
+  u.x+=exp(-(1.-uv.y)/.016)*(5.+4.*n(vec2(t*2.,sem*9.)))*px.x; // a imagem entorta no alto da tela
+  float cab=1.-smoothstep(.010,.020,uv.y);u.x+=cab*(9.+7.*n(vec2(lin*.9,f)))*px.x;}
+ if(E==4)u.x+=(h(vec2(floor(lin*.5),f))-.5)*.22*px.x;
+ float y=0.,w=0.,la=0.,wa=0.;vec3 q=vec3(0.);float wq=0.;
+ for(int i=-3;i<=3;i++){float a=float(i),v=exp(-a*a/(2.*bl.x*bl.x)),lado=(i&1)==0?1.:-1.; // linhas de cima e de baixo alternadas: metade das leituras
+  y+=v*lu(u+vec2(a,lado*bl.y)*px);w+=v;}
+ for(int i=-4;i<=4;i++){float a=float(i)*1.25,z=exp(-a*a/9.);vec3 v=texture(T,u+vec2(a*1.8,0.)*px).rgb;la+=z*dot(v,Y);wa+=z;
+  q+=z*texture(T,u+vec2(a*cr.x-cr.y,(i&1)==0?cr.z:-cr.z)*px).rgb;wq+=z;}
+ y/=w;la/=wa;q/=wq;
+ y+=clamp((y-la)*co.x,-co.y,co.z);                       // contorno aceso e escuro que o vídeo punha nas bordas
+ if(E==0)y+=(lu(u-vec2(8.,0.)*px)-lu(u-vec2(13.,0.)*px))*.09; // eco da borda, um pouco à direita
+ vec3 c=y+q-dot(q,Y);
+ if(E==1||E==4){vec3 r=vec3(0.);for(int i=1;i<6;i++){float a=float(i);r+=max(texture(T,u-vec2(a*(E==1?6.5:4.5),0.)*px).rgb-.74,0.)*exp(-a*.55);}c+=r*(E==1?.40:.19)*(1.-y);} // luz forte deixa rastro para o lado
+ if(E<2){ // vermelho e azul fora do lugar: na fita, sempre 1,1 px e 0,7 px; no tubo, só perto dos cantos
+  vec2 z=(uv*2.-1.)*dot(uv*2.-1.,uv*2.-1.),r=E==0?vec2(1.1,0.):-z*.85,b=E==0?vec2(-.7,0.):z*.85;float m=lu(u);c.r+=lu(u+r*px)-m;c.b+=lu(u+b*px)-m;}
+ o=vec4(clamp(c,0.,1.),1.);
+}`
+// Cor e desgaste da Fita VHS, da TV de tubo, da Polaroid e do Videoclipe. A Noite azul tem o próprio desenho, no bloco "noite".
 const FS=`#version 300 es
 precision highp float;in vec2 uv;out vec4 o;
-uniform sampler2D T,B,D,G;uniform vec2 R;uniform int E;uniform float t,forca,sem,gente,expo;uniform vec2 foco;
+uniform sampler2D T,B,D,G,S;uniform vec2 R,Q;uniform int E;uniform float t,forca,sem,gente,expo,ceu,linha;uniform vec2 foco;
 const vec3 Y=vec3(.299,.587,.114);
 #define C(r,g,b) (vec3(r,g,b)/255.)
-float h(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
-float lin2(float y){return floor(y*.5);}
-float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y)-.5;}
-vec3 rampa(float x,vec3 a,vec3 b,vec3 c,vec3 d,vec3 e,vec3 q){return x<q.x?mix(a,b,x/q.x):x<q.y?mix(b,c,(x-q.x)/(q.y-q.x)):x<q.z?mix(c,d,(x-q.y)/(q.z-q.y)):mix(d,e,clamp((x-q.z)/(1.-q.z),0.,1.));}
-vec3 cor(vec3 c){
+${AMP}${RUIDO}vec3 rampa(float x,vec3 a,vec3 b,vec3 c,vec3 d,vec3 e,vec3 q){return x<q.x?mix(a,b,x/q.x):x<q.y?mix(b,c,(x-q.x)/(q.y-q.x)):x<q.z?mix(c,d,(x-q.y)/(q.z-q.y)):mix(d,e,clamp((x-q.z)/(1.-q.z),0.,1.));}
+vec3 cor(vec3 c,vec3 l){
  float y=dot(c,Y);vec3 k=c-y;float m=(c.r-c.b)/(max(c.r,max(c.g,c.b))+.04);
  if(E==0)return rampa(pow(y,.92),C(48,37,41),C(94,75,70),C(142,124,126),C(186,173,173),C(226,221,214),vec3(.2,.46,.72))+k*vec3(.80,.74,.78);
- if(E==1){float z=clamp(pow(y,1.18)*1.12,0.,1.);
-  return rampa(z,C(15,13,10),C(40,35,41),C(104,98,110),C(166,162,175),C(202,202,217),vec3(.09,.34,.7))+k*1.4*clamp(z/(y+.03),.3,1.);}
+ if(E==1){float z=clamp(pow(y,1.42)*1.18,0.,1.);k=mix(k,vec3(k.r*.86,k.g-.02*max(k.r,0.),k.b+.12*max(k.r,0.)),smoothstep(.25,.6,y)); // pele puxa para o rosa do fósforo, não para o laranja
+  k*=(1.-.44*smoothstep(.38,.90,z))*mix(1.,(.13+(k.r-.13)*.62)/max(k.r,.13),step(.13,k.r)*smoothstep(.25,.55,y));
+  return rampa(z,C(15,13,10),C(40,35,41),C(104,98,110),C(166,162,175),C(202,202,217),vec3(.09,.34,.7))+k*1.22*clamp(z/(y+.03),.25,1.);}
  if(E==4){ // câmera de vídeo de estúdio: cinza vira oliva na sombra e lilás na luz; a pele fica dourada
-  float z=clamp((y-.045)/.93,0.,1.);z=mix(z,z*z*(3.-2.*z),.45);k*=smoothstep(.03,.24,y)*vec3(1.18,.80,1.);k.b*=k.b<0.?1.65:1.1;
-  vec3 a=rampa(z,C(17,20,18),C(80,94,40),C(140,145,136),C(166,169,177),C(210,213,247),vec3(.33,.56,.67)),b=rampa(z,C(20,18,15),C(112,84,48),C(158,138,122),C(178,166,164),C(214,210,232),vec3(.33,.56,.67));
-  return max(mix(a,b,smoothstep(.015,.10,(c.r-c.g)/(max(c.r,c.g)+.04)))+k,vec3(.02));}
- float z=pow(y,.68),s=smoothstep(.14,.36,m)*smoothstep(.12,.3,y);
+  float ly=dot(l,Y),dg=(c.r-c.g)/(max(c.r,c.g)+.04),rl=(l.r-l.g)/(max(l.r,l.g)+.04);dg-=rl;dg=rl+sign(dg)*max(abs(dg)-.06,0.);
+  {vec3 kl=(l-ly)*clamp((y+.02)/(ly+.02),.5,1.8),dk=k-kl;k=kl+dk*smoothstep(.03,.10,length(dk));}
+  float z=clamp((y-.045)/.93,0.,1.);z=mix(z,z*z*(3.-2.*z),.45);k*=smoothstep(.03,.24,y)*vec3(1.10,.78,.98)*(1.-.25*smoothstep(.6,.95,y));k.b*=k.b<0.?1.5:1.1;
+  float mx=max(c.r,max(c.g,c.b))+.04,az=smoothstep(.0,.26,(c.b-c.r)/mx),fr=1.-smoothstep(.02,.20,(c.r-c.b)/mx);k*=mix(1.,.70,az);vec3 a=rampa(z,mix(C(17,20,18),C(16,20,25),az),mix(mix(C(80,94,40),C(86,92,66),ceu),C(76,88,98),az),mix(C(140,145,136),C(138,144,156),az),C(166,169,177),C(210,213,247),vec3(.33,.56,.67)),b=rampa(z,C(20,18,15),mix(C(112,84,48),C(98,88,90),fr),mix(C(158,138,122),C(152,143,147),fr),C(178,166,164),C(214,210,232),vec3(.33,.56,.67));
+  // nos comerciais da época a pele nunca perde o azul: ele fica entre 18% e 80% do vermelho
+  float rg=dg,pl=smoothstep(.06,.16,rg)*(1.-smoothstep(.44,.62,rg))*(1.-fr);vec3 v=mix(a,b,smoothstep(.015,.10,rg))+k;
+  v.b=mix(v.b,max(v.b,.42*v.r-(.42*v.r-v.b)*.42),pl);v.g=mix(v.g,max(v.g,.66*v.r-(.66*v.r-v.g)*.60),pl);
+  return max(v,vec3(.02));}
+ float z=pow(y,.80),s=smoothstep(.14,.36,m)*smoothstep(.12,.3,y);
   vec3 a=rampa(z,C(6,20,12),C(16,43,45),C(84,96,126),C(168,158,172),C(233,212,203),vec3(.2,.4,.6))+k*.6;
   a=mix(a,rampa(z,C(6,20,12),C(16,43,45),C(84,96,126),C(224,206,206),C(233,212,203),vec3(.2,.4,.8))+k*.6,step(.6,z)*.5);
   return mix(a,rampa(z,C(34,24,22),C(112,78,72),C(204,164,148),C(232,204,188),C(234,212,196),vec3(.3,.6,.85))+k*.38,s*.85);
 }
-vec2 base(){return uv;}
 // Recorte da pessoa: a máscara é pequena, então cada ponto da foto grande usa a relação local entre luz e recorte (filtro guiado).
 float pessoa(vec2 u){vec4 g=texture(G,u);float m=g.r*dot(texture(T,u).rgb,Y)+g.g;return smoothstep(.34,.95,clamp(m,g.b-.35,g.b+.35));}
 float sombraDe(vec2 u,float asp){float s=0.;for(int i=0;i<10;i++){float a=float(i)*2.4,r=.004+.0032*float(i);s+=texture(G,u+vec2(cos(a)/max(asp,1.),sin(a)*min(asp,1.))*r).b;}return s/10.;}
+vec2 base(){return uv;}
 void main(){
  vec2 uv=base();vec3 or=texture(T,uv).rgb;float vidro=1.;
  if(E==1){ // vidro curvo da TV: as bordas dobram e os cantos somem
@@ -42,49 +95,38 @@ void main(){
   vec2 b=(abs(q)-1.)*R/min(R.x,R.y)+.09;vidro=1.-smoothstep(-.012,.004,length(max(b,0.))-.09);}
  vec2 px=1./R;float s=min(R.x,R.y)/576.,f=floor(t*30.);vec2 g=uv*R/s;vec3 c=or;float asp=R.x/R.y;vec2 df=(uv-foco)*(asp>1.?vec2(asp,1.):vec2(1.,1./asp));float perto=length(df),M=0.,sb=0.;
  if(E==2&&gente>0.){M=pessoa(uv);sb=sombraDe(uv+vec2(-.022/max(asp,1.),.030*min(asp,1.)),asp)*(1.-M);}
- {
-  vec2 u=uv;float lin=floor(g.y);
-  if(E==0)u.x+=((h(vec2(lin*.5,f))-.5)*.12+n(vec2(g.y*.03,t*3.))*.8)*s*px.x;
-  if(E==0){ // fita gasta: ondas irregulares e a faixa torta na borda de baixo
-   float a=floor(t*1.7)+sem*91.,y0=fract(h(vec2(a,17.))+t*.11),on=step(.55,h(vec2(a,29.)));
-   u.x+=on*3.2*s*px.x*exp(-pow((uv.y-y0)/.035,2.))*(.6+.8*n(vec2(g.y*.22,f)));
-   float cab=1.-smoothstep(.010,.020,uv.y);u.x+=cab*(9.+7.*n(vec2(lin*.9,f)))*s*px.x;}
-  if(E<2||E==4){ // vídeo analógico: luz nítida com halo, cor borrada para o lado
-   vec3 m=vec3(0.),q=vec3(0.);float cr=E==0?2.2:E==1?1.2:2.9;
-   for(int i=-4;i<=4;i++){float a=float(i);if((i&1)==0)m+=texture(T,u+vec2(a*.9*s*px.x,0.)).rgb;q+=texture(T,u+vec2((a*2.1-cr)*s*px.x,0.)).rgb;}
-   m/=5.;q/=9.;
-   vec3 c0=(texture(T,u).rgb*2.+texture(T,u+vec2(s*.8*px.x,0.)).rgb+texture(T,u-vec2(s*.8*px.x,0.)).rgb+texture(T,u+vec2(0.,s*.7*px.y)).rgb+texture(T,u-vec2(0.,s*.7*px.y)).rgb)/6.;
-   float y=dot(c0,Y);{float h=y-dot(m,Y);y+=E==4?clamp(h*1.15,-.11,.13):h*(E==0?.32:.35);}
-   c=mix(or,y+(q-dot(q,Y)),1.);
-   if(E==1){float d=1.5*s*px.x;c.r+=dot(texture(T,u-vec2(d,0.)).rgb,Y)-dot(c0,Y);c.b+=dot(texture(T,u+vec2(d,0.)).rgb,Y)-dot(c0,Y);}
-  }else{vec3 a=vec3(0.);for(int i=0;i<8;i++){float z=float(i)*.785;a+=texture(T,uv+vec2(cos(z),sin(z))*px*s*1.1).rgb;}c=mix(or,a/8.,.65*(1.-.5*M*gente));}
- }
+ c=max(amplia(S,uv,Q,0.).rgb,0.);
  c=pow(max(c,0.),vec3(expo));
- if(E==2)c*=mix(1.,mix(.86,1.05,M)*(1.-.30*sb),gente);
- if(E==4){vec2 q=uv-vec2(sem<.5?0.:1.,1.);c*=(1.-.50*(1.-smoothstep(.0,.80,length(q*vec2(1.,1.2)))))*(1.+.10*(1.-uv.y));} // a luz do estúdio cai em um canto do alto
- c=clamp(c,0.,1.);c=cor(c);
+ if(E==2){float y=dot(c,Y),v=mix(1.-smoothstep(.12,.62,perto),max(M,1.-smoothstep(.24,.70,perto)),gente);c*=mix(mix(.90,.62+.36*smoothstep(.30,.85,y),gente),mix(1.03,1.07,gente),v)*(1.-.30*smoothstep(.22,.60,y)*sb*gente);} // o flash alcança quem está perto; o meio-tom do fundo afunda e o céu claro fica
+ if(E==4){vec2 q=uv-vec2(sem<.5?0.:1.,1.);c*=(1.-mix(.50,.07,ceu)*(1.-smoothstep(.0,.80,length(q*vec2(1.,1.2)))))*(1.+.10*(1.-uv.y));} // a luz do estúdio cai em um canto do alto
+ c=clamp(c,0.,1.);vec3 lc=c;if(E==4){lc=vec3(0.);for(int i=0;i<8;i++){float a=float(i)*.7854;lc+=texture(S,uv+vec2(cos(a),sin(a))*((i&1)==0?5.:9.)*s*px).rgb;}lc=pow(max(lc*.125,0.),vec3(expo));}
+ c=cor(c,lc);
  if(E==0){float y=dot(c,Y);c=mix(c,y+(c-y)*.80,1.)+vec3(.012,-.004,.006);}
  {
   vec3 b=texture(B,uv).rgb*min(1.,1.5/expo-.5);
-  vec3 tb=E==0?vec3(.20,.15,.15):E==1?vec3(.62,.36,.58):E==4?vec3(.12,.11,.15):vec3(.30,.26,.26);
+  vec3 tb=E==0?vec3(.34,.20,.13):E==1?vec3(.58,.38,.66):E==4?vec3(.24,.21,.28):vec3(.36,.24,.19);if(E==0||E==2)b*=1.-.55*smoothstep(.55,.95,dot(c,Y)); // no filme, a luz forte vaza alaranjada em volta
   c=1.-(1.-clamp(c,0.,1.))*(1.-clamp(b*tb,0.,.9));
   vec2 ps=vec2(f*17.3,f*9.7);float gr=n(g*1.05+ps)+.6*n(g*.45-ps);vec3 gc=vec3(n(g*.3+ps),n(g*.3+ps+40.),n(g*.3+ps+80.));
-  if(E==0){c+=gr*.016+gc*.012;
+  if(E==0){float ru=n(vec2(g.x*.50,g.y)+ps)+.7*n(vec2(g.x*.22,g.y*.55)-ps);c+=ru*(.030-.014*dot(c,Y));
+   c+=vec3(n(g*vec2(.10,.34)+ps),0.,n(g*vec2(.10,.34)-ps))*vec3(.040,0.,.046)*(1.-.5*dot(c,Y)); // chuvisco de cor, comprido como na fita
+   c*=1.+.022*n(vec2(t*5.,1.));{float bx=min(uv.x,1.-uv.x)*R.x/s;c*=smoothstep(.5,4.5,bx+1.5*n(vec2(g.y*.3,f)));} // luz que oscila e lateral comida
    c+=(n(vec2(g.x*.018+f*3.1,g.y*.42+f*7.7))*vec3(.030,-.012,.026)+n(uv*1.7+sem*23.)*vec3(.030,.0,-.026)); // cor instável da fita
    float cb=1.-smoothstep(.010,.020,uv.y);c=mix(c,c*.72+.30*step(.62,h(vec2(floor(g.x/3.),floor(g.y)+f))),cb*.42);
    {float a=f*.37+sem*53.;if(h(vec2(a,3.))>.45){vec2 q=vec2(h(vec2(a,7.)),h(vec2(a,11.)));q.y=q.y<.5?q.y*.3:.7+q.y*.28;float dx=(uv.x-q.x)*R.x/s;c+=.5*step(abs(g.y-q.y*R.y/s),1.)*smoothstep(0.,3.,dx)*(1.-smoothstep(6.,26.,dx));}}}
-  if(E==4)c+=gr*.012+gc*.010;
-  if(E==1){c*=1.-.2*cos(g.y*6.2832/2.133);c*=1.-.018*cos(g.x*6.2832/4.);c+=gr*.03+gc*.02;
+  if(E==4)c+=gr*.013*(1.15-dot(c,Y))+vec3(n(g*vec2(.14,.5)+ps),0.,n(g*vec2(.14,.5)-ps))*.022;
+  if(E==1){{float l=dot(c,Y);c*=1.-(.215*smoothstep(.03,.24,l)-.05*smoothstep(.5,.95,l))*cos(g.y*linha*6.2832/2.133);c*=1.+.045*sin(uv.y*7.+t*2.4);}c*=1.-.012*cos(g.x*linha*6.2832/4.114);c+=(gr*.050+gc*.014)*smoothstep(.02,.40,dot(c,Y));
    float y0=h(vec2(floor(f/5.),21.));if(h(vec2(floor(f/5.),5.))>.86)c+=.45*step(abs(uv.y-y0)*R.y/s,1.)*step(.25,h(vec2(floor(g.x/9.),f)));
    vec2 q=uv-.5;c*=1.-smoothstep(.3,.85,length(q))*.40;
    c+=vec3(.030,.034,.045)*smoothstep(.55,.0,length((uv-vec2(.24,.90))*vec2(1.,1.9)));c*=vidro;}
   if(E==2){c=1.-(1.-c)*(1.-clamp((uv.y-.55)/.45,0.,1.)*vec3(.03,.06,.08));c+=clamp((.4-uv.y)/.4,0.,1.)*vec3(.016,.006,-.004);
-   vec2 q=(uv-.5)*vec2(1.1,1.);c*=1.-smoothstep(.45,.85,length(q))*.16;c+=gr*.016;
+   vec2 q=(uv-.5)*vec2(1.1,1.);c*=1.-smoothstep(.45,.85,length(q))*.16;c+=(gr*.6+n(g*.62+ps)*.9)*(.012+.030*4.*dot(c,Y)*(1.-dot(c,Y)));
    // química do filme: manchas largas, borda mais lavada de um lado e pontos de poeira, diferentes em cada arquivo
    vec2 z=uv*vec2(asp,1.)*1.5+sem*37.;float m1=n(z)+.5*n(z*2.3+5.),m2=n(z*.8+11.),livre=mix(.35+.65*smoothstep(.12,.42,perto),1.-.75*M,gente),y=dot(c,Y);
    c*=1.+m1*.19*livre;c+=m2*vec3(.075,.010,-.070)*livre*(.4+.6*y);
    float ld=sem<.5?uv.x:1.-uv.x,al=sem*2.-floor(sem*2.)<.5?uv.y:1.-uv.y,bo=exp(-ld*7.)*(.55+.9*n(vec2(uv.y*3.,sem*19.)))+.7*exp(-al*10.)*(.6+.8*n(vec2(uv.x*3.,sem*29.)));
    c=1.-(1.-clamp(c,0.,1.))*(1.-clamp(bo,0.,1.)*vec3(.27,.17,.09));
+   c+=n(vec2(uv.y*9.+sem*13.,uv.x*.6+sem*5.))*vec3(-.030,.018,.026)*smoothstep(.35,.95,uv.y)*livre;{float ro=uv.x*9.+sem*77.;c*=1.+.022*n(vec2(ro,uv.y*.8))+.030*n(vec2(ro*3.7,uv.y*1.1))*smoothstep(.12,.42,n(vec2(ro*.6+4.,uv.y*.7)));} // rastro do rolo que espalha a química: leve e só em alguns trechos
+   {vec2 dp=floor(g/83.);float dq=h(dp+sem*37.);if(dq>.90){vec2 dz=(dp+vec2(h(dp+sem+5.),h(dp+sem+6.)))*83.,dv=g-dz;float an=dq*61.;dv=vec2(cos(an)*dv.x+sin(an)*dv.y,cos(an)*dv.y-sin(an)*dv.x);c*=1.-.34*smoothstep(1.3,.4,length(dv*vec2(.24+.7*h(dp+9.),1.)))*smoothstep(.10,.2,perto);}}
    vec2 cp=floor(g/58.);float q1=h(cp+sem*71.);if(q1>.955){vec2 z1=(cp+vec2(h(cp+sem+1.),h(cp+sem+2.)))*58.;c+=.28*smoothstep(1.2,.3,length((g-z1)*vec2(1.,.55+q1*.4)))*smoothstep(.10,.2,perto);}}
  }
  vec4 dt=texture(D,uv);if(E==2)c=clamp(c,0.,1.)*(1.-dt.a)+dt.rgb;
@@ -93,16 +135,20 @@ void main(){
 const gl=cv.getContext('webgl2',{preserveDrawingBuffer:true,antialias:false})
 // Estilos gravados em fita: data, hora e texto entram na imagem antes do efeito, e o relógio anda.
 const emFita=()=>est<2||est===4
-let P,PB,tex,texD,texG,carimbo='',alvo=[],est=0,fonte=null,tipo='foto',nome='exemplo',w=0,hh=0,forma=0,lugar=null,centro=.5,original=false,gravando=false,audio=null,pronto=null,arquivo=null
+let P,PB,PR,PS,reduzida,epoca,epocaT='',lw=0,lh=0,tex,texD,texG,carimbo='',alvo=[],est=0,fonte=null,tipo='foto',nome='exemplo',w=0,hh=0,forma=0,lugar=null,centro=.5,original=false,gravando=false,previa=true,audio=null,pronto=null,arquivo=null
 const aviso=t=>$('aviso').textContent=t
 if(!gl)aviso('Este navegador não abriu o editor de imagem (WebGL 2). Tente no Chrome atualizado.')
 function programa(fs){const p=gl.createProgram();for(const [k,s] of [[gl.VERTEX_SHADER,VS],[gl.FRAGMENT_SHADER,fs]]){const x=gl.createShader(k);gl.shaderSource(x,s);gl.compileShader(x);if(!gl.getShaderParameter(x,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(x));gl.attachShader(p,x)}
  gl.bindAttribLocation(p,0,'p');gl.linkProgram(p);const u={};for(let i=0;i<gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);i++){const n=gl.getActiveUniform(p,i).name;u[n]=gl.getUniformLocation(p,n)}return {p,u}}
 function textura(){const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);for(const [k,v] of [[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE],[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR]])gl.texParameteri(gl.TEXTURE_2D,k,v);return t}
-if(gl){P=programa(FS);PB=programa(FB);tex=textura();texD=textura();texG=textura();gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true)}
+if(gl){P=programa(FS);PR=programa(F1);PS=programa(SINAL);PB=programa(FB);tex=textura();texD=textura();texG=textura();gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true)}
+// Telas pequenas onde a imagem ganha a definição da época; só mudam quando o tamanho muda.
+function telasDaEpoca(){const k=w+'x'+hh;if(k===epocaT)return;epocaT=k;for(const a of [reduzida,epoca])if(a){gl.deleteTexture(a.t);gl.deleteFramebuffer(a.f)}
+ const z=Math.min(1,576/Math.min(w,hh),2048/Math.max(w,hh));lw=Math.max(1,Math.round(w*z));lh=Math.max(1,Math.round(hh*z))
+ ;[reduzida,epoca]=[0,1].map(()=>{const t=textura(),f=gl.createFramebuffer();gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB10_A2,lw,lh,0,gl.RGBA,gl.UNSIGNED_INT_2_10_10_10_REV,null);gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0);return {t,f}});gl.activeTexture(gl.TEXTURE0)}
 const corte=document.createElement('canvas'),cc=corte.getContext('2d')
 // Ajusta o tamanho de trabalho. Em 4:3 corta o centro; em 9:16 segue quem aparece. Arrastar a imagem para os lados muda o corte (lugar, de 0 a 1). A prévia usa uma versão menor; "cheio" é o tamanho de salvar.
-function medir(cheio=false){
+function medir(cheio=false){previa=!cheio
  const W=fonte.videoWidth||fonte.width,H=fonte.videoHeight||fonte.height;let cw=W,ch=H
  if(forma){if(W/H>forma)cw=H*forma;else ch=W/forma}
  const X=Math.min(W-cw,Math.max(0,(lugar??(forma<1?centro:.5))*W-cw/2))
@@ -164,13 +210,15 @@ async function quando(f,video){
 }
 function acertarData(d){$('dia').value=isoDia(d);$('relogio').value=dois(d.getHours())+':'+dois(d.getMinutes());segundos=d.getSeconds()}
 // Onde o flash aponta: média dos tons de pele mais centrais (não reconhece ninguém); sem pele, fica perto do centro.
-let semente=.31,foco=[.5,.45],expo=1
+let semente=.31,foco=[.5,.45],expo=1,ceu=0
 const ehPele=(r,g,b)=>{const k=r-b,q=r-g;return r>60&&q>.08*r&&q<.45*r&&g>b&&k>.14*r&&k<.68*r}
 function focar(px){
  // Foto estourada escurece e foto muito escura abre um pouco, antes do efeito; no meio, nada muda.
  const md=px.reduce((s,[r,g,b])=>s+.299*r+.587*g+.114*b,0)/px.length/255;expo=md>.5?1+Math.min(.9,(md-.5)*3.2):md<.16?1-Math.min(.28,(.16-md)*2.6):1
  let X=0,Y=0,S=0;px.forEach(([r,g,b],i)=>{i%=2304;const x=(i%48+.5)/48,y=(Math.floor(i/48)+.5)/48,p=ehPele(r,g,b)?1:0,v=p*Math.exp(-((x-.5)**2+(y-.42)**2)/.17);X+=v*x;Y+=v*y;S+=v})
  const c=Math.min(1,S/(px.length*.03)),lim=(v,a,b)=>Math.min(b,Math.max(a,v));foco=S?[lim(.5+(X/S-.5)*1.15*c,.16,.84),lim(.45+(Y/S-.45)*c,.28,.62)]:[.5,.45]
+ // céu no alto da imagem: azul, claro ou de pôr do sol, e liso
+ let z=0,q=0;px.forEach(([r,g,b],i)=>{const k=i%2304;if(k>671||k%48>46)return;q++;const y=.299*r+.587*g+.114*b,d=([r,g,b])=>Math.abs(.299*r+.587*g+.114*b-y);if(d(px[i+1])+d(px[i+48])<30&&((b>r*1.05+3&&b>40)||y>170||(r>150&&r-b>55&&y>95)))z++});z=Math.min(1,Math.max(0,(z/q-.2)/.35));ceu=z*z*(3-2*z)
  let h=7;for(let i=0;i<px.length;i+=37)h=(h*31+px[i][0]+px[i][1]*3+px[i][2]*7)%99991;return h/99991}
 function focoTela(){const W=fonte.videoWidth||fonte.displayWidth||fonte.width,H=fonte.videoHeight||fonte.displayHeight||fonte.height,[x,y,a,b]=corte.r;return [(foco[0]*W-x)/a,1-(foco[1]*H-y)/b]}
 // Recorte de pessoa, no próprio aparelho: separa quem aparece do fundo para o flash e a sombra. Não reconhece ninguém.
@@ -238,23 +286,15 @@ function recortar(tempo){
 // Tem desenho e recorte próprios: a imagem passa por 576 linhas (a definição do vídeo e das câmeras da época), a luz é lida
 // em volta de cada ponto e o recorte segue a cor da foto. Os outros três efeitos não usam nada daqui.
 const noite=(()=>{
-const CAB=`#version 300 es
-precision highp float;in vec2 uv;out vec4 o;uniform sampler2D T;uniform vec2 d;uniform int n;const vec3 Y=vec3(.299,.587,.114);
-`
-// 1) reduz sem serrilhar  2) suaviza: a foto nítida some um pouco dentro da desfocada, como no filme
-const F1=CAB+`void main(){vec3 s=vec3(0.);float k=1./float(n);for(int i=0;i<n;i++)for(int j=0;j<n;j++)s+=texture(T,uv+((vec2(i,j)+.5)*k-.5)*d).rgb;o=vec4(s*k*k,1.);}`
+// 1) reduz (F1, em cima)  2) suaviza: a foto nítida some um pouco dentro da desfocada, como no filme
 const F2=CAB+`vec3 p(float x,float y){return texture(T,uv+vec2(x,y)*d).rgb;}
-void main(){vec3 v=p(0.,0.),c=v+(p(1.7,0.)+p(-1.7,0.)+p(0.,1.7)+p(0.,-1.7))*.62+(p(1.7,1.7)+p(-1.7,1.7)+p(1.7,-1.7)+p(-1.7,-1.7))*.384;o=vec4(mix(v,c/5.016,.58),1.);}`
-// Amplia uma imagem pequena sem mostrar quadradinhos (B-spline cúbica em 4 leituras).
-const AMP=`vec4 amplia(sampler2D X,vec2 u,vec2 z,float l){vec2 p=u*z-.5,f=fract(p),a=f*f,b=a*f,w0=(1.-3.*f+3.*a-b)/6.,w1=(4.-6.*a+3.*b)/6.,w3=b/6.,w2=1.-w0-w1-w3,g0=w0+w1,g1=w2+w3;p=floor(p)+.5;
- vec2 h0=(p+w1/g0-1.)/z,h1=(p+w3/g1+1.)/z;return g0.y*(g0.x*textureLod(X,h0,l)+g1.x*textureLod(X,vec2(h1.x,h0.y),l))+g1.y*(g0.x*textureLod(X,vec2(h0.x,h1.y),l)+g1.x*textureLod(X,h1,l));}
-`
+void main(){vec3 v=p(0.,0.),c=v+(p(1.7,0.)+p(-1.7,0.)+p(0.,1.7)+p(0.,-1.7))*.62+(p(1.7,1.7)+p(-1.7,1.7)+p(1.7,-1.7)+p(-1.7,-1.7))*.384;o=vec4(mix(v,c/5.016,.90),1.);}`
 // 3) leitura de tons em 1/4 do tamanho: quanto é quente (pele, cabelo), se puxa para o creme, e a luz média de perto e de longe.
 const F3=CAB+AMP+`void main(){vec2 z=1./d;vec3 c=amplia(T,uv,z/4.,2.).rgb;float a=fract(dot(floor(gl_FragCoord.xy),vec2(.7548,.5698)))-.5;
  o=vec4((c.r-c.b)/(max(c.r,max(c.g,c.b))+.04)*.5+.5,(c.r-c.g)/max(c.r-c.b,.02),sqrt(dot(amplia(T,uv,z/8.,3.).rgb,Y)),sqrt(dot(amplia(T,uv,z/32.,5.).rgb,Y)))+a/255.;}`
 const FN=`#version 300 es
 precision highp float;in vec2 uv;out vec4 o;
-uniform sampler2D T,B,D,G,H,L,K,V,N,W;uniform vec2 R,Q;uniform float t,fino,forca,sem,gente,expo,fundo,flash,redonda;uniform vec2 foco;
+uniform sampler2D T,B,D,G,H,L,K,V,N,W,U;uniform vec2 R,Q;uniform float t,fino,forca,sem,gente,expo,fundo,flash,redonda;uniform vec2 foco;
 const vec3 Y=vec3(.299,.587,.114);
 #define C(r,g,b) (vec3(r,g,b)/255.)
 float h(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
@@ -264,19 +304,24 @@ float n(vec2 p){return n4(p).r;}
 vec3 rampa(float x,vec3 a,vec3 b,vec3 c,vec3 d,vec3 e,vec3 q){return x<q.x?mix(a,b,x/q.x):x<q.y?mix(b,c,(x-q.x)/(q.y-q.x)):x<q.z?mix(c,d,(x-q.y)/(q.z-q.y)):mix(d,e,clamp((x-q.z)/(1.-q.z),0.,1.));}
 ${AMP}// Recorte da pessoa: a máscara é pequena, então cada ponto da foto grande usa a relação local entre cor e recorte (filtro guiado).
 // Onde a cor não separa a pessoa do fundo (pele na frente de madeira), vale o contorno da IA.
-float pessoa(vec2 u,vec4 q,vec3 c){vec4 g=amplia(G,u,vec2(textureSize(G,0)),0.);return smoothstep(.16,.84,mix(q.r,clamp(dot(g.rgb,c)+g.a,q.r-.40,q.r+.40),q.b));}
+float pessoa(vec2 u,vec4 q,vec3 c){vec4 g=amplia(G,u,vec2(textureSize(G,0)),0.);return smoothstep(.05,.95,mix(q.r,clamp(dot(g.rgb,c)+g.a,q.r-.40,q.r+.40),q.b));}
 vec4 sorte(vec2 i){return texelFetch(N,ivec2(mod(i,256.)),0);}
 float floco(vec2 p,float cel,float chance,float r0,float r1){vec2 i=floor(p/cel);vec4 a=sorte(i);if(a.x>chance)return 0.;vec4 b=sorte(i.yx+97.);vec2 v=p-(i+.2+.6*a.yz)*cel;float g=a.w*6.28,r=mix(r0,r1,b.x*b.y);v=vec2(cos(g)*v.x+sin(g)*v.y,(cos(g)*v.y-sin(g)*v.x)*(1.+.9*b.z));return (.35+.65*b.w)*smoothstep(r,r*.3,length(v));}
 void main(){
- vec3 or=texture(T,uv).rgb;float s=min(R.x,R.y)/576.,f=floor(t*30.),asp=R.x/R.y,M=0.,sb=0.,larga=0.;vec2 g=uv*R/s,df=(uv-foco)*(asp>1.?vec2(asp,1.):vec2(1.,1./asp));vec4 pe=vec4(0.);
- if(gente>0.){vec4 q=texture(H,uv);M=pessoa(uv,q,or)*gente;larga=q.g;sb=texture(H,uv+vec2(-.022/max(asp,1.),.030*min(asp,1.))).a*(1.-M)*gente;pe=texture(V,uv);}
+ vec3 or=texture(T,uv).rgb;float s=min(R.x,R.y)/576.,f=floor(t*30.),asp=R.x/R.y,M=0.,sb=0.,larga=0.,be=0.,mi=0.;vec2 g=uv*R/s,df=(uv-foco)*(asp>1.?vec2(asp,1.):vec2(1.,1./asp));vec4 pe=vec4(0.);
+ if(gente>0.){vec4 q=texture(H,uv);M=pessoa(uv,q,or)*gente;larga=q.g;sb=texture(H,uv+vec2(-.022/max(asp,1.),.030*min(asp,1.))).a*(1.-M)*gente;pe=texture(V,uv);
+  // beirada: "a" diz quanto do ponto é cor do fundo ao lado (0 = pessoa, 1 = fundo). Onde há mistura, vale a cor da pessoa
+  vec4 fu=texture(U,uv);vec3 v=fu.rgb-pe.rgb,w=or-pe.rgb;float dd=dot(v,v),a=dot(w,v)/max(dd,.001);be=pe.a*gente*(1.-smoothstep(.62,.86,larga));
+  mi=pe.a*fu.a*gente*(1.-smoothstep(.80,.97,q.r))*smoothstep(.015,.06,dd)*(1.-smoothstep(.10,.22,length(w-a*v)));
+  M*=1.-mi*smoothstep(.45,.85,a);mi*=smoothstep(.08,.32,a);} // quase só fundo: vira noite, sem deixar aro em volta do cabelo
  vec3 c=amplia(L,uv,Q,0.).rgb;vec4 to=texture(W,uv);float l3=to.b*to.b,l5=to.a*to.a;
  c+=clamp(dot(c,Y)-l3,-.02,.13)*.58; // foco suave: o lado claro das bordas acende
- if(fino>0.)c+=(or-texture(K,uv).rgb)*.34; // volta um pouco do detalhe fino da foto
+ if(fino>0.)c+=(or-texture(K,uv).rgb)*.10; // volta um pouco do detalhe fino da foto
+ c=mix(c,clamp(c,min(or,pe.rgb)-.03,max(or,pe.rgb)+.03),be*M);c=mix(c,pe.rgb,mi*M); // na beirada, o desfoque não traz a cor do fundo para dentro da pessoa
  c=pow(max(c,0.),vec3(expo));
  // tom quente (pele, cabelo) lido em volta, para não manchar; na borda, só do lado da pessoa
  float m0=(c.r-c.b)/(max(c.r,max(c.g,c.b))+.04),m=mix(m0,to.r*2.-1.,.6);
- if(gente>0.){float mp=(pe.r-pe.b)/(max(pe.r,max(pe.g,pe.b))+.04),bo=pe.a*gente*M*smoothstep(.84,.58,larga);m=max(mix(m,m0,bo),mix(m,mix(m0,mp,.75),bo));}m-=.10*(1.-smoothstep(.15,.42,to.g));
+ if(gente>0.){float mp=(pe.r-pe.b)/(max(pe.r,max(pe.g,pe.b))+.04),bo=pe.a*gente*M*smoothstep(.84,.58,larga);m=mix(m,m0,be*M);m=max(mix(m,m0,bo),mix(m,mix(m0,mp,.75),bo));m=mix(m,mp,max(.22*pe.a*gente,mi)*M);}m-=.10*(1.-smoothstep(.15,.42,to.g));
  // flash da câmera: só quem aparece recebe luz; o resto vira noite
  float redondo=exp(-pow(length(df*vec2(1.,.72))/.56,2.))*(1.+.10*n(uv*3.)),y=dot(c,Y),P=mix(redondo*redonda,M,gente),yf=y;vec3 k=c-y;
  // fundo: a luz é lida em relação à média do próprio fundo; o escuro fica marrom, o resto azul
@@ -284,32 +329,32 @@ void main(){
  vec3 F=rampa(clamp(q/2.6,0.,1.),C(53,45,42),C(54,53,88),C(61,72,146),C(86,102,182),C(134,146,204),vec3(.12,.38,.66))+k*.10;
  // pessoa: a luz geral é contida e as dobras aparecem; na beirada vale a cor dela, não a mistura com o fundo
  if(gente>0.){c=mix(c,pow(max(pe.rgb,0.),vec3(expo)),.85*pe.a*gente*(1.-smoothstep(.35,.98,M)));}
- c*=pow(max(dot(c,Y),.03),flash-1.);y=dot(c,Y);k=c-y;
- float b3=pow(max(l3,.02),expo*flash),b5=pow(max(l5,.02),expo*flash),sp=smoothstep(.12,mix(.46,.30,gente),m)*smoothstep(.10,.28,y);
- float base=mix(b3,b5,.5),alto=base<.45?base:.45+(base-.45)*mix(.44,.62,sp),d=clamp(y/base,.55,1.35),v=alto*pow(d,mix(1.5+1.6*smoothstep(.5,.8,base),1.38,sp));
+ float fl=mix(mix(1.,flash,.35),flash,smoothstep(.10,.30,m)*smoothstep(.015,.10,dot(c,Y)));c*=pow(max(dot(c,Y),.03),fl-1.);y=dot(c,Y);k=c-y;
+ float b3=pow(max(l3,.02),expo*fl),b5=pow(max(l5,.02),expo*fl),sp=smoothstep(.12,mix(.46,.30,gente),m)*smoothstep(.10,.28,y);
+ float base=mix(b3,b5,.5),alto=base<.45?base:.45+(base-.45)*mix(.44,.62,sp),d=clamp(y/base,.55,1.35),v=alto*pow(d,mix(1.,mix(1.5+1.6*smoothstep(.5,.8,base),1.38,sp),smoothstep(.06,.30,base)));
  v=clamp(v*(.90+.16*redondo)*(1.-.06*sp),0.,1.);float z=pow(v,.85)*1.12;
  vec3 A=mix(rampa(clamp(z,0.,1.),C(49,43,43),C(76,71,86),C(150,152,207),C(186,200,232),C(211,246,245),vec3(.22,.5,.78))+k*.45,
-  rampa(clamp(z,0.,1.),C(46,37,34),C(116,92,74),C(192,162,134),C(230,206,180),C(244,232,214),vec3(.3,.62,.86))+k*mix(.50,.24,smoothstep(.35,.75,z)),sp*.92);
+  rampa(clamp(z,0.,1.),C(44,36,32),C(98,80,64),C(164,140,116),C(212,192,166),C(240,234,220),vec3(.3,.62,.86))+k*mix(.50,.24,smoothstep(.35,.75,z)),sp*.92);
  c=mix(F,A,P);
  vec3 b=texture(B,uv).rgb*min(1.,1.5/expo-.5)*mix(1.,.25+.75*larga,gente)*(1.-.6*P);
- c=1.-(1.-clamp(c,0.,1.))*(1.-clamp(b*vec3(.22,.29,.36),0.,.9));
+ c=1.-(1.-clamp(c,0.,1.))*(1.-clamp(b*vec3(.30,.38,.47),0.,.9));
  vec2 ps=256.*vec2(h(vec2(f,3.)),h(vec2(f,8.)));float gm=n(g*.62+ps)+.7*n(g*.30-ps);
  { // reflexo magenta embaixo
-  float v=exp(-pow((uv.y+.02)/.11,2.))*(.55+.45*cos(uv.x*3.4+.5*sin(t*.7)));c=1.-(1.-c)*(1.-v*vec3(.36,.08,.34)*(.72+.1*sin(t*1.3)));c+=gm*.012;
+  float v=exp(-pow((uv.y+.02)/.11,2.))*(.55+.45*cos(uv.x*3.4+.5*sin(t*.7)));c=1.-(1.-c)*(1.-v*vec3(.36,.08,.34)*(.72+.1*sin(t*1.3)));c+=gm*(.018+.03*exp(-uv.y*6.))*vec3(1.1,.8,1.1);
   // neve caindo na frente do flash: poeira fina e flocos maiores, fora de foco
   vec2 q=g+vec2(7.*sin(t*.6+g.y*.012),t*38.)+sem*400.,q2=g+vec2(11.*sin(t*.5+1.),t*64.)+sem*900.;
-  float ne=.30*floco(q,17.,.40,.5,1.3)+.55*floco(q+91.,44.,.42,.9,2.6)+.62*floco(q2,104.,.34,2.,4.6);c+=vec3(.80,.86,1.)*ne*(1.-.75*P)*smoothstep(.05,.2,length(df));
+  float ne=.34*floco(q,17.,.44,.5,1.4)+.62*floco(q+91.,44.,.50,.9,3.0)+.72*floco(q2,104.,.46,2.,5.4);c+=vec3(.80,.86,1.)*ne*(1.-.75*P)*smoothstep(.05,.2,length(df));
  }
  vec4 dt=texture(D,uv);c=clamp(c,0.,1.)*(1.-dt.a)+dt.rgb;
  o=vec4(mix(or,clamp(c,0.,1.),forca),1.);
 }`
 const FINO=512,gm=new Float32Array(LADO*LADO)
-let PF,PN,lw=0,lh=0,fita=null,nitida,tom,tam='',texG,texH,texV,texN
+let PF,PN,lw=0,lh=0,fita=null,nitida,tom,tam='',texG,texH,texV,texU,texN
 let gente=0,redonda=.9,duvida=0,fundo=.4,corpo=.45,marca='',feito=-1,ultimoT=-9
 function iniciar(){
- PF=[F1,F2,F3].map(programa);PN=programa(FN);for(const p of [...PF,PN]){gl.useProgram(p.p);'TBDGHLKVNW'.split('').forEach((k,i)=>p.u[k]&&gl.uniform1i(p.u[k],i))}
+ PF=[F1,F2,F3].map(programa);PN=programa(FN);for(const p of [...PF,PN]){gl.useProgram(p.p);'TBDGHLKVNWU'.split('').forEach((k,i)=>p.u[k]&&gl.uniform1i(p.u[k],i))}
  gl.activeTexture(gl.TEXTURE8);texN=textura();const v=new Uint8Array(262144);let q=20031980;for(let i=0;i<v.length;i++){q=Math.imul(q^q>>>15,0x2c1b3c6d)+i|0;v[i]=(q^q>>>13)>>>9}
- for(const k of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,k,gl.REPEAT);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,256,256,0,gl.RGBA,gl.UNSIGNED_BYTE,v);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);[texG,texH,texV]=[textura(),textura(),textura()]}
+ for(const k of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,k,gl.REPEAT);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,256,256,0,gl.RGBA,gl.UNSIGNED_BYTE,v);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);[texG,texH,texV,texU]=[1,2,3,4].map(textura)}
 // Telas de trabalho, refeitas quando o tamanho da imagem muda.
 function telas(){
  const k=w+'x'+hh;if(k===tam)return;tam=k;for(const a of [fita,nitida,tom])if(a){gl.deleteTexture(a.t);gl.deleteFramebuffer(a.f)}
@@ -376,22 +421,27 @@ function guiar(m,N,colorida,novo){const n=N*N,[X,Y,W,H]=corte.r,V=()=>new Float3
  return z?q/z:.4}
 // Cor média da pessoa e do fundo em volta de cada ponto, numa grade pequena. Com "limpar", o que está na borda e tem
 // a cor do fundo ao lado (neve entre os fios de cabelo, por exemplo) sai da máscara.
-const MINI=128,gp=new Float32Array(MINI*MINI*4)
+const MINI=128,gp=new Float32Array(MINI*MINI*4),gu=new Float32Array(MINI*MINI*4)
 function cores(d,m,N,limpar){const n=MINI,k=N/n,A=()=>new Float32Array(n*n),c=[A(),A(),A(),A()],g=A();for(let j=0;j<n;j++)for(let i=0;i<n;i++){const o=j*n+i;let M=0;for(let b=0;b<k;b++)for(let a=0;a<k;a++){const p=(j*k+b)*N+i*k+a;M+=m[p];for(let x=0;x<3;x++)c[x][o]+=d[p*4+x]}g[o]=M/k/k;for(let x=0;x<3;x++){c[x][o]/=255*k*k;c[3][o]+=c[x][o]**2}}
  const l=media(g,2,n),largo2=(x,r)=>media(media(x,r,n),r,n),lado=w=>{const f=x=>{const p=largo2(x,2),q=largo2(x,6),z=largo2(x,14);return p.map((v,i)=>v+.05*q[i]+.002*z[i])},u=f(w);return [c.map(x=>f(x.map((v,i)=>v*w[i])).map((v,i)=>v/(u[i]+1e-6))),u]}
  const [pe,up]=lado(l.map(v=>Math.max(0,(v-.95)/.05)));for(let i=0;i<n*n;i++){for(let x=0;x<3;x++)gp[i*4+x]=pe[x][i];gp[i*4+3]=Math.min(1,up[i]/.004)}
- if(!limpar)return m
- const [fu,uf]=lado(l.map(v=>Math.max(0,(.06-v)/.06))),largo=largo2(g,4),ps=(a,b,v)=>{const t=Math.min(1,Math.max(0,(v-a)/(b-a)));return t*t*(3-2*t)}
- const V=()=>new Float32Array(N*N),fe=V(),al=V(),o=m.slice(),vf=A().map((_,i)=>Math.sqrt(Math.max(0,fu[3][i]-fu[0][i]**2-fu[1][i]**2-fu[2][i]**2)))
+ if(!limpar){gu.fill(0);return m}
+ const [fu,uf]=lado(l.map(v=>Math.max(0,(.06-v)/.06)));for(let i=0;i<n*n;i++){for(let x=0;x<3;x++)gu[i*4+x]=fu[x][i];gu[i*4+3]=Math.min(1,uf[i]/.004)}
+ const largo=largo2(g,4),ps=(a,b,v)=>{const t=Math.min(1,Math.max(0,(v-a)/(b-a)));return t*t*(3-2*t)}
+ const V=()=>new Float32Array(N*N),fe=V(),al=V(),igual=V(),o=m.slice(),vf=A().map((_,i)=>Math.sqrt(Math.max(0,fu[3][i]-fu[0][i]**2-fu[1][i]**2-fu[2][i]**2)))
  for(let j=0;j<N;j++)for(let i=0;i<N;i++){const p=j*N+i,u=(i+.5)/k-.5,v=(j+.5)/k-.5,q=ler(largo,n,u,v);if(q>.985||q<.05)continue
   const perto=ps(.0004,.004,ler(up,n,u,v))*ps(.0004,.004,ler(uf,n,u,v));if(!perto)continue
   let dd=0,dc=0,cc=0;for(let x=0;x<3;x++){const f=ler(fu[x],n,u,v),e=ler(pe[x],n,u,v)-f,w=d[p*4+x]/255-f;dd+=e*e;dc+=e*w;cc+=w*w}
   const a=dc/Math.max(dd,1e-3),fora=Math.sqrt(Math.max(0,cc-a*a*dd)),r=perto*ps(.05,.16,q),dv=ler(vf,n,u,v),liso=(1-ps(.05,.12,dv))*ps(.10+dv,.20+2*dv,Math.sqrt(cc)) // fundo liso: o que destoa dele é da pessoa
-  const f1=r*ps(.02,.08,dd)*Math.max(1-ps(.82,.94,q),(1-ps(.90,.985,q))*(1-ps(.92,.995,m[p])))*(1-ps(.07,.18,fora));fe[p]=Math.max(f1,liso*r);al[p]=Math.max(ps(.20,.62,a)*(f1>0?1:0),liso)}
+  const f1=r*ps(.02,.08,dd)*Math.max(1-ps(.82,.94,q),(1-ps(.90,.985,q))*(1-ps(.92,.995,m[p])))*(1-ps(.07,.18,fora));fe[p]=Math.max(f1,liso*r);al[p]=Math.max(ps(.20,.62,a)*(f1>0?1:0),liso);igual[p]=ps(.10,.20,dd)*(1-ps(.04,.08,Math.sqrt(cc)))}
  // só volta o que é fino, como fio de cabelo; uma área larga da mesma cor ao lado (poste, parede) continua fundo
  const extra=media(media(al.map((v,i)=>fe[i]*v*(m[i]<.3?1:0)),5,N),5,N),mu=V()
  for(let i=0;i<N*N;i++){const e=al[i]-m[i];mu[i]=fe[i]*e*(e<0?1:.85*(1-ps(.12,.28,extra[i])))}
  const sv=media(mu,1,N);for(let i=0;i<N*N;i++)o[i]=Math.min(1,Math.max(0,m[i]+sv[i]*.6+mu[i]*.4))
+ // só sai da pessoa o que se liga ao lado de fora: um ponto da cor da parede cercado de cabelo, como na risca, continua sendo cabelo
+ const fora=V(),fila=[],entra=i=>{if(!fora[i]&&o[i]<.6){fora[i]=1;fila.push(i)}};for(let i=0;i<N*N;i++)if(m[i]<.5)entra(i)
+ while(fila.length){const i=fila.pop(),x=i%N;if(x)entra(i-1);if(x<N-1)entra(i+1);if(i>=N)entra(i-N);if(i<N*N-N)entra(i+N)}
+ const viz=media(fora,2,N);for(let i=0;i<N*N;i++)if(!fora[i]&&m[i]>o[i])o[i]+=(m[i]-o[i])*(1-Math.min(1,viz[i]*4))*(1-igual[i])
  // falha curta no meio do corpo: há gente dos dois lados na mesma linha e a cor não é a do fundo, ou ela está toda cercada
  const F=Math.round(N*.055),fe2=V();for(let j=F;j<N-F;j++)for(let i=F;i<N-F;i++){const p=j*N+i;if(o[p]>.8||largo[(j/k|0)*n+(i/k|0)]<.2)continue
   const cor=fe[p]*al[p];let perto=0,curto=0;for(const D of [1,N,N+1,N-1]){let a=0,b=0;for(let s=1;s<F&&!(a&&b);s++){if(!a&&o[p+s*D]>.8)a=s;if(!b&&o[p-s*D]>.8)b=s;if((a||s)+(b||s)>F)break}if(a&&b){perto++;curto+=a+b<F*.55}}
@@ -418,6 +468,7 @@ function recortar(tempo){
   const N=video?LADO:FINO,claro=guiar(video?gm:refinar(gm),N,!video,!video||vezes++%4===0);fundo=seguido?fundo*.9+claro*.1:claro;corpo=seguido?corpo*.9+guiar.pessoa*.1:guiar.pessoa // médias de luz do fundo e da pessoa: a noite e o flash são medidos a partir delas
   gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,texG);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA16F,N,N,0,gl.RGBA,gl.FLOAT,gt)
   gl.activeTexture(gl.TEXTURE7);gl.bindTexture(gl.TEXTURE_2D,texV);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA16F,MINI,MINI,0,gl.RGBA,gl.FLOAT,gp)
+  gl.activeTexture(gl.TEXTURE10);gl.bindTexture(gl.TEXTURE_2D,texU);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA16F,MINI,MINI,0,gl.RGBA,gl.FLOAT,gu)
   gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,texH);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA16F,N,N,0,gl.RGBA,gl.FLOAT,gh)
  }catch(e){console.info('Recorte falhou:',e?.message||e);ia=null;gente=0}
 }
@@ -427,13 +478,15 @@ function pintar(tempo,forca){
  const razao=w/lw;let de=tex;const passo=(p,a)=>{gl.useProgram(p.p);gl.bindFramebuffer(gl.FRAMEBUFFER,a.f);gl.viewport(0,0,a.x,a.y);gl.bindTexture(gl.TEXTURE_2D,de);gl.uniform2f(p.u.d,1/lw,1/lh);if(p.u.n)gl.uniform1i(p.u.n,Math.min(4,Math.max(1,Math.ceil(razao*.75))));gl.drawArrays(gl.TRIANGLES,0,3);de=a.t}
  passo(PF[0],nitida);passo(PF[1],fita);gl.bindTexture(gl.TEXTURE_2D,de);gl.generateMipmap(gl.TEXTURE_2D);passo(PF[2],tom)
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,w,hh);gl.useProgram(PN.p)
- for(const [i,t] of [[1,alvo[1].t],[3,texG],[4,texH],[5,fita.t],[6,nitida.t],[7,texV],[8,texN],[9,tom.t],[0,tex]]){gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,t)}
+ for(const [i,t] of [[1,alvo[1].t],[3,texG],[4,texH],[5,fita.t],[6,nitida.t],[7,texV],[8,texN],[9,tom.t],[10,texU],[0,tex]]){gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,t)}
  const u=PN.u,foi=ia?gente:0,lp=Math.min(.9,Math.max(.05,corpo**expo)),flash=Math.min(1.08,Math.max(.55,Math.log(.47)/Math.log(lp))) // pessoa escura ganha mais luz, pessoa clara um pouco menos
  for(const [k,v] of Object.entries({t:tempo,forca,sem:semente,expo,fundo:Math.max(.02,fundo)**expo,gente:foi,redonda:ia?redonda:.9,flash:1+(flash-1)*foi,fino:razao>1.1?1:0}))gl.uniform1f(u[k],v)
  gl.uniform2f(u.R,w,hh);gl.uniform2f(u.Q,lw,lh);gl.uniform2f(u.foco,...focoTela());gl.drawArrays(gl.TRIANGLES,0,3)
 }
 return {recortar:t=>{if(!PN)iniciar();recortar(t)},pintar,estado:()=>({ia:!!ia,gente,duvida,expo,pedacos:refinar.pedacos})}
 })()
+// Linhas da TV: nunca mais finas que 2,4 pontos de quem está vendo, senão viram ondas falsas. Só pesa em imagem pequena e na prévia, que o navegador encolhe.
+const linhaDaTela=s=>Math.min(1,s*(previa&&cv.clientWidth?cv.clientWidth*devicePixelRatio/w:1)/1.125)
 function desenhar(tempo=0,forca=original?0:1){
  if(!gl||!fonte)return
  // vídeo sem corte nem data vai direto para a placa de vídeo, sem passar por outro canvas
@@ -447,12 +500,16 @@ function desenhar(tempo=0,forca=original?0:1){
  gl.useProgram(PB.p);gl.uniform1i(PB.u.T,0)
  for(let i=0;i<4;i++){const a=alvo[i%2],r=(i<2?1.1:2.6)*s;gl.bindFramebuffer(gl.FRAMEBUFFER,a.f);gl.viewport(0,0,a.x,a.y);gl.bindTexture(gl.TEXTURE_2D,i?alvo[1-i%2].t:tex);gl.uniform2f(PB.u.d,i%2?0:r/w,i%2?r/hh:0);gl.uniform1f(PB.u.corte,i?-1:est===1?.45:.6);gl.drawArrays(gl.TRIANGLES,0,3)}
  if(est===3)return noite.pintar(tempo,forca)
+ telasDaEpoca()
+ for(const [p,de,a] of [[PR,tex,reduzida],[PS,reduzida.t,epoca]]){gl.useProgram(p.p);gl.bindFramebuffer(gl.FRAMEBUFFER,a.f);gl.viewport(0,0,lw,lh);gl.bindTexture(gl.TEXTURE_2D,de);gl.uniform1i(p.u.T,0)
+  if(p===PR){gl.uniform2f(p.u.d,1/lw,1/lh);gl.uniform1i(p.u.n,Math.min(6,Math.max(1,Math.ceil(w/lw*.75))))}else{gl.uniform2f(p.u.R,lw,lh);gl.uniform1i(p.u.E,est);gl.uniform1f(p.u.t,tempo);gl.uniform1f(p.u.sem,semente)}gl.drawArrays(gl.TRIANGLES,0,3)}
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,w,hh);gl.useProgram(P.p)
  gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,alvo[1].t);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex)
- const u=P.u;gl.uniform1i(u.T,0);gl.uniform1i(u.B,1);gl.uniform1i(u.D,2);gl.uniform2f(u.R,w,hh);gl.uniform1i(u.E,est);gl.uniform1f(u.t,tempo);gl.uniform1f(u.forca,forca);gl.uniform1f(u.sem,semente);gl.uniform2f(u.foco,...focoTela());gl.uniform1f(u.expo,expo);gl.uniform1f(u.gente,ia?gente:0);gl.uniform1i(u.G,3);gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,texG);gl.activeTexture(gl.TEXTURE0)
+ gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,epoca.t);const u=P.u;gl.uniform1i(u.S,4);gl.uniform2f(u.Q,lw,lh);gl.uniform1i(u.T,0);gl.uniform1i(u.B,1);gl.uniform1i(u.D,2);gl.uniform2f(u.R,w,hh);gl.uniform1i(u.E,est);gl.uniform1f(u.t,tempo);gl.uniform1f(u.forca,forca);gl.uniform1f(u.sem,semente);gl.uniform2f(u.foco,...focoTela());gl.uniform1f(u.expo,expo);gl.uniform1f(u.ceu,ceu);gl.uniform1f(u.linha,linhaDaTela(s));gl.uniform1f(u.gente,ia?gente:0);gl.uniform1i(u.G,3);gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,texG);gl.activeTexture(gl.TEXTURE0)
  gl.drawArrays(gl.TRIANGLES,0,3)
 }
 const atualizar=()=>{if(tipo==='foto'||vid.paused)desenhar(tipo==='video'?vid.currentTime:1.2)}
+let encaixe=0;new ResizeObserver(()=>{if(est===1&&!gravando){cancelAnimationFrame(encaixe);encaixe=requestAnimationFrame(atualizar)}}).observe(cv)
 // Um único ciclo de desenho por vez: cada chamada nova encerra a anterior, e ele para quando o vídeo pausa.
 let volta=0
 function laco(v=++volta){if(v!==volta||tipo!=='video'||vid.paused)return;desenhar(vid.currentTime);vid.requestVideoFrameCallback?vid.requestVideoFrameCallback(()=>laco(v)):requestAnimationFrame(()=>laco(v))}

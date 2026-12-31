@@ -73,7 +73,7 @@ Não há controles de ajuste: cada estilo já vem com as medidas fechadas.
 | **TV de tubo** (em cima, no meio) | Pretos fundos e brilho magenta | Vidro curvo com cantos arredondados e reflexo leve. Linhas da tela a cada 2,133 px, mais fortes nos tons médios. Luz forte que deixa rastro, chuvisco leve e a cor separada só perto dos cantos |
 | **Polaroid** (em cima, à direita) | Sombras verde-escuras e azuladas, pele quente | Flash leve em quem aparece, foco suave, luz creme e a química do filme: manchas largas, bordas lavadas, rastro do rolo e poeira, diferentes em cada arquivo |
 | **Noite azul** (embaixo, à esquerda) | Foto com flash numa noite azul | O flash ilumina só as pessoas, com sombra atrás e pele quente; o fundo vira noite azul, com reflexo magenta embaixo e neve caindo |
-| **Videoclipe** (embaixo, à direita) | Câmera de vídeo de estúdio | Cinza vira oliva na sombra e lilás na luz, a pele fica dourada e a luz cai de um canto do alto. O texto vira legenda de máquina de escrever |
+| **Videoclipe** (embaixo, à direita) | Câmera de vídeo de estúdio | Cinza vira oliva na sombra e lilás na luz, planta continua com verde de planta, a pele fica dourada e a luz cai de um canto do alto. O texto vira legenda de máquina de escrever |
 
 As medidas em pixels valem para um lado menor de 576 px e crescem junto com a imagem, para o efeito ter o mesmo peso em qualquer resolução. As linhas da TV nunca ficam mais finas que 2,4 pontos da tela, porque abaixo disso elas viram ondas falsas.
 
@@ -85,7 +85,8 @@ Algumas medidas, feitas nas imagens de referência e nas fotos que saem do app:
 |---|---|---|
 | Fita VHS: largura da borda de um objeto | 3,0 a 3,7 px | 2,2 a 3,4 px |
 | TV de tubo: força das linhas nos tons médios | 19% a 20% | 18% a 20% |
-| Videoclipe: azul que sobra na pele, em relação ao vermelho | 18% a 37% | 14% a 22% |
+| Videoclipe: azul que sobra na pele, em relação ao vermelho | 18% a 37% | 17% a 23% |
+| Videoclipe: força do oliva no cinza das sombras | 26% | 29% |
 
 O Videoclipe foi comparado com comerciais de TV da época.
 

@@ -74,10 +74,13 @@ vec3 cor(vec3 c,vec3 l){
   float ly=dot(l,Y),dg=(c.r-c.g)/(max(c.r,c.g)+.04),rl=(l.r-l.g)/(max(l.r,l.g)+.04);dg-=rl;dg=rl+sign(dg)*max(abs(dg)-.06,0.);
   {vec3 kl=(l-ly)*clamp((y+.02)/(ly+.02),.5,1.8),dk=k-kl;k=kl+dk*smoothstep(.03,.10,length(dk));}
   float z=clamp((y-.045)/.93,0.,1.);z=mix(z,z*z*(3.-2.*z),.45);k*=smoothstep(.03,.24,y)*vec3(1.10,.78,.98)*(1.-.25*smoothstep(.6,.95,y));k.b*=k.b<0.?1.5:1.1;
-  float mx=max(c.r,max(c.g,c.b))+.04,az=smoothstep(.0,.26,(c.b-c.r)/mx),fr=1.-smoothstep(.02,.20,(c.r-c.b)/mx);k*=mix(1.,.70,az);vec3 a=rampa(z,mix(C(17,20,18),C(16,20,25),az),mix(mix(C(80,94,40),C(86,92,66),ceu),C(76,88,98),az),mix(C(140,145,136),C(138,144,156),az),C(166,169,177),C(210,213,247),vec3(.33,.56,.67)),b=rampa(z,C(20,18,15),mix(C(112,84,48),C(98,88,90),fr),mix(C(158,138,122),C(152,143,147),fr),C(178,166,164),C(214,210,232),vec3(.33,.56,.67));
+  float mx=max(c.r,max(c.g,c.b))+.04,az=smoothstep(.0,.26,(c.b-c.r)/mx),fr=1.-smoothstep(.02,.20,(c.r-c.b)/mx);k*=mix(1.,.70,az);
+  // o que já é verde ou amarelo na foto não ganha o oliva por cima: a folhagem dobrava de cor e perdia o azul
+  float fo=smoothstep(.06,.24,(c.g-c.b)/mx)*(1.-smoothstep(.04,.14,dg));k*=mix(vec3(1.),vec3(.96,.96,.74),fo);
+  vec3 a=rampa(z,mix(C(17,20,18),C(16,20,25),az),mix(C(84,91,62),C(76,88,98),az),mix(C(140,145,136),C(138,144,156),az),C(166,169,177),C(210,213,247),vec3(.33,.56,.67)),b=rampa(z,C(20,18,15),mix(C(112,84,48),C(98,88,90),fr),mix(C(158,138,122),C(152,143,147),fr),C(178,166,164),C(214,210,232),vec3(.33,.56,.67));
   // nos comerciais da época a pele nunca perde o azul: ele fica entre 18% e 80% do vermelho
   float rg=dg,pl=smoothstep(.06,.16,rg)*(1.-smoothstep(.44,.62,rg))*(1.-fr);vec3 v=mix(a,b,smoothstep(.015,.10,rg))+k;
-  v.b=mix(v.b,max(v.b,.42*v.r-(.42*v.r-v.b)*.42),pl);v.g=mix(v.g,max(v.g,.66*v.r-(.66*v.r-v.g)*.60),pl);
+  v.b=mix(v.b,max(v.b,.42*v.r-(.42*v.r-v.b)*.42),pl);v.g=mix(v.g,max(v.g,.66*v.r-(.66*v.r-v.g)*.60),pl);v.b=mix(v.b,max(v.b,.40*v.g-(.40*v.g-v.b)*.35),fo);
   return max(v,vec3(.02));}
  float z=pow(y,.80),s=smoothstep(.14,.36,m)*smoothstep(.12,.3,y);
   vec3 a=rampa(z,C(6,20,12),C(16,43,45),C(84,96,126),C(168,158,172),C(233,212,203),vec3(.2,.4,.6))+k*.6;

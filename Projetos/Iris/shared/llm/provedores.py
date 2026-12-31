@@ -192,7 +192,9 @@ class ProvedorCompativelOpenAI:
                 time.sleep(ESPERA_ENTRE_TENTATIVAS * 2**n)
         return self._sdk_que_pensa.chat.completions.create(**corpo)
 
-    def completar(self, pedido: PedidoLLM, *, modelo: str, pensar: bool = False) -> RespostaLLM:
+    def completar(
+        self, pedido: PedidoLLM, *, modelo: str, pensar: bool = False, esforco: str | None = None
+    ) -> RespostaLLM:
         corpo: dict[str, Any] = {"model": modelo, "messages": pedido.mensagens}
         if pedido.max_tokens is not None:
             corpo[self.perfil.parametro_de_saida] = pedido.max_tokens
@@ -202,6 +204,8 @@ class ProvedorCompativelOpenAI:
             corpo["temperature"] = pedido.temperatura
         if self.perfil.controla_raciocinio:
             corpo["extra_body"] = {"thinking": {"type": "enabled" if pensar else "disabled"}}
+            if pensar and esforco:
+                corpo["reasoning_effort"] = esforco
         if self.perfil.raciocinio_nvidia:
             corpo |= raciocinio_nvidia(modelo, pensar)
         try:
@@ -325,14 +329,18 @@ class ClienteLLM:
         max_tokens: int | None = None,
         json: bool = False,
         pensar: bool | None = None,
+        esforco: str | None = None,
         versao_pipeline: str = "sem-versao",
         usar_cache: bool = True,
         validar: Callable[[str], object] | None = None,
     ) -> RespostaLLM:
-        """`validar` recebe o texto da resposta e levanta exceção se ela não serve (JSON quebrado,
-        por exemplo): a exceção sobe e a resposta NÃO vai para o cache, para não envenená-lo."""
+        """`esforco` ("low", "high" ou "max", só na DeepSeek) diz o quanto pensar; vazio, vale o
+        padrão da API. `validar` recebe o texto da resposta e levanta exceção se ela não serve
+        (JSON quebrado, por exemplo): a exceção sobe e a resposta NÃO vai para o cache, para não
+        envenená-lo."""
         modelo = modelo_da_tarefa(self.settings, tarefa)
         pensar = tarefa in PENSA_POR_PADRAO if pensar is None else pensar
+        esforco = esforco if pensar else None
         mensagens = ([{"role": "system", "content": system}] if system else []) + [
             {"role": "user", "content": prompt}
         ]
@@ -363,6 +371,7 @@ class ClienteLLM:
                     pedido,
                     tarefa=tarefa,
                     pensar=pensar,
+                    esforco=esforco,
                     versao_pipeline=versao_pipeline,
                     usar_cache=usar_cache,
                     validar=validar,
@@ -386,6 +395,7 @@ class ClienteLLM:
         *,
         tarefa: str,
         pensar: bool,
+        esforco: str | None,
         versao_pipeline: str,
         usar_cache: bool,
         validar: Callable[[str], object] | None,
@@ -398,7 +408,9 @@ class ClienteLLM:
                 tarefa=tarefa,
                 modelo=modelo,
                 versao_pipeline=versao_pipeline,
-                conteudo_sha256=hash_do_conteudo(mensagens, saida, json, pensar),
+                conteudo_sha256=hash_do_conteudo(
+                    mensagens, saida, json, pensar, *([esforco] if esforco else [])
+                ),
             )
             guardado = self.cache.obter(chave)
             if guardado is not None and validar is not None:
@@ -412,7 +424,7 @@ class ClienteLLM:
 
         inicio = time.perf_counter()
         try:
-            r = provedor.completar(pedido, modelo=modelo, pensar=pensar)
+            r = provedor.completar(pedido, modelo=modelo, pensar=pensar, esforco=esforco)
         except LLMError as erro:
             # Resposta que se perdeu pode ter sido cobrada: o orçamento do dia conta o máximo.
             entrada = estimar_mensagens(mensagens) if erro.pode_ter_cobrado else 0

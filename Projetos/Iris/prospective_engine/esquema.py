@@ -150,7 +150,7 @@ class Forca(_Modelo):
     id: Ident
     nome: Curto
     descricao: Afirmacao
-    por_que_importa: Longo
+    por_que_importa: Longo | None = None  # a análise enxuta (prospectiva-5) não o escreve
     tendencia: EstadoDaForca | None = None
     # Onde a força age, nos três níveis de análise de RI. Vazio nas análises até prospectiva-2.
     nivel: NivelDeAnalise | None = None
@@ -229,7 +229,7 @@ class SinalAObservar(_Modelo):
     forca: Ident | None = None
     favorece: list[PapelDoCenario] = Field(default_factory=list)
     enfraquece: list[PapelDoCenario] = Field(default_factory=list)
-    leitura: Longo
+    leitura: Longo | None = None  # a análise enxuta não a escreve: `favorece` já diz
     onde_acompanhar: Curto
     quando: Curto  # o prazo: até quando conferir
     # O que mostraria que o sinal não veio. Vazio só nas análises do motor prospectiva-1.

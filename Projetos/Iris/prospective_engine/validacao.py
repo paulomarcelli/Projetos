@@ -88,7 +88,7 @@ from prospective_engine.esquema import (
     SinalAObservar,
     TipoDaRelacao,
 )
-from shared.esquemas import Avaliacao, sem_probabilidade_numerica
+from shared.esquemas import Avaliacao, Horizonte, sem_probabilidade_numerica
 from shared.geografia import detectar_paises, iso3_valido, paises, so_paises
 
 TIPOS = ("fato", "inferencia", "hipotese")
@@ -458,8 +458,7 @@ def _posicoes(
 
 def _acontecimentos(valor, dossie: Dossie, hoje: datetime, cf: _Conferidor) -> list[Acontecimento]:
     """Os que já ocorreram e os marcados, em ordem de data. Quem decide é a data conferida."""
-    saida: list[Acontecimento] = []
-    vistos: set[tuple[str, str]] = set()
+    saida: dict[tuple[str, str], Acontecimento] = {}
     for item in _lista(valor):
         item = _dicionario(item)
         texto = cf.texto(item.get("texto"))
@@ -467,46 +466,35 @@ def _acontecimentos(valor, dossie: Dossie, hoje: datetime, cf: _Conferidor) -> l
         if texto is None or not citacoes:
             cf.descartes["acontecimento_invalido"] += 1
             continue
-        fontes = [dossie.item(c.ref) for c in citacoes]
-        data = datas.conferir(item.get("data"), [(f.texto, f.data) for f in fontes])
-        if data is None:
-            cf.descartes["data_sem_conferencia"] += 1
-            continue
-        publicada = max((f.data for f in fontes if f.data), default=None)
-        quando = datas.situar(data, publicada, hoje, agendado=item.get("agendado") is True)
-        if quando is None or data.ano > dossie.delimitacao.horizonte.fim:
-            cf.descartes["acontecimento_invalido"] += 1
-            continue
-        if (data.iso, texto) in vistos:
-            continue
-        vistos.add((data.iso, texto))
-        saida.append(
-            Acontecimento(
-                data=data.iso, texto=texto, agendado=quando == "agendado", citacoes=citacoes
-            )
-        )
-    return sorted(saida, key=lambda a: a.data)
+        if a := _acontecimento(item, texto, citacoes, dossie, hoje, cf):
+            saida.setdefault((a.data, a.texto), a)
+    return sorted(saida.values(), key=lambda a: a.data)
 
 
-def interpretar_estrutura(bruto: str, dossie: Dossie, *, hoje: datetime | None = None) -> Estrutura:
-    dados = _json(bruto)
-    cf = _Conferidor(dossie)
-    e = Estrutura(sintese=_essencial(dados.get("sintese"), "a síntese", cf))
-    if dados.get("problema"):
-        e.problema = cf.afirmacao(dados["problema"], parte=True)
-    if dados.get("relevancia"):
-        e.relevancia = cf.afirmacao(dados["relevancia"], parte=True)
-    e.conjuntura = cf.afirmacoes(dados.get("conjuntura"))
-    e.acontecimentos = _acontecimentos(
-        dados.get("acontecimentos"), dossie, hoje or datetime.now(UTC), cf
+def _acontecimento(
+    item: dict, texto: str, citacoes: list[Citacao], dossie: Dossie, hoje: datetime, cf: _Conferidor
+) -> Acontecimento | None:
+    """O fato com a data que a fonte confirma; sem ela, ou fora do horizonte, nada."""
+    fontes = [dossie.item(c.ref) for c in citacoes]
+    data = datas.conferir(item.get("data"), [(f.texto, f.data) for f in fontes])
+    if data is None:
+        cf.descartes["data_sem_conferencia"] += 1
+        return None
+    publicada = max((f.data for f in fontes if f.data), default=None)
+    quando = datas.situar(data, publicada, hoje, agendado=item.get("agendado") is True)
+    if quando is None or data.ano > dossie.delimitacao.horizonte.fim:
+        cf.descartes["acontecimento_invalido"] += 1
+        return None
+    return Acontecimento(
+        data=data.iso, texto=texto, agendado=quando == "agendado", citacoes=citacoes
     )
-    # Nesta resposta, influências, incertezas e posições usam os ids que o modelo deu. Se um item
-    # sai, os canônicos andam: por isso o mapa do modelo é outro, e só vale aqui.
-    atores_do_modelo: dict[str, list[str]] = {}
-    forcas_do_modelo: dict[str, str] = {}
-    incertezas_do_modelo: dict[str, str] = {}
 
-    atores = _lista(dados.get("atores"))
+
+def _atores(valor, e: Estrutura, cf: _Conferidor) -> dict[str, list[str]]:
+    """Preenche `e.atores`. Devolve o id que o modelo deu → os canônicos (mais de um quando ele
+    juntou países num ator só)."""
+    do_modelo: dict[str, list[str]] = {}
+    atores = _lista(valor)
     paises_de_cada = [so_paises(str(_dicionario(a).get("nome") or "")) for a in atores]
     sozinhos = {codigos[0] for codigos in paises_de_cada if len(codigos) == 1}
     for item, codigos in zip(atores, paises_de_cada, strict=True):
@@ -535,16 +523,21 @@ def interpretar_estrutura(bruto: str, dossie: Dossie, *, hoje: datetime | None =
                     id=ids[-1], nome=nome, tipo=tipo, iso3=iso3, papel=papel, interesses=interesses
                 )
             )
-        atores_do_modelo.setdefault(str(item.get("id")), ids)
+        do_modelo.setdefault(str(item.get("id")), ids)
+    return do_modelo
 
-    for item in _lista(dados.get("forcas")):
+
+def _forcas(valor, e: Estrutura, cf: _Conferidor, *, exige_importancia: bool = True) -> dict:
+    """Preenche `e.forcas`. Devolve o id que o modelo deu → o canônico."""
+    do_modelo: dict[str, str] = {}
+    for item in _lista(valor):
         if not isinstance(item, dict):
             cf.descartes["forca_invalida"] += 1
             continue
         nome = cf.texto(item.get("nome"), limite=300)
         descricao = cf.afirmacao(item.get("descricao"), parte=True)
         importa = cf.texto(item.get("por_que_importa"))
-        if not (nome and descricao and importa):
+        if not (nome and descricao and (importa or not exige_importancia)):
             cf.descartes["forca_invalida"] += 1
             continue
         e.forcas.append(
@@ -559,13 +552,17 @@ def interpretar_estrutura(bruto: str, dossie: Dossie, *, hoje: datetime | None =
                 incerteza=_nivel(item.get("incerteza")),
             )
         )
-        forcas_do_modelo.setdefault(str(item.get("id")), e.forcas[-1].id)
+        do_modelo.setdefault(str(item.get("id")), e.forcas[-1].id)
     if not e.forcas:
-        raise ErroDeAnalise(
-            "a estrutura não trouxe nenhuma força válida (com nome, descrição e por que importa)"
-        )
+        campos = "nome, descrição e por que importa" if exige_importancia else "nome e descrição"
+        raise ErroDeAnalise(f"a estrutura não trouxe nenhuma força válida (com {campos})")
+    return do_modelo
 
-    for item in _lista(dados.get("incertezas"))[:3]:
+
+def _incertezas(valor, e: Estrutura, forcas: dict[str, str], cf: _Conferidor) -> dict[str, str]:
+    """Preenche `e.incertezas`. Devolve o id que o modelo deu → o canônico."""
+    do_modelo: dict[str, str] = {}
+    for item in _lista(valor)[:3]:
         if not isinstance(item, dict):
             cf.descartes["incerteza_invalida"] += 1
             continue
@@ -583,12 +580,32 @@ def interpretar_estrutura(bruto: str, dossie: Dossie, *, hoje: datetime | None =
                 pergunta=pergunta,
                 polos=(polos[0], polos[1]),
                 por_que=por_que,
-                forcas=_referencias(item.get("forcas"), forcas_do_modelo, cf),
+                forcas=_referencias(item.get("forcas"), forcas, cf),
             )
         )
-        incertezas_do_modelo.setdefault(str(item.get("id")), e.incertezas[-1].id)
+        do_modelo.setdefault(str(item.get("id")), e.incertezas[-1].id)
     if not e.incertezas:
         raise ErroDeAnalise("a estrutura não trouxe nenhuma incerteza crítica válida")
+    return do_modelo
+
+
+def interpretar_estrutura(bruto: str, dossie: Dossie, *, hoje: datetime | None = None) -> Estrutura:
+    dados = _json(bruto)
+    cf = _Conferidor(dossie)
+    e = Estrutura(sintese=_essencial(dados.get("sintese"), "a síntese", cf))
+    if dados.get("problema"):
+        e.problema = cf.afirmacao(dados["problema"], parte=True)
+    if dados.get("relevancia"):
+        e.relevancia = cf.afirmacao(dados["relevancia"], parte=True)
+    e.conjuntura = cf.afirmacoes(dados.get("conjuntura"))
+    e.acontecimentos = _acontecimentos(
+        dados.get("acontecimentos"), dossie, hoje or datetime.now(UTC), cf
+    )
+    # Nesta resposta, influências, incertezas e posições usam os ids que o modelo deu. Se um item
+    # sai, os canônicos andam: por isso o mapa do modelo é outro, e só vale aqui.
+    atores_do_modelo = _atores(dados.get("atores"), e, cf)
+    forcas_do_modelo = _forcas(dados.get("forcas"), e, cf)
+    incertezas_do_modelo = _incertezas(dados.get("incertezas"), e, forcas_do_modelo, cf)
     e.influencias = _influencias(dados.get("influencias"), forcas_do_modelo, cf)
     e.posicoes = _posicoes(dados.get("posicoes"), atores_do_modelo, incertezas_do_modelo, cf)
     e.descartes = Counter({k: v for k, v in cf.descartes.items() if v})
@@ -837,48 +854,71 @@ def _curinga(valor, cenarios: list[CenarioProspectivo], cf: _Conferidor) -> Curi
     return Curinga(evento=evento, como=como, primeiro_sinal=sinal, o_que_mudaria=mudaria)
 
 
+def _um_de_cada_papel(valor) -> list[dict]:
+    brutos = [
+        c | {"papel": str(c.get("papel")).strip().upper()}
+        for c in _lista(valor)
+        if isinstance(c, dict)
+    ]
+    if sorted(c["papel"] for c in brutos) != list(PAPEIS):
+        raise ErroDeAnalise("os cenários precisam ser A, B e C, uma vez cada")
+    return brutos
+
+
+def _posicao_nas_incertezas(valor, estrutura: Estrutura, cf: _Conferidor) -> dict[str, int | None]:
+    posicao = {}
+    for chave, polo in _dicionario(valor).items():
+        alvo = estrutura.ids_incertezas.get(str(chave))
+        try:
+            polo = _polo(polo)
+        except ValueError:
+            alvo = None
+        if alvo is None:
+            cf.descartes["referencia_inexistente"] += 1
+            continue
+        posicao[alvo] = polo
+    return posicao
+
+
+def _sinais(
+    valor, estrutura: Estrutura, horizonte: Horizonte, cf: _Conferidor, *, com_leitura: bool = True
+) -> tuple[list[SinalAObservar], dict[str, str]]:
+    """Os sinais e o id que o modelo deu → o canônico."""
+    sinais: list[SinalAObservar] = []
+    ids: dict[str, str] = {}
+    for item in _lista(valor):
+        item = _dicionario(item)
+        campos = {
+            k: cf.texto(item.get(k), limite=300 if k != "leitura" else 4000)
+            for k in ("sinal", "leitura", "onde_acompanhar", "quando", "nao_ocorreu")
+            if k != "leitura" or com_leitura
+        }
+        if not all(campos.values()):
+            cf.descartes["sinal_invalido"] += 1
+            continue
+        if not _prazo_proprio(campos["quando"], horizonte.inicio, horizonte.fim):
+            cf.descartes["sinal_sem_prazo"] += 1
+            continue
+        sinais.append(
+            SinalAObservar(
+                id=_registrar_id(ids, item.get("id") or f"_sem_id_{len(sinais)}", "s"),
+                forca=estrutura.ids_forcas.get(str(item.get("forca"))),
+                favorece=_papeis(item.get("favorece")),
+                enfraquece=_papeis(item.get("enfraquece")),
+                **campos,
+            )
+        )
+    return sinais, ids
+
+
 def interpretar_cenarios(bruto: str, dossie: Dossie, estrutura: Estrutura) -> Cenarios:
     dados = _json(bruto)
     cf = _Conferidor(dossie)
     r = Cenarios(premissas_comuns=cf.afirmacoes(dados.get("premissas_comuns")))
     horizonte = dossie.delimitacao.horizonte
 
-    ids_sinais: dict[str, str] = {}
-    for item in _lista(dados.get("sinais")):
-        campos = (
-            {
-                k: cf.texto(item.get(k), limite=300 if k != "leitura" else 4000)
-                for k in ("sinal", "leitura", "onde_acompanhar", "quando", "nao_ocorreu")
-            }
-            if isinstance(item, dict)
-            else {}
-        )
-        if not campos or not all(campos.values()):
-            cf.descartes["sinal_invalido"] += 1
-            continue
-        if not _prazo_proprio(campos["quando"], horizonte.inicio, horizonte.fim):
-            cf.descartes["sinal_sem_prazo"] += 1
-            continue
-        forca = estrutura.ids_forcas.get(str(item.get("forca")))
-        r.sinais.append(
-            SinalAObservar(
-                id=_registrar_id(ids_sinais, item.get("id") or f"_sem_id_{len(r.sinais)}", "s"),
-                forca=forca,
-                favorece=_papeis(item.get("favorece")),
-                enfraquece=_papeis(item.get("enfraquece")),
-                **campos,
-            )
-        )
-
-    brutos = [
-        c | {"papel": str(c.get("papel")).strip().upper()}
-        for c in _lista(dados.get("cenarios"))
-        if isinstance(c, dict)
-    ]
-    if sorted(c["papel"] for c in brutos) != list(PAPEIS):
-        raise ErroDeAnalise("os cenários precisam ser A, B e C, uma vez cada")
-
-    for c in brutos:
+    r.sinais, ids_sinais = _sinais(dados.get("sinais"), estrutura, horizonte, cf)
+    for c in _um_de_cada_papel(dados.get("cenarios")):
         marcos = []
         for m in _lista(c.get("linha_do_tempo")):
             ano = _ano(m.get("ano")) if isinstance(m, dict) else None
@@ -897,17 +937,6 @@ def interpretar_cenarios(bruto: str, dossie: Dossie, estrutura: Estrutura) -> Ce
             tipo = _tipo_do_futuro(i.get("tipo"), cf)
             atores = _referencias(i.get("atores"), estrutura.ids_atores, cf)
             implicacoes.append(Implicacao(texto=texto, tipo=tipo, atores=atores))
-        posicao = {}
-        for chave, polo in _dicionario(c.get("posicao")).items():
-            alvo = estrutura.ids_incertezas.get(str(chave))
-            try:
-                polo = _polo(polo)
-            except ValueError:
-                alvo = None
-            if alvo is None:
-                cf.descartes["referencia_inexistente"] += 1
-                continue
-            posicao[alvo] = polo
         direcao, estado = {}, {}
         for chave, valor in _dicionario(c.get("direcao_das_forcas")).items():
             alvo = estrutura.ids_forcas.get(str(chave))
@@ -942,7 +971,7 @@ def interpretar_cenarios(bruto: str, dossie: Dossie, estrutura: Estrutura) -> Ce
                 evidencias_a_favor=a_favor,
                 evidencias_contra=cf.evidencias(c.get("evidencias_contra")),
                 gatilhos=[g for g in (cf.texto(x) for x in _lista(c.get("gatilhos"))) if g],
-                posicao=posicao,
+                posicao=_posicao_nas_incertezas(c.get("posicao"), estrutura, cf),
                 direcao_das_forcas=direcao,
                 estado_das_forcas=estado,
                 plausibilidade=_avaliacao(

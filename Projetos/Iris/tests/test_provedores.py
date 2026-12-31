@@ -13,7 +13,7 @@ import openai
 import pytest
 from pydantic import SecretStr
 
-from optimizer.cache import CacheEmMemoria
+from optimizer.cache import CacheEmMemoria, ChaveDeCache, hash_do_conteudo
 from optimizer.monitor import MonitorEmMemoria
 from optimizer.token_guard import LimitesDeTokens, OrcamentoExcedido
 from shared.llm import provedores
@@ -229,6 +229,30 @@ def test_raciocinio_liga_thinking_e_usa_o_pro(make_settings):
     c.completar("cenários", tarefa="raciocinio", max_tokens=100, usar_cache=False)
     assert sdk.chamadas[0]["model"] == "deepseek-v4-pro"
     assert sdk.chamadas[0]["extra_body"] == {"thinking": {"type": "enabled"}}
+
+
+def test_esforco_diz_quanto_pensar_e_so_vale_para_quem_pensa(make_settings):
+    sdk = sdk_falso(resposta())
+    c, _ = cliente(make_settings, sdk)
+    for tarefa, esforco in (("raciocinio", "low"), ("raciocinio", None), ("resposta", "low")):
+        c.completar("oi", tarefa=tarefa, max_tokens=100, usar_cache=False, esforco=esforco)
+    assert [p.get("reasoning_effort") for p in sdk.chamadas] == ["low", None, None]
+
+
+def test_esforco_entra_na_chave_do_cache_sem_perder_o_que_ja_estava_guardado(make_settings):
+    cache = CacheEmMemoria()
+    antes = hash_do_conteudo([{"role": "user", "content": "cenários"}], 100, False, True)
+    guardada = ChaveDeCache("raciocinio", "deepseek-v4-pro", "v1", antes)
+    cache.guardar(guardada, {"texto": "de antes", "modelo": "deepseek-v4-pro"})
+    sdk = sdk_falso(resposta("nova", modelo="deepseek-v4-pro"))
+    c, _ = cliente(make_settings, sdk, cache=cache)
+    textos = [
+        c.completar(
+            "cenários", tarefa="raciocinio", max_tokens=100, versao_pipeline="v1", esforco=esforco
+        ).texto
+        for esforco in (None, "low", "low")
+    ]
+    assert textos == ["de antes", "nova", "nova"] and len(sdk.chamadas) == 1
 
 
 def test_token_guard_barra_antes_de_chamar(make_settings):

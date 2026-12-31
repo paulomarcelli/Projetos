@@ -14,7 +14,7 @@
 
 <br>
 
-<img src="docs/hero.webp" alt="Tela do Estúdio 80: cortina de cetim com cerejas, uma TV rosa mostrando uma estrada no deserto com a data 14 JUN 1987, e os quatro estilos em polaroides" width="860">
+<img src="docs/hero.webp" alt="Tela do Estúdio 80: cortina de cetim com cerejas, uma TV rosa mostrando uma estrada no deserto com a hora PM 7:45 e a data 14 JUN 1987, e os cinco estilos em polaroides" width="860">
 
 <sub>A imagem dentro da TV é a cena de exemplo do próprio app, desenhada em código.</sub>
 
@@ -56,21 +56,23 @@ As cores e as letras largas da tela vêm da capa de [*Una Noche Más*](../Una-No
 
 1. Toque em **Escolher foto** e escolha uma foto ou um vídeo.
 2. O app lê as cores e marca o estilo recomendado com **★ Melhor**. Dá para trocar tocando em outro.
-3. Se quiser, ligue a **Data** e escolha o dia, ou corte em **4:3**. **Original** mostra a imagem sem efeito enquanto estiver pressionado.
-4. Toque em **Salvar**. A foto sai em JPG e o vídeo, com o som.
+3. Se quiser, ligue a **Data**, a **Hora** ou um **Texto**, como `PLAY ▶` ou `NATAL 86`. Dá para usar um pronto ou escrever o seu.
+4. Corte em **4:3** ou em **9:16**, para stories, e arraste a imagem para os lados para escolher a parte que fica. **Original** mostra a imagem sem efeito enquanto estiver pressionado.
+5. Toque em **Salvar**. A foto sai em JPG e o vídeo, com o som.
 
 Não há controles de ajuste: cada estilo já vem com as medidas fechadas.
 
-## 🎞️ Os quatro estilos
+## 🎞️ Os cinco estilos
 
-<p align="center"><img src="docs/estilos.webp" alt="A cena de exemplo nos quatro estilos: Fita VHS, TV de tubo, Polaroid e Noite azul" width="800"></p>
+<p align="center"><img src="docs/estilos.webp" alt="A cena de exemplo nos cinco estilos: Fita VHS, TV de tubo, Polaroid, Noite azul e Videoclipe" width="800"></p>
 
 | Estilo | Aparência | O que é feito |
 |---|---|---|
 | **Fita VHS** (em cima, à esquerda) | Sombras lavadas e altas-luzes creme | Cor borrada e deslocada para o lado, imagem macia, ondas irregulares, riscos e a faixa torta na borda de baixo, como numa fita gasta |
-| **TV de tubo** (em cima, à direita) | Pretos fundos e brilho magenta | Vidro curvo com cantos arredondados e reflexo leve, linhas da tela a cada 2,133 px com 20% de força, cor separada nas bordas |
-| **Polaroid** (embaixo, à esquerda) | Sombras verde-escuras e azuladas, pele quente | Flash leve em quem aparece, foco suave, luz creme e a química do filme: manchas largas, bordas lavadas e poeira, diferentes em cada arquivo |
-| **Noite azul** (embaixo, à direita) | Foto com flash numa noite azul | O flash ilumina só as pessoas, com sombra atrás e pele quente; o fundo vira noite azul, com reflexo magenta embaixo e neve caindo |
+| **TV de tubo** (em cima, no meio) | Pretos fundos e brilho magenta | Vidro curvo com cantos arredondados e reflexo leve, linhas da tela a cada 2,133 px com 20% de força, cor separada nas bordas |
+| **Polaroid** (em cima, à direita) | Sombras verde-escuras e azuladas, pele quente | Flash leve em quem aparece, foco suave, luz creme e a química do filme: manchas largas, bordas lavadas e poeira, diferentes em cada arquivo |
+| **Noite azul** (embaixo, à esquerda) | Foto com flash numa noite azul | O flash ilumina só as pessoas, com sombra atrás e pele quente; o fundo vira noite azul, com reflexo magenta embaixo e neve caindo |
+| **Videoclipe** (embaixo, à direita) | Câmera de vídeo de estúdio | Cinza vira oliva na sombra e lilás na luz, a pele fica dourada e a luz cai de um canto do alto. O texto vira legenda de máquina de escrever |
 
 As medidas em pixels valem para um lado menor de 576 px e crescem junto com a imagem, para o efeito ter o mesmo peso em qualquer resolução.
 
@@ -78,7 +80,9 @@ As medidas em pixels valem para um lado menor de 576 px e crescem junto com a im
 
 **Exposição:** foto estourada escurece um pouco e foto muito escura abre um pouco antes do efeito. Nas outras, nada muda.
 
-**Data:** branca, em letra de videocassete, na Fita VHS e na TV de tubo; em dígitos laranja de câmera na Polaroid e na Noite azul.
+**Data, hora e texto:** brancos, em letra de videocassete, na Fita VHS, na TV de tubo e no Videoclipe; em laranja de câmera na Polaroid e na Noite azul. Nos vídeos em estilo de fita, o relógio anda junto com a imagem. A data e a hora já vêm preenchidas com o momento em que a foto ou o vídeo foi feito, quando o arquivo tem essa anotação; sem ela, vale a data do arquivo.
+
+**Corte 9:16:** segue a área com mais tons de pele, e a data, a hora e o texto ficam fora do alto e do pé da tela, onde os stories põem os botões.
 
 ## 🎨 Como o app recomenda
 
@@ -90,8 +94,9 @@ A imagem é reduzida a 48 × 48 pontos (no vídeo, primeiro o quadro inicial e d
 | Escura, com cores fortes | TV de tubo |
 | Clara, neutra ou fria | Polaroid |
 | Escura e azulada | Noite azul |
+| Pessoa em fundo neutro, de luz média | Videoclipe |
 
-A recomendação usa regras escritas à mão, não inteligência artificial. Nas 20 imagens de referência, o app escolheu o estilo esperado em 18. São as mesmas imagens usadas na calibração, então o número não mede o acerto em fotos novas.
+A recomendação usa regras escritas à mão, não inteligência artificial. Nas 20 imagens de referência, o app escolheu o estilo esperado em 18. A conta foi feita quando havia quatro estilos e não foi repetida com o Videoclipe. São as mesmas imagens usadas na calibração, então o número não mede o acerto em fotos novas.
 
 ## 🎬 Vídeos longos e áudio
 
@@ -109,12 +114,15 @@ Se o navegador ou o formato não permitir a conversão (WebM, por exemplo), o ap
 
 A mesma página, embalada para funcionar sem internet, com as letras dentro. O código fica em `apps/`.
 
-**Baixar a versão 1.4:** [Android (APK, 4 MB)](https://paulomarcelli.github.io/Projetos/Projetos/Estudio-80/baixar/Estudio-80.apk) · [Windows (EXE, 22 MB)](https://paulomarcelli.github.io/Projetos/Projetos/Estudio-80/baixar/Estudio-80.exe)
+**Baixar:** [Android 1.6 (APK, 4 MB)](https://paulomarcelli.github.io/Projetos/Projetos/Estudio-80/baixar/Estudio-80.apk) · [Windows 1.4 (EXE, 22 MB)](https://paulomarcelli.github.io/Projetos/Projetos/Estudio-80/baixar/Estudio-80.exe)
+
+O aplicativo de Windows ainda não tem as novidades da 1.6: Videoclipe, hora, texto e corte em 9:16. No computador, a versão do site já tem.
 
 | | Android (APK) | Windows (EXE) |
 |---|---|---|
 | **Precisa de** | Android 10 ou mais novo, com o WebView atualizado | Windows 10 ou 11, com Edge ou Chrome |
 | **Como funciona** | Abre a galeria e salva em *Pictures* ou *Movies*, na pasta *Estudio 80* | Abre em janela própria e salva em *Downloads* |
+| **Fotos em HEIC** | Abre: quem converte é o próprio celular | Não abre |
 | **Internet** | O aplicativo nem pede essa permissão | Não usa |
 
 Os dois não estão nas lojas nem têm certificado pago, então o sistema mostra um aviso de "fonte desconhecida" ao instalar.
@@ -142,10 +150,10 @@ A biblioteca do recorte, [MediaPipe](https://github.com/google-ai-edge/mediapipe
 | Céu | `#C0DEED` | Botão de abrir |
 | Papel | `#D9D8D2` | Polaroides |
 
-Fontes: **Goldman** nos títulos, **Aldrich** nos textos, **VT323** na data e **Yellowtail** na assinatura.
+Fontes: **Goldman** nos títulos, **Aldrich** nos textos, **VT323** na data, na hora e no texto, e **Yellowtail** na assinatura.
 
 <p align="center">
-  <img src="docs/celular.webp" alt="O Estúdio 80 no celular, com a TV em cima, os quatro estilos e os botões fixos embaixo" width="300"><br>
+  <img src="docs/celular.webp" alt="O Estúdio 80 no celular, com a TV em cima, os estilos lado a lado e os botões fixos embaixo" width="300"><br>
   <sub><b>No celular</b>: os botões de abrir e salvar ficam sempre à mão</sub>
 </p>
 
@@ -165,12 +173,13 @@ Depois abra `http://localhost:8000`.
 node testes/estudio.cjs
 ```
 
-Eles conferem 10 tamanhos de tela, a recomendação, a data nos quatro estilos, o download da foto e do vídeo e se o áudio do vídeo salvo é idêntico ao original.
+Eles conferem 10 tamanhos de tela, a recomendação, a data, a hora e o texto nos cinco estilos, os cortes em 4:3 e 9:16, o download da foto e do vídeo e se o áudio do vídeo salvo é idêntico ao original.
 
 ## ⚠️ Limites
 
 - Precisa de um navegador com **WebGL2**. A conversão de vídeo foi testada no Chromium; Safari e Firefox ainda não foram testados.
 - O tempo de conversão depende do aparelho e da resolução.
+- Fotos em HEIC só abrem no aplicativo Android ou em navegadores que leem esse formato.
 - Vídeos em HEVC (H.265) só abrem se o aparelho souber decodificar.
 - HDR vira cor comum, e os metadados do arquivo original (local, câmera) não são copiados.
 

@@ -1,6 +1,6 @@
 {
 const $=i=>document.getElementById(i),cv=$('c'),vid=$('v')
-const ESTILOS=[['vhs','Fita VHS','Desbotado e quente'],['tubo','TV de tubo','Neon, preto fundo'],['polaroid','Polaroid','Inverno creme e rosa'],['noite','Noite azul','Flash e violeta']]
+const ESTILOS=[['vhs','Fita VHS','Desbotado e quente'],['tubo','TV de tubo','Neon, preto fundo'],['polaroid','Polaroid','Inverno creme e rosa'],['noite','Noite azul','Flash e violeta'],['clipe','Videoclipe','Câmera de estúdio, lilás e oliva']]
 const VS=`#version 300 es
 in vec2 p;out vec2 uv;void main(){uv=p*.5+.5;gl_Position=vec4(p,0.,1.);}`
 // Brilho: separa as luzes e desfoca em 1/4 do tamanho.
@@ -22,6 +22,10 @@ vec3 cor(vec3 c){
  if(E==0)return rampa(pow(y,.92),C(48,37,41),C(94,75,70),C(142,124,126),C(186,173,173),C(226,221,214),vec3(.2,.46,.72))+k*vec3(.80,.74,.78);
  if(E==1){float z=clamp(pow(y,1.18)*1.12,0.,1.);
   return rampa(z,C(15,13,10),C(40,35,41),C(104,98,110),C(166,162,175),C(202,202,217),vec3(.09,.34,.7))+k*1.4*clamp(z/(y+.03),.3,1.);}
+ if(E==4){ // câmera de vídeo de estúdio: cinza vira oliva na sombra e lilás na luz; a pele fica dourada
+  float z=clamp((y-.045)/.93,0.,1.);z=mix(z,z*z*(3.-2.*z),.45);k*=smoothstep(.03,.24,y)*vec3(1.18,.80,1.);k.b*=k.b<0.?1.65:1.1;
+  vec3 a=rampa(z,C(17,20,18),C(80,94,40),C(140,145,136),C(166,169,177),C(210,213,247),vec3(.33,.56,.67)),b=rampa(z,C(20,18,15),C(112,84,48),C(158,138,122),C(178,166,164),C(214,210,232),vec3(.33,.56,.67));
+  return max(mix(a,b,smoothstep(.015,.10,(c.r-c.g)/(max(c.r,c.g)+.04)))+k,vec3(.02));}
  float z=pow(y,.68),s=smoothstep(.14,.36,m)*smoothstep(.12,.3,y);
   vec3 a=rampa(z,C(6,20,12),C(16,43,45),C(84,96,126),C(168,158,172),C(233,212,203),vec3(.2,.4,.6))+k*.6;
   a=mix(a,rampa(z,C(6,20,12),C(16,43,45),C(84,96,126),C(224,206,206),C(233,212,203),vec3(.2,.4,.8))+k*.6,step(.6,z)*.5);
@@ -37,7 +41,7 @@ void main(){
   vec2 q=uv*2.-1.;q*=1.+q.yx*q.yx*vec2(.030,.042);uv=q*.5+.5;
   vec2 b=(abs(q)-1.)*R/min(R.x,R.y)+.09;vidro=1.-smoothstep(-.012,.004,length(max(b,0.))-.09);}
  vec2 px=1./R;float s=min(R.x,R.y)/576.,f=floor(t*30.);vec2 g=uv*R/s;vec3 c=or;float asp=R.x/R.y;vec2 df=(uv-foco)*(asp>1.?vec2(asp,1.):vec2(1.,1./asp));float perto=length(df),M=0.,sb=0.;
- if(E>1&&gente>0.){M=pessoa(uv);sb=sombraDe(uv+vec2(-.022/max(asp,1.),.030*min(asp,1.)),asp)*(1.-M);}
+ if(E==2&&gente>0.){M=pessoa(uv);sb=sombraDe(uv+vec2(-.022/max(asp,1.),.030*min(asp,1.)),asp)*(1.-M);}
  {
   vec2 u=uv;float lin=floor(g.y);
   if(E==0)u.x+=((h(vec2(lin*.5,f))-.5)*.12+n(vec2(g.y*.03,t*3.))*.8)*s*px.x;
@@ -45,29 +49,31 @@ void main(){
    float a=floor(t*1.7)+sem*91.,y0=fract(h(vec2(a,17.))+t*.11),on=step(.55,h(vec2(a,29.)));
    u.x+=on*3.2*s*px.x*exp(-pow((uv.y-y0)/.035,2.))*(.6+.8*n(vec2(g.y*.22,f)));
    float cab=1.-smoothstep(.010,.020,uv.y);u.x+=cab*(9.+7.*n(vec2(lin*.9,f)))*s*px.x;}
-  if(E<2){ // vídeo analógico: luz nítida com halo, cor borrada para o lado
-   vec3 m=vec3(0.),q=vec3(0.);float cr=E==0?2.2:1.2;
+  if(E<2||E==4){ // vídeo analógico: luz nítida com halo, cor borrada para o lado
+   vec3 m=vec3(0.),q=vec3(0.);float cr=E==0?2.2:E==1?1.2:2.9;
    for(int i=-4;i<=4;i++){float a=float(i);if((i&1)==0)m+=texture(T,u+vec2(a*.9*s*px.x,0.)).rgb;q+=texture(T,u+vec2((a*2.1-cr)*s*px.x,0.)).rgb;}
    m/=5.;q/=9.;
    vec3 c0=(texture(T,u).rgb*2.+texture(T,u+vec2(s*.8*px.x,0.)).rgb+texture(T,u-vec2(s*.8*px.x,0.)).rgb+texture(T,u+vec2(0.,s*.7*px.y)).rgb+texture(T,u-vec2(0.,s*.7*px.y)).rgb)/6.;
-   float y=dot(c0,Y);y+=(y-dot(m,Y))*(E==0?.32:.35);
+   float y=dot(c0,Y);{float h=y-dot(m,Y);y+=E==4?clamp(h*1.15,-.11,.13):h*(E==0?.32:.35);}
    c=mix(or,y+(q-dot(q,Y)),1.);
    if(E==1){float d=1.5*s*px.x;c.r+=dot(texture(T,u-vec2(d,0.)).rgb,Y)-dot(c0,Y);c.b+=dot(texture(T,u+vec2(d,0.)).rgb,Y)-dot(c0,Y);}
   }else{vec3 a=vec3(0.);for(int i=0;i<8;i++){float z=float(i)*.785;a+=texture(T,uv+vec2(cos(z),sin(z))*px*s*1.1).rgb;}c=mix(or,a/8.,.65*(1.-.5*M*gente));}
  }
  c=pow(max(c,0.),vec3(expo));
  if(E==2)c*=mix(1.,mix(.86,1.05,M)*(1.-.30*sb),gente);
+ if(E==4){vec2 q=uv-vec2(sem<.5?0.:1.,1.);c*=(1.-.50*(1.-smoothstep(.0,.80,length(q*vec2(1.,1.2)))))*(1.+.10*(1.-uv.y));} // a luz do estúdio cai em um canto do alto
  c=clamp(c,0.,1.);c=cor(c);
  if(E==0){float y=dot(c,Y);c=mix(c,y+(c-y)*.80,1.)+vec3(.012,-.004,.006);}
  {
   vec3 b=texture(B,uv).rgb*min(1.,1.5/expo-.5);
-  vec3 tb=E==0?vec3(.20,.15,.15):E==1?vec3(.62,.36,.58):vec3(.30,.26,.26);
+  vec3 tb=E==0?vec3(.20,.15,.15):E==1?vec3(.62,.36,.58):E==4?vec3(.12,.11,.15):vec3(.30,.26,.26);
   c=1.-(1.-clamp(c,0.,1.))*(1.-clamp(b*tb,0.,.9));
   vec2 ps=vec2(f*17.3,f*9.7);float gr=n(g*1.05+ps)+.6*n(g*.45-ps);vec3 gc=vec3(n(g*.3+ps),n(g*.3+ps+40.),n(g*.3+ps+80.));
   if(E==0){c+=gr*.016+gc*.012;
    c+=(n(vec2(g.x*.018+f*3.1,g.y*.42+f*7.7))*vec3(.030,-.012,.026)+n(uv*1.7+sem*23.)*vec3(.030,.0,-.026)); // cor instável da fita
    float cb=1.-smoothstep(.010,.020,uv.y);c=mix(c,c*.72+.30*step(.62,h(vec2(floor(g.x/3.),floor(g.y)+f))),cb*.42);
    {float a=f*.37+sem*53.;if(h(vec2(a,3.))>.45){vec2 q=vec2(h(vec2(a,7.)),h(vec2(a,11.)));q.y=q.y<.5?q.y*.3:.7+q.y*.28;float dx=(uv.x-q.x)*R.x/s;c+=.5*step(abs(g.y-q.y*R.y/s),1.)*smoothstep(0.,3.,dx)*(1.-smoothstep(6.,26.,dx));}}}
+  if(E==4)c+=gr*.012+gc*.010;
   if(E==1){c*=1.-.2*cos(g.y*6.2832/2.133);c*=1.-.018*cos(g.x*6.2832/4.);c+=gr*.03+gc*.02;
    float y0=h(vec2(floor(f/5.),21.));if(h(vec2(floor(f/5.),5.))>.86)c+=.45*step(abs(uv.y-y0)*R.y/s,1.)*step(.25,h(vec2(floor(g.x/9.),f)));
    vec2 q=uv-.5;c*=1.-smoothstep(.3,.85,length(q))*.40;
@@ -81,11 +87,13 @@ void main(){
    c=1.-(1.-clamp(c,0.,1.))*(1.-clamp(bo,0.,1.)*vec3(.27,.17,.09));
    vec2 cp=floor(g/58.);float q1=h(cp+sem*71.);if(q1>.955){vec2 z1=(cp+vec2(h(cp+sem+1.),h(cp+sem+2.)))*58.;c+=.28*smoothstep(1.2,.3,length((g-z1)*vec2(1.,.55+q1*.4)))*smoothstep(.10,.2,perto);}}
  }
- vec4 dt=texture(D,uv);if(E>1)c=clamp(c,0.,1.)*(1.-dt.a)+dt.rgb;
+ vec4 dt=texture(D,uv);if(E==2)c=clamp(c,0.,1.)*(1.-dt.a)+dt.rgb;
  o=vec4(mix(or,clamp(c,0.,1.),forca),1.);
 }`
 const gl=cv.getContext('webgl2',{preserveDrawingBuffer:true,antialias:false})
-let P,PB,tex,texD,texG,carimbo='',alvo=[],est=0,fonte=null,tipo='foto',nome='exemplo',w=0,hh=0,quatro=false,original=false,gravando=false,audio=null,pronto=null,arquivo=null
+// Estilos gravados em fita: data, hora e texto entram na imagem antes do efeito, e o relógio anda.
+const emFita=()=>est<2||est===4
+let P,PB,tex,texD,texG,carimbo='',alvo=[],est=0,fonte=null,tipo='foto',nome='exemplo',w=0,hh=0,forma=0,lugar=null,centro=.5,original=false,gravando=false,audio=null,pronto=null,arquivo=null
 const aviso=t=>$('aviso').textContent=t
 if(!gl)aviso('Este navegador não abriu o editor de imagem (WebGL 2). Tente no Chrome atualizado.')
 function programa(fs){const p=gl.createProgram();for(const [k,s] of [[gl.VERTEX_SHADER,VS],[gl.FRAGMENT_SHADER,fs]]){const x=gl.createShader(k);gl.shaderSource(x,s);gl.compileShader(x);if(!gl.getShaderParameter(x,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(x));gl.attachShader(p,x)}
@@ -93,31 +101,68 @@ function programa(fs){const p=gl.createProgram();for(const [k,s] of [[gl.VERTEX_
 function textura(){const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);for(const [k,v] of [[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE],[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR]])gl.texParameteri(gl.TEXTURE_2D,k,v);return t}
 if(gl){P=programa(FS);PB=programa(FB);tex=textura();texD=textura();texG=textura();gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true)}
 const corte=document.createElement('canvas'),cc=corte.getContext('2d')
-// Ajusta o tamanho de trabalho; em 4:3 corta o centro. A prévia usa uma versão menor; "cheio" é o tamanho de salvar.
+// Ajusta o tamanho de trabalho. Em 4:3 corta o centro; em 9:16 segue quem aparece. Arrastar a imagem para os lados muda o corte (lugar, de 0 a 1). A prévia usa uma versão menor; "cheio" é o tamanho de salvar.
 function medir(cheio=false){
  const W=fonte.videoWidth||fonte.width,H=fonte.videoHeight||fonte.height;let cw=W,ch=H
- if(quatro){if(W/H>4/3)cw=H*4/3;else ch=W*3/4}
+ if(forma){if(W/H>forma)cw=H*forma;else ch=W/forma}
+ const X=Math.min(W-cw,Math.max(0,(lugar??(forma<1?centro:.5))*W-cw/2))
  const lim=cheio!==true?(cheio==='leve'?1280:innerWidth<760?960:1280):tipo==='video'?(vid.duration>90?1280:1920):Math.min(4096,gl.getParameter(gl.MAX_TEXTURE_SIZE)),k=Math.min(1,lim/Math.max(cw,ch))
- w=Math.round(cw*k/2)*2;hh=Math.round(ch*k/2)*2;corte.width=w;corte.height=hh;corte.r=[(W-cw)/2,(H-ch)/2,cw,ch];corte.todo=!quatro&&Math.max(cw,ch)<=2.2*Math.max(w,hh);cv.width=w;cv.height=hh
+ w=Math.round(cw*k/2)*2;hh=Math.round(ch*k/2)*2;corte.width=w;corte.height=hh;corte.r=[X,(H-ch)/2,cw,ch];corte.todo=!forma&&Math.max(cw,ch)<=2.2*Math.max(w,hh);cv.width=w;cv.height=hh
  alvo.forEach(a=>{gl.deleteTexture(a.t);gl.deleteFramebuffer(a.f)})
  alvo=[0,1].map(()=>{const t=textura(),f=gl.createFramebuffer(),x=Math.max(1,w>>2),y=Math.max(1,hh>>2);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,x,y,0,gl.RGBA,gl.UNSIGNED_BYTE,null);gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0);return {t,f,x,y}})
 }
-// Data: na VHS e na TV entra na imagem antes do efeito; na Polaroid e na Noite azul é gravada por cima, como nas câmeras de filme.
+// Data, hora e texto: na VHS e na TV entram na imagem antes do efeito; na Polaroid e na Noite azul são gravados por cima, como nas câmeras de filme.
 const MES=['JAN','FEV','MAR','ABR','MAI','JUN','JUL','AGO','SET','OUT','NOV','DEZ'],SEG={0:63,1:6,2:91,3:79,4:102,5:109,6:125,7:7,8:127,9:111}
-const dcv=document.createElement('canvas'),dg=dcv.getContext('2d')
-const partes=()=>$('data').getAttribute('aria-pressed')==='true'&&/^\d{4}-\d\d-\d\d$/.test($('dia').value)?$('dia').value.split('-'):null
-function filmadora(){const p=partes();if(!p)return;const m=Math.min(w,hh),t=m*.085;cc.font=`${t}px VT323,monospace`;cc.textAlign='right';cc.lineJoin='round';const x=w-m*.06,y=hh-m*.075,s=`${+p[2]} ${MES[p[1]-1]} ${p[0]}`;cc.strokeStyle='#000c';cc.lineWidth=t*.13;cc.strokeText(s,x,y);cc.fillStyle='#fff';cc.fillText(s,x,y)}
+const dcv=document.createElement('canvas'),dg=dcv.getContext('2d'),dois=n=>String(n).padStart(2,'0'),ligado=i=>$(i).getAttribute('aria-pressed')==='true'
+let segundos=0
+// O que vai escrito na imagem. O relógio anda com o vídeo na VHS e na TV, e a data vira junto à meia-noite.
+function partes(tempo=0){
+ const dia=ligado('data')&&/^\d{4}-\d\d-\d\d$/.test($('dia').value),hora=ligado('hora')&&/^\d\d:\d\d/.test($('relogio').value),texto=ligado('texto')?$('frase').value.trim():'';if(!dia&&!hora&&!texto)return null
+ const [a,m,d]=(dia?$('dia').value:'2000-01-01').split('-').map(Number),[h,mi]=(hora?$('relogio').value:'00:00').split(':').map(Number),anda=hora&&tipo==='video'&&emFita(),q=new Date(2000,m-1,d,h,mi,hora?segundos+(anda?Math.floor(tempo+.001):0):0);q.setFullYear(a+q.getFullYear()-2000)
+ return {dia:dia&&[q.getFullYear(),q.getMonth()+1,q.getDate()],hora:hora&&{h:q.getHours(),m:q.getMinutes(),s:anda?q.getSeconds():null},texto}
+}
+// Em 9:16, o alto e o pé da tela ficam embaixo dos botões dos stories: o que está escrito vai para dentro dessa área.
+const margem=()=>{const m=Math.min(w,hh);return {m,alto:forma<1&&forma?hh*.135:m*.065,pe:forma<1&&forma?hh*.145:m*.07}}
+// Texto com ▶ e ● desenhados, para saírem iguais em qualquer aparelho. A letra diminui se a frase não couber.
+function frase(g,texto,tam,x,y,larg,cor,ponto,contorno,maquina){
+ const P=texto.split(/([▶●])/).filter(Boolean),mede=()=>{g.font=maquina?`700 ${tam}px "Courier New",Courier,serif-monospace,monospace`:`${tam}px VT323,monospace`;return P.reduce((n,p)=>n+(/[▶●]/.test(p)?tam*.52:g.measureText(p).width),0)};g.textAlign='left';g.textBaseline='alphabetic';g.lineJoin='round';let l=mede();if(l>larg){tam*=larg/l;l=mede()}if(maquina)x-=l/2
+ y+=tam*.62;for(const p of P){
+  if(/[▶●]/.test(p)){const f=new Path2D();if(p==='▶'){f.moveTo(x+tam*.03,y-tam*.56);f.lineTo(x+tam*.47,y-tam*.28);f.lineTo(x+tam*.03,y);f.closePath()}else f.arc(x+tam*.26,y-tam*.28,tam*.23,0,7)
+   if(contorno){g.strokeStyle=contorno;g.lineWidth=tam*.13;g.stroke(f)}g.fillStyle=p==='●'?ponto:cor;g.fill(f);x+=tam*.52
+  }else{if(contorno){g.strokeStyle=contorno;g.lineWidth=tam*.13;g.strokeText(p,x,y)}g.fillStyle=cor;g.fillText(p,x,y);x+=g.measureText(p).width}}
+}
+function filmadora(tempo){
+ const p=partes(tempo);if(!p)return;const {m,alto,pe}=margem(),t=m*.085,x=w-m*.06;let y=hh-pe
+ const linha=s=>{cc.font=`${t}px VT323,monospace`;cc.textBaseline='alphabetic';cc.textAlign='right';cc.lineJoin='round';cc.strokeStyle='#000c';cc.lineWidth=t*.13;cc.strokeText(s,x,y);cc.fillStyle='#fff';cc.fillText(s,x,y);y-=t*.92}
+ if(p.dia)linha(`${p.dia[2]} ${MES[p.dia[1]-1]} ${p.dia[0]}`)
+ if(p.hora)linha(`${p.hora.h<12?'AM':'PM'} ${p.hora.h%12||12}:${dois(p.hora.m)}${p.hora.s===null?'':':'+dois(p.hora.s)}`)
+ // no Videoclipe o texto vira legenda: máquina de escrever, no meio, embaixo
+ if(p.texto&&est===4){const c=m*.058,b=(p.dia||p.hora?y-t*.1:hh-pe)-c*.62;for(const [d,cor] of [[c*.09,'#0b0d0b'],[0,'#d8cfc0']])frase(cc,p.texto,c,w/2+d,b+d,w*.86,cor,d?cor:'#ff4a3d',d?cor:null,true)}
+ else if(p.texto)frase(cc,p.texto,t*1.1,m*.07,alto,w-m*.14,'#fff','#ff4a3d','#000c')
+}
 function filme(){
- const p=partes(),k=p?p+'|'+w+'|'+hh:'';gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,texD)
+ const p=partes(),k=p?JSON.stringify(p)+w+'|'+hh+filme.letra:'';gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,texD)
  if(k===carimbo&&filme.ok)return;carimbo=k;filme.ok=true;dcv.width=p?w:1;dcv.height=p?hh:1
- if(p){const m=Math.min(w,hh),a=m*.05,l=a*.52,e=a*.13,inc=.1,txt=`'${p[0].slice(2)} ${String(+p[1]).padStart(2)} ${String(+p[2]).padStart(2)}`
-  const tr=new Path2D();let x=w-m*.065-[...txt].reduce((n,c)=>n+(c==="'"?l*.5:c===' '?l*.75:l*1.45),0);const y=hh-m*.065
+ if(p){const {m,alto,pe}=margem(),a=m*.05,l=a*.52,e=a*.13,inc=.1,txt=[p.dia&&`'${dois(p.dia[0]%100)} ${String(p.dia[1]).padStart(2)} ${String(p.dia[2]).padStart(2)}`,p.hora&&`${String(p.hora.h).padStart(2)}:${dois(p.hora.m)}`].filter(Boolean).join('  ')
+  const tr=new Path2D(),anda=c=>c==="'"||c===':'?l*.5:c===' '?l*.75:l*1.45;let x=w-m*.065-[...txt].reduce((n,c)=>n+anda(c),0);const y=hh-pe
   const L=(x1,y1,x2,y2)=>{const q=(u,v)=>[x+u*l-(v-1)*a*inc,y-a+v*a];tr.moveTo(...q(x1,y1));tr.lineTo(...q(x2,y2))}
-  for(const c of txt){if(c==="'"){L(.2,.02,.05,.2);x+=l*.5;continue}if(c===' '){x+=l*.75;continue}
-   const b=SEG[c],g=.06;[[g,0,1-g,0],[1,g,1,.5-g],[1,.5+g,1,1-g],[g,1,1-g,1],[0,.5+g,0,1-g],[0,g,0,.5-g],[g,.5,1-g,.5]].forEach((q,i)=>{if(b>>i&1)L(...q)});x+=l*1.45}
-  dg.lineCap='round';dg.shadowColor='#ff4a00';dg.strokeStyle='#ff6a1e';dg.lineWidth=e;dg.shadowBlur=a*.35;dg.stroke(tr);dg.shadowBlur=a*.12;dg.strokeStyle='#ffab4d';dg.lineWidth=e*.55;dg.stroke(tr)}
+  for(const c of txt){if(c==="'")L(.2,.02,.05,.2);else if(c===':'){L(.12,.3,.12,.31);L(.12,.7,.12,.71)}else if(c!==' '){
+   const b=SEG[c],g=.06;[[g,0,1-g,0],[1,g,1,.5-g],[1,.5+g,1,1-g],[g,1,1-g,1],[0,.5+g,0,1-g],[0,g,0,.5-g],[g,.5,1-g,.5]].forEach((q,i)=>{if(b>>i&1)L(...q)})}x+=anda(c)}
+  dg.lineCap='round';dg.shadowColor='#ff4a00';dg.strokeStyle='#ff6a1e';dg.lineWidth=e;dg.shadowBlur=a*.35;dg.stroke(tr);dg.shadowBlur=a*.12;dg.strokeStyle='#ffab4d';dg.lineWidth=e*.55;dg.stroke(tr)
+  if(p.texto){dg.shadowBlur=a*.35;frase(dg,p.texto,m*.08,m*.065,alto,w-m*.13,'#ff8a35','#ff5a1e');dg.shadowBlur=0}}
  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,dcv);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false)
 }
+// Quando a foto ou o vídeo foi feito: lê a anotação da câmera (EXIF ou MP4). Sem ela, vale a data do arquivo.
+async function quando(f,video){
+ const le=async(a,b)=>new DataView(await f.slice(a,b).arrayBuffer()),nome=(v,i)=>String.fromCharCode(...[0,1,2,3].map(k=>v.getUint8(i+k)))
+ if(video){for(let i=0,n=0;n<60&&i+16<=f.size;n++){const v=await le(i,i+16);let t=v.getUint32(0),c=8;if(t===1){t=Number(v.getBigUint64(8));c=16}if(t<8)return null
+   if(nome(v,4)==='moov'){const q=await le(i+c,i+c+32);if(nome(q,4)!=='mvhd')return null;const s=(q.getUint8(8)?Number(q.getBigUint64(12)):q.getUint32(12))-2082844800;return s>0?new Date(s*1e3):null}i+=t}return null}
+ const v=await le(0,HEIC(f)?3e7:262144),u=new Uint8Array(v.buffer);let i=-1;for(let k=0;k<u.length-14;k++)if(u[k]===69&&u[k+1]===120&&u[k+2]===105&&u[k+3]===102&&!u[k+4]&&!u[k+5]&&(u[k+6]===73&&u[k+7]===73||u[k+6]===77&&u[k+7]===77)){i=k+6;break}
+ if(i<0)return null;const e=u[i]===73,a=k=>v.getUint16(i+k,e),b=k=>v.getUint32(i+k,e),acha=(d,tag)=>{for(let k=0,n=a(d);k<n;k++)if(a(d+2+k*12)===tag)return b(d+2+k*12+8)}
+ const raiz=b(4),x=acha(raiz,0x8769),o=(x&&(acha(x,0x9003)||acha(x,0x9004)))||acha(raiz,0x132);if(!o)return null
+ const m=/^(\d{4}):(\d\d):(\d\d) (\d\d):(\d\d):(\d\d)/.exec(String.fromCharCode(...u.subarray(i+o,i+o+19)));return m&&+m[1]&&+m[2]&&+m[3]?new Date(+m[1],m[2]-1,+m[3],+m[4],+m[5],+m[6]):null
+}
+function acertarData(d){$('dia').value=isoDia(d);$('relogio').value=dois(d.getHours())+':'+dois(d.getMinutes());segundos=d.getSeconds()}
 // Onde o flash aponta: média dos tons de pele mais centrais (não reconhece ninguém); sem pele, fica perto do centro.
 let semente=.31,foco=[.5,.45],expo=1
 const ehPele=(r,g,b)=>{const k=r-b,q=r-g;return r>60&&q>.08*r&&q<.45*r&&g>b&&k>.14*r&&k<.68*r}
@@ -392,11 +437,11 @@ return {recortar:t=>{if(!PN)iniciar();recortar(t)},pintar,estado:()=>({ia:!!ia,g
 function desenhar(tempo=0,forca=original?0:1){
  if(!gl||!fonte)return
  // vídeo sem corte nem data vai direto para a placa de vídeo, sem passar por outro canvas
- const data=est<2&&!original&&partes(),direto=tipo==='video'&&corte.todo&&!data
+ const data=emFita()&&!original&&partes(tempo),direto=tipo==='video'&&corte.todo&&!data
  if(!direto)cc.drawImage(fonte,...corte.r,0,0,w,hh)
  if(!original)(est===3?noite.recortar:recortar)(tempo)
- if(data)filmadora()
- else if(est>1)filme()
+ if(data)filmadora(tempo)
+ else if(!emFita())filme()
  gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,direto?fonte:corte)
  const s=Math.min(w,hh)/576
  gl.useProgram(PB.p);gl.uniform1i(PB.u.T,0)
@@ -412,7 +457,7 @@ const atualizar=()=>{if(tipo==='foto'||vid.paused)desenhar(tipo==='video'?vid.cu
 let volta=0
 function laco(v=++volta){if(v!==volta||tipo!=='video'||vid.paused)return;desenhar(vid.currentTime);vid.requestVideoFrameCallback?vid.requestVideoFrameCallback(()=>laco(v)):requestAnimationFrame(()=>laco(v))}
 vid.addEventListener('play',()=>laco())
-function usar(f,t,n){trocas++;gente=0;fonte=f;tipo=t;nome=n;medir();$('salvar').textContent=t==='video'?'Salvar vídeo':'Salvar foto';$('tocar').hidden=t!=='video';atualizar()}
+function usar(f,t,n){trocas++;lugar=null;gente=0;fonte=f;tipo=t;nome=n;medir();$('salvar').textContent=t==='video'?'Salvar vídeo':'Salvar foto';$('tocar').hidden=t!=='video';atualizar()}
 function exemplo(){const c=document.createElement('canvas');c.width=1200;c.height=900;const g=c.getContext('2d'),G=(a,b,...s)=>{const x=g.createLinearGradient(0,a,0,b);s.forEach((v,i)=>x.addColorStop(i/(s.length-1),v));return x}
  g.fillStyle=G(0,520,'#3d6fc4','#9fb4e2','#ffd2a0','#ff9d62');g.fillRect(0,0,1200,520);g.fillStyle='#fff3cf';g.beginPath();g.arc(860,410,64,0,7);g.fill()
  const m=(y,a,cor,q)=>{g.fillStyle=cor;g.beginPath();g.moveTo(0,560);for(let x=0;x<=1200;x+=12)g.lineTo(x,y-a*Math.abs(Math.sin(x*.004+q)+.5*Math.sin(x*.013+q*2)+.16*Math.sin(x*.05)));g.lineTo(1200,560);g.fill()};m(500,95,'#6f6c9c',1);m(526,60,'#6b4a50',3)
@@ -423,19 +468,29 @@ function exemplo(){const c=document.createElement('canvas');c.width=1200;c.heigh
  for(const x of [762,948]){g.fillStyle='#161214';g.beginPath();g.arc(x,726,34,0,7);g.fill();g.fillStyle='#d9d4d0';g.beginPath();g.arc(x,726,15,0,7);g.fill()}
  g.shadowColor='#fff2b0';g.shadowBlur=40;g.fillStyle='#fffbe4';g.beginPath();g.arc(702,672,12,0,7);g.fill();return c}
 $('arquivo').onchange=e=>{abrir(e.target.files[0]);e.target.value=''}
-const foto=async f=>{try{return await createImageBitmap(f,{imageOrientation:'from-image'})}catch{const i=new Image();i.src=URL.createObjectURL(f);await i.decode();return i}}
+// HEIC e HEIF são o padrão de muitos celulares, e quase nenhum navegador abre. No app Android, quem converte é o próprio celular.
+const HEIC=f=>/hei[cf]/i.test(f.type)||/\.hei[cf]s?$/i.test(f.name)
+const peloCelular=async()=>{const r=await fetch('foto-escolhida?'+abertura);if(!r.ok)throw Error('o celular não converteu');return createImageBitmap(await r.blob())}
+const foto=async f=>{
+ const app=!!window.Estudio80Android,antes=app&&(HEIC(f)||f.size>12e6)
+ if(antes)try{return await peloCelular()}catch{}
+ try{return await createImageBitmap(f,{imageOrientation:'from-image'})}catch{}
+ const i=new Image(),u=URL.createObjectURL(f);i.src=u
+ try{await i.decode();return i}catch(e){URL.revokeObjectURL(u);if(app&&!antes)return peloCelular();throw e}
+}
 let abertura=0,escolheu=false
 async function abrir(f){
- if(!f||gravando)return;const vez=++abertura;escolheu=false;pronto=null;if(f.lastModified)$('dia').value=isoDia(new Date(f.lastModified));const n=f.name.replace(/\.[^.]+$/,'');aviso('Abrindo…')
+ if(!f||gravando)return;const vez=++abertura;escolheu=false;pronto=null;const n=f.name.replace(/\.[^.]+$/,'');aviso('Abrindo…')
+ const video=f.type.startsWith('video')||/\.(mp4|mov|webm|m4v)$/i.test(f.name),feito=await quando(f,video).catch(()=>null)||(f.lastModified?new Date(f.lastModified):null);if(vez!==abertura)return;if(feito)acertarData(feito)
  try{
-  if(f.type.startsWith('video')||/\.(mp4|mov|webm|m4v)$/i.test(f.name)){
+  if(video){
    vid.pause();URL.revokeObjectURL(vid.src);vid.src=URL.createObjectURL(f);vid.muted=true;vid.loop=true;arquivo=f
    await new Promise((ok,no)=>{vid.onloadeddata=ok;vid.onerror=()=>no();setTimeout(no,20000);vid.play().catch(()=>{})});if(vez!==abertura)return
    // mostra e toca já; a leitura das outras partes do vídeo segue por trás
    usar(vid,'video',n);recomendar(amostra(vid));vid.play().catch(()=>{});$('tocar').textContent='Pausar';laco();lerCores(vez)
   }else{vid.pause();const im=await foto(f);if(vez!==abertura)return;fonte?.close?.();usar(im,'foto',n);recomendar(amostra(fonte))}
   $('exemplo').hidden=true;aviso('')
- }catch{if(vez===abertura)aviso('Não consegui abrir esse arquivo neste aparelho. Tente JPG, PNG ou um MP4 comum (H.264).')}
+ }catch{if(vez===abertura)aviso(HEIC(f)&&!window.Estudio80Android?'Essa foto está em HEIC, e este navegador não abre esse formato. Abra pelo aplicativo Android ou salve uma cópia em JPG.':'Não consegui abrir esse arquivo neste aparelho. Tente JPG, PNG ou um MP4 comum (H.264).')}
 }
 async function lerCores(vez){
  const o=document.createElement('video'),D=vid.duration;if(!isFinite(D)||D<1)return
@@ -445,14 +500,14 @@ async function lerCores(vez){
 }
 // O arquivo já convertido deixa de valer quando algo muda.
 const mudou=()=>{if(pronto){pronto=null;$('salvar').textContent=tipo==='video'?'Salvar vídeo':'Salvar foto';aviso('')}}
-const escolher=i=>{if(i!==est)mudou();est=i;[...$('estilos').children].forEach((x,k)=>x.setAttribute('aria-pressed',k===i));atualizar();if(i>1&&!ia&&!escolher.pediu){escolher.pediu=true;carregarIA().then(ok=>{if(ok&&!gravando)refazer()})}}
-// Lê as cores do original (px: lista de [r,g,b]) e pontua os quatro estilos.
+const escolher=i=>{if(i!==est)mudou();est=i;[...$('estilos').children].forEach((x,k)=>x.setAttribute('aria-pressed',k===i));{const c=$('estilos'),b=c.children[i];if(c.scrollWidth>c.clientWidth)c.scrollTo({left:b.offsetLeft-(c.clientWidth-b.offsetWidth)/2,behavior:'smooth'})}atualizar();if(!emFita()&&!ia&&!escolher.pediu){escolher.pediu=true;carregarIA().then(ok=>{if(ok&&!gravando)refazer()})}}
+// Lê as cores do original (px: lista de [r,g,b]) e pontua os cinco estilos.
 function analisar(px){
- let esc=0,cla=0,qte=0,fri=0,neon=0,neu=0
- for(const [r,g,b] of px){const y=.299*r+.587*g+.114*b,M=Math.max(r,g,b),k=M-Math.min(r,g,b);if(y<65)esc++;if(y>165)cla++;if(k>.55*M&&M>120)neon++
+ let esc=0,cla=0,qte=0,fri=0,neon=0,neu=0,pele=0
+ for(const [r,g,b] of px){const y=.299*r+.587*g+.114*b,M=Math.max(r,g,b),k=M-Math.min(r,g,b);if(y<65)esc++;if(y>165)cla++;if(k>.55*M&&M>120)neon++;if(ehPele(r,g,b))pele++
   if(k<.16*M+6)neu++;else if(r>=g&&r>b)qte++;else if(b>=r&&b>=g*.95)fri++}
  const n=px.length;[esc,cla,qte,fri,neon,neu]=[esc,cla,qte,fri,neon,neu].map(v=>v/n)
- const notas=[.25+.35*qte/(qte+fri+.05)+.75*qte+.35*(1-esc)-.6*esc,.05+1.1*esc+1.6*Math.min(neon,.35)-.3*cla,.15+.9*cla+.45*neu+.4*fri+.25*qte*(1-neon)-.5*esc,.1+.55*esc+fri+.3*neu*esc-.4*qte]
+ const notas=[.25+.35*qte/(qte+fri+.05)+.75*qte+.35*(1-esc)-.6*esc,.05+1.1*esc+1.6*Math.min(neon,.35)-.3*cla,.15+.9*cla+.45*neu+.4*fri+.25*qte*(1-neon)-.5*esc,.1+.55*esc+fri+.3*neu*esc-.4*qte,pele/n>.06&&neu>.35?.25+.6*neu+.8*Math.min(pele/n,.25)-.6*esc-.6*cla:0]
  // cinco cores principais (médias agrupadas)
  const o=[...px].sort((a,b)=>a[0]+a[1]+a[2]-b[0]-b[1]-b[2]);let c=[.1,.3,.5,.7,.9].map(q=>o[Math.floor(q*n)])
  for(let v=0;v<8;v++){const s=c.map(()=>[0,0,0,0]);for(const p of px){let m=0,d=1e9;c.forEach((q,i)=>{const e=(p[0]-q[0])**2+(p[1]-q[1])**2+(p[2]-q[2])**2;if(e<d){d=e;m=i}});s[m][0]+=p[0];s[m][1]+=p[1];s[m][2]+=p[2];s[m][3]++}c=c.map((q,i)=>s[i][3]?s[i].slice(0,3).map(x=>x/s[i][3]):q)}
@@ -462,7 +517,7 @@ function analisar(px){
 const mini=document.createElement('canvas'),mc=mini.getContext('2d',{willReadFrequently:true});mini.width=mini.height=48
 const amostra=f=>{mc.drawImage(f,0,0,48,48);const d=mc.getImageData(0,0,48,48).data,l=[];for(let i=0;i<d.length;i+=4)l.push([d[i],d[i+1],d[i+2]]);return l}
 let depois=0
-function recomendar(px,manter){const z=focar(px);if(!manter||!recomendar.ok)semente=z;recomendar.ok=true;const a=analisar(px);$('melhor').textContent='Melhor: '+ESTILOS[a.i][1];$('motivo').textContent=a.frase
+function recomendar(px,manter){const z=focar(px);if(!manter){centro=foco[0];if(forma&&lugar===null)medir()}if(!manter||!recomendar.ok)semente=z;recomendar.ok=true;const a=analisar(px);$('melhor').textContent='Melhor: '+ESTILOS[a.i][1];$('motivo').textContent=a.frase
  $('cores').replaceChildren(...a.cores.map(c=>{const u=document.createElement('u');u.style.background=`rgb(${c.map(Math.round)})`;return u}))
  ;[...$('estilos').children].forEach((x,k)=>{x.querySelector('em')?.remove();if(k===a.i){const e=document.createElement('em');e.textContent='★ Melhor';x.append(e)}});escolher(manter?est:a.i);clearTimeout(depois);depois=setTimeout(()=>{if(!gravando){miniaturas();desenhar(tipo==='video'?vid.currentTime:1.2)}},80);return a}
 const pular=(o,x)=>new Promise(r=>{const f=()=>{o.removeEventListener('seeked',f);r()};o.addEventListener('seeked',f);setTimeout(f,2500);o.currentTime=x})
@@ -475,12 +530,23 @@ cv.addEventListener('webglcontextlost',()=>aviso('O aparelho ficou sem memória 
 const ver=v=>e=>{if(gravando)return;original=v;atualizar()};$('comparar').onpointerdown=ver(true);for(const k of ['onpointerup','onpointerleave','onpointercancel'])$('comparar')[k]=ver(false)
 $('comparar').oncontextmenu=e=>e.preventDefault()
 $('comparar').onkeydown=e=>{if(e.key===' ')ver(true)()};$('comparar').onkeyup=ver(false)
-$('quadro').onclick=e=>{if(gravando)return;mudou();quatro=!quatro;e.target.setAttribute('aria-pressed',quatro);medir();miniaturas();desenhar(tipo==='video'?vid.currentTime:1.2)}
+const cortar=(i,f)=>{$(i).onclick=()=>{if(gravando)return;forma=forma===f?0:f;lugar=null;$('quadro').setAttribute('aria-pressed',forma===4/3);$('vertical').setAttribute('aria-pressed',forma===9/16);medir();cv.classList.toggle('arrasta',corte.r[2]<(fonte.videoWidth||fonte.width)-2);refazer()}};cortar('quadro',4/3);cortar('vertical',9/16)
+// Arrastar para os lados escolhe a parte da imagem que fica no corte. Enquanto arrasta, mostra o original, que é mais leve.
+let puxa=null
+cv.onpointerdown=e=>{const W=fonte?.videoWidth||fonte?.width;if(gravando||!forma||W-corte.r[2]<2)return;puxa={x:e.clientX,c:(corte.r[0]+corte.r[2]/2)/W,k:corte.r[2]/W/cv.clientWidth,W};cv.setPointerCapture(e.pointerId)}
+cv.onpointermove=e=>{if(!puxa)return;const d=e.clientX-puxa.x;if(!original&&Math.abs(d)<4)return;const {W}=puxa,l=corte.r[2]/2/W;original=true;lugar=Math.min(1-l,Math.max(l,puxa.c-d*puxa.k));corte.r[0]=lugar*W-corte.r[2]/2;atualizar()}
+for(const k of ['onpointerup','onpointercancel'])cv[k]=()=>{if(!puxa)return;puxa=null;if(original){original=false;refazer()}}
 const refazer=()=>{mudou();miniaturas();desenhar(tipo==='video'?vid.currentTime:1.2)}
 const isoDia=d=>[d.getFullYear(),d.getMonth()+1,d.getDate()].map(n=>String(n).padStart(2,'0')).join('-')
-$('dia').value=isoDia(new Date())
-$('data').onclick=()=>{if(gravando)return;const v=$('data').getAttribute('aria-pressed')!=='true';$('data').setAttribute('aria-pressed',v);$('linhaDia').hidden=!v;if(v)$('linhaDia').scrollIntoView({block:'center'});refazer();document.fonts.load('40px VT323').then(refazer).catch(()=>{})}
+acertarData(new Date())
+const marcarFrase=()=>document.querySelectorAll('[data-frase]').forEach(b=>b.classList.toggle('usa',b.dataset.frase===$('frase').value.trim()))
+const letra=()=>(marcarFrase(),document.fonts.load('40px VT323',$('frase').value+'0').then(()=>{filme.letra=(filme.letra||0)+1;if(!gravando)refazer()}).catch(()=>{}))
+for(const [b,l] of [['data','linhaDia'],['hora','linhaHora'],['texto','linhaTexto']])$(b).onclick=()=>{if(gravando)return;const v=!ligado(b);$(b).setAttribute('aria-pressed',v);$(l).hidden=!v;if(b==='texto'){document.querySelector('.osd').hidden=v;if(v&&!$('frase').value)$('frase').value='PLAY ▶'}if(v)$(l).scrollIntoView({block:'nearest'});refazer();letra()}
 $('dia').onchange=()=>{if(!gravando)refazer()}
+$('relogio').onchange=()=>{segundos=0;if(!gravando)refazer()}
+let digita=0
+$('frase').oninput=()=>{mudou();clearTimeout(digita);digita=setTimeout(()=>{if(!gravando)letra()},250)}
+for(const b of document.querySelectorAll('[data-frase]'))b.onclick=()=>{if(gravando)return;$('frase').value=b.dataset.frase;letra()}
 $('tocar').onclick=()=>{if(gravando)return;vid.paused?vid.play():vid.pause();$('tocar').textContent=vid.paused?'Tocar':'Pausar'}
 // Dentro do claude.ai o download passa pelo aplicativo; em qualquer outro endereço é o download comum do navegador.
 const noClaude=!!window.claude?.use;let baixar=null
@@ -503,7 +569,7 @@ $('salvar').onclick=async()=>{
  if(gravando){gravando.stop();return}
  if(pronto)return entregar(...pronto)
  const base=nome+'-'+ESTILOS[est][0]
- if(est>1&&!ia){aviso('Preparando o recorte…');$('salvar').disabled=true;await Promise.race([carregarIA(),new Promise(r=>setTimeout(r,20000))]);$('salvar').disabled=false;aviso('')}
+ if(!emFita()&&!ia){aviso('Preparando o recorte…');$('salvar').disabled=true;await Promise.race([carregarIA(),new Promise(r=>setTimeout(r,20000))]);$('salvar').disabled=false;aviso('')}
  if(tipo==='foto'){medir(true);desenhar(1.2);return cv.toBlob(b=>{medir();desenhar(1.2);b?entregar(base+'.jpg',b):aviso('Faltou memória para salvar. Tente uma foto menor.')},'image/jpeg',.95)}
  // Caminho principal: converte quadro a quadro. Se o aparelho ou o formato não permitir, grava em tempo real.
  let dados=null
@@ -516,7 +582,7 @@ $('salvar').onclick=async()=>{
 const taxa=d=>{const p=w*hh,b=Math.max(25e5,p*5,est===3&&d<=90&&arquivo?Math.min(arquivo.size*8/d,p*9):0);return Math.round(noClaude&&d?Math.max(8e5,Math.min(b,18e7*8/d-2e5)):b)}
 const manterTela=async()=>{try{return await navigator.wakeLock.request('screen')}catch{return null}}
 const falta=x=>{const s=Math.max(1,Math.round(x));return s<60?`${s} s`:`${Math.floor(s/60)} min ${String(s%60).padStart(2,'0')} s`}
-function ocupar(v,trava){celular?.tela(v);for(const k of ['arquivo','dia'])$(k).disabled=v;$('barra').hidden=!v;$('barra').value=0;if(v){original=false;$('salvar').textContent='Cancelar'}else{gravando=false;trava?.release().catch(()=>{});$('tocar').textContent='Tocar'}}
+function ocupar(v,trava){celular?.tela(v);for(const k of ['arquivo','dia','relogio','frase'])$(k).disabled=v;$('barra').hidden=!v;$('barra').value=0;if(v){original=false;$('salvar').textContent='Cancelar'}else{gravando=false;trava?.release().catch(()=>{});$('tocar').textContent='Tocar'}}
 function terminar(nomeArq,blob){pronto=[nomeArq,blob];$('salvar').textContent='Baixar vídeo pronto';aviso(`Vídeo pronto (${Math.max(1,Math.round(blob.size/1e6))} MB). Toque em "Baixar vídeo pronto".`)}
 async function converter(dados,base){
  let cancelar=false,ini=performance.now(),ult=0;gravando={stop(){cancelar=true}};vid.pause();const trava=await manterTela();ocupar(true);aviso('Convertendo o vídeo…')
@@ -552,7 +618,7 @@ async function gravar(base){
   const pr=()=>{if(gravando){$('barra').value=vid.currentTime/vid.duration;requestAnimationFrame(pr)}};pr()
  }catch(e){ocupar(false);medir();vid.muted=true;$('salvar').textContent='Salvar vídeo';aviso('Não consegui gravar este vídeo neste navegador.')}
 }
-for(const i of ['estilos','arquivo','quadro','data','dia'])for(const k of ['click','input','change'])$(i).addEventListener(k,()=>{if(pronto){pronto=null;$('salvar').textContent=tipo==='video'?'Salvar vídeo':'Salvar foto';aviso('')}})
+for(const i of ['estilos','arquivo','quadro','vertical','data','dia','hora','relogio','texto','linhaTexto'])for(const k of ['click','input','change'])$(i).addEventListener(k,()=>{if(pronto){pronto=null;$('salvar').textContent=tipo==='video'?'Salvar vídeo':'Salvar foto';aviso('')}})
 if(gl){usar(exemplo(),'foto','exemplo');recomendar(amostra(fonte))}
 window.estudio80={carregarIA,recorte:()=>est===3?noite.estado():{ia:!!ia,gente,duvida,expo},desenhar,escolher,analisar,amostra,usar,cv}
 }

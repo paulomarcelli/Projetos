@@ -24,8 +24,12 @@
 <section class="lado">
 <div class="visor" role="status"><b id="melhor"></b><span id="motivo"></span><div id="cores" aria-hidden="true"></div></div>
 <div class="estilos" id="estilos"></div>
-<div class="linha"><button id="comparar" aria-label="Segure para ver o original">Original</button><button id="quadro" aria-pressed="false" aria-label="Cortar em 4:3">4:3</button><button id="data" aria-pressed="false">Data</button><button id="tocar" hidden>Pausar</button></div>
+<div class="linhas"><div class="linha"><button id="comparar" aria-label="Segure para ver o original">Original</button><button id="quadro" aria-pressed="false" aria-label="Cortar em 4:3">4:3</button><button id="vertical" aria-pressed="false" aria-label="Cortar em 9:16, para stories">9:16</button><button id="tocar" hidden>Pausar</button></div>
+<div class="linha"><button id="data" aria-pressed="false">Data</button><button id="hora" aria-pressed="false">Hora</button><button id="texto" aria-pressed="false">Texto</button></div></div>
 <label class="dia" id="linhaDia" hidden>Data na imagem<input id="dia" type="date"></label>
+<label class="dia" id="linhaHora" hidden>Hora na imagem<input id="relogio" type="time"></label>
+<div class="frases" id="linhaTexto" hidden><label class="dia">Seu texto<input id="frase" type="text" maxlength="28" autocomplete="off" enterkeyhint="done"></label>
+<div class="prontas" role="group" aria-label="Textos prontos"><button data-frase="PLAY ▶">PLAY ▶</button><button data-frase="REC ●">REC ●</button><button data-frase="NATAL 86">NATAL 86</button><button data-frase="FELIZ ANO NOVO">FELIZ ANO NOVO</button><button data-frase="FELIZ ANIVERSÁRIO">FELIZ ANIVERSÁRIO</button><button data-frase="VERÃO 87">VERÃO 87</button><button data-frase="FÉRIAS EM FAMÍLIA">FÉRIAS EM FAMÍLIA</button><button data-frase="NOSSA HISTÓRIA">NOSSA HISTÓRIA</button><button data-frase="MELHORES MOMENTOS">MELHORES MOMENTOS</button><button data-frase="FITA 1 LADO A">FITA 1 LADO A</button><button data-frase="CONTINUA...">CONTINUA...</button><button data-frase="FIM">FIM</button></div></div>
 </section>
 <div class="acoes"><progress id="barra" max="1" value="0" hidden></progress><p id="aviso" role="status"></p>
 <div class="linha"><label class="arq">Escolher foto<input id="arquivo" type="file" accept="image/*,video/*"></label><button id="salvar">Salvar foto</button></div></div>

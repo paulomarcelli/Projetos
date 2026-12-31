@@ -3,6 +3,8 @@ package io.github.paulomarcelli.estudio80;
 import android.app.Activity;
 import android.content.ContentValues;
 import android.content.Intent;
+import android.graphics.Bitmap;
+import android.graphics.ImageDecoder;
 import android.net.Uri;
 import android.os.Bundle;
 import android.provider.MediaStore;
@@ -20,6 +22,7 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Toast;
 import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.util.HashMap;
@@ -30,6 +33,8 @@ public class Principal extends Activity {
     // Endereço reservado pelo Android para arquivos locais; nada aqui passa pela rede.
     private static final String CASA = "appassets.androidplatform.net";
     private static final int ESCOLHER = 80;
+    private static final int LADO = 4096; // maior lado da foto convertida pelo celular
+    private static volatile Uri escolhida;
     private static long primeiraQueda;
     private static int quedas;
     private WebView web;
@@ -80,6 +85,7 @@ public class Principal extends Activity {
             try {
                 String nome = u.getPath() == null ? "" : u.getPath().substring(1);
                 if (!CASA.equals(u.getHost()) || nome.contains("..")) throw new IOException();
+                if (nome.equals("foto-escolhida")) return new WebResourceResponse("image/jpeg", null, new ByteArrayInputStream(converter()));
                 return new WebResourceResponse(tipo(nome), tipo(nome).matches("text/.*|image/svg.*") ? "utf-8" : null, getAssets().open(nome));
             } catch (IOException e) {
                 return new WebResourceResponse("text/plain", "utf-8", 404, "Nao encontrado", null, new ByteArrayInputStream(new byte[0]));
@@ -89,6 +95,32 @@ public class Principal extends Activity {
         @Override
         public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
             return !CASA.equals(r.getUrl().getHost());
+        }
+    }
+
+    /** Abre a foto escolhida com o leitor do próprio celular, que entende HEIC, e devolve em JPG para a página. */
+    private byte[] converter() throws IOException {
+        Uri u = escolhida;
+        if (u == null) throw new IOException();
+        try {
+            Bitmap b = ImageDecoder.decodeBitmap(ImageDecoder.createSource(getContentResolver(), u), new Reduzir());
+            ByteArrayOutputStream s = new ByteArrayOutputStream();
+            b.compress(Bitmap.CompressFormat.JPEG, 97, s);
+            b.recycle();
+            return s.toByteArray();
+        } catch (RuntimeException | OutOfMemoryError e) {
+            throw new IOException(e);
+        }
+    }
+
+    /** Diminui a foto enquanto abre, para não faltar memória. */
+    private static class Reduzir implements ImageDecoder.OnHeaderDecodedListener {
+        @Override
+        public void onHeaderDecoded(ImageDecoder d, ImageDecoder.ImageInfo i, ImageDecoder.Source s) {
+            int l = i.getSize().getWidth(), a = i.getSize().getHeight();
+            float k = Math.min(1f, (float) LADO / Math.max(l, a));
+            d.setAllocator(ImageDecoder.ALLOCATOR_SOFTWARE);
+            if (k < 1f) d.setTargetSize(Math.max(1, Math.round(l * k)), Math.max(1, Math.round(a * k)));
         }
     }
 
@@ -124,6 +156,7 @@ public class Principal extends Activity {
         super.onActivityResult(pedido, resultado, dados);
         if (pedido != ESCOLHER || esperando == null) return;
         Uri u = resultado == RESULT_OK && dados != null ? dados.getData() : null;
+        if (u != null) escolhida = u;
         esperando.onReceiveValue(u == null ? null : new Uri[] {u});
         esperando = null;
     }

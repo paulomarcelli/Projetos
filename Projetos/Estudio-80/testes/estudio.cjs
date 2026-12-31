@@ -13,16 +13,23 @@ const confere = (nome, ok, extra = '') => { if (!ok) erros++; console.log((ok ? 
   const tamanhos = [[280, 600], [320, 568], [390, 844], [667, 375], [844, 390], [768, 1024], [1024, 768], [1366, 768], [1920, 1080], [2560, 1440]]
   for (let i = 0; i < tamanhos.length; i += 4) await Promise.all(tamanhos.slice(i, i + 4).map(async ([w, h]) => {
     const p = await abrir(w, h)
-    const m = await p.evaluate(() => { const s = document.getElementById('salvar').getBoundingClientRect(); return { sobra: document.documentElement.scrollWidth - innerWidth, salvar: s.top >= 0 && s.bottom <= innerHeight + 1, pequenos: [...document.querySelectorAll('button:not([hidden]),.arq')].filter(b => { const r = b.getBoundingClientRect(); return r.width < 44 || r.height < 44 || b.scrollWidth > b.clientWidth + 1 }).length } })
+    await p.click('#texto'); await p.waitForTimeout(150) // abre os textos prontos, para medir esses botões também
+    const m = await p.evaluate(() => { const s = document.getElementById('salvar').getBoundingClientRect(); return { sobra: document.documentElement.scrollWidth - innerWidth, salvar: s.top >= 0 && s.bottom <= innerHeight + 1, pequenos: [...document.querySelectorAll('button:not([hidden]),.arq')].filter(b => { const r = b.getBoundingClientRect(); if (!r.width) return false; return r.width < 44 || r.height < 44 || b.scrollWidth > b.clientWidth + 1 }).length } })
     confere(`tela ${w}x${h}`, m.sobra <= 0 && m.salvar && !m.pequenos, JSON.stringify(m)); await p.close()
   }))
   const p = await abrir(1100, 820)
   // cores puras de cada tipo de cena: [r,g,b] e o estilo esperado
-  const cenas = [['deserto claro', [[214, 170, 120], [230, 205, 170], [150, 110, 80]], 0], ['noite com neon', [[14, 10, 16], [16, 12, 20], [220, 20, 90]], 1], ['neve clara', [[232, 234, 240], [214, 218, 230], [150, 160, 190]], 2], ['noite azulada', [[30, 40, 90], [50, 70, 150], [90, 110, 180]], 3]]
+  const cenas = [['deserto claro', [[214, 170, 120], [230, 205, 170], [150, 110, 80]], 0], ['noite com neon', [[14, 10, 16], [16, 12, 20], [220, 20, 90]], 1], ['neve clara', [[232, 234, 240], [214, 218, 230], [150, 160, 190]], 2], ['noite azulada', [[30, 40, 90], [50, 70, 150], [90, 110, 180]], 3], ['pessoa em estúdio cinza', [[170, 150, 143], [140, 140, 142], [120, 121, 122], [150, 150, 151], [110, 110, 112]], 4]]
   for (const [nome, px, esperado] of cenas) { const i = await p.evaluate(px => estudio80.analisar(Array.from({ length: 90 }, (_, k) => px[k % px.length])).i, px); confere('recomendação: ' + nome, i === esperado, 'estilo ' + i) }
   // data
   const pixels = () => p.evaluate(() => estudio80.cv.toDataURL())
-  for (let e = 0; e < 4; e++) { await p.evaluate(e => estudio80.escolher(e), e); const antes = await pixels(); await p.click('#data'); await p.fill('#dia', '1987-06-14'); await p.waitForTimeout(400); const com = await pixels(); await p.click('#data'); await p.waitForTimeout(400); confere(`data no estilo ${e}: aparece e some`, antes !== com && antes === await pixels()) }
+  for (let e = 0; e < 5; e++) { await p.evaluate(e => estudio80.escolher(e), e); await p.waitForTimeout(200); const antes = await pixels(); await p.click('#data'); await p.fill('#dia', '1987-06-14'); await p.waitForTimeout(400); const com = await pixels(); await p.click('#data'); await p.waitForTimeout(400); confere(`data no estilo ${e}: aparece e some`, antes !== com && antes === await pixels()) }
+  // hora e texto
+  for (let e = 0; e < 5; e++) for (const [b, c, v] of [['hora', 'relogio', '19:45'], ['texto', 'frase', 'NATAL 86']]) { await p.evaluate(e => estudio80.escolher(e), e); await p.waitForTimeout(200); const antes = await pixels(); await p.click('#' + b); await p.fill('#' + c, v); await p.waitForTimeout(500); const com = await pixels(); await p.click('#' + b); await p.waitForTimeout(400); confere(`${b} no estilo ${e}: aparece e some`, antes !== com && antes === await pixels()) }
+  // cortes
+  const forma = () => p.evaluate(() => estudio80.cv.width / estudio80.cv.height), inteira = await forma()
+  for (const [b, f] of [['quadro', 4 / 3], ['vertical', 9 / 16]]) { await p.click('#' + b); await p.waitForTimeout(300); const com = await forma(); await p.click('#' + b); await p.waitForTimeout(300); confere(`corte ${b}`, Math.abs(com - f) < .02 && await forma() === inteira, com.toFixed(3)) }
+  await p.evaluate(() => estudio80.escolher(3))
   // foto
   const baixar = async () => { const [d] = await Promise.all([p.waitForEvent('download', { timeout: 15000 }), p.click('#salvar')]); const f = path.join(saida, d.suggestedFilename()); await d.saveAs(f); return f }
   let f = await baixar(); let b = fs.readFileSync(f); confere('download da foto', b[0] === 0xff && b[1] === 0xd8 && b.length > 20000, path.basename(f) + ' ' + b.length + ' bytes')

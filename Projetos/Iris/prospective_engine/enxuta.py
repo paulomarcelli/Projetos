@@ -553,17 +553,12 @@ def _provas(valor, estrutura: EstruturaEnxuta, cf: _Conferidor) -> list[Afirmaca
     return saida
 
 
-def _confianca(qualidade: Avaliacao, *, suficiente: bool) -> Avaliacao:
+def _confianca(qualidade: Avaliacao, falta: str) -> Avaliacao:
     """O quanto dá para confiar no que a análise diz deste futuro. Sai da base, e não do modelo, que
     não sabe o que a base não tem."""
-    if not suficiente:
-        return Avaliacao(
-            nivel="baixa",
-            justificativa=(
-                "A base não tem evidência suficiente para esta pergunta, e isso limita a análise "
-                "inteira."
-            ),
-        )
+    if falta:
+        texto = f"{falta[0].upper()}{falta[1:]}, e isso limita a análise inteira."
+        return Avaliacao(nivel="baixa", justificativa=texto)
     motivo = {
         "alta": "e três ou mais fontes independentes sustentam este futuro.",
         "moderada": "e duas fontes independentes sustentam este futuro.",
@@ -632,7 +627,7 @@ def interpretar_plano(bruto: str, dossie: Dossie, estrutura: EstruturaEnxuta) ->
                 plausibilidade=_avaliacao(
                     c.get("plausibilidade"), PLAUSIBILIDADE, "a plausibilidade", cf
                 ),
-                confianca_da_analise=_confianca(qualidade, suficiente=dossie.evidencia_suficiente),
+                confianca_da_analise=_confianca(qualidade, dossie.o_que_falta()),
                 qualidade_das_evidencias=qualidade,
             )
         except ValidationError:

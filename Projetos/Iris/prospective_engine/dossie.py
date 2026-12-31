@@ -115,6 +115,21 @@ class Dossie:
     def vazio(self) -> bool:
         return self.relevantes == 0
 
+    def o_que_falta(self) -> str:
+        """Por que a evidência não basta, para quem lê; "" quando basta. Regra em `montar`."""
+        if self.evidencia_suficiente:
+            return ""
+        relevantes = [t for t in self.trechos if t.relevante]
+        if not relevantes:
+            return "nenhum trecho da base trata da pergunta"
+        if len({t.fonte_id for t in relevantes}) < MINIMO_DE_VOZES:
+            return "a base só tem uma fonte sobre a pergunta"
+        if _vozes(relevantes) < MINIMO_DE_VOZES:
+            return "as fontes da base sobre a pergunta não são de dois veículos diferentes"
+        if self.atores_sem_evidencia:
+            return "a base não fala de todos os atores da pergunta"
+        return "a busca achou poucos trechos sobre a pergunta"
+
     def item(self, ref: str) -> ItemDoDossie | None:
         return next((i for i in self.trechos + self.relacoes if i.ref == ref), None)
 
@@ -286,6 +301,13 @@ def vozes_independentes(itens) -> int:
     )
 
 
+def _vozes(trechos: list[ItemDoDossie]) -> int:
+    """As vozes que contam para a evidência bastar: só fonte de veículo conhecido."""
+    return vozes_independentes(
+        t for t in trechos if t.fonte_id is not None and veiculo_normalizado(t.veiculo)
+    )
+
+
 def _sem_copias(resultados) -> list[tuple[busca.Resultado, tuple[str, ...]]]:
     """Os resultados sem a mesma matéria repetida em outra fonte, na ordem da busca, cada um com os
     veículos das cópias dele."""
@@ -454,14 +476,13 @@ def montar(
     # M6 da revisão (regra aprovada pelo Paulo): "suficiente" exige pelo menos 2 veículos distintos
     # entre as fontes relevantes. Desde a versão 4 o que conta é a voz: domínio normalizado
     # (bbc.co.uk = bbc.com) e, também, nota de agência e matéria copiada contam uma vez.
-    com_veiculo = [t for t in trechos if t.fonte_id is not None and veiculo_normalizado(t.veiculo)]
     return Dossie(
         delimitacao=delimitacao,
         trechos=trechos,
         relacoes=relacoes,
         sinais=sinais,
         evidencia_suficiente=rec.suficiente
-        and vozes_independentes(com_veiculo) >= MINIMO_DE_VOZES
+        and _vozes(trechos) >= MINIMO_DE_VOZES
         and not sem_evidencia,
         modo_da_busca=rec.modo,
         atores_sem_evidencia=sem_evidencia,

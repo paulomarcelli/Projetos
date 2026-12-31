@@ -209,11 +209,8 @@ SEM_NOTICIAS = {
 
 def _limitacoes_da_base(dossie: Dossie) -> list[str]:
     saida = [_anexo_fora(*anexo) for anexo in dossie.anexos_fora]
-    if not dossie.evidencia_suficiente:
-        saida.append(
-            "Análise exploratória: a busca não achou evidência suficiente (trechos relevantes de "
-            "pelo menos duas fontes) para a pergunta; as conclusões se apoiam em poucas fontes."
-        )
+    if falta := dossie.o_que_falta():
+        saida.append(f"Análise exploratória: {falta}. As conclusões se apoiam em pouca evidência.")
     if dossie.atores_sem_evidencia:
         saida.append(
             f"A base não menciona: {', '.join(dossie.atores_sem_evidencia)}. O que a análise diz "

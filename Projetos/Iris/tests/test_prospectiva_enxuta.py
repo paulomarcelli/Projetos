@@ -286,7 +286,9 @@ def test_a_confianca_sai_da_base_e_nao_do_modelo(make_settings):
     assert [c.confianca_da_analise.nivel for c in a.cenarios] == ["baixa", "baixa", "moderada"]
     fina = motor(sdk_por_passo(), make_settings).gerar(dossie(False)).analise
     assert {c.confianca_da_analise.nivel for c in fina.cenarios} == {"baixa"}
-    assert "evidência suficiente" in fina.cenarios[2].confianca_da_analise.justificativa
+    assert fina.cenarios[2].confianca_da_analise.justificativa == (
+        "A busca achou poucos trechos sobre a pergunta, e isso limita a análise inteira."
+    )
 
 
 # ------------------------------------------------------------------ o modelo erra

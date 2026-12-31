@@ -125,6 +125,39 @@ def test_evidencia_fina_vira_limitacao_e_confianca_baixa(make_settings):
     assert {c.confianca_da_analise.nivel for c in a.cenarios} == {"baixa"}
 
 
+def _mudado(base, **por_ref):
+    """O mesmo dossiê com campos trocados em alguns trechos."""
+    return [replace(t, **por_ref.get(t.ref, {})) for t in base.trechos]
+
+
+@pytest.mark.parametrize(
+    ("trechos", "sem_ator", "motivo"),
+    [
+        (lambda b: b.trechos[:1], (), "a base só tem uma fonte sobre a pergunta"),
+        (
+            lambda b: _mudado(b, T2={"veiculo": "veiculo1.example"}, T3={"veiculo": ""}),
+            (),
+            "as fontes da base sobre a pergunta não são de dois veículos diferentes",
+        ),
+        (lambda b: b.trechos, ("Índia",), "a base não fala de todos os atores da pergunta"),
+        (lambda b: b.trechos, (), "a busca achou poucos trechos sobre a pergunta"),
+        (lambda b: [], (), "nenhum trecho da base trata da pergunta"),
+    ],
+)
+def test_a_analise_exploratoria_diz_o_que_falta_na_base(trechos, sem_ator, motivo):
+    """Antes o motivo era sempre "duas fontes", mesmo com três fontes na linha de baixo."""
+    base = dossie(False)
+    base.trechos, base.atores_sem_evidencia = trechos(base), sem_ator
+    assert base.o_que_falta() == motivo
+    assert _limitacoes_da_base(base)[0] == (
+        f"Análise exploratória: {motivo}. As conclusões se apoiam em pouca evidência."
+    )
+
+
+def test_com_evidencia_suficiente_nada_falta():
+    assert dossie().o_que_falta() == ""
+
+
 def test_limites_do_caso_vem_antes_da_regra_geral(make_settings):
     """A tela mostra os dois primeiros à vista: a base usada e o primeiro limite do próprio caso."""
     a = motor(sdk_em_sequencia(ESTRUTURA, CENARIOS), make_settings).gerar(dossie()).analise

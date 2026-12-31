@@ -9,6 +9,7 @@ from types import SimpleNamespace
 
 import pytest
 from test_prospectiva_validacao import (
+    NOTICIA,
     cenario_bruto,
     cenarios_brutos,
     dossie,
@@ -254,6 +255,20 @@ def test_avisa_o_inicio_de_cada_etapa(make_settings):
         dossie(), ao_iniciar_etapa=etapas.append
     )
     assert etapas == ["estrutura", "cenarios"]
+
+
+def test_noticias_que_chegam_depois_entram_antes_do_modelo_ler(make_settings):
+    """O serviço busca as notícias enquanto lê a base, e o motor as pede quando precisa delas."""
+    sdk = sdk_em_sequencia(ESTRUTURA, CENARIOS)
+    a = motor(sdk, make_settings).gerar(dossie(), noticias=lambda: ([NOTICIA], "")).analise
+    assert all("Patrulhas novas" in c["messages"][-1]["content"] for c in sdk.chamadas)
+    assert [n.titulo for n in a.noticias_recentes] == ["Patrulhas novas"]
+
+
+def test_sem_evidencia_nao_espera_pelas_noticias(make_settings):
+    vazio = Dossie(delimitacao=dossie().delimitacao)
+    g = motor(sdk_em_sequencia(), make_settings).gerar(vazio, noticias=lambda: pytest.fail("pediu"))
+    assert g.analise.estado == "evidencia_insuficiente"
 
 
 def test_aviso_que_falha_nao_derruba_a_geracao(make_settings):

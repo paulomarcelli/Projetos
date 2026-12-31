@@ -10,6 +10,7 @@ from __future__ import annotations
 import logging
 import uuid
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 
 from daily_intelligence.servicos import embeddings_ou_nada
@@ -81,6 +82,8 @@ def executar(
             except Exception:
                 logger.warning("Aviso de progresso falhou (%s)", etapa)
 
+    # Os jornais podem levar segundos para responder: vão sendo lidos enquanto a base é consultada.
+    paralelo = ThreadPoolExecutor(max_workers=1, thread_name_prefix="noticias")
     try:
         with fabrica() as sessao:
             linha = sessao.get(ProspectiveAnalysis, ident)
@@ -88,6 +91,9 @@ def executar(
                 return linha.status if linha else "inexistente"
             delimitacao = Delimitacao(**linha.scope)
             avisar("evidencias")
+            noticias = paralelo.submit(
+                buscar_para, delimitacao, buscar_noticias, settings.news_analysis_max
+            )
             dossie = montar(
                 sessao,
                 delimitacao,
@@ -95,9 +101,6 @@ def executar(
                 reranqueador=reranqueador_ou_nada(settings),
                 hoje=hoje,
             )
-        dossie.noticias, dossie.sem_noticias = buscar_para(
-            delimitacao, buscar_noticias, settings.news_analysis_max
-        )
         motor = MotorProspectivo(
             cliente, teto_usd=settings.prospective_max_usd, rival=settings.prospective_rival
         )
@@ -106,6 +109,7 @@ def executar(
             id=ident,
             hoje=hoje,
             ao_iniciar_etapa=lambda etapa: avisar(ETAPA_NA_CONVERSA[etapa]),
+            noticias=noticias.result,
         )
     except Exception as erro:
         codigo = _codigo(erro)
@@ -127,6 +131,8 @@ def executar(
         except Exception:
             logger.exception("Não deu para registrar a falha da análise %s", ident)
         return "falhou"
+    finally:
+        paralelo.shutdown(wait=False)
     try:
         armazenamento.concluir(fabrica, ident, geracao)
     except Exception as erro:  # B4: "nunca levanta"; a linha não fica presa em `gerando`

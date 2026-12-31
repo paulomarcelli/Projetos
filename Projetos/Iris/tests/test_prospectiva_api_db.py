@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import json
 import os
+import threading
 import uuid
 from datetime import UTC, datetime, timedelta
 
@@ -298,6 +299,43 @@ def test_b4_falha_ao_gravar_o_resultado_vira_falhou(
     with fabrica() as s:
         r = armazenamento.obter(s, ident)
         assert r.status == "falhou" and r.error_code == "erro_interno"
+
+
+def test_noticias_sao_buscadas_enquanto_a_base_e_lida(
+    make_settings, tmp_path, limpo, fabrica, grafo, monkeypatch
+):
+    """Os jornais podem levar 8 s para responder. Em fila, esse tempo entrava em toda análise."""
+    from prospective_engine import servico
+
+    with fabrica() as s:
+        ident = armazenamento.criar(s, Delimitacao(**PEDIDO))
+        s.commit()
+    comecou, montar, juntas = threading.Event(), servico.montar, []
+
+    def montar_devagar(*a, **k):
+        juntas.append(comecou.wait(2))
+        return montar(*a, **k)
+
+    def buscar(tema, **_):
+        comecou.set()
+        raise RuntimeError("jornal fora do ar")
+
+    monkeypatch.setattr(servico, "montar", montar_devagar)
+    settings = make_settings(
+        database_url=URL,
+        storage_dir=tmp_path / "pdfs",
+        deepseek_api_key="proxy-injected",
+        news_analysis_max=5,
+    )
+    sdk = sdk_em_sequencia(*_respostas_para_o_grafo())
+    cliente = ClienteLLM(
+        criar_provedor(settings, sdk=sdk), settings=settings, monitor=MonitorEmMemoria()
+    )
+    assert servico.executar(fabrica, settings, ident, cliente, buscar_noticias=buscar) == "pronta"
+    assert juntas == [True]
+    with fabrica() as s:
+        limites = armazenamento.obter(s, ident).analysis["limitacoes"]
+    assert any("notícia da última semana" in x for x in limites)  # a falha continua sendo dita
 
 
 def test_analise_traz_noticias_recentes_do_buscador(make_settings, tmp_path, limpo, grafo):

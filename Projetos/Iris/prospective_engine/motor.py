@@ -30,7 +30,12 @@ from optimizer.precos import custo_para_orcamento
 from optimizer.token_guard import OrcamentoExcedido
 from prospective_engine import prompts
 from prospective_engine.dossie import Dossie
-from prospective_engine.esquema import VERSAO_DO_MOTOR, AnaliseProspectiva, textos_com_probabilidade
+from prospective_engine.esquema import (
+    VERSAO_DO_MOTOR,
+    AnaliseProspectiva,
+    NoticiaRecente,
+    textos_com_probabilidade,
+)
 from prospective_engine.validacao import (
     ErroDeAnalise,
     interpretar_cenarios,
@@ -382,9 +387,11 @@ class MotorProspectivo:
         id: uuid.UUID | None = None,
         hoje: datetime | None = None,
         ao_iniciar_etapa: Callable[[str], None] | None = None,
+        noticias: Callable[[], tuple[list[NoticiaRecente], str]] | None = None,
     ) -> Geracao:
         """`ao_iniciar_etapa("estrutura" | "cenarios")` avisa o progresso (a conversa mostra as
-        etapas); uma falha nele não derruba a geração."""
+        etapas); uma falha nele não derruba a geração. `noticias`, se vier, espera a busca que
+        corre em paralelo e devolve o que ela achou (`noticias_recentes.buscar_para`)."""
         hoje = hoje or datetime.now(UTC)
 
         def avisar(etapa: str) -> None:
@@ -430,6 +437,8 @@ class MotorProspectivo:
             )
             return Geracao(analise=analise)
 
+        if noticias is not None:
+            dossie.noticias, dossie.sem_noticias = noticias()
         chamadas: list[Chamada] = []
         try:
             avisar("estrutura")

@@ -115,7 +115,7 @@ void main(){
    {float a=f*.37+sem*53.;if(h(vec2(a,3.))>.45){vec2 q=vec2(h(vec2(a,7.)),h(vec2(a,11.)));q.y=q.y<.5?q.y*.3:.7+q.y*.28;float dx=(uv.x-q.x)*R.x/s;c+=.5*step(abs(g.y-q.y*R.y/s),1.)*smoothstep(0.,3.,dx)*(1.-smoothstep(6.,26.,dx));}}}
   if(E==4)c+=gr*.013*(1.15-dot(c,Y))+vec3(n(g*vec2(.14,.5)+ps),0.,n(g*vec2(.14,.5)-ps))*.022;
   if(E==1){{float l=dot(c,Y);c*=1.-(.215*smoothstep(.03,.24,l)-.05*smoothstep(.5,.95,l))*cos(g.y*linha*6.2832/2.133);c*=1.+.045*sin(uv.y*7.+t*2.4);}c*=1.-.012*cos(g.x*linha*6.2832/4.114);c+=(gr*.050+gc*.014)*smoothstep(.02,.40,dot(c,Y));
-   float y0=h(vec2(floor(f/5.),21.));if(h(vec2(floor(f/5.),5.))>.86)c+=.45*step(abs(uv.y-y0)*R.y/s,1.)*step(.25,h(vec2(floor(g.x/9.),f)));
+   float y0=h(vec2(floor(f/5.),21.));if(h(vec2(floor(f/5.),5.))>.86)c+=.50*smoothstep(1.3,.3,abs(uv.y-y0)*R.y/s)*smoothstep(.02,.5,n(vec2(g.x*.022+f*5.3,y0*40.+f)))*(.6+.6*n(vec2(g.x*.35,f*3.)));
    vec2 q=uv-.5;c*=1.-smoothstep(.3,.85,length(q))*.40;
    c+=vec3(.030,.034,.045)*smoothstep(.55,.0,length((uv-vec2(.24,.90))*vec2(1.,1.9)));c*=vidro;}
   if(E==2){c=1.-(1.-c)*(1.-clamp((uv.y-.55)/.45,0.,1.)*vec3(.03,.06,.08));c+=clamp((.4-uv.y)/.4,0.,1.)*vec3(.016,.006,-.004);
